@@ -34,6 +34,13 @@ const anMean = L => { const s = L.filter(x => Number.isFinite(x)); return s.leng
 const anH = () => (S.profile?.height || 177) / 100; // taille d'Oscar : l'échelle en mètres (hanche-cheville ≈ 0,49 × taille, Winter 2009)
 const AN_SIDE = {G: {hip: 23, knee: 25, ank: 27, heel: 29, toe: 31, sh: 11, el: 13, wr: 15, ear: 7}, D: {hip: 24, knee: 26, ank: 28, heel: 30, toe: 32, sh: 12, el: 14, wr: 16, ear: 8}};
 
+/* ---------- lire une image précise : la vidéo est posée dans la page (invisible) et on attend que CETTE image soit peinte ---------- */
+function anVidEl(blob) { const el = document.createElement('video'); el.muted = true; el.playsInline = true; el.preload = 'auto';
+  el.style.cssText = 'position:fixed;left:-10px;top:0;width:2px;height:2px;opacity:0;pointer-events:none'; el.src = URL.createObjectURL(blob); document.body.appendChild(el); return el; }
+function anSeek(el, t) { return new Promise(ok => { let done = false; const fin = () => { if (!done) { done = true; ok(); } };
+  // « seeked » : la nouvelle image est décodée et prête à être lue (la vidéo cachée ne reçoit pas les rappels d'affichage).
+  el.addEventListener('seeked', () => setTimeout(fin, 0), {once: true});
+  el.currentTime = t; setTimeout(fin, 2000); }); }
 /* ---------- 1) le bonhomme sur chaque image ---------- */
 // Le bonhomme sur TOUTE la vidéo (de l'entrée dans le champ à la sortie), et toujours sur Oscar : la personne au premier plan.
 // 1) chaque image : jusqu'à 4 personnes détectées ; 2) on part de l'image où la personne la plus grande (la plus proche de la
@@ -67,22 +74,22 @@ function anaPick(C, W, H, seedBox) {
 async function anaPose(id, onp) {
   const v = vids().find(x => x.id === id), blob = await vdbGet(id); if (!v || !blob) throw new Error('La vidéo n\'est pas sur cet appareil.');
   const lm = await (typeof rcPoseMany === 'function' ? rcPoseMany() : rcPoseHeavy()); if (!lm) throw new Error('Le bonhomme ne se charge pas (connexion ?).');
-  const el = document.createElement('video'); el.muted = true; el.playsInline = true; el.preload = 'auto'; const url = URL.createObjectURL(blob); el.src = url;
+  const el = anVidEl(blob), url = el.src;
   await new Promise((ok, ko) => { el.onloadeddata = ok; el.onerror = () => ko(new Error('Vidéo illisible')); setTimeout(ok, 6000); });
   const m = v.m || {}, D = el.duration || 0, mk = m.t0 != null && m.t1 > m.t0, a = mk ? Math.max(0, m.t0 - .3) : 0, b = mk ? Math.min(D, m.t1 + .3) : D;
-  const fps = +v.fps || 30, step = Math.max(1 / fps, (b - a) / 900), step2 = Math.max(2 * step, D / 700), W = el.videoWidth || 1, H = el.videoHeight || 1, T = [];
+  const fps = +v.fps || 30, step = Math.max(1 / fps, (b - a) / 1800), step2 = Math.max(2 * step, D / 700), W = el.videoWidth || 1, H = el.videoHeight || 1, T = [];
   for (let t = 0; t < a - 1e-6; t += step2) T.push(t);
   for (let t = a; t <= b + 1e-6; t += step) T.push(t);
   for (let t = b + step2; t < D - 1e-3; t += step2) T.push(t);
   const C = [];
   for (let k = 0; k < T.length; k++) { const t = T[k];
-    await new Promise(ok => { const done = () => { el.removeEventListener('seeked', done); ok(); }; el.addEventListener('seeked', done); el.currentTime = Math.min(t, D - .001); setTimeout(done, 1500); });
+    await anSeek(el, Math.min(t, D - .001));
     ANA.ts = Math.max(performance.now(), ANA.ts + 1);
     let r = null; try { r = lm.detectForVideo(el, ANA.ts); } catch (e) {}
     C.push((r?.landmarks || []).map((p, j) => ({p: p.map(q => [+(q.x * W).toFixed(1), +(q.y * H).toFixed(1), +(q.visibility ?? 1).toFixed(2)]),
       w: r.worldLandmarks?.[j]?.map(q => [+q.x.toFixed(4), +q.y.toFixed(4), +q.z.toFixed(4)]) || null})));
     onp?.(k / Math.max(1, T.length - 1)); }
-  URL.revokeObjectURL(url);
+  URL.revokeObjectURL(url); el.remove();
   const bx = v.box, sb = bx ? {i: T.reduce((bi, t, k) => Math.abs(t - bx.t) < Math.abs(T[bi] - bx.t) ? k : bi, 0), x0: bx.x0 * W, y0: bx.y0 * H, x1: bx.x1 * W, y1: bx.y1 * H} : null;
   const C2 = C.map(L => L.map(x => x.p)), S1 = anaPick(C2, W, H, sb), F = T.map((t, k) => { const j = S1[k] ? C2[k].indexOf(S1[k]) : -1; return {t, p: S1[k], w: j >= 0 ? C[k][j].w : null}; });
   const P = {W, H, step, step2, wa: a, wb: b, fps, F, v: 3}; await vdbPut('p:' + id, P); ANA.cache[id] = P; return P;
@@ -394,7 +401,10 @@ async function anaSheet(v) {
   cv.toBlob(b => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `${(v.title || 'video').replace(/[^\w\- ]+/g, '').trim() || 'video'}-planche.png`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); toast('Image enregistrée'); }, 'image/png');
 }
 // L'image la plus proche où le bonhomme est trouvé (un trou de quelques images ne le fait plus disparaître).
-function anaFrameAt(P, t) { if (!P?.F?.length) return null; let b = null, bd = 1e9; for (const f of P.F) { if (!f.p) continue; const d = Math.abs(f.t - t); if (d < bd) { bd = d; b = f; } } return bd <= (P.step2 || P.step) * 4 ? b?.p : null; }
+function anaFrameAt(P, t) { if (!P?.F?.length) return null; const F = P.F; let lo = 0, hi = F.length - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (F[m].t <= t) lo = m; else hi = m; }
+  let a = null, b = null; for (let i = lo; i >= Math.max(0, lo - 4); i--) if (F[i].p && F[i].t <= t + 1e-6) { a = F[i]; break; } for (let i = hi; i <= Math.min(F.length - 1, hi + 4); i++) if (F[i].p && F[i].t >= t - 1e-6) { b = F[i]; break; }
+  const tol = (P.step2 || P.step) * 4; if (a && b && b.t - a.t <= tol && b !== a) { const k = (t - a.t) / (b.t - a.t); return a.p.map((q, j) => [q[0] + (b.p[j][0] - q[0]) * k, q[1] + (b.p[j][1] - q[1]) * k, Math.min(q[2], b.p[j][2])]); }
+  const c = a && (!b || t - a.t <= b.t - t) ? a : b; return c && Math.abs(c.t - t) <= tol ? c.p : null; }
 function anaDraw(g, p, P, X, Y, s = 1) {
   if (typeof rcDrawPose !== 'function' || !p) return;
   rcDrawPose(g, p.map(q => ({x: q[0], y: q[1], visibility: q[2]})), X, Y, s);

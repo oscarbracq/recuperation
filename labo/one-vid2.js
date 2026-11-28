@@ -60,8 +60,7 @@ anaSection = function (v) {
   const head = `<div class="sec-label">Comment tu as filmé</div><div class="seg vcam" role="group">${CAM.map(([k, l]) => `<button type="button" data-vcam="${k}" aria-pressed="${cam === k}">${l}</button>`).join('')}</div>
     <div class="btnrow two" style="margin-top:10px"><button type="button" class="btn ghost" data-vbox>${v.box ? 'Personne entourée ✓' : 'Entourer la personne'}</button>${v.box ? '<button type="button" class="btn ghost" data-vboxx>Enlever le cadre</button>' : '<span></span>'}</div>
     <p class="small muted" data-tip="1" style="margin:6px 4px 0">${v.box ? 'Le bonhomme part de la personne entourée et la suit jusqu\'au bout.' : 'Mets la vidéo sur une image où tu es bien visible, touche « Entourer la personne » et trace un cadre sur toi.'}</p>`;
-  const bar = lift ? `<div class="sec-label">Sur la vidéo</div><div class="btnrow two"><button type="button" class="btn ghost" data-vbar="path" aria-pressed="${!!ANA.showPath}">${ANA.showPath ? '✓ ' : ''}Trajet de la barre</button><button type="button" class="btn ghost" data-vbar="force" aria-pressed="${!!ANA.showForce}">${ANA.showForce ? '✓ ' : ''}Force</button></div>
-    ${cam !== 'side' ? '<p class="small muted" data-tip="1" style="margin:6px 4px 0">La barre et la force ne se lisent que de profil.</p>' : ''}<label class="cap-f" style="margin-top:8px">Charge sur la barre (kg)<input class="mini-in" inputmode="decimal" data-vkg value="${esc(v.kg ?? '')}" placeholder="Ex. 80 : la force s'affiche en newtons"></label>` : '';
+  const bar = '';
   return h.replace('<div class="sec-label">Analyse du corps</div>', '<div class="sec-label">Analyse du corps</div>' + head) .replace('<div data-anares>', bar + '<div data-anares>')
     + `<button type="button" class="btn ghost vdel2" data-vdel>Supprimer cette vidéo</button><p class="small muted" data-tip="1" style="margin:4px 4px 0">Ses points forts et faibles disparaissent avec elle.</p>`;
 };
@@ -101,40 +100,9 @@ function anaBar(P, slow = 1) {
 const anaLift0 = anaLift;
 anaLift = function (v, P) {
   const oly = OLY.includes(v.ex), A = anaLift0(oly && v.ex !== 'clean' ? {...v, ex: 'clean'} : v, P); if (!oly) return A;
-  const B = anaBar(P, +v.slow || 1); if (!B || vCam(v) !== 'side') return {...A, ex: v.ex};
-  const L = B.pts, x0 = L[0].x, dev = Math.max(...L.map(p => Math.abs(p.x - x0))) / B.ppm * 100, vmax = Math.max(...L.map(p => p.vy || 0)), hmax = (L[0].y - Math.min(...L.map(p => p.y))) / B.ppm;
-  const R = [...(A.rows || [])];
-  R.push(anRow('bardev', 'Trajet de la barre', dev, `s'écarte de ${Math.round(dev)} cm de sa ligne de départ`, anLv(dev, 10, 16), 'proche de la verticale : 10 cm d\'écart au plus'));
-  if (vmax > 0) R.push(anRow('vbar', 'Vitesse max de la barre', vmax, fx(vmax, 2) + ' m/s', v.ex === 'snatch' ? anLv(vmax, 1.8, 1.5, true) : anLv(vmax, 1.5, 1.25, true), v.ex === 'snatch' ? '1,8 à 2,1 m/s à l\'arraché' : '1,5 à 1,8 m/s à l\'épaulé'));
-  if (hmax > 0) R.push(anRow('hbar', 'Hauteur de la barre au plus haut', hmax, fx(hmax * 100, 0) + ' cm de montée', 'good', 'selon ta taille et le mouvement'));
-  return {...A, ex: v.ex, rows: R, err: R.length ? '' : A.err};
+  return {...A, ex: v.ex};
 };
 Object.assign(AN_IMP, {bardev: 7, vbar: 8, hbar: 3});
-// Le dessin : par-dessus le bonhomme, le trajet (toute la vidéo) et la flèche de force à l'image affichée.
-const anaBind0 = anaBind;
-anaBind = function (el) {
-  anaBind0(el); const box = el.closest('.vbox'); if (!box) return; let cv = box.querySelector('canvas.vbar'); if (!cv) { cv = document.createElement('canvas'); cv.className = 'vbar'; box.appendChild(cv); }
-  const id = VP.id, draw = async () => { if (VP.id !== id) return; const v = vids().find(x => x.id === id), r = box.getBoundingClientRect(), d = devicePixelRatio || 1; cv.width = r.width * d; cv.height = r.height * d;
-    const g = cv.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, r.width, r.height); if (!v || vKind(v) !== 'lift' || !(ANA.showPath || ANA.showForce) || !el.videoWidth) return;
-    const P = ANA.cache[id] || (ANA.cache[id] = await vdbGet('p:' + id)); if (!P) return; const B = ANA.bar?.id === id && ANA.bar.P === P ? ANA.bar.B : (ANA.bar = {id, P, B: anaBar(P, +v.slow || 1)}).B; if (!B) return;
-    const a = el.videoWidth / el.videoHeight, ew = el.clientWidth, eh = el.clientHeight, w = ew / eh > a ? eh * a : ew, h = ew / eh > a ? eh : ew / a, ox = el.offsetLeft + (ew - w) / 2, oy = el.offsetTop + (eh - h) / 2, X = z => ox + z / P.W * w, Y = z => oy + z / P.H * h;
-    const L = B.pts, t = el.currentTime; let cur = L[0]; for (const p of L) if (Math.abs(p.t - t) < Math.abs(cur.t - t)) cur = p;
-    if (ANA.showPath) { g.lineWidth = 3; g.lineJoin = 'round'; g.strokeStyle = 'rgba(100,210,255,.35)'; g.beginPath(); L.forEach((p, i) => i ? g.lineTo(X(p.x), Y(p.y)) : g.moveTo(X(p.x), Y(p.y))); g.stroke();
-      g.strokeStyle = '#64D2FF'; g.beginPath(); L.filter(p => p.t <= t).forEach((p, i) => i ? g.lineTo(X(p.x), Y(p.y)) : g.moveTo(X(p.x), Y(p.y))); g.stroke();
-      g.fillStyle = '#fff'; g.beginPath(); g.arc(X(cur.x), Y(cur.y), 5, 0, 7); g.fill(); }
-    if (ANA.showForce && cur.ax != null && Math.abs(cur.t - t) < .2) {
-      const fx0 = cur.ax, fy0 = cur.ay + 9.81, mag = Math.hypot(fx0, fy0) / 9.81, k = Math.max(0, Math.min(1, (mag - .6) / 1.8)), len = Math.min(160, 26 + 52 * mag), ang = Math.atan2(-fy0, fx0);
-      const col = `hsl(${Math.round(120 - 120 * k)},90%,55%)`, x1 = X(cur.x), y1 = Y(cur.y), x2 = x1 + Math.cos(ang) * len, y2 = y1 + Math.sin(ang) * len;
-      g.strokeStyle = col; g.fillStyle = col; g.lineWidth = 5; g.lineCap = 'round'; g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke();
-      g.beginPath(); g.moveTo(x2 + Math.cos(ang) * 10, y2 + Math.sin(ang) * 10); g.lineTo(x2 + Math.cos(ang + 2.4) * 14, y2 + Math.sin(ang + 2.4) * 14); g.lineTo(x2 + Math.cos(ang - 2.4) * 14, y2 + Math.sin(ang - 2.4) * 14); g.closePath(); g.fill();
-      g.font = '700 13px system-ui'; g.fillStyle = '#fff'; g.fillText(v.kg ? `${Math.round(v.kg * mag * 9.81)} N` : `${fx(mag, 1)} × le poids de la barre`, x2 + 12, y2); }
-  };
-  const ld = ANA.redraw; ANA.redraw = () => { ld?.(); draw(); };
-  el.addEventListener('seeked', draw); el.addEventListener('loadeddata', draw); el.addEventListener('timeupdate', draw);
-  el.addEventListener('play', () => { const loop = () => { if (el.paused || VP.id !== id) return; draw(); requestAnimationFrame(loop); }; loop(); });
-  setTimeout(draw, 350);
-};
-
 /* ---------- 4) musculation : un bloc de points forts et faibles par exercice ---------- */
 const anaProfileHtml0 = anaProfileHtml;
 anaProfileHtml = function (kind) {

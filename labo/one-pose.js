@@ -46,8 +46,10 @@ function rcDrawPose(g, lm, X, Y, s = 1) {
   const line = (a, b, c) => { g.beginPath(); g.moveTo(...a); g.lineTo(...b); g.strokeStyle = 'rgba(0,0,0,.55)'; g.lineWidth = 6 * s; g.stroke(); g.strokeStyle = c; g.lineWidth = 3.2 * s; g.stroke(); };
   for (const [a, b, k] of RC_SEG) if (vis(a) && vis(b)) line(P(a), P(b), RC_COL[k]);
   if (vis(11) && vis(12) && vis(0)) {
-    const sh = [(X(lm[11].x) + X(lm[12].x)) / 2, (Y(lm[11].y) + Y(lm[12].y)) / 2], h = P(0);
-    const r = Math.max(7 * s, vis(7) && vis(8) ? Math.hypot(X(lm[7].x) - X(lm[8].x), Y(lm[7].y) - Y(lm[8].y)) * .7 : 0, Math.hypot(h[0] - sh[0], h[1] - sh[1]) * .32);
+    const sh = [(X(lm[11].x) + X(lm[12].x)) / 2, (Y(lm[11].y) + Y(lm[12].y)) / 2], nz = P(0), e7 = vis(7), e8 = vis(8);
+    // Le centre de la tête : entre les oreilles (de profil, l'oreille est au milieu du crâne) ; le rayon : de l'oreille au nez.
+    const ear = e7 && e8 ? [(X(lm[7].x) + X(lm[8].x)) / 2, (Y(lm[7].y) + Y(lm[8].y)) / 2] : e7 ? P(7) : e8 ? P(8) : null, h = ear ? [ear[0] + (nz[0] - ear[0]) * .25, ear[1] + (nz[1] - ear[1]) * .25] : nz;
+    const r = Math.max(7 * s, ear ? Math.hypot(nz[0] - ear[0], nz[1] - ear[1]) * 1.05 : Math.hypot(h[0] - sh[0], h[1] - sh[1]) * .32);
     line(sh, h, RC_COL.t);
     g.beginPath(); g.arc(h[0], h[1], r, 0, 7); g.strokeStyle = 'rgba(0,0,0,.55)'; g.lineWidth = 6 * s; g.stroke(); g.strokeStyle = '#fff'; g.lineWidth = 3 * s; g.stroke();
   }
