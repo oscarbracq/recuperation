@@ -2622,6 +2622,22 @@ canvas.vbar{position:absolute;inset:0;width:100%;height:100%;pointer-events:none
 .vbarov b{position:absolute;display:none;border:2px solid #fff;border-radius:50%;box-shadow:0 0 0 2px rgba(0,0,0,.5);pointer-events:none}
 .barcard{margin-top:10px}.barsvg{display:block;width:100%;height:auto;margin-top:6px}.barsvg .barl{fill:none;stroke:#64D2FF;stroke-width:2;stroke-linejoin:round}.barsvg .barz{stroke:color-mix(in srgb,var(--fg) 25%,transparent);stroke-dasharray:3 3}
 .barsvg .bard{fill:#ffd60a}.barsvg .bart{fill:var(--fg2);font-size:9px;font-weight:600}.barsvg .barm{stroke:#fff;stroke-width:1.5}
+/* v200 · signes de maladie : « Plus de signes », par zone, avec recherche */
+.sickmore{margin:2px 0 10px;border-radius:14px;background:var(--card2);padding:0 12px}
+.sickmore>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:11px 0;font-weight:600;font-size:.9rem}
+.sickmore>summary::-webkit-details-marker{display:none}
+.sickmore>summary::after{content:'';width:8px;height:8px;border-right:2px solid var(--fg2);border-bottom:2px solid var(--fg2);transform:rotate(45deg);margin:-4px 2px 0 auto;transition:transform .2s}
+.sickmore[open]>summary::after{transform:rotate(-135deg);margin-top:4px}
+.sickmore>summary b{font-size:.75rem;font-weight:600;color:var(--fg2);background:var(--card);border-radius:99px;padding:2px 8px}
+.sicksearch{width:100%;text-align:left;margin:0 0 10px;box-sizing:border-box;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:9px 12px;font-size:16px;color:var(--fg)}
+.sickz{padding:4px 0 10px}.sickz>span{display:block;font-size:.75rem;font-weight:600;color:var(--fg2);margin:0 2px 6px}
+.sickw{display:flex;flex-wrap:wrap;gap:6px}
+/* v200 · bilan qui se met à jour */
+.wk-up{display:flex;align-items:center;gap:6px;margin:2px 0 4px;font-size:.75rem;font-weight:600;color:var(--accent)}
+.wk-up i{width:7px;height:7px;border-radius:50%;background:currentColor}
+.wkupd{animation:wkupd 1.6s ease-out 1}
+@keyframes wkupd{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--accent) 45%,transparent)}100%{box-shadow:0 0 0 14px transparent}}
+@media (prefers-reduced-motion:reduce){.wkupd{animation:none}}
 </style>
 
 <div class="aura" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
@@ -6916,13 +6932,25 @@ const noteEditable = k => k >= addDays(TODAY, -1);
    motivation, jambes, douleurs et signes de maladie. « Enregistrer le matin » donne la synthèse et le conseil du jour.
    Le soir : le planning (coché d'office, il suit les changements), les séances, l'alimentation (choisie d'après le
    journal tant qu'il n'y touche pas), l'eau, l'alcool, la digestion, le stress de la journée, le temps d'écran, les notes. */
-const SICK = [['gorge', 'Mal de gorge'], ['nez', 'Nez qui coule'], ['toux', 'Toux'], ['fievre', 'Fièvre ou frissons'], ['ventre', 'Ventre, digestion'], ['tete', 'Mal de tête']];
+// [id, nom, zone] · zones : haut = au-dessus du cou (nez, gorge, tête) ; poit = poitrine ; gen = tout le corps ; dig = ventre ; autre.
+// Les 6 premiers sont toujours visibles ; les autres sont dans « Plus de signes », par zone, avec une recherche.
+const SICK = [['gorge', 'Mal de gorge', 'haut'], ['nez', 'Nez qui coule', 'haut'], ['toux', 'Toux sèche', 'poit'], ['fievre', 'Fièvre ou frissons', 'gen'], ['ventre', 'Ventre, digestion', 'dig'], ['tete', 'Mal de tête', 'haut'],
+  ['nezb', 'Nez bouché', 'haut'], ['eternu', 'Éternuements', 'haut'], ['sinus', 'Sinus, pression au visage', 'haut'], ['yeux', 'Yeux qui piquent ou pleurent', 'haut'], ['oreille', "Mal d'oreille", 'haut'], ['voix', 'Voix enrouée', 'haut'], ['aphte', 'Aphtes', 'haut'], ['herpes', 'Bouton de fièvre (herpès)', 'haut'], ['gout', "Perte du goût ou de l'odorat", 'haut'],
+  ['touxg', 'Toux grasse', 'poit'], ['poitrine', 'Poitrine serrée ou douloureuse', 'poit'], ['essouf', 'Essoufflé sans raison', 'poit'], ['siffle', 'Respiration sifflante', 'poit'],
+  ['courb', 'Courbatures sans avoir forcé', 'gen'], ['fatg', 'Grande fatigue inhabituelle', 'gen'], ['sueurs', 'Sueurs la nuit', 'gen'], ['ggl', 'Ganglions gonflés (cou)', 'gen'], ['vertige', 'Vertiges, malaise', 'gen'], ['coeur', "Cœur qui s'emballe au repos", 'gen'],
+  ['nausee', 'Nausées', 'dig'], ['vomi', 'Vomissements', 'dig'], ['diar', 'Diarrhée', 'dig'], ['appetit', "Plus d'appétit", 'dig'],
+  ['urine', 'Brûlures en urinant', 'autre'], ['peau', 'Plaie ou peau infectée', 'autre'], ['allergie', 'Allergie (yeux, nez, peau)', 'autre']];
+const SICK_Z = [['haut', 'Au-dessus du cou'], ['poit', 'Poitrine'], ['gen', 'Tout le corps'], ['dig', 'Ventre'], ['autre', 'Autres']];
 const qmPick = k => { const f = S.qmForce; S.qmForce = null; if (f) return f; if (M(k, 'mornAt')) return 'soir'; return k === TODAY && new Date().getHours() < 14 ? 'matin' : 'soir'; };
 // Les synthèses enregistrées, chacune suivie de son bouton « Modifier » (les questions répondues disparaissent).
 const qmEveLocked = k => k === TODAY && new Date().getHours() < 18 && !S.manual[k]?.closed;
 const qmMornPart = k => M(k, 'mornAt') ? mornSyn(k) + '<button type="button" class="btn ghost qmod" data-qm="matin">Modifier le matin</button>' : '<button type="button" class="btn ghost qmod" data-qm="matin">Remplir le questionnaire du matin</button>';
 const qmSeg = () => `<div class="seg qmseg" role="group" aria-label="Moment du questionnaire">${[['matin', 'Le matin'], ['soir', 'Le soir']].map(([v, l]) => `<button type="button" data-qm="${v}" aria-pressed="${S.qm === v}">${l}</button>`).join('')}</div>`;
-const sickHtml = () => `<div class="sec-label">Signes de maladie <small>rien de coché = tu vas bien</small></div><div class="chipsx" id="e-sick">${SICK.map(([id, l]) => `<button type="button" class="chip" data-qsick="${id}" aria-pressed="${(draft.sick || []).includes(id)}">${l}</button>`).join('')}</div>`;
+const sickHtml = () => { const on = draft.sick || [], ch = ([id, l]) => `<button type="button" class="chip" data-qsick="${id}" aria-pressed="${on.includes(id)}">${l}</button>`, more = SICK.slice(6), nOn = more.filter(x => on.includes(x[0])).length;
+  return `<div class="sec-label">Signes de maladie <small>rien de coché = tu vas bien</small></div><div class="chipsx" id="e-sick">${SICK.slice(0, 6).map(ch).join('')}</div>
+  <details class="sickmore"${nOn ? ' open' : ''}><summary>Plus de signes <b data-sickn>${nOn ? nOn + ' coché' + (nOn > 1 ? 's' : '') : SICK.length - 6}</b></summary>
+    <input type="search" class="mini-in sicksearch" data-sicksearch placeholder="Chercher : toux, oreille, diarrhée…" aria-label="Chercher un signe">
+    ${SICK_Z.map(([z, zl]) => { const L = more.filter(x => x[2] === z); return L.length ? `<div class="sickz" data-sickz><span>${zl}</span><div class="sickw">${L.map(ch).join('')}</div></div>` : ''; }).join('')}</details>`; };
 function eveHtml() {
   const e = draft.eve || {}, seg = (k, L) => `<div class="seg segsm" role="group">${L.map(([v, l]) => `<button type="button" data-qeve="${k}|${v}" aria-pressed="${e[k] === v}">${l}</button>`).join('')}</div>`;
   return `<div class="sec-label">Stress de la journée</div><div class="list" id="e-eve">
@@ -6933,9 +6961,12 @@ function mornSyn(k) {
   const w = M(k, 'well') || {}, vals = WELL.map(([id]) => w[id]).filter(Boolean), pct = vals.length ? Math.round(mean(vals.map(v => (v - 1) / 4)) * 100) : null;
   const low = WELL.filter(([id]) => w[id] && w[id] <= 2).map(([, n]) => n.toLowerCase()), P = Object.entries(pains(k)).filter(([, v]) => +v > 0).sort((a, b) => b[1] - a[1]), sick = (M(k, 'sick') || []).map(id => SICK.find(x => x[0] === id)?.[1]).filter(Boolean);
   const sl = G(k, 'sleepS'), hrv = G(k, 'hrv'), rhr = G(k, 'rhr'), pMax = P.length ? +P[0][1] : 0;
-  const tip = (M(k, 'sick') || []).includes('fievre') ? ['bad', 'Fièvre : pas d\'entraînement aujourd\'hui. Repos, eau et sommeil ; reprends quand la fièvre est partie depuis 24 h.']
+  const sk = M(k, 'sick') || [], skz = sk.map(id => SICK.find(x => x[0] === id)?.[2]).filter(Boolean), skRed = sk.filter(id => ['fievre', 'poitrine', 'essouf', 'coeur', 'vertige'].includes(id)), skDig = sk.some(id => ['vomi', 'diar'].includes(id)), skLow = skz.some(z => z === 'poit' || z === 'gen' || z === 'dig');
+  const tip = skRed.length ? ['bad', `${skRed.map(id => SICK.find(x => x[0] === id)[1]).join(', ')} : pas d\'entraînement aujourd\'hui. Repos, eau et sommeil ; reprends 24 h après la fin de la fièvre. Poitrine, essoufflement ou cœur qui s\'emballe : vois un médecin avant de reprendre (un virus peut toucher le cœur).`]
+    : skDig ? ['bad', 'Vomissements ou diarrhée : pas d\'entraînement. Bois souvent par petites gorgées (avec un peu de sel et de sucre) ; reprends 24 h après le dernier épisode.']
+    : skLow ? ['bad', 'Signes sous le cou (poitrine, tout le corps, ventre) : repos ou marche légère aujourd\'hui, pas d\'intensité. C\'est la règle du « cou » des médecins du sport.']
     : pMax >= 5 ? ['bad', `Douleur forte (${painTxt(P[0][0]).toLowerCase()} ${pMax}/10) : pas de sprint maximal ni de charge sur la zone. Les séances te proposeront des adaptations.`]
-    : sick.length ? ['mid', 'Signes de maladie : séance allégée, sans intensité maximale. Au-dessus du cou seulement (nez, gorge) : on peut s\'entraîner léger ; ailleurs, repos.']
+    : sick.length ? ['mid', 'Au-dessus du cou seulement (nez, gorge, tête) : séance légère possible. Fais 10 min d\'échauffement : si ça va mieux, continue sans intensité maximale ; si ça va moins bien, arrête.']
     : pMax >= 3 ? ['mid', `Gêne à ${painTxt(P[0][0]).toLowerCase()} (${pMax}/10) : garde la séance, adapte ce qui charge la zone. Pendant l'effort, pas plus de 3/10.`]
     : pct != null && pct < 40 ? ['mid', 'Corps et tête fatigués ce matin : garde la séance mais baisse le volume, et couche-toi tôt ce soir.']
     : (w.leg && w.leg <= 2) || (w.sor && w.sor <= 2) ? ['mid', 'Jambes lourdes ou courbatures : échauffement plus long, et pas de sprint maximal si ça ne s\'améliore pas après.']
@@ -11955,7 +11986,8 @@ function menuView(id, from) {
     return `${menuNeedCard(t)}<div class="card" style="margin-top:14px"><div class="stats mac"><div><b>${fx(t.kcal)}</b><span>kcal</span></div><div><b>${fx(t.p)} g</b><span>protéines</span></div><div><b>${fx(t.c)} g</b><span>glucides</span></div><div><b>${fx(t.f)} g</b><span>lipides</span></div></div>
         <p class="small muted" style="margin:8px 0 0">${m ? (m.kind === 'day' ? 'Bloc jour' : 'Bloc semaine') : 'Les jours sans bloc'}${wk.length ? ' · calé ' + wk.join(', ') : ''}${dy.length ? ' · calé le ' + esc(dy.join(', ')) : ''}</p></div>
       ${MEALS.map(([ml]) => { const lab = mealLab(ml), its = L.filter(x => x.meal === ml); if (!its.length) return ''; const s = menuTot(its); return `<div class="sec-label">${lab} <small>${fx(s.kcal)} kcal · P ${fx(s.p)} · G ${fx(s.c)}</small></div><div class="list">${its.map(x => `<div class="row"><span class="l">${esc(x.n)}</span><b class="num">${fx(x.g)} g</b></div>`).join('')}</div>`; }).join('')}
-      <div class="btnrow" style="margin-top:14px"><button class="btn ghost" data-medit="${id || ''}">Modifier</button>${m ? `<button class="btn" data-mplace="${id}">Caler</button>` : ''}</div>
+      <div class="btnrow" style="margin-top:14px"><button class="btn ghost" data-medit="${id || ''}">Modifier</button><button class="btn ghost" data-mdup="${id || ''}">Dupliquer</button>${m ? `<button class="btn" data-mplace="${id}">Caler</button>` : ''}</div>
+      <p class="small muted" style="margin:6px 2px 0">Dupliquer crée le menu suivant avec les mêmes aliments : tu changes seulement ce qui bouge.</p>
       ${from && from >= TODAY ? `<button class="btn ghost" style="margin-top:10px;width:100%" data-mx="${from}">Retirer du ${esc(fmtShort(from))}</button>` : ''}
       ${m ? `<button class="btn ghost" style="margin-top:10px;width:100%;color:var(--bad);background:color-mix(in srgb,var(--bad) 10%,transparent)" data-mdelm="${id}">Supprimer ce bloc</button>` : ''}`; }});
 }
@@ -11971,7 +12003,7 @@ function menuChoose(days, title, week) {
 }
 async function menuNew(from, kind) {
   const src = from ? menuById(from) : null;
-  const m = {id: 'm' + Date.now().toString(36), kind: kind || src?.kind || 'week', ...(src ? {} : {short: (kind === 'day' ? 'J' : 'M') + menuNextNum(kind)}), name: src ? src.name + ' (copie)' : (kind === 'day' ? 'Jour ' : 'Menu ') + menuNextNum(kind), items: structuredClone(src ? src.items : planItems())};
+  const m = {id: 'm' + Date.now().toString(36), kind: kind || src?.kind || 'week', ...(src ? {} : {short: (kind === 'day' ? 'J' : 'M') + menuNextNum(kind)}), name: (((kind || src?.kind) === 'day') ? 'Jour ' : 'Menu ') + menuNextNum(kind || src?.kind || 'week'), ...(src ? {short: ((kind || src.kind) === 'day' ? 'J' : 'M') + menuNextNum(kind || src.kind || 'week')} : {}), items: structuredClone(src ? src.items : planItems())};
   await saveFset({menus: [...myMenus(), m]}); renderMod(true); return m.id;
 }
 document.addEventListener('click', async e => {
@@ -15235,7 +15267,7 @@ function formCheck() {
   const m = S.manual?.[TODAY] || {}, w = m.well || {};
   const fe = ['fat', 'sor', 'mot'].map(k => +w[k]).filter(x => x > 0);
   if (fe.length) { const a = fe.reduce((x, y) => x + y, 0) / fe.length; if (a <= 2.5) add(-1, 'Ressenti du matin bas (fatigue, courbatures, envie)'); else if (a >= 4) add(1, 'Ressenti du matin bon'); }
-  if (Array.isArray(m.sick) && m.sick.length) add(-1, 'Malade : ' + m.sick.join(', '));
+  if (Array.isArray(m.sick) && m.sick.length) add(-1, 'Malade : ' + m.sick.map(id => (typeof SICK !== 'undefined' && SICK.find(x => x[0] === id)?.[1]) || id).join(', '));
   try { const P = painNow(); const top = P.sort((a, b) => b.v - a.v)[0]; if (top) add(top.v >= 3 ? -2 : -1, `Douleur : ${painTxt(top.l)} ${top.v}/10`); } catch (e) {}
   try {
     const L = S.live, mus = new Set(); for (const it of L?.items || []) for (const [k, c] of Object.entries(musCoef(it.ex))) if (c >= .75) mus.add(k);
@@ -17618,6 +17650,101 @@ const MIG193_NOTE = {
     } catch (e) { /* sans réseau : on réessaiera à la prochaine ouverture */ }
   }, 1500);
 })();
+
+/* ================= v200 : menu 9, signes de maladie, bilan des 7 derniers jours qui se met à jour ================= */
+
+// 1) Menu 9 = copie du menu 8, avec 2 changements demandés par Oscar, calé sur la semaine S14 (lundi 30 novembre).
+//    · pain de seigle : -75 g (une tranche) le matin et au goûter ;
+//    · midi et soir : 182 g de blanc de poulet cuit à la place de la viande hachée.
+//    Fait une seule fois (settings/fuel.mig200). Un « Menu 9 » vide, jamais calé, est réutilisé au lieu d'en créer un autre.
+(function mig200() {
+  const t = setInterval(async () => {
+    if (!S.fset?.updatedAt || !Array.isArray(S.fset.menus) || typeof saveFset !== 'function') return;
+    clearInterval(t); if (S.fset.mig200 || TODAY > '2026-12-06') return;
+    const src = myMenus().find(m => m.short === 'M8' || /^Menu 8\b/.test(m.name || '')); if (!src) return;
+    const chick = FOODS.find(f => f.n === 'Blanc de poulet cuit'); if (!chick) return;
+    const items = [];
+    for (const it of structuredClone(src.items || [])) {
+      if ((it.meal === 'breakfast' || it.meal === 'snack') && /seigle|tartine|^pain/i.test(it.n)) { const g = Math.round((+it.g || 0) - 75); if (g > 0) items.push({...itemOf(foodAny(it.food) || foodAny(it.n) || chick, g, it.meal)}); continue; }
+      if ((it.meal === 'lunch' || it.meal === 'dinner') && /viande hach|steak hach|boeuf hach|bœuf hach/i.test(it.n)) { items.push(itemOf(chick, 182, it.meal)); continue; }
+      items.push(it);
+    }
+    const placed = id => Object.values(S.fset.menuDated || {}).includes(id) || Object.values(S.fset.menuWeek || {}).includes(id);
+    const old9 = myMenus().find(m => /^Menu 9$/.test(m.name || '') && !placed(m.id));
+    const m9 = {id: old9?.id || 'm' + Date.now().toString(36), kind: 'week', name: 'Menu 9', short: 'M9', items};
+    const menus = old9 ? myMenus().map(m => m.id === old9.id ? m9 : m) : [...myMenus(), m9];
+    const md = {...(S.fset.menuDated || {})}; for (let i = 0; i < 7; i++) { const k = addDays('2026-11-30', i); if (k >= TODAY) md[k] = m9.id; }
+    try { await saveFset({menus, menuDated: md, mig200: true}); toast('Menu 9 créé et calé sur la semaine S14'); } catch (e) { /* on réessaiera au prochain lancement */ }
+  }, 1500);
+})();
+
+// 2) Signes de maladie : la recherche dans « Plus de signes », et le compteur des signes cochés.
+document.addEventListener('input', e => { const t = e.target; if (!t.matches?.('[data-sicksearch]')) return; const q = t.value.trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+  const box = t.closest('.sickmore'); box.querySelectorAll('[data-qsick]').forEach(b => { b.hidden = !!q && !b.textContent.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').includes(q); });
+  box.querySelectorAll('[data-sickz]').forEach(z => { z.hidden = ![...z.querySelectorAll('[data-qsick]')].some(b => !b.hidden); }); });
+document.addEventListener('click', e => { const b = e.target.closest?.('.sickmore [data-qsick]'); if (!b) return;
+  setTimeout(() => { const box = b.closest('.sickmore'), n = box?.querySelectorAll('[data-qsick][aria-pressed="true"]').length || 0, s = box?.querySelector('[data-sickn]'); if (s) s.textContent = n ? n + ' coché' + (n > 1 ? 's' : '') : SICK.length - 6; }, 0); });
+
+// 3) Le bilan de l'accueil : les 7 DERNIERS jours (aujourd'hui compris), recalculé à chaque passage sur l'accueil.
+//    Le texte ne change que si une donnée qui compte a changé (questionnaire, nuit, VFC, pouls, séance, repas,
+//    planning) ; quand il change, la carte dit ce qui l'a fait bouger.
+//    + la maladie (signes cochés, règle « au-dessus du cou ») et l'alerte précoce de la montre : pouls au repos qui
+//    monte et VFC qui baisse 2 jours sur 3, souvent le premier signe d'une infection (Radin 2020 ; Mishra 2020).
+const wkCoach200 = wkCoach;
+function wkSick(end) {
+  const D = wkDays(end), days = D.filter(k => (M(k, 'sick') || []).length), ids = [...new Set(days.flatMap(k => M(k, 'sick')))];
+  const z = ids.map(id => SICK.find(x => x[0] === id)).filter(Boolean), low = z.some(x => x[2] !== 'haut' && x[2] !== 'autre'), red = ids.some(id => ['fievre', 'poitrine', 'essouf', 'coeur'].includes(id));
+  const recent = D.slice(-2).some(k => (M(k, 'sick') || []).length);
+  // L'alerte de la montre : les 3 derniers jours face aux 28 d'avant.
+  const base = [...Array(28)].map((_, i) => addDays(end, -3 - i)), mR = wkMean(base.map(k => G(k, 'rhr'))), mH = wkMean(base.map(k => G(k, 'hrv')));
+  const last = [0, 1, 2].map(i => addDays(end, -i)), flag = mR && mH ? last.filter(k => G(k, 'rhr') != null && G(k, 'hrv') != null && G(k, 'rhr') >= mR + 4 && G(k, 'hrv') <= mH * .88).length : 0;
+  const dR = mR ? wkMean(last.map(k => G(k, 'rhr'))) - mR : null, dH = mH ? (wkMean(last.map(k => G(k, 'hrv'))) / mH - 1) * 100 : null;
+  return {n: days.length, names: z.map(x => x[1].toLowerCase()), low, red, recent, early: flag >= 2 && !recent, dR, dH};
+}
+wkCoach = function (end = wkFriday()) {
+  const C = wkCoach200(end), X = wkSafe(() => wkSick(end));
+  if (X?.n) { const nm = X.names.slice(0, 3).join(', ');
+    C.para = `Tu as noté des signes de maladie ${X.n} jour${X.n > 1 ? 's' : ''} (${nm}). ` + C.para;
+    if (X.recent) { C.title = X.red || X.low ? 'Priorité : guérir' : 'Un rhume à surveiller';
+      C.todo = [X.red ? 'Pas d\'entraînement tant qu\'il y a fièvre, poitrine ou cœur qui s\'emballe ; reprise 24 h après, et médecin si ça dure plus de 3 jours.'
+        : X.low ? 'Signes sous le cou : repos ou marche, pas d\'intensité ; reprise progressive sur 2 à 3 jours quand ils sont partis.'
+        : 'Au-dessus du cou seulement : séances légères, pas d\'intensité maximale ; si ça descend sur la poitrine, repos.', ...C.todo].slice(0, 3); } }
+  if (X?.early) { C.para = `Ton pouls au repos a pris ${Math.round(X.dR)} battements et ta VFC a baissé de ${Math.round(-X.dH)} % ces 3 derniers jours : c'est souvent le premier signe d'une infection, avant les symptômes. ` + C.para;
+    C.todo = ['Les 2 prochains jours : pas d\'intensité maximale, coucher tôt, et coche tes signes dans le questionnaire s\'il y en a.', ...C.todo].slice(0, 3); }
+  return C;
+};
+// Ce qui compte pour le bilan, jour par jour : si rien de tout ça ne bouge, le texte reste le même.
+function wkSig() {
+  const D = [...Array(8)].map((_, i) => addDays(TODAY, -i)), F = [...Array(7)].map((_, i) => addDays(TODAY, i + 1)), s = f => wkSafe(f) ?? '';
+  return {q: D.map(k => [s(() => M(k, 'mornAt')), s(() => M(k, 'closed')), s(() => (M(k, 'sick') || []).join()), s(() => maxPain(k)), s(() => JSON.stringify(M(k, 'well') || ''))].join('|')).join(';'),
+    g: D.map(k => [s(() => G(k, 'hrv')), s(() => G(k, 'rhr')), s(() => G(k, 'sleepS'))].join('|')).join(';'),
+    t: D.map(k => s(() => logsOn(k).length)).join(';'),
+    f: D.map(k => s(() => Math.round((dayTotals(k).kcal || 0) / 150))).join(';'),
+    p: F.map(k => [s(() => S.tset?.dated?.[k] || ''), s(() => S.tset?.dated?.[k + '|t'] || '')].join('|')).join(';')};
+}
+const WK_WHY = {q: 'ton questionnaire', g: 'la montre (nuit, VFC, pouls)', t: 'une séance', f: 'tes repas', p: 'ton planning'};
+const wkStore = (v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem('wk200') || 'null'); localStorage.setItem('wk200', JSON.stringify(v)); } catch (e) { return null; } };
+wkCard = function () {
+  const C = wkSafe(() => wkCoach(TODAY)); if (!C) return '';
+  WK = {...C, end: wkFriday()};   // la vérification du vendredi 20 h (one-week.js) ne doit pas relancer l'accueil chaque minute
+  const txt = JSON.stringify([C.title, C.para, C.todo]), sig = wkSig(), old = wkStore();
+  let upd = old?.upd || null;
+  if (!old || old.txt !== txt) {   // le bilan a vraiment changé : on dit pourquoi
+    const why = old?.sig ? Object.keys(WK_WHY).filter(k => old.sig[k] !== sig[k]).map(k => WK_WHY[k]) : [];
+    upd = old ? {at: Date.now(), why} : null; wkStore({txt, sig, upd, fresh: !!old});
+  } else if (JSON.stringify(old.sig) !== JSON.stringify(sig)) wkStore({...old, sig});   // données nouvelles, mais rien d'important : le texte ne bouge pas
+  const fresh = upd && Date.now() - upd.at < 6 * 3600e3, hh = upd ? new Date(upd.at).toLocaleTimeString('fr-FR', {hour: '2-digit', minute: '2-digit'}) : '';
+  const range = `${fmtShort(C.from).replace(/\.$/, '')} – aujourd'hui`;
+  return `<section class="wk wkb${fresh && wkStore()?.fresh ? ' wkupd' : ''}" data-bilan role="button" tabindex="0" aria-label="Bilan de la semaine : ouvrir"><div class="wk-h"><span class="eyebrow">Bilan de la semaine</span><small>${esc(range)} ›</small></div>
+    ${fresh ? `<p class="wk-up"><i aria-hidden="true"></i>Mis à jour à ${esc(hh)}${upd.why?.length ? ' · ' + esc(upd.why.join(', ')) : ''}</p>` : ''}
+    <h2 class="wk-t">${esc(C.title)}</h2><p class="wk-p">${wkLinks(C.para)}</p>
+    <div class="wk-n"><span class="eyebrow">Pour les 7 jours qui viennent</span><ol>${C.todo.map(t => `<li><span>${wkLinks(t)}</span></li>`).join('')}</ol></div></section>`;
+};
+// La surbrillance « mis à jour » ne joue qu'une fois.
+new MutationObserver(() => { const w = document.querySelector('#hm .wkupd:not([data-up])'); if (!w) return; w.dataset.up = '1'; const o = wkStore(); if (o?.fresh) wkStore({...o, fresh: false}); }).observe(document.body, {childList: true, subtree: true});
+// Quand des données arrivent pendant que l'accueil est affiché (montre, questionnaire), le bilan se recalcule.
+let WKSIG = '';
+setInterval(() => { if (S.mod !== 'home' || document.hidden || P?.stack?.length) return; const s = JSON.stringify(wkSafe(wkSig)); if (WKSIG && s !== WKSIG) render(); WKSIG = s; }, 20000);
 
 /* TNR · English table, French → English (used by labo/one-i18n.js). One entry per text the app can show.
    {} = a hole (a number, a name…); the English side may reorder holes as {1} {2}.

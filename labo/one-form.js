@@ -13,7 +13,7 @@ function formCheck() {
   const m = S.manual?.[TODAY] || {}, w = m.well || {};
   const fe = ['fat', 'sor', 'mot'].map(k => +w[k]).filter(x => x > 0);
   if (fe.length) { const a = fe.reduce((x, y) => x + y, 0) / fe.length; if (a <= 2.5) add(-1, 'Ressenti du matin bas (fatigue, courbatures, envie)'); else if (a >= 4) add(1, 'Ressenti du matin bon'); }
-  if (Array.isArray(m.sick) && m.sick.length) add(-1, 'Malade : ' + m.sick.join(', '));
+  if (Array.isArray(m.sick) && m.sick.length) add(-1, 'Malade : ' + m.sick.map(id => (typeof SICK !== 'undefined' && SICK.find(x => x[0] === id)?.[1]) || id).join(', '));
   try { const P = painNow(); const top = P.sort((a, b) => b.v - a.v)[0]; if (top) add(top.v >= 3 ? -2 : -1, `Douleur : ${painTxt(top.l)} ${top.v}/10`); } catch (e) {}
   try {
     const L = S.live, mus = new Set(); for (const it of L?.items || []) for (const [k, c] of Object.entries(musCoef(it.ex))) if (c >= .75) mus.add(k);

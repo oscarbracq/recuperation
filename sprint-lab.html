@@ -5650,13 +5650,25 @@ const noteEditable = k => k >= addDays(TODAY, -1);
    motivation, jambes, douleurs et signes de maladie. « Enregistrer le matin » donne la synthèse et le conseil du jour.
    Le soir : le planning (coché d'office, il suit les changements), les séances, l'alimentation (choisie d'après le
    journal tant qu'il n'y touche pas), l'eau, l'alcool, la digestion, le stress de la journée, le temps d'écran, les notes. */
-const SICK = [['gorge', 'Mal de gorge'], ['nez', 'Nez qui coule'], ['toux', 'Toux'], ['fievre', 'Fièvre ou frissons'], ['ventre', 'Ventre, digestion'], ['tete', 'Mal de tête']];
+// [id, nom, zone] · zones : haut = au-dessus du cou (nez, gorge, tête) ; poit = poitrine ; gen = tout le corps ; dig = ventre ; autre.
+// Les 6 premiers sont toujours visibles ; les autres sont dans « Plus de signes », par zone, avec une recherche.
+const SICK = [['gorge', 'Mal de gorge', 'haut'], ['nez', 'Nez qui coule', 'haut'], ['toux', 'Toux sèche', 'poit'], ['fievre', 'Fièvre ou frissons', 'gen'], ['ventre', 'Ventre, digestion', 'dig'], ['tete', 'Mal de tête', 'haut'],
+  ['nezb', 'Nez bouché', 'haut'], ['eternu', 'Éternuements', 'haut'], ['sinus', 'Sinus, pression au visage', 'haut'], ['yeux', 'Yeux qui piquent ou pleurent', 'haut'], ['oreille', "Mal d'oreille", 'haut'], ['voix', 'Voix enrouée', 'haut'], ['aphte', 'Aphtes', 'haut'], ['herpes', 'Bouton de fièvre (herpès)', 'haut'], ['gout', "Perte du goût ou de l'odorat", 'haut'],
+  ['touxg', 'Toux grasse', 'poit'], ['poitrine', 'Poitrine serrée ou douloureuse', 'poit'], ['essouf', 'Essoufflé sans raison', 'poit'], ['siffle', 'Respiration sifflante', 'poit'],
+  ['courb', 'Courbatures sans avoir forcé', 'gen'], ['fatg', 'Grande fatigue inhabituelle', 'gen'], ['sueurs', 'Sueurs la nuit', 'gen'], ['ggl', 'Ganglions gonflés (cou)', 'gen'], ['vertige', 'Vertiges, malaise', 'gen'], ['coeur', "Cœur qui s'emballe au repos", 'gen'],
+  ['nausee', 'Nausées', 'dig'], ['vomi', 'Vomissements', 'dig'], ['diar', 'Diarrhée', 'dig'], ['appetit', "Plus d'appétit", 'dig'],
+  ['urine', 'Brûlures en urinant', 'autre'], ['peau', 'Plaie ou peau infectée', 'autre'], ['allergie', 'Allergie (yeux, nez, peau)', 'autre']];
+const SICK_Z = [['haut', 'Au-dessus du cou'], ['poit', 'Poitrine'], ['gen', 'Tout le corps'], ['dig', 'Ventre'], ['autre', 'Autres']];
 const qmPick = k => { const f = S.qmForce; S.qmForce = null; if (f) return f; if (M(k, 'mornAt')) return 'soir'; return k === TODAY && new Date().getHours() < 14 ? 'matin' : 'soir'; };
 // Les synthèses enregistrées, chacune suivie de son bouton « Modifier » (les questions répondues disparaissent).
 const qmEveLocked = k => k === TODAY && new Date().getHours() < 18 && !S.manual[k]?.closed;
 const qmMornPart = k => M(k, 'mornAt') ? mornSyn(k) + '<button type="button" class="btn ghost qmod" data-qm="matin">Modifier le matin</button>' : '<button type="button" class="btn ghost qmod" data-qm="matin">Remplir le questionnaire du matin</button>';
 const qmSeg = () => `<div class="seg qmseg" role="group" aria-label="Moment du questionnaire">${[['matin', 'Le matin'], ['soir', 'Le soir']].map(([v, l]) => `<button type="button" data-qm="${v}" aria-pressed="${S.qm === v}">${l}</button>`).join('')}</div>`;
-const sickHtml = () => `<div class="sec-label">Signes de maladie <small>rien de coché = tu vas bien</small></div><div class="chipsx" id="e-sick">${SICK.map(([id, l]) => `<button type="button" class="chip" data-qsick="${id}" aria-pressed="${(draft.sick || []).includes(id)}">${l}</button>`).join('')}</div>`;
+const sickHtml = () => { const on = draft.sick || [], ch = ([id, l]) => `<button type="button" class="chip" data-qsick="${id}" aria-pressed="${on.includes(id)}">${l}</button>`, more = SICK.slice(6), nOn = more.filter(x => on.includes(x[0])).length;
+  return `<div class="sec-label">Signes de maladie <small>rien de coché = tu vas bien</small></div><div class="chipsx" id="e-sick">${SICK.slice(0, 6).map(ch).join('')}</div>
+  <details class="sickmore"${nOn ? ' open' : ''}><summary>Plus de signes <b data-sickn>${nOn ? nOn + ' coché' + (nOn > 1 ? 's' : '') : SICK.length - 6}</b></summary>
+    <input type="search" class="mini-in sicksearch" data-sicksearch placeholder="Chercher : toux, oreille, diarrhée…" aria-label="Chercher un signe">
+    ${SICK_Z.map(([z, zl]) => { const L = more.filter(x => x[2] === z); return L.length ? `<div class="sickz" data-sickz><span>${zl}</span><div class="sickw">${L.map(ch).join('')}</div></div>` : ''; }).join('')}</details>`; };
 function eveHtml() {
   const e = draft.eve || {}, seg = (k, L) => `<div class="seg segsm" role="group">${L.map(([v, l]) => `<button type="button" data-qeve="${k}|${v}" aria-pressed="${e[k] === v}">${l}</button>`).join('')}</div>`;
   return `<div class="sec-label">Stress de la journée</div><div class="list" id="e-eve">
@@ -5667,9 +5679,12 @@ function mornSyn(k) {
   const w = M(k, 'well') || {}, vals = WELL.map(([id]) => w[id]).filter(Boolean), pct = vals.length ? Math.round(mean(vals.map(v => (v - 1) / 4)) * 100) : null;
   const low = WELL.filter(([id]) => w[id] && w[id] <= 2).map(([, n]) => n.toLowerCase()), P = Object.entries(pains(k)).filter(([, v]) => +v > 0).sort((a, b) => b[1] - a[1]), sick = (M(k, 'sick') || []).map(id => SICK.find(x => x[0] === id)?.[1]).filter(Boolean);
   const sl = G(k, 'sleepS'), hrv = G(k, 'hrv'), rhr = G(k, 'rhr'), pMax = P.length ? +P[0][1] : 0;
-  const tip = (M(k, 'sick') || []).includes('fievre') ? ['bad', 'Fièvre : pas d\'entraînement aujourd\'hui. Repos, eau et sommeil ; reprends quand la fièvre est partie depuis 24 h.']
+  const sk = M(k, 'sick') || [], skz = sk.map(id => SICK.find(x => x[0] === id)?.[2]).filter(Boolean), skRed = sk.filter(id => ['fievre', 'poitrine', 'essouf', 'coeur', 'vertige'].includes(id)), skDig = sk.some(id => ['vomi', 'diar'].includes(id)), skLow = skz.some(z => z === 'poit' || z === 'gen' || z === 'dig');
+  const tip = skRed.length ? ['bad', `${skRed.map(id => SICK.find(x => x[0] === id)[1]).join(', ')} : pas d\'entraînement aujourd\'hui. Repos, eau et sommeil ; reprends 24 h après la fin de la fièvre. Poitrine, essoufflement ou cœur qui s\'emballe : vois un médecin avant de reprendre (un virus peut toucher le cœur).`]
+    : skDig ? ['bad', 'Vomissements ou diarrhée : pas d\'entraînement. Bois souvent par petites gorgées (avec un peu de sel et de sucre) ; reprends 24 h après le dernier épisode.']
+    : skLow ? ['bad', 'Signes sous le cou (poitrine, tout le corps, ventre) : repos ou marche légère aujourd\'hui, pas d\'intensité. C\'est la règle du « cou » des médecins du sport.']
     : pMax >= 5 ? ['bad', `Douleur forte (${painTxt(P[0][0]).toLowerCase()} ${pMax}/10) : pas de sprint maximal ni de charge sur la zone. Les séances te proposeront des adaptations.`]
-    : sick.length ? ['mid', 'Signes de maladie : séance allégée, sans intensité maximale. Au-dessus du cou seulement (nez, gorge) : on peut s\'entraîner léger ; ailleurs, repos.']
+    : sick.length ? ['mid', 'Au-dessus du cou seulement (nez, gorge, tête) : séance légère possible. Fais 10 min d\'échauffement : si ça va mieux, continue sans intensité maximale ; si ça va moins bien, arrête.']
     : pMax >= 3 ? ['mid', `Gêne à ${painTxt(P[0][0]).toLowerCase()} (${pMax}/10) : garde la séance, adapte ce qui charge la zone. Pendant l'effort, pas plus de 3/10.`]
     : pct != null && pct < 40 ? ['mid', 'Corps et tête fatigués ce matin : garde la séance mais baisse le volume, et couche-toi tôt ce soir.']
     : (w.leg && w.leg <= 2) || (w.sor && w.sor <= 2) ? ['mid', 'Jambes lourdes ou courbatures : échauffement plus long, et pas de sprint maximal si ça ne s\'améliore pas après.']
@@ -10689,7 +10704,8 @@ function menuView(id, from) {
     return `${menuNeedCard(t)}<div class="card" style="margin-top:14px"><div class="stats mac"><div><b>${fx(t.kcal)}</b><span>kcal</span></div><div><b>${fx(t.p)} g</b><span>protéines</span></div><div><b>${fx(t.c)} g</b><span>glucides</span></div><div><b>${fx(t.f)} g</b><span>lipides</span></div></div>
         <p class="small muted" style="margin:8px 0 0">${m ? (m.kind === 'day' ? 'Bloc jour' : 'Bloc semaine') : 'Les jours sans bloc'}${wk.length ? ' · calé ' + wk.join(', ') : ''}${dy.length ? ' · calé le ' + esc(dy.join(', ')) : ''}</p></div>
       ${MEALS.map(([ml]) => { const lab = mealLab(ml), its = L.filter(x => x.meal === ml); if (!its.length) return ''; const s = menuTot(its); return `<div class="sec-label">${lab} <small>${fx(s.kcal)} kcal · P ${fx(s.p)} · G ${fx(s.c)}</small></div><div class="list">${its.map(x => `<div class="row"><span class="l">${esc(x.n)}</span><b class="num">${fx(x.g)} g</b></div>`).join('')}</div>`; }).join('')}
-      <div class="btnrow" style="margin-top:14px"><button class="btn ghost" data-medit="${id || ''}">Modifier</button>${m ? `<button class="btn" data-mplace="${id}">Caler</button>` : ''}</div>
+      <div class="btnrow" style="margin-top:14px"><button class="btn ghost" data-medit="${id || ''}">Modifier</button><button class="btn ghost" data-mdup="${id || ''}">Dupliquer</button>${m ? `<button class="btn" data-mplace="${id}">Caler</button>` : ''}</div>
+      <p class="small muted" style="margin:6px 2px 0">Dupliquer crée le menu suivant avec les mêmes aliments : tu changes seulement ce qui bouge.</p>
       ${from && from >= TODAY ? `<button class="btn ghost" style="margin-top:10px;width:100%" data-mx="${from}">Retirer du ${esc(fmtShort(from))}</button>` : ''}
       ${m ? `<button class="btn ghost" style="margin-top:10px;width:100%;color:var(--bad);background:color-mix(in srgb,var(--bad) 10%,transparent)" data-mdelm="${id}">Supprimer ce bloc</button>` : ''}`; }});
 }
@@ -10705,7 +10721,7 @@ function menuChoose(days, title, week) {
 }
 async function menuNew(from, kind) {
   const src = from ? menuById(from) : null;
-  const m = {id: 'm' + Date.now().toString(36), kind: kind || src?.kind || 'week', ...(src ? {} : {short: (kind === 'day' ? 'J' : 'M') + menuNextNum(kind)}), name: src ? src.name + ' (copie)' : (kind === 'day' ? 'Jour ' : 'Menu ') + menuNextNum(kind), items: structuredClone(src ? src.items : planItems())};
+  const m = {id: 'm' + Date.now().toString(36), kind: kind || src?.kind || 'week', ...(src ? {} : {short: (kind === 'day' ? 'J' : 'M') + menuNextNum(kind)}), name: (((kind || src?.kind) === 'day') ? 'Jour ' : 'Menu ') + menuNextNum(kind || src?.kind || 'week'), ...(src ? {short: ((kind || src.kind) === 'day' ? 'J' : 'M') + menuNextNum(kind || src.kind || 'week')} : {}), items: structuredClone(src ? src.items : planItems())};
   await saveFset({menus: [...myMenus(), m]}); renderMod(true); return m.id;
 }
 document.addEventListener('click', async e => {
