@@ -92,3 +92,19 @@ new MutationObserver(() => { const w = document.querySelector('#hm .wkupd:not([d
 // Quand des données arrivent pendant que l'accueil est affiché (montre, questionnaire), le bilan se recalcule.
 let WKSIG = '';
 setInterval(() => { if (S.mod !== 'home' || document.hidden || P?.stack?.length) return; const s = JSON.stringify(wkSafe(wkSig)); if (WKSIG && s !== WKSIG) render(); WKSIG = s; }, 20000);
+
+// 4) v201 · Semaine S14 décalée à la demande d'Oscar : lundi → jeudi, mercredi → vendredi, vendredi → samedi
+//    (muscu du matin ET piste du soir). Une seule fois (settings/app.mig201) ; on ne déplace que ce qui est encore
+//    à sa place d'origine, et on n'écrase rien d'autre.
+(function mig201() {
+  const t = setInterval(async () => {
+    if (!S.app?.updatedAt || !S.tset?.updatedAt || typeof saveTset !== 'function') return;
+    clearInterval(t); if (S.app.mig201 || TODAY > '2026-12-05') return;
+    const MOVE = [['2026-11-30', '2026-12-03'], ['2026-12-02', '2026-12-04'], ['2026-12-04', '2026-12-05']];
+    const old = S.tset.dated || {}, dated = {...old}; let n = 0;
+    for (const [a] of MOVE) for (const s of ['', '|t']) if (old[a + s]) delete dated[a + s];
+    for (const [a, b] of MOVE) for (const s of ['', '|t']) if (old[a + s]) { dated[b + s] = old[a + s]; n++; }
+    try { if (n) await saveTset({dated}); S.app = {...S.app, mig201: true}; await dbSet('settings/app', {...S.app, updatedAt: new Date().toISOString()});
+      if (n) toast('Séances décalées : lundi → jeudi, mercredi → vendredi, vendredi → samedi'); } catch (e) { /* on réessaiera */ }
+  }, 1500);
+})();
