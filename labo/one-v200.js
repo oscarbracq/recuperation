@@ -93,18 +93,18 @@ new MutationObserver(() => { const w = document.querySelector('#hm .wkupd:not([d
 let WKSIG = '';
 setInterval(() => { if (S.mod !== 'home' || document.hidden || P?.stack?.length) return; const s = JSON.stringify(wkSafe(wkSig)); if (WKSIG && s !== WKSIG) render(); WKSIG = s; }, 20000);
 
-// 4) v201 · Semaine S14 décalée à la demande d'Oscar : lundi → jeudi, mercredi → vendredi, vendredi → samedi
-//    (muscu du matin ET piste du soir). Une seule fois (settings/app.mig201) ; on ne déplace que ce qui est encore
-//    à sa place d'origine, et on n'écrase rien d'autre.
-(function mig201() {
+// 4) v202 · Retour en arrière du décalage v201 (Oscar : 3 jours d'affilée + la piste, c'est trop intense).
+//    Les séances reviennent lundi 30/11, mercredi 2/12 et vendredi 4/12 (muscu ET piste). Une seule fois (settings/app.mig202) ;
+//    on ne ramène que les séances dont l'identifiant porte la date d'origine, rien d'autre n'est touché.
+(function mig202() {
   const t = setInterval(async () => {
     if (!S.app?.updatedAt || !S.tset?.updatedAt || typeof saveTset !== 'function') return;
-    clearInterval(t); if (S.app.mig201 || TODAY > '2026-12-05') return;
-    const MOVE = [['2026-11-30', '2026-12-03'], ['2026-12-02', '2026-12-04'], ['2026-12-04', '2026-12-05']];
-    const old = S.tset.dated || {}, dated = {...old}; let n = 0;
-    for (const [a] of MOVE) for (const s of ['', '|t']) if (old[a + s]) delete dated[a + s];
-    for (const [a, b] of MOVE) for (const s of ['', '|t']) if (old[a + s]) { dated[b + s] = old[a + s]; n++; }
-    try { if (n) await saveTset({dated}); S.app = {...S.app, mig201: true}; await dbSet('settings/app', {...S.app, updatedAt: new Date().toISOString()});
-      if (n) toast('Séances décalées : lundi → jeudi, mercredi → vendredi, vendredi → samedi'); } catch (e) { /* on réessaiera */ }
+    clearInterval(t); if (S.app.mig202 || TODAY > '2026-12-05') return;
+    const BACK = [['2026-12-03', '2026-11-30'], ['2026-12-04', '2026-12-02'], ['2026-12-05', '2026-12-04']];
+    const old = S.tset.dated || {}, dated = {...old}, mv = [];
+    for (const [b, a] of BACK) for (const s of ['', '|t']) { const id = old[b + s]; if (id && String(id).includes(a)) { mv.push([a + s, id]); if (dated[b + s] === id) delete dated[b + s]; } }
+    for (const [k, id] of mv) dated[k] = id;
+    try { if (mv.length) await saveTset({dated}); S.app = {...S.app, mig202: true}; await dbSet('settings/app', {...S.app, updatedAt: new Date().toISOString()});
+      if (mv.length) toast('Séances remises à leur place : lundi, mercredi, vendredi'); } catch (e) { /* on réessaiera */ }
   }, 1500);
 })();
