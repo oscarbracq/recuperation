@@ -1438,7 +1438,7 @@ const fmtDay = k => new Date(k + 'T12:00:00').toLocaleDateString('fr-FR', {weekd
 const fmtShort = k => new Date(k + 'T12:00:00').toLocaleDateString('fr-FR', {weekday:'short', day:'numeric', month:'short'});
 const short = k => { const [, m, d] = k.split('-'); return d + '/' + m; };
 const fx = (v, n = 0) => v == null || isNaN(v) ? '–' : Number(v).toLocaleString('fr-FR', {minimumFractionDigits:n, maximumFractionDigits:n});
-const hmH = h => h == null ? '–' : `${Math.floor(h)} h ${String(Math.round(h % 1 * 60)).padStart(2, '0')}`;
+const hmH = h => { if (h == null || !isFinite(h)) return '–'; const m = Math.round(Math.abs(h) * 60), sg = h < 0 ? '-' : ''; return m < 60 ? sg + m + ' min' : `${sg}${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}`; };  // arrondi à la minute : jamais « 1 h 60 »
 const pct = (v, ref) => v == null || !ref ? null : (v - ref) / ref * 100;
 const sgn = p => p == null ? '' : Math.abs(p) < .5 ? 'stable' : (p >= 0 ? '+' : '−') + fx(Math.abs(p)) + ' %';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -1827,7 +1827,7 @@ function popBlock(id, v) {
   const p = POP(id); if (!p || v == null) return '';
   const P = x => clamp((x - p.lo) / (p.hi - p.lo) * 100, 2, 98);
   const good = p.better === 'high' ? v >= p.mean : v <= p.mean;
-  return `<div class="pop"><span>${esc(p.txt)}</span><div class="range"><span class="zone" style="left:${P(p.mean) - 1}%;width:2%;background:var(--fg3)"></span><i style="left:${P(v)}%;--cur:${good ? 'var(--good)' : 'var(--warn)'}"></i></div><div class="rlab"><span>${fx(p.lo)}</span><span>moyenne</span><span>${fx(p.hi)}</span></div></div>`;
+  return `<div class="pop"><span>${esc(p.txt)}</span><div class="range"><span class="zone" style="left:${P(p.mean) - 1}%;width:2%;background:var(--fg3)"></span><i style="left:${P(v)}%;--cur:${good ? 'var(--good)' : 'var(--warn)'}"></i></div><div class="rlab" style="position:relative"><span>${fx(p.lo)}</span><span style="position:absolute;left:${clamp(P(p.mean), 18, 82)}%;transform:translateX(-50%)">moyenne</span><span>${fx(p.hi)}</span></div></div>`;
 }
 
 /* ---------- one line about the page that is open ---------- */
@@ -3192,7 +3192,7 @@ function sleepLine() {
   const kG = lastKey('sleepH'), goal = bedGoal(), gv = hm2min(goal), bed = kG ? hm2min(G(kG, 'bed')) : null;
   let debt = 0, n = 0; for (let i = 0; i < 7; i++) { const v = VAL.sleepH(addDays(TODAY, -i)); if (v != null) { debt += Math.max(0, sleepGoal() - v); n++; } }
   const gap = bed != null && gv != null ? bed - gv : null;
-  return `<p class="small muted" style="margin:10px 0 0">Coucher prévu ${esc(tfr(goal))}${gap != null ? ` · cette nuit ${gap > 0 ? '+' : ''}${gap} min` : ''}${n ? ` · dette 7 j : ${fx(Math.floor(debt))} h ${String(Math.round((debt % 1) * 60)).padStart(2, '0')} sur tes ${fx(sleepGoal(), 0)} h` : ''}</p>`;
+  return `<p class="small muted" style="margin:10px 0 0">Coucher prévu ${esc(tfr(goal))}${gap != null ? ` · cette nuit ${gap > 0 ? '+' : ''}${gap} min` : ''}${n ? ` · dette 7 j : ${hmH(debt)} sur tes ${fx(sleepGoal(), 0)} h` : ''}</p>`;
 }
 function routineCard() {
   const k = TODAY, L = routineOf(k), d = routineDone(k), n = L.filter(x => d[x]).length;
@@ -4557,7 +4557,7 @@ function sleepNeed() {
   const avg = n ? sum / n : null;
   return `<div class="card sneed"><div class="chead" style="margin:0"><span class="eyebrow">Ton besoin de sommeil</span>
       <span class="stepper"><button type="button" data-sneed="-0.25" aria-label="Moins 15 minutes">−</button><b class="num">${hmH(g)}</b><button type="button" data-sneed="0.25" aria-label="Plus 15 minutes">+</button></span></div>
-    ${n ? `<p class="small" style="margin:8px 0 0">Sur 7 nuits : ${hmH(avg)} en moyenne, ${debt > .1 ? `il te manque <b>${hmH(debt)}</b>` : debt < -.1 ? `<b>${hmH(-debt)}</b> en plus de ton besoin` : 'pile ton besoin'}.</p>` : ''}
+    ${n ? `<p class="small" style="margin:8px 0 0">Sur 7 nuits : ${hmH(avg)} en moyenne, ${debt > .1 ? `il te manque <b>${hmH(debt / n)} par nuit</b>, soit ${hmH(debt)} sur ${n} nuit${n > 1 ? 's' : ''}` : debt < -.1 ? `<b>${hmH(-debt / n)} par nuit</b> en plus de ton besoin` : 'pile ton besoin'}.</p>` : ''}
     <p class="small muted" style="margin:6px 0 0">Coucher prévu à ${tfr(bedGoal())} dans ton planning.</p></div>`;
 }
 document.addEventListener('click', e => {
@@ -4675,7 +4675,7 @@ const srcTxt = o => Object.entries(o).sort((a, b) => b[1] - a[1]).map(([n, m]) =
 function effortParts() {
   const k = effortDay(TODAY) ? TODAY : addDays(TODAY, -1), parts = effParts;
   const t = parts(k), av = f => mean([...Array(30)].map((_, i) => parts(addDays(k, -1 - i))[f]));
-  const hm = m => `${Math.floor(m / 60)}:${String(Math.round(m % 60)).padStart(2, '0')}`;
+  const hm = m => { m = Math.round(m); return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`; };
   // Only what was done shows, each line saying which activities it holds (FC split at 80 % of his max).
   const R = [['Activité modérée', srcTxt(t.src.lo) + ' · FC sous 80 %', t.lo, av('lo'), hm, 'lo'], ['Activité intense', srcTxt(t.src.hi) + ' · FC au-dessus de 80 %', t.hi, av('hi'), hm, 'hi'], ['Musculation', t.gymN || 'temps de séance', t.gym, av('gym'), hm, 'gym'], ['Sprint', 'mètres au-dessus de 90 %', t.sp, av('sp'), v => fx(v) + ' m', 'sp']].filter(r => r[2] > 0);
   const e = effortDay(k); if (!e && !R.length) return '';
@@ -4684,7 +4684,7 @@ function effortParts() {
     <p class="pfoot">▲▼ par rapport à ta moyenne par jour des 30 derniers jours</p>
     <p class="small" style="margin:8px 0 0">${e >= 18 ? 'Effort maximal : ton corps a besoin d\'une vraie nuit et d\'une journée calme derrière.' : e >= 14 ? 'Effort soutenu : ton système cardiovasculaire et tes muscles ont bien travaillé.' : e >= 10 ? 'Effort modéré : bonne dose sans entamer ta récupération.' : 'Effort léger : parfait pour un jour de récupération.'}</p></div>`;
 }
-const hmM = m => m == null ? '–' : `${Math.floor(m / 60)} h ${String(Math.round(m % 60)).padStart(2, '0')}`;
+const hmM = m => m == null ? '–' : hmH(m / 60);
 const PART = {
   score: ['Performance du sommeil', 'var(--violet)', '%', k => sleepScore(k)?.score, v => fx(v) + ' %', 'La moitié vient de tes heures par rapport à ton besoin, un quart de ta régularité, un quart de ton efficacité. Sous 70 % : insuffisant, de 70 à 85 % : suffisant, au-dessus : optimal.'],
   hrs: ['Heures par rapport au besoin', 'var(--violet)', '%', k => sleepScore(k)?.hrs, v => fx(v) + ' %', 'Ton temps de sommeil divisé par ton besoin. Chez des sportifs qui ont allongé leurs nuits vers 9 à 10 h pendant plusieurs semaines, les sprints sont devenus plus rapides et les réactions plus vives (Mah et al., 2011).'],

@@ -11,8 +11,14 @@ function planTable(p) {
     if (e.t === 'test') { head = '<span>#</span><span>Essai</span>'; rows = Array.from({length: it.reps || 3}, (_, j) => `<div class="ptbr p2"><span class="n">${j + 1}</span>${cell('essai')}</div>`).join(''); }
     else if (it.min || e.u === 'min') { head = '<span></span><span>Durée</span>'; rows = `<div class="ptbr p2"><span class="n">1</span>${cell((it.min || it.reps || '') + ' min')}</div>`; }
     else if (it.seq) {
-      head = '<span>#</span><span>Distances</span><span>Intensité</span><span>Récup</span>';
-      rows = Array.from({length: it.blocks || 1}, (_, j) => `<div class="ptbr"><span class="n">${j + 1}</span>${cell(it.seq.join(' + ') + ' m')}${cell(it.pct ? it.pct + ' %' : '')}${cell(it.brest ? fmtRest(it.brest) : it.rest ? fmtRest(it.rest) : '')}</div>`).join('');
+      // Comme en muscu : une ligne par course (4 × 100 m = 4 lignes). Si une série enchaîne plusieurs distances
+      // (50 m + 150 m), chaque course a sa ligne, rangée sous « Série 1, 2… ». Récup : entre les courses, puis entre les séries.
+      head = '<span>#</span><span>Distance</span><span>Intensité</span><span>Récup</span>';
+      const B = Math.max(1, +it.blocks || 1), sq = it.seq, multi = sq.length > 1, inten = it.pct ? it.pct + ' %' : it.rpct ? it.rpct + ' %' : '';
+      let n = 0;
+      rows = Array.from({length: B}, (_, b) => (multi && B > 1 ? `<div class="ptbs">Série ${b + 1}</div>` : '') + sq.map((d, j) => {
+        const r = j < sq.length - 1 ? it.rest : b < B - 1 ? (multi ? it.brest || it.rest : it.rest || it.brest) : null;
+        return `<div class="ptbr"><span class="n">${++n}</span>${cell(d + ' m')}${cell(inten)}${cell(r ? fmtRest(r) : '')}</div>`; }).join('')).join('');
     } else if (e.t === 'track' || trk) {
       head = '<span>#</span><span>Distance</span><span>Intensité</span><span>Récup</span>';
       rows = Array.from({length: +it.reps || 1}, (_, j) => `<div class="ptbr"><span class="n">${j + 1}</span>${cell((it.dist || '') + ' m')}${cell(it.pct ? it.pct + ' %' : '')}${cell(it.rest ? fmtRest(it.rest) : '')}</div>`).join('');
@@ -23,7 +29,7 @@ function planTable(p) {
       const nx = p.items[i + 1]?.link; // enchaîné avec le suivant : « X » = tout de suite, pas de récup
       rows = Array.from({length: +it.sets || 1}, (_, j) => `<div class="ptbr"><span class="n">${j + 1}</span>${cell(reps)}${cell(kg)}${nx ? '<span class="supx" title="Enchaîne tout de suite">X</span>' : cell(it.rest ? fmtRest(it.rest) : '')}</div>`).join('');
     }
-    const sub = [it.pct && !(e.t === 'track' || trk) ? it.pct + ' % du max' : '', it.ct && it.ct !== 'iso' ? ctName(it.ct) : it.ct === 'iso' ? 'isométrique' : '', it.link ? 'enchaîné avec le précédent' : ''].filter(Boolean).join(' · ');
+    const sub = [it.rpct ? 'retenu à ' + it.rpct + ' %' : '', it.pct && !(e.t === 'track' || trk) ? it.pct + ' % du max' : '', it.ct && it.ct !== 'iso' ? ctName(it.ct) : it.ct === 'iso' ? 'isométrique' : '', it.link ? 'enchaîné avec le précédent' : ''].filter(Boolean).join(' · ');
     return `<div class="ptab${it.link ? ' plink' : ''}"><button type="button" class="ptab-h" data-tex="${it.ex}">${lab}<b>${esc(e.n)}</b><span class="ptab-go" aria-hidden="true">›</span></button>
       ${sub ? `<p class="ptab-s">${esc(sub)}</p>` : ''}
       <div class="ptbr hd${head.split('<span').length - 1 === 2 ? ' p2' : ''}">${head}</div>${rows}

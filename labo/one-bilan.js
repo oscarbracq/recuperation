@@ -12,7 +12,8 @@ const WK_MET = [[/récup(?!s)/i, 'recovery'], [/VFC/i, 'hrv'], [/pouls|FC|battem
 function wkLinks(t) {
   const h = esc(t);
   return h.replace(/(?<![&#\w,.])(\d+(?:[,.]\d+)?(?:\s?h(?:\s?\d{2})?)?(?:\s?(?:%|g|kcal|min|L|ms|pts|points|battements|jours?|soirs?|\/10))?)/g, (m, x, off) => {
-    const before = h.slice(Math.max(0, off - 80), off + m.length + 30), mt = WK_MET.find(([re]) => re.test(before))?.[1];
+    const unit = /(%|h\d{0,2}|kcal|g|min|L|ms|pts|points|battements|\/10)$/.test(m.replace(/\s/g, '')) && !/J-$/.test(h.slice(Math.max(0, off - 2), off));
+    const before = h.slice(Math.max(0, off - 80), off + m.length + 30), mt = unit ? WK_MET.find(([re]) => re.test(before))?.[1] : null;
     return `<b class="wkv"${mt ? ` data-metric="${mt}" role="button"` : ''}>${m}</b>`; });
 }
 // La semaine qui vient : séances prévues et compétition proche, pour des conseils qui servent vraiment.
@@ -23,7 +24,7 @@ function wkNext(end, A, N) {
   const dn = k => new Date(k + 'T12:00:00').toLocaleDateString('fr-FR', {weekday: 'short'}).replace('.', '');
   const c = typeof capGet === 'function' ? capGet() : null;
   const comp = c ? [...(c.steps || []).filter(s => s.d && !s.done), {d: c.date, t: c.res}].filter(s => s.d > end && s.d <= addDays(end, 10)).sort((a, b) => a.d.localeCompare(b.d))[0] : null;
-  if (comp) { const j = daysBetween(end, comp.d), nm = String(comp.t || 'Compétition').split(':')[0];
+  if (comp) { const j = daysBetween(end, comp.d), nm = String(comp.t || 'Compétition').split(':')[0].trim();
     out.push([6, `${nm} ${fmtShort(comp.d).replace(/\.$/, '')} (J-${j}) : dernière séance de sprint intense ${j >= 5 ? '3 jours avant' : 'au plus tard 2 jours avant'}, puis léger ; même heure de coucher 3 soirs avant.`]); }
   const recLow = A.rec != null && N.rec != null && A.rec < N.rec - 3;
   if (dbl.length >= 3) out.push([recLow ? 4.6 : 3.4, `${dbl.length} jours doubles prévus (${dbl.map(dn).join(', ')}) : les jours entre eux restent vraiment calmes (marche, mobilité), sinon la piste du soir perd sa qualité.`]);

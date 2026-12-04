@@ -2091,6 +2091,8 @@ html.one:not([data-theme="dark"]) :is(b,span,small,strong,p,em,i,div)[style*="co
 .ptbr>span{padding:9px 4px;border-radius:10px;background:var(--card2);font-size:.9375rem;font-weight:600}
 .ptbr+.ptbr{margin-top:6px}
 .ptbr .n{background:none;color:var(--fg2);font-weight:700}
+.ptbs{margin:12px 2px 6px;font-size:.75rem;font-weight:700;color:var(--fg2);text-transform:uppercase;letter-spacing:.04em}
+.ptbr.hd+.ptbs{margin-top:4px}
 .ptbr.hd>span{background:none;padding:0 2px 2px;font-size:.6875rem;font-weight:700;color:var(--fg2);text-transform:uppercase;letter-spacing:.04em}
 .ptab-why{margin-top:8px}
 .ptab-why summary{font-size:.8125rem;font-weight:600;color:var(--accent);cursor:pointer}
@@ -2563,6 +2565,11 @@ canvas.vbar{position:absolute;inset:0;width:100%;height:100%;pointer-events:none
 .wkupd{animation:wkupd 1.6s ease-out 1}
 @keyframes wkupd{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--accent) 45%,transparent)}100%{box-shadow:0 0 0 14px transparent}}
 @media (prefers-reduced-motion:reduce){.wkupd{animation:none}}
+
+/* v203 · Accessibilité : si le téléphone demande « réduire les animations », aucune animation ne tourne en boucle ni ne bouge l écran. */
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;animation-delay:0s!important;scroll-behavior:auto!important}}
+/* v203 · Deux cartes l une sous l autre ne se touchent plus (page Sommeil, Tendance…). */
+:not(.stack,.pagrid)>.card+.card,:not(.stack,.pagrid)>.card+.pop,:not(.stack,.pagrid)>.pop+.card{margin-top:12px}
 </style>
 
 <div class="aura" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
@@ -2651,7 +2658,7 @@ const fmtDay = k => new Date(k + 'T12:00:00').toLocaleDateString('fr-FR', {weekd
 const fmtShort = k => new Date(k + 'T12:00:00').toLocaleDateString('fr-FR', {weekday:'short', day:'numeric', month:'short'});
 const short = k => { const [, m, d] = k.split('-'); return d + '/' + m; };
 const fx = (v, n = 0) => v == null || isNaN(v) ? '–' : Number(v).toLocaleString('fr-FR', {minimumFractionDigits:n, maximumFractionDigits:n});
-const hmH = h => h == null ? '–' : `${Math.floor(h)} h ${String(Math.round(h % 1 * 60)).padStart(2, '0')}`;
+const hmH = h => { if (h == null || !isFinite(h)) return '–'; const m = Math.round(Math.abs(h) * 60), sg = h < 0 ? '-' : ''; return m < 60 ? sg + m + ' min' : `${sg}${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}`; };  // arrondi à la minute : jamais « 1 h 60 »
 const pct = (v, ref) => v == null || !ref ? null : (v - ref) / ref * 100;
 const sgn = p => p == null ? '' : Math.abs(p) < .5 ? 'stable' : (p >= 0 ? '+' : '−') + fx(Math.abs(p)) + ' %';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -3040,7 +3047,7 @@ function popBlock(id, v) {
   const p = POP(id); if (!p || v == null) return '';
   const P = x => clamp((x - p.lo) / (p.hi - p.lo) * 100, 2, 98);
   const good = p.better === 'high' ? v >= p.mean : v <= p.mean;
-  return `<div class="pop"><span>${esc(p.txt)}</span><div class="range"><span class="zone" style="left:${P(p.mean) - 1}%;width:2%;background:var(--fg3)"></span><i style="left:${P(v)}%;--cur:${good ? 'var(--good)' : 'var(--warn)'}"></i></div><div class="rlab"><span>${fx(p.lo)}</span><span>moyenne</span><span>${fx(p.hi)}</span></div></div>`;
+  return `<div class="pop"><span>${esc(p.txt)}</span><div class="range"><span class="zone" style="left:${P(p.mean) - 1}%;width:2%;background:var(--fg3)"></span><i style="left:${P(v)}%;--cur:${good ? 'var(--good)' : 'var(--warn)'}"></i></div><div class="rlab" style="position:relative"><span>${fx(p.lo)}</span><span style="position:absolute;left:${clamp(P(p.mean), 18, 82)}%;transform:translateX(-50%)">moyenne</span><span>${fx(p.hi)}</span></div></div>`;
 }
 
 /* ---------- one line about the page that is open ---------- */
@@ -4405,7 +4412,7 @@ function sleepLine() {
   const kG = lastKey('sleepH'), goal = bedGoal(), gv = hm2min(goal), bed = kG ? hm2min(G(kG, 'bed')) : null;
   let debt = 0, n = 0; for (let i = 0; i < 7; i++) { const v = VAL.sleepH(addDays(TODAY, -i)); if (v != null) { debt += Math.max(0, sleepGoal() - v); n++; } }
   const gap = bed != null && gv != null ? bed - gv : null;
-  return `<p class="small muted" style="margin:10px 0 0">Coucher prévu ${esc(tfr(goal))}${gap != null ? ` · cette nuit ${gap > 0 ? '+' : ''}${gap} min` : ''}${n ? ` · dette 7 j : ${fx(Math.floor(debt))} h ${String(Math.round((debt % 1) * 60)).padStart(2, '0')} sur tes ${fx(sleepGoal(), 0)} h` : ''}</p>`;
+  return `<p class="small muted" style="margin:10px 0 0">Coucher prévu ${esc(tfr(goal))}${gap != null ? ` · cette nuit ${gap > 0 ? '+' : ''}${gap} min` : ''}${n ? ` · dette 7 j : ${hmH(debt)} sur tes ${fx(sleepGoal(), 0)} h` : ''}</p>`;
 }
 function routineCard() {
   const k = TODAY, L = routineOf(k), d = routineDone(k), n = L.filter(x => d[x]).length;
@@ -5770,7 +5777,7 @@ function sleepNeed() {
   const avg = n ? sum / n : null;
   return `<div class="card sneed"><div class="chead" style="margin:0"><span class="eyebrow">Ton besoin de sommeil</span>
       <span class="stepper"><button type="button" data-sneed="-0.25" aria-label="Moins 15 minutes">−</button><b class="num">${hmH(g)}</b><button type="button" data-sneed="0.25" aria-label="Plus 15 minutes">+</button></span></div>
-    ${n ? `<p class="small" style="margin:8px 0 0">Sur 7 nuits : ${hmH(avg)} en moyenne, ${debt > .1 ? `il te manque <b>${hmH(debt)}</b>` : debt < -.1 ? `<b>${hmH(-debt)}</b> en plus de ton besoin` : 'pile ton besoin'}.</p>` : ''}
+    ${n ? `<p class="small" style="margin:8px 0 0">Sur 7 nuits : ${hmH(avg)} en moyenne, ${debt > .1 ? `il te manque <b>${hmH(debt / n)} par nuit</b>, soit ${hmH(debt)} sur ${n} nuit${n > 1 ? 's' : ''}` : debt < -.1 ? `<b>${hmH(-debt / n)} par nuit</b> en plus de ton besoin` : 'pile ton besoin'}.</p>` : ''}
     <p class="small muted" style="margin:6px 0 0">Coucher prévu à ${tfr(bedGoal())} dans ton planning.</p></div>`;
 }
 document.addEventListener('click', e => {
@@ -5888,7 +5895,7 @@ const srcTxt = o => Object.entries(o).sort((a, b) => b[1] - a[1]).map(([n, m]) =
 function effortParts() {
   const k = effortDay(TODAY) ? TODAY : addDays(TODAY, -1), parts = effParts;
   const t = parts(k), av = f => mean([...Array(30)].map((_, i) => parts(addDays(k, -1 - i))[f]));
-  const hm = m => `${Math.floor(m / 60)}:${String(Math.round(m % 60)).padStart(2, '0')}`;
+  const hm = m => { m = Math.round(m); return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`; };
   // Only what was done shows, each line saying which activities it holds (FC split at 80 % of his max).
   const R = [['Activité modérée', srcTxt(t.src.lo) + ' · FC sous 80 %', t.lo, av('lo'), hm, 'lo'], ['Activité intense', srcTxt(t.src.hi) + ' · FC au-dessus de 80 %', t.hi, av('hi'), hm, 'hi'], ['Musculation', t.gymN || 'temps de séance', t.gym, av('gym'), hm, 'gym'], ['Sprint', 'mètres au-dessus de 90 %', t.sp, av('sp'), v => fx(v) + ' m', 'sp']].filter(r => r[2] > 0);
   const e = effortDay(k); if (!e && !R.length) return '';
@@ -5897,7 +5904,7 @@ function effortParts() {
     <p class="pfoot">▲▼ par rapport à ta moyenne par jour des 30 derniers jours</p>
     <p class="small" style="margin:8px 0 0">${e >= 18 ? 'Effort maximal : ton corps a besoin d\'une vraie nuit et d\'une journée calme derrière.' : e >= 14 ? 'Effort soutenu : ton système cardiovasculaire et tes muscles ont bien travaillé.' : e >= 10 ? 'Effort modéré : bonne dose sans entamer ta récupération.' : 'Effort léger : parfait pour un jour de récupération.'}</p></div>`;
 }
-const hmM = m => m == null ? '–' : `${Math.floor(m / 60)} h ${String(Math.round(m % 60)).padStart(2, '0')}`;
+const hmM = m => m == null ? '–' : hmH(m / 60);
 const PART = {
   score: ['Performance du sommeil', 'var(--violet)', '%', k => sleepScore(k)?.score, v => fx(v) + ' %', 'La moitié vient de tes heures par rapport à ton besoin, un quart de ta régularité, un quart de ton efficacité. Sous 70 % : insuffisant, de 70 à 85 % : suffisant, au-dessus : optimal.'],
   hrs: ['Heures par rapport au besoin', 'var(--violet)', '%', k => sleepScore(k)?.hrs, v => fx(v) + ' %', 'Ton temps de sommeil divisé par ton besoin. Chez des sportifs qui ont allongé leurs nuits vers 9 à 10 h pendant plusieurs semaines, les sprints sont devenus plus rapides et les réactions plus vives (Mah et al., 2011).'],
@@ -14780,8 +14787,14 @@ function planTable(p) {
     if (e.t === 'test') { head = '<span>#</span><span>Essai</span>'; rows = Array.from({length: it.reps || 3}, (_, j) => `<div class="ptbr p2"><span class="n">${j + 1}</span>${cell('essai')}</div>`).join(''); }
     else if (it.min || e.u === 'min') { head = '<span></span><span>Durée</span>'; rows = `<div class="ptbr p2"><span class="n">1</span>${cell((it.min || it.reps || '') + ' min')}</div>`; }
     else if (it.seq) {
-      head = '<span>#</span><span>Distances</span><span>Intensité</span><span>Récup</span>';
-      rows = Array.from({length: it.blocks || 1}, (_, j) => `<div class="ptbr"><span class="n">${j + 1}</span>${cell(it.seq.join(' + ') + ' m')}${cell(it.pct ? it.pct + ' %' : '')}${cell(it.brest ? fmtRest(it.brest) : it.rest ? fmtRest(it.rest) : '')}</div>`).join('');
+      // Comme en muscu : une ligne par course (4 × 100 m = 4 lignes). Si une série enchaîne plusieurs distances
+      // (50 m + 150 m), chaque course a sa ligne, rangée sous « Série 1, 2… ». Récup : entre les courses, puis entre les séries.
+      head = '<span>#</span><span>Distance</span><span>Intensité</span><span>Récup</span>';
+      const B = Math.max(1, +it.blocks || 1), sq = it.seq, multi = sq.length > 1, inten = it.pct ? it.pct + ' %' : it.rpct ? it.rpct + ' %' : '';
+      let n = 0;
+      rows = Array.from({length: B}, (_, b) => (multi && B > 1 ? `<div class="ptbs">Série ${b + 1}</div>` : '') + sq.map((d, j) => {
+        const r = j < sq.length - 1 ? it.rest : b < B - 1 ? (multi ? it.brest || it.rest : it.rest || it.brest) : null;
+        return `<div class="ptbr"><span class="n">${++n}</span>${cell(d + ' m')}${cell(inten)}${cell(r ? fmtRest(r) : '')}</div>`; }).join('')).join('');
     } else if (e.t === 'track' || trk) {
       head = '<span>#</span><span>Distance</span><span>Intensité</span><span>Récup</span>';
       rows = Array.from({length: +it.reps || 1}, (_, j) => `<div class="ptbr"><span class="n">${j + 1}</span>${cell((it.dist || '') + ' m')}${cell(it.pct ? it.pct + ' %' : '')}${cell(it.rest ? fmtRest(it.rest) : '')}</div>`).join('');
@@ -14792,7 +14805,7 @@ function planTable(p) {
       const nx = p.items[i + 1]?.link; // enchaîné avec le suivant : « X » = tout de suite, pas de récup
       rows = Array.from({length: +it.sets || 1}, (_, j) => `<div class="ptbr"><span class="n">${j + 1}</span>${cell(reps)}${cell(kg)}${nx ? '<span class="supx" title="Enchaîne tout de suite">X</span>' : cell(it.rest ? fmtRest(it.rest) : '')}</div>`).join('');
     }
-    const sub = [it.pct && !(e.t === 'track' || trk) ? it.pct + ' % du max' : '', it.ct && it.ct !== 'iso' ? ctName(it.ct) : it.ct === 'iso' ? 'isométrique' : '', it.link ? 'enchaîné avec le précédent' : ''].filter(Boolean).join(' · ');
+    const sub = [it.rpct ? 'retenu à ' + it.rpct + ' %' : '', it.pct && !(e.t === 'track' || trk) ? it.pct + ' % du max' : '', it.ct && it.ct !== 'iso' ? ctName(it.ct) : it.ct === 'iso' ? 'isométrique' : '', it.link ? 'enchaîné avec le précédent' : ''].filter(Boolean).join(' · ');
     return `<div class="ptab${it.link ? ' plink' : ''}"><button type="button" class="ptab-h" data-tex="${it.ex}">${lab}<b>${esc(e.n)}</b><span class="ptab-go" aria-hidden="true">›</span></button>
       ${sub ? `<p class="ptab-s">${esc(sub)}</p>` : ''}
       <div class="ptbr hd${head.split('<span').length - 1 === 2 ? ' p2' : ''}">${head}</div>${rows}
@@ -16243,7 +16256,7 @@ function spParse(txt) {
   let j; try { j = JSON.parse((m ? m[1] : txt).trim()); } catch (e) { CSP.err = 'Je n\'arrive pas à lire la réponse : recolle tout le bloc json de Claude.'; return; }
   const unk = new Set(), ses = (Array.isArray(j.sessions) ? j.sessions : []).filter(s => /^\d{4}-\d\d-\d\d$/.test(s.date || ''));
   for (const s of ses) { s.items = (s.items || []).filter(it => { const ok = EXI[it.ex] && exOf(it.ex).t === 'track'; if (!ok) unk.add(it.ex); return ok; });
-    for (const it of s.items) if (it.seq) { it.seq = (Array.isArray(it.seq) ? it.seq : [it.seq]).map(Number).filter(x => x > 0); it.blocks = +it.blocks || 1; it.reps = it.seq.length * it.blocks; it.dist = Math.round(it.seq.reduce((a, b) => a + b, 0) / it.seq.length); } }
+    for (const it of s.items) if (it.seq) { it.seq = (Array.isArray(it.seq) ? it.seq : [it.seq]).map(Number).filter(x => x > 0); it.blocks = +it.blocks || 1; if (it.seq.length > 1 && it.blocks === 1 && it.seq.every(x => x === it.seq[0])) { it.blocks = it.seq.length; it.seq = [it.seq[0]]; } it.reps = it.seq.length * it.blocks; it.dist = Math.round(it.seq.reduce((a, b) => a + b, 0) / it.seq.length); } }
   CSP.parsed = ses.filter(s => s.items.length); CSP.unk = [...unk]; if (!CSP.parsed.length) { CSP.parsed = null; CSP.err = 'Aucune séance de piste dans la réponse.'; }
 }
 async function spSend() {
@@ -16852,7 +16865,8 @@ const WK_MET = [[/récup(?!s)/i, 'recovery'], [/VFC/i, 'hrv'], [/pouls|FC|battem
 function wkLinks(t) {
   const h = esc(t);
   return h.replace(/(?<![&#\w,.])(\d+(?:[,.]\d+)?(?:\s?h(?:\s?\d{2})?)?(?:\s?(?:%|g|kcal|min|L|ms|pts|points|battements|jours?|soirs?|\/10))?)/g, (m, x, off) => {
-    const before = h.slice(Math.max(0, off - 80), off + m.length + 30), mt = WK_MET.find(([re]) => re.test(before))?.[1];
+    const unit = /(%|h\d{0,2}|kcal|g|min|L|ms|pts|points|battements|\/10)$/.test(m.replace(/\s/g, '')) && !/J-$/.test(h.slice(Math.max(0, off - 2), off));
+    const before = h.slice(Math.max(0, off - 80), off + m.length + 30), mt = unit ? WK_MET.find(([re]) => re.test(before))?.[1] : null;
     return `<b class="wkv"${mt ? ` data-metric="${mt}" role="button"` : ''}>${m}</b>`; });
 }
 // La semaine qui vient : séances prévues et compétition proche, pour des conseils qui servent vraiment.
@@ -16863,7 +16877,7 @@ function wkNext(end, A, N) {
   const dn = k => new Date(k + 'T12:00:00').toLocaleDateString('fr-FR', {weekday: 'short'}).replace('.', '');
   const c = typeof capGet === 'function' ? capGet() : null;
   const comp = c ? [...(c.steps || []).filter(s => s.d && !s.done), {d: c.date, t: c.res}].filter(s => s.d > end && s.d <= addDays(end, 10)).sort((a, b) => a.d.localeCompare(b.d))[0] : null;
-  if (comp) { const j = daysBetween(end, comp.d), nm = String(comp.t || 'Compétition').split(':')[0];
+  if (comp) { const j = daysBetween(end, comp.d), nm = String(comp.t || 'Compétition').split(':')[0].trim();
     out.push([6, `${nm} ${fmtShort(comp.d).replace(/\.$/, '')} (J-${j}) : dernière séance de sprint intense ${j >= 5 ? '3 jours avant' : 'au plus tard 2 jours avant'}, puis léger ; même heure de coucher 3 soirs avant.`]); }
   const recLow = A.rec != null && N.rec != null && A.rec < N.rec - 3;
   if (dbl.length >= 3) out.push([recLow ? 4.6 : 3.4, `${dbl.length} jours doubles prévus (${dbl.map(dn).join(', ')}) : les jours entre eux restent vraiment calmes (marche, mobilité), sinon la piste du soir perd sa qualité.`]);
@@ -17690,6 +17704,30 @@ setInterval(() => { if (S.mod !== 'home' || document.hidden || P?.stack?.length)
     for (const [k, id] of mv) dated[k] = id;
     try { if (mv.length) await saveTset({dated}); S.app = {...S.app, mig202: true}; await dbSet('settings/app', {...S.app, updatedAt: new Date().toISOString()});
       if (mv.length) toast('Séances remises à leur place : lundi, mercredi, vendredi'); } catch (e) { /* on réessaiera */ }
+  }, 1500);
+})();
+
+/* ================= v203 : séances de piste du coach au format « une ligne par course », chasse aux bugs ================= */
+
+// 1) Les séances de piste créées depuis le planning du coach : « 100 + 100 + 100 + 100 m » en une seule série devient
+//    4 courses de 100 m (4 lignes à valider une par une, comme les séries en muscu). Rien d'autre ne change :
+//    mêmes distances, même intensité, même récup. Une seule fois (settings/app.mig203).
+const seqSplit = it => { if (!it?.seq || it.seq.length < 2 || (+it.blocks || 1) !== 1 || !it.seq.every(x => x === it.seq[0])) return false;
+  it.blocks = it.seq.length; it.seq = [it.seq[0]]; it.reps = it.blocks; it.dist = it.seq[0]; return true; };
+(function mig203() {
+  const t = setInterval(async () => {
+    if (!S.app?.updatedAt || !S.plans || !Object.keys(S.plans).length || typeof dbSet !== 'function') return;
+    clearInterval(t); if (S.app.mig203) return;
+    let n = 0;
+    try {
+      for (const p of Object.values(S.plans)) {
+        if (p.deleted || p.kind !== 'track' || !(p.coach || /^(csp|athle)-/.test(p.id || ''))) continue;
+        const q = structuredClone(p); if (!(q.items || []).map(seqSplit).some(Boolean)) continue;
+        q.updatedAt = new Date().toISOString(); S.plans = {...S.plans, [q.id]: q}; await dbSet('plans/' + q.id, q); n++;
+      }
+      S.app = {...S.app, mig203: true}; await dbSet('settings/app', {...S.app, updatedAt: new Date().toISOString()});
+      if (n) { toast(`${n} séance${n > 1 ? 's' : ''} de piste du coach : une ligne par course`); try { render(); if (P.stack.length) paneRender(); } catch (e) {} }
+    } catch (e) { /* on réessaiera au prochain lancement */ }
   }, 1500);
 })();
 

@@ -55,7 +55,7 @@ function spParse(txt) {
   let j; try { j = JSON.parse((m ? m[1] : txt).trim()); } catch (e) { CSP.err = 'Je n\'arrive pas à lire la réponse : recolle tout le bloc json de Claude.'; return; }
   const unk = new Set(), ses = (Array.isArray(j.sessions) ? j.sessions : []).filter(s => /^\d{4}-\d\d-\d\d$/.test(s.date || ''));
   for (const s of ses) { s.items = (s.items || []).filter(it => { const ok = EXI[it.ex] && exOf(it.ex).t === 'track'; if (!ok) unk.add(it.ex); return ok; });
-    for (const it of s.items) if (it.seq) { it.seq = (Array.isArray(it.seq) ? it.seq : [it.seq]).map(Number).filter(x => x > 0); it.blocks = +it.blocks || 1; it.reps = it.seq.length * it.blocks; it.dist = Math.round(it.seq.reduce((a, b) => a + b, 0) / it.seq.length); } }
+    for (const it of s.items) if (it.seq) { it.seq = (Array.isArray(it.seq) ? it.seq : [it.seq]).map(Number).filter(x => x > 0); it.blocks = +it.blocks || 1; if (it.seq.length > 1 && it.blocks === 1 && it.seq.every(x => x === it.seq[0])) { it.blocks = it.seq.length; it.seq = [it.seq[0]]; } it.reps = it.seq.length * it.blocks; it.dist = Math.round(it.seq.reduce((a, b) => a + b, 0) / it.seq.length); } }
   CSP.parsed = ses.filter(s => s.items.length); CSP.unk = [...unk]; if (!CSP.parsed.length) { CSP.parsed = null; CSP.err = 'Aucune séance de piste dans la réponse.'; }
 }
 async function spSend() {

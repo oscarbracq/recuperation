@@ -626,6 +626,8 @@ html.one:not([data-theme="dark"]) :is(b,span,small,strong,p,em,i,div)[style*="co
 .ptbr>span{padding:9px 4px;border-radius:10px;background:var(--card2);font-size:.9375rem;font-weight:600}
 .ptbr+.ptbr{margin-top:6px}
 .ptbr .n{background:none;color:var(--fg2);font-weight:700}
+.ptbs{margin:12px 2px 6px;font-size:.75rem;font-weight:700;color:var(--fg2);text-transform:uppercase;letter-spacing:.04em}
+.ptbr.hd+.ptbs{margin-top:4px}
 .ptbr.hd>span{background:none;padding:0 2px 2px;font-size:.6875rem;font-weight:700;color:var(--fg2);text-transform:uppercase;letter-spacing:.04em}
 .ptab-why{margin-top:8px}
 .ptab-why summary{font-size:.8125rem;font-weight:600;color:var(--accent);cursor:pointer}
@@ -1098,3 +1100,8 @@ canvas.vbar{position:absolute;inset:0;width:100%;height:100%;pointer-events:none
 .wkupd{animation:wkupd 1.6s ease-out 1}
 @keyframes wkupd{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--accent) 45%,transparent)}100%{box-shadow:0 0 0 14px transparent}}
 @media (prefers-reduced-motion:reduce){.wkupd{animation:none}}
+
+/* v203 · Accessibilité : si le téléphone demande « réduire les animations », aucune animation ne tourne en boucle ni ne bouge l écran. */
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;animation-delay:0s!important;scroll-behavior:auto!important}}
+/* v203 · Deux cartes l une sous l autre ne se touchent plus (page Sommeil, Tendance…). */
+:not(.stack,.pagrid)>.card+.card,:not(.stack,.pagrid)>.card+.pop,:not(.stack,.pagrid)>.pop+.card{margin-top:12px}
