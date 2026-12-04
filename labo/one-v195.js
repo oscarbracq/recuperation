@@ -24,10 +24,10 @@ setInterval(qDot, 30e3); new MutationObserver(() => { clearTimeout(qDot.t); qDot
 document.addEventListener('visibilitychange', () => { if (!document.hidden) qDot(); });
 
 // 4) Les séances du coach envoyées en image (WhatsApp, capture, PDF) : Claude les recopie telles quelles, avec ses
-//    conseils, et ajoute en haut de chaque séance UNE phrase pour travailler un défaut d'Oscar. Sur téléphone aussi.
-sprintChip = () => `<button type="button" class="seachip coachchip" data-coachsp aria-label="Coach sprint : créer des séances de piste"><span>Coach</span><b>Sprint</b></button>`;
+//    conseils, et ajoute en haut de chaque séance UNE phrase pour travailler un défaut d'Oscar. Sur ordinateur seulement (demande d'Oscar, v204).
+sprintChip = () => !isPC() ? '' : `<button type="button" class="seachip coachchip" data-coachsp aria-label="Coach sprint : créer des séances de piste"><span>Coach</span><b>Sprint</b></button>`;
 const tSes195 = tSessions;
-tSessions = () => tSes195().replace('data-tnew>+ Créer une séance</button>', 'data-tnew>+ Créer une séance</button><button class="btn ghost" style="margin-top:8px;width:100%" data-spimg>Séances de mon coach (image)</button>');
+tSessions = () => !isPC() ? tSes195() : tSes195().replace('data-tnew>+ Créer une séance</button>', 'data-tnew>+ Créer une séance</button><button class="btn ghost" style="margin-top:8px;width:100%" data-spimg>Séances de mon coach (image)</button>');
 const spPrompt0 = spPrompt;
 // Numéro de semaine ISO (celui des tableaux de coach : « Semaine 49 »), du lundi au dimanche.
 function isoWk(k) { const d = new Date(k + 'T12:00:00'), t = new Date(d); t.setDate(d.getDate() + 3 - (d.getDay() + 6) % 7); const y = new Date(t.getFullYear(), 0, 4); return 1 + Math.round(((t - y) / 864e5 - 3 + (y.getDay() + 6) % 7) / 7); }
