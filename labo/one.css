@@ -1114,3 +1114,10 @@ canvas.vbar{position:absolute;inset:0;width:100%;height:100%;pointer-events:none
 .sheet header .sh-men svg{color:var(--blue,#0a84ff)}
 .sheet header .sh-men:active{transform:scale(.92)}
 .sheet header .sh-men.due::after{content:"";position:absolute;top:4px;right:4px;width:7px;height:7px;border-radius:50%;background:#0a84ff;box-shadow:0 0 0 2px var(--card,#1c1c1e)}
+/* v206 : notes du coach, le bouton « Ajouter » prenait toute la largeur (champ écrasé, bouton hors de la carte) */
+.cprow{align-items:stretch}.cprow input{flex:1 1 auto;min-width:0;width:auto!important}.cprow .btn{flex:0 0 auto;width:auto!important;min-width:0;margin:0!important}
+/* v206 : gourdes au toucher, la page défile normalement par-dessus */
+.wtap{touch-action:manipulation!important;cursor:pointer;-webkit-user-select:none;user-select:none;font:inherit;border:0}
+.btl2.wtap{width:100%}.rbtl .rq.wtap{color:var(--fg2)}.rbtl .rq.wtap.on{color:#40C8E0}.wglass .rq.wtap.on{color:#3E9BFF;box-shadow:inset 0 0 0 1.5px #3E9BFF}
+.sheet header .sh-men svg{color:currentColor}
+.wglass+.hint{display:block;margin-top:10px}
