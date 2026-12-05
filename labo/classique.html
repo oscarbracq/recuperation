@@ -5767,7 +5767,8 @@ const SICK = [['gorge', 'Mal de gorge', 'haut'], ['nez', 'Nez qui coule', 'haut'
 const SICK_Z = [['haut', 'Au-dessus du cou'], ['poit', 'Poitrine'], ['gen', 'Tout le corps'], ['dig', 'Ventre'], ['autre', 'Autres']];
 const qmPick = k => { const f = S.qmForce; S.qmForce = null; if (f) return f; if (M(k, 'mornAt')) return 'soir'; return k === TODAY && new Date().getHours() < 14 ? 'matin' : 'soir'; };
 // Les synthèses enregistrées, chacune suivie de son bouton « Modifier » (les questions répondues disparaissent).
-const qmEveLocked = k => k === TODAY && new Date().getHours() < 18 && !S.manual[k]?.closed;
+// v205 : plus de verrou horaire (Oscar remplit quand il veut) ; avant 18 h, juste un rappel que le soir reste l'idéal.
+const qmEveLocked = () => false, qmEveSoon = k => k === TODAY && new Date().getHours() < 18 && !S.manual[k]?.closed;
 const qmMornPart = k => M(k, 'mornAt') ? mornSyn(k) + '<button type="button" class="btn ghost qmod" data-qm="matin">Modifier le matin</button>' : '<button type="button" class="btn ghost qmod" data-qm="matin">Remplir le questionnaire du matin</button>';
 const qmSeg = () => `<div class="seg qmseg" role="group" aria-label="Moment du questionnaire">${[['matin', 'Le matin'], ['soir', 'Le soir']].map(([v, l]) => `<button type="button" data-qm="${v}" aria-pressed="${S.qm === v}">${l}</button>`).join('')}</div>`;
 const sickHtml = () => { const on = draft.sick || [], ch = ([id, l]) => `<button type="button" class="chip" data-qsick="${id}" aria-pressed="${on.includes(id)}">${l}</button>`, more = SICK.slice(6), nOn = more.filter(x => on.includes(x[0])).length;
@@ -5819,7 +5820,7 @@ noteBody = k => {
   const h = noteBody0(k), i1 = h.indexOf('<h2 class="qh">Le matin'), i2 = h.indexOf('<h2 class="qh">La journée'); if (i1 < 0 || i2 < 0) return h;
   const head = h.slice(0, i1), mor = h.slice(i1, i2), eve = h.slice(i2);
   return head + (S.qm === 'matin' ? mor + sickHtml() + '<p class="small muted" style="margin:14px 4px 0">« Enregistrer le matin » garde tes réponses et te donne la synthèse. Le soir, tu complètes ta journée.</p>'
-    : qmMornPart(k) + (qmEveLocked(k) ? `<div class="card qlock"><b>La partie du soir s'ouvre à 18 h</b><span class="small muted">Tu recevras la notification à ${esc(String(S.app?.questEve || '20:30')).replace(':', ' h ')} pour la remplir.</span></div>` : (eve.includes('<div class="sec-label">Information pour l\'appli') ? eve.replace('<div class="sec-label">Information pour l\'appli', eveHtml() + '<div class="sec-label">Information pour l\'appli') : eve.replace('<div class="sec-label">Eau</div>', eveHtml() + '<div class="sec-label">Eau</div>'))));
+    : qmMornPart(k) + (qmEveSoon(k) ? `<p class="small muted" style="margin:14px 4px 0">Le soir reste le meilleur moment pour ta journée, mais tu peux remplir maintenant.</p>` : '') + ((eve.includes('<div class="sec-label">Information pour l\'appli') ? eve.replace('<div class="sec-label">Information pour l\'appli', eveHtml() + '<div class="sec-label">Information pour l\'appli') : eve.replace('<div class="sec-label">Eau</div>', eveHtml() + '<div class="sec-label">Eau</div>'))));
 };
 // La notification du matin (ou l'appli ouverte le matin sans avoir répondu) ouvre directement le questionnaire du matin.
 function qmAuto(force) {
@@ -7981,8 +7982,8 @@ function painCoach() {
     const B = [...bar.querySelectorAll('[role=tab]')].filter(b => !b.hidden && b.offsetParent !== null); return {B, i: B.findIndex(b => b.getAttribute('aria-selected') === 'true')}; };
   const tabKey = b => b.dataset.tab || b.dataset.mtab;
   // The neighbour page, drawn the same way as when it is open (kept a little while, so the swipe starts at once).
-  function pageHtml(mod, t) {
-    const id = mod + '|' + t, c = cache[id]; if (c && Date.now() - c.at < 20000) return c.html;
+  function pageHtml(mod, t, stale) {
+    const id = mod + '|' + t, c = cache[id]; if (c && (stale || Date.now() - c.at < 20000)) return c.html;
     let html = '';
     try {
       if (mod === 'R') { const o = S.tab; S.tab = t; try { html = ({today: vToday, trends: vTrends, rsess: vRSess, rlib: vRLib, reports: vReports, profile: vProfile}[t] || (() => ''))() + footer(); } finally { S.tab = o; } }
@@ -7995,10 +7996,14 @@ function painCoach() {
   const idle = window.requestIdleCallback || (f => setTimeout(f, 300));
   function warm() { const T = tabs(); if (!T || T.i < 0 || S.mod === 'home') return; const m = S.mod; [T.B[T.i - 1], T.B[T.i + 1]].forEach(b => b && idle(() => { if (S.mod === m) pageHtml(m, tabKey(b)); })); }
   window.tabWarm = () => { for (const k in cache) delete cache[k]; warm(); };
+  // v205 : préparée aussi après un appui sur la barre du bas, un retour à l'Accueil ou un glissement (avant : seulement
+  // après l'ancienne barre d'onglets, donc presque jamais prête).
+  window.tabPage = pageHtml;
+  let wt = 0; window.tabWarmSoft = () => { clearTimeout(wt); wt = setTimeout(warm, 450); };
   document.addEventListener('click', e => { if (e.target.closest?.('[data-tab],[data-mtab]')) setTimeout(warm, 400); }, true);
   // The page on each side: the next tab of the part, or (when a page asks for it, TAB_XNB) a page beyond the tabs.
   // vid: the page the copy shows (its styles follow it: gv-v-trends, gv-t-view…).
-  const nbOf = (T, k) => { const b = T.B[T.i + k]; if (b) return {vid: S.mod === 'R' ? 'v-' + tabKey(b) : S.mod === 'T' ? 't-view' : 'f-view', html: () => pageHtml(S.mod, tabKey(b)), go: () => b.click()}; return window.TAB_XNB?.(k, T, pageHtml) || null; };
+  const nbOf = (T, k) => { const b = T.B[T.i + k]; if (b) return {vid: S.mod === 'R' ? 'v-' + tabKey(b) : S.mod === 'T' ? 't-view' : 'f-view', html: () => pageHtml(S.mod, tabKey(b), true), go: () => b.click()}; return window.TAB_XNB?.(k, T, pageHtml) || null; };
   function ghost(el, n) {
     const g = document.createElement('div'), r = (n.box || el).getBoundingClientRect();
     g.className = (n.cls ?? el.className) + ' tab-ghost' + (n.vid ? ' gv-' + n.vid : ''); g.setAttribute('aria-hidden', 'true'); g.innerHTML = n.html();

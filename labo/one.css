@@ -1023,7 +1023,7 @@ html.one.one-pl :is(.one-hmen,.one-hcap),html.kbdlib :is(.one-hmen,.one-hcap){op
 /* v194 : accueil plus aéré · le bilan descend un peu, ses chiffres en gras se touchent (courbe), la carte ouvre la page Bilan */
 html.one #hm.one-hm .wk.wkb,html.one .one-hm .wk.wkb{margin-top:clamp(28px,7vh,64px)!important;margin-bottom:24px!important;cursor:pointer;transition:transform .25s cubic-bezier(.34,1.56,.64,1)}
 html.one .wk.wkb:active{transform:scale(.985)}
-html.one #mod-home #hm-head{margin-top:clamp(64px,10vh,96px)}
+html.one #mod-home #hm-head,html.one .tab-ghost .hm-head{margin-top:clamp(64px,10vh,96px)}
 .wkv{font-weight:650;color:var(--fg)}.wkv[data-metric]{cursor:pointer;text-decoration:underline;text-decoration-color:color-mix(in srgb,var(--fg) 25%,transparent);text-underline-offset:3px}
 .wk-h small{white-space:nowrap}
 .one-capn{font-size:.72rem;font-weight:800;letter-spacing:-.01em}
@@ -1105,3 +1105,12 @@ canvas.vbar{position:absolute;inset:0;width:100%;height:100%;pointer-events:none
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;animation-delay:0s!important;scroll-behavior:auto!important}}
 /* v203 · Deux cartes l une sous l autre ne se touchent plus (page Sommeil, Tendance…). */
 :not(.stack,.pagrid)>.card+.card,:not(.stack,.pagrid)>.card+.pop,:not(.stack,.pagrid)>.pop+.card{margin-top:12px}
+
+/* v205 · Plus de carrés « bilan mental » et « Ton cap » sur l'Accueil : le bilan mental est dans le questionnaire. */
+.one-hmen,.one-hcap{display:none!important}
+/* v205 · Santé mentale : petit carré en haut à gauche du questionnaire, en face de la croix. */
+.sheet header .sh-men{grid-column:1;grid-row:1;justify-self:start;position:relative;width:46px;height:46px;border-radius:16px;display:grid;place-items:center;align-content:center;gap:2px;background:var(--card2,#2c2c2e);color:var(--fg);font:inherit;font-size:.5rem;font-weight:800;line-height:1.05;letter-spacing:0;text-align:center;border:0;padding:0}
+.sheet header .sh-men[hidden]{display:none}
+.sheet header .sh-men svg{color:var(--blue,#0a84ff)}
+.sheet header .sh-men:active{transform:scale(.92)}
+.sheet header .sh-men.due::after{content:"";position:absolute;top:4px;right:4px;width:7px;height:7px;border-radius:50%;background:#0a84ff;box-shadow:0 0 0 2px var(--card,#1c1c1e)}

@@ -2488,7 +2488,7 @@ html.one.one-pl :is(.one-hmen,.one-hcap),html.kbdlib :is(.one-hmen,.one-hcap){op
 /* v194 : accueil plus aéré · le bilan descend un peu, ses chiffres en gras se touchent (courbe), la carte ouvre la page Bilan */
 html.one #hm.one-hm .wk.wkb,html.one .one-hm .wk.wkb{margin-top:clamp(28px,7vh,64px)!important;margin-bottom:24px!important;cursor:pointer;transition:transform .25s cubic-bezier(.34,1.56,.64,1)}
 html.one .wk.wkb:active{transform:scale(.985)}
-html.one #mod-home #hm-head{margin-top:clamp(64px,10vh,96px)}
+html.one #mod-home #hm-head,html.one .tab-ghost .hm-head{margin-top:clamp(64px,10vh,96px)}
 .wkv{font-weight:650;color:var(--fg)}.wkv[data-metric]{cursor:pointer;text-decoration:underline;text-decoration-color:color-mix(in srgb,var(--fg) 25%,transparent);text-underline-offset:3px}
 .wk-h small{white-space:nowrap}
 .one-capn{font-size:.72rem;font-weight:800;letter-spacing:-.01em}
@@ -2570,6 +2570,15 @@ canvas.vbar{position:absolute;inset:0;width:100%;height:100%;pointer-events:none
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;animation-delay:0s!important;scroll-behavior:auto!important}}
 /* v203 · Deux cartes l une sous l autre ne se touchent plus (page Sommeil, Tendance…). */
 :not(.stack,.pagrid)>.card+.card,:not(.stack,.pagrid)>.card+.pop,:not(.stack,.pagrid)>.pop+.card{margin-top:12px}
+
+/* v205 · Plus de carrés « bilan mental » et « Ton cap » sur l'Accueil : le bilan mental est dans le questionnaire. */
+.one-hmen,.one-hcap{display:none!important}
+/* v205 · Santé mentale : petit carré en haut à gauche du questionnaire, en face de la croix. */
+.sheet header .sh-men{grid-column:1;grid-row:1;justify-self:start;position:relative;width:46px;height:46px;border-radius:16px;display:grid;place-items:center;align-content:center;gap:2px;background:var(--card2,#2c2c2e);color:var(--fg);font:inherit;font-size:.5rem;font-weight:800;line-height:1.05;letter-spacing:0;text-align:center;border:0;padding:0}
+.sheet header .sh-men[hidden]{display:none}
+.sheet header .sh-men svg{color:var(--blue,#0a84ff)}
+.sheet header .sh-men:active{transform:scale(.92)}
+.sheet header .sh-men.due::after{content:"";position:absolute;top:4px;right:4px;width:7px;height:7px;border-radius:50%;background:#0a84ff;box-shadow:0 0 0 2px var(--card,#1c1c1e)}
 </style>
 
 <div class="aura" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
@@ -6881,7 +6890,8 @@ const SICK = [['gorge', 'Mal de gorge', 'haut'], ['nez', 'Nez qui coule', 'haut'
 const SICK_Z = [['haut', 'Au-dessus du cou'], ['poit', 'Poitrine'], ['gen', 'Tout le corps'], ['dig', 'Ventre'], ['autre', 'Autres']];
 const qmPick = k => { const f = S.qmForce; S.qmForce = null; if (f) return f; if (M(k, 'mornAt')) return 'soir'; return k === TODAY && new Date().getHours() < 14 ? 'matin' : 'soir'; };
 // Les synthèses enregistrées, chacune suivie de son bouton « Modifier » (les questions répondues disparaissent).
-const qmEveLocked = k => k === TODAY && new Date().getHours() < 18 && !S.manual[k]?.closed;
+// v205 : plus de verrou horaire (Oscar remplit quand il veut) ; avant 18 h, juste un rappel que le soir reste l'idéal.
+const qmEveLocked = () => false, qmEveSoon = k => k === TODAY && new Date().getHours() < 18 && !S.manual[k]?.closed;
 const qmMornPart = k => M(k, 'mornAt') ? mornSyn(k) + '<button type="button" class="btn ghost qmod" data-qm="matin">Modifier le matin</button>' : '<button type="button" class="btn ghost qmod" data-qm="matin">Remplir le questionnaire du matin</button>';
 const qmSeg = () => `<div class="seg qmseg" role="group" aria-label="Moment du questionnaire">${[['matin', 'Le matin'], ['soir', 'Le soir']].map(([v, l]) => `<button type="button" data-qm="${v}" aria-pressed="${S.qm === v}">${l}</button>`).join('')}</div>`;
 const sickHtml = () => { const on = draft.sick || [], ch = ([id, l]) => `<button type="button" class="chip" data-qsick="${id}" aria-pressed="${on.includes(id)}">${l}</button>`, more = SICK.slice(6), nOn = more.filter(x => on.includes(x[0])).length;
@@ -6933,7 +6943,7 @@ noteBody = k => {
   const h = noteBody0(k), i1 = h.indexOf('<h2 class="qh">Le matin'), i2 = h.indexOf('<h2 class="qh">La journée'); if (i1 < 0 || i2 < 0) return h;
   const head = h.slice(0, i1), mor = h.slice(i1, i2), eve = h.slice(i2);
   return head + (S.qm === 'matin' ? mor + sickHtml() + '<p class="small muted" style="margin:14px 4px 0">« Enregistrer le matin » garde tes réponses et te donne la synthèse. Le soir, tu complètes ta journée.</p>'
-    : qmMornPart(k) + (qmEveLocked(k) ? `<div class="card qlock"><b>La partie du soir s'ouvre à 18 h</b><span class="small muted">Tu recevras la notification à ${esc(String(S.app?.questEve || '20:30')).replace(':', ' h ')} pour la remplir.</span></div>` : (eve.includes('<div class="sec-label">Information pour l\'appli') ? eve.replace('<div class="sec-label">Information pour l\'appli', eveHtml() + '<div class="sec-label">Information pour l\'appli') : eve.replace('<div class="sec-label">Eau</div>', eveHtml() + '<div class="sec-label">Eau</div>'))));
+    : qmMornPart(k) + (qmEveSoon(k) ? `<p class="small muted" style="margin:14px 4px 0">Le soir reste le meilleur moment pour ta journée, mais tu peux remplir maintenant.</p>` : '') + ((eve.includes('<div class="sec-label">Information pour l\'appli') ? eve.replace('<div class="sec-label">Information pour l\'appli', eveHtml() + '<div class="sec-label">Information pour l\'appli') : eve.replace('<div class="sec-label">Eau</div>', eveHtml() + '<div class="sec-label">Eau</div>'))));
 };
 // La notification du matin (ou l'appli ouverte le matin sans avoir répondu) ouvre directement le questionnaire du matin.
 function qmAuto(force) {
@@ -9095,8 +9105,8 @@ function painCoach() {
     const B = [...bar.querySelectorAll('[role=tab]')].filter(b => !b.hidden && b.offsetParent !== null); return {B, i: B.findIndex(b => b.getAttribute('aria-selected') === 'true')}; };
   const tabKey = b => b.dataset.tab || b.dataset.mtab;
   // The neighbour page, drawn the same way as when it is open (kept a little while, so the swipe starts at once).
-  function pageHtml(mod, t) {
-    const id = mod + '|' + t, c = cache[id]; if (c && Date.now() - c.at < 20000) return c.html;
+  function pageHtml(mod, t, stale) {
+    const id = mod + '|' + t, c = cache[id]; if (c && (stale || Date.now() - c.at < 20000)) return c.html;
     let html = '';
     try {
       if (mod === 'R') { const o = S.tab; S.tab = t; try { html = ({today: vToday, trends: vTrends, rsess: vRSess, rlib: vRLib, reports: vReports, profile: vProfile}[t] || (() => ''))() + footer(); } finally { S.tab = o; } }
@@ -9109,10 +9119,14 @@ function painCoach() {
   const idle = window.requestIdleCallback || (f => setTimeout(f, 300));
   function warm() { const T = tabs(); if (!T || T.i < 0 || S.mod === 'home') return; const m = S.mod; [T.B[T.i - 1], T.B[T.i + 1]].forEach(b => b && idle(() => { if (S.mod === m) pageHtml(m, tabKey(b)); })); }
   window.tabWarm = () => { for (const k in cache) delete cache[k]; warm(); };
+  // v205 : préparée aussi après un appui sur la barre du bas, un retour à l'Accueil ou un glissement (avant : seulement
+  // après l'ancienne barre d'onglets, donc presque jamais prête).
+  window.tabPage = pageHtml;
+  let wt = 0; window.tabWarmSoft = () => { clearTimeout(wt); wt = setTimeout(warm, 450); };
   document.addEventListener('click', e => { if (e.target.closest?.('[data-tab],[data-mtab]')) setTimeout(warm, 400); }, true);
   // The page on each side: the next tab of the part, or (when a page asks for it, TAB_XNB) a page beyond the tabs.
   // vid: the page the copy shows (its styles follow it: gv-v-trends, gv-t-view…).
-  const nbOf = (T, k) => { const b = T.B[T.i + k]; if (b) return {vid: S.mod === 'R' ? 'v-' + tabKey(b) : S.mod === 'T' ? 't-view' : 'f-view', html: () => pageHtml(S.mod, tabKey(b)), go: () => b.click()}; return window.TAB_XNB?.(k, T, pageHtml) || null; };
+  const nbOf = (T, k) => { const b = T.B[T.i + k]; if (b) return {vid: S.mod === 'R' ? 'v-' + tabKey(b) : S.mod === 'T' ? 't-view' : 'f-view', html: () => pageHtml(S.mod, tabKey(b), true), go: () => b.click()}; return window.TAB_XNB?.(k, T, pageHtml) || null; };
   function ghost(el, n) {
     const g = document.createElement('div'), r = (n.box || el).getBoundingClientRect();
     g.className = (n.cls ?? el.className) + ' tab-ghost' + (n.vid ? ' gv-' + n.vid : ''); g.setAttribute('aria-hidden', 'true'); g.innerHTML = n.html();
@@ -13187,8 +13201,8 @@ fBody = () => {
 /* ---------- au pouce, l'Accueil est la page juste à gauche d'Aujourd'hui (et Aujourd'hui juste à droite de l'Accueil) ---------- */
 window.TAB_XNB = (k, T, html) => {
   if (T.home) { if (k < 0) return null; const m = ONE.lm || 'T', key = ONE.keys[m][0];
-    return {cls: '', box: $('#home-view'), html: () => `<div class="wrap">${m === 'R' ? '<div class="mm-space"></div>' : ''}<section class="gv-${m === 'R' ? 'v-' + key : m === 'T' ? 't-view' : 'f-view'}">${html(m, key)}</section></div>`, go: () => oneSwitch(m, 0)}; }
-  if (k < 0 && T.i === 0 && ONE.mods.includes(S.mod)) return {cls: '', box: $('#mod-' + S.mod), html: () => vHome(), go: () => oneHome()};
+    return {cls: '', box: $('#home-view'), html: () => `<div class="wrap">${m === 'R' ? '<div class="mm-space"></div>' : ''}<section class="gv-${m === 'R' ? 'v-' + key : m === 'T' ? 't-view' : 'f-view'}">${html(m, key, true)}</section></div>`, go: () => oneSwitch(m, 0)}; }
+  if (k < 0 && T.i === 0 && ONE.mods.includes(S.mod)) return {cls: '', box: $('#mod-' + S.mod), html: () => (ONE.hmc && Date.now() - ONE.hmc.at < 600000 ? ONE.hmc.html : vHome()), go: () => oneHome()};
   return null;
 };
 /* ---------- la bulle du bas suit le pouce pendant qu'on glisse d'un onglet à l'autre (dès le premier pixel) ---------- */
@@ -17730,6 +17744,33 @@ const seqSplit = it => { if (!it?.seq || it.seq.length < 2 || (+it.blocks || 1) 
     } catch (e) { /* on réessaiera au prochain lancement */ }
   }, 1500);
 })();
+
+/* ================= v205 : glissement entre onglets sans à-coups, questionnaire sans horaire, Santé mentale dans le questionnaire ================= */
+
+// 1) Glissement : les pages voisines (et l'Accueil, vu depuis Aujourd'hui) sont préparées d'avance, quand le téléphone
+//    ne fait rien, après chaque changement d'onglet, d'où qu'il vienne. Avant, elles n'étaient prêtes qu'après l'ancienne
+//    barre d'onglets : le premier mouvement du pouce dessinait la page voisine, l'image bloquait, puis tout sautait.
+(function () {
+  const idle = window.requestIdleCallback || (f => setTimeout(f, 300));
+  let t = 0;
+  const prep = () => { clearTimeout(t); t = setTimeout(() => idle(() => {
+    try {
+      window.tabWarmSoft?.();
+      if (ONE.mods.includes(S.mod) && oneIdx() === 0) ONE.hmc = {html: vHome(), at: Date.now()};   // Aujourd'hui → Accueil
+      if (S.mod === 'home') { const m = ONE.lm || 'T'; window.tabPage?.(m, ONE.keys[m][0]); }      // Accueil → Aujourd'hui
+    } catch (e) { /* une copie manquante sera dessinée au besoin */ }
+  }), 500); };
+  const sync0 = oneSync; oneSync = function () { const r = sync0.apply(this, arguments); prep(); return r; };
+  setTimeout(prep, 2500);
+})();
+
+// 2) Santé mentale : le bilan du mois s'ouvre depuis le questionnaire (« + »), par un petit carré en haut à gauche,
+//    en face de la croix. Les deux carrés de l'Accueil (bilan mental, Ton cap) disparaissent : moins d'éléments, plus symétrique.
+document.querySelector('#sheet header')?.insertAdjacentHTML('afterbegin', `<button type="button" class="sh-men" data-sh-mental hidden aria-label="Santé mentale : ton bilan du mois" title="Santé mentale"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21v-3.2A7 7 0 1 1 18.6 12l1.4 3h-2v2.5a1.5 1.5 0 0 1-1.5 1.5H14v2"/><path d="M10.5 9.5a2 2 0 1 1 2.5 1.9V12"/></svg><span>Santé<br>mentale</span></button>`);
+const shMen = () => { const b = document.querySelector('[data-sh-mental]'); if (!b) return; b.hidden = S.sheet?.kind !== 'note'; b.classList.toggle('due', typeof mnDone === 'function' && !mnDone()); };
+const openSheet205 = openSheet; openSheet = function () { const r = openSheet205.apply(this, arguments); shMen(); return r; };
+document.addEventListener('click', e => { if (!e.target.closest?.('[data-sh-mental]')) return; e.preventDefault(); e.stopPropagation();
+  (async () => { try { await noteFlush(); } catch (er) {} closeSheet(); setTimeout(() => mnOpen(), 280); })(); }, true);
 
 /* TNR · English table, French → English (used by labo/one-i18n.js). One entry per text the app can show.
    {} = a hole (a number, a name…); the English side may reorder holes as {1} {2}.
