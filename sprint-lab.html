@@ -6353,6 +6353,7 @@ const saveLive = () => { try { S.live ? localStorage.setItem('trf-live', JSON.st
 const TICK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 const trfMark = () => '<div class="mm-space" aria-hidden="true"></div>';
 async function dbSet(path, data) {
+  if (path === 'settings/training' && !S.tsetReady) return false;   // v209 : jamais avant d'avoir lu le planning
   if (!S.db) { toast('Non enregistré : ouvre l\'appli connecté à ton compte'); return false; }
   try { await S.db.doc(path).set(data); return true; } catch (e) { toast('Échec de l\'enregistrement, réessaie'); return false; }
 }
@@ -8117,7 +8118,7 @@ const exInit = n => String(n || '').split(/[\s\-·',()]+/).filter(w => w && !/^(
 const mpsLabel = nm => { const m = String(nm).match(/^(.*?)\bS(\d+)\s*[·:\-–]\s*(.+)$/); return m ? `<b class="mpsw">S${m[2]}</b>${esc(m[3])}` : esc(nm); };
 const refName = r => isExRef(r) ? exOf(r.slice(2)).n : planOf(r)?.name || '';
 const exDone = (k, id) => logsOn(k).some(l => l.kind === 'extra' && l.items?.[0]?.ex === id);
-async function saveTset(patch) { S.tset = {...S.tset, ...patch}; renderMod(); render(); if (P.stack.length) paneRender(); window.proMapRender?.(); await dbSet('settings/training', {...S.tset, updatedAt: new Date().toISOString()}); }
+async function saveTset(patch) { if (!S.tsetReady) { console.warn('planning pas encore lu : rien enregistré', Object.keys(patch)); return; } S.tset = {...S.tset, ...patch}; renderMod(); render(); if (P.stack.length) paneRender(); window.proMapRender?.(); await dbSet('settings/training', {...S.tset, updatedAt: new Date().toISOString()}); }
 // Put a session or an exercise on a day (from the list, or moved from another day). A session goes on an empty day as
 // the day's session; on a day that already has one, it piles on top, like an exercise.
 async function boardPlace(k, kind, ref, from) {
@@ -11590,9 +11591,9 @@ setInterval(() => { if (P.live && S.live) { const b = $('#pane-body .livehead b'
 function bootTNR(db) {
   const col = (name, key) => db.collection(name).onSnapshot(snap => { const o = {}; snap.docs.forEach(d => o[d.id] = d.data()); S[key] = o; renderMod(); }, () => {});
   col('plans', 'plans'); col('training', 'logs'); col('fuel', 'fuel'); col('foods', 'foods');
-  db.doc('settings/training').onSnapshot(s => { S.tset = s.exists ? s.data() : {};
+  db.doc('settings/training').onSnapshot(s => { S.tset = s.exists ? s.data() : {}; S.tsetReady = true;
     if (s.exists && S.tset.seasonV !== 3) { S.tset = {...S.tset, seasonOld: S.tset.seasonOld || S.tset.season || null, season: SEASON_2627(), seasonV: 3}; dbSet('settings/training', {...S.tset, updatedAt: new Date().toISOString()}); }
-    if (s.exists && !S.tset.board1) { const dated = Object.fromEntries(Object.entries(S.tset.dated || {}).filter(([k]) => k < TODAY)); S.tset = {...S.tset, dated, board1: TODAY}; dbSet('settings/training', {...S.tset, updatedAt: new Date().toISOString()}); }
+    if (s.exists && !S.tset.board1) { S.tset = {...S.tset, board1: TODAY}; /* v209 : ne vide plus jamais les séances à venir */ dbSet('settings/training', {...S.tset, updatedAt: new Date().toISOString()}); }
     renderMod(); }, () => {});
   db.doc('settings/jumps').onSnapshot(s => { JUMPS = (s.exists ? s.data().list : null) || []; renderMod(); if (P.stack.length) paneRender(); }, () => {});
   jumpShareCheck();

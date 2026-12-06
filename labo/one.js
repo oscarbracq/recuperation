@@ -508,6 +508,7 @@ const archMod = el => el?.closest('.rboard') ? 'R' : el?.closest('.mboard') ? 'N
 // Une séance faite (musculation ou sprint) part toute seule dans l'archive ; si on la remet, elle n'y repart plus.
 let ARCH_SIG = '';
 function archAuto() {
+  if (!S.tsetReady) return;   // v209 : jamais avant d'avoir lu le planning
   try {
     // Une fois : les séances de muscu 37, 39, 41 et 42 (l'ancienne liste « Mes séances ») partent dans l'archive.
     if (S.tset && !S.tset.archSeed1 && Object.keys(S.plans || {}).length) { const ids = ['mwf8x5cflwhw', 'mwjbu0b3t1vw', 'mwi9sjz3emlg', 'mwmc7m27r03g'], add = ids.map(id => planById(id)).filter(Boolean).map(caleRef);
