@@ -52,11 +52,17 @@ document.addEventListener('click', e => {
 //    (avant, une appli restée ouverte en arrière-plan gardait l'ancienne version, d'où « rien n'a changé »).
 (function () {
   if (!/github\.io$/.test(location.hostname) || location.pathname.includes('/labo/')) return;
-  const V = 'recup-v206'; let last = 0;
+  // v208 : la version n'est plus écrite en dur (v207 rechargeait en boucle : « v206 » ≠ « v207 » à chaque ouverture).
+  // La version de référence est celle en ligne au chargement de la page ; on ne recharge que si elle change ensuite,
+  // et une seule fois par version (garde dans sessionStorage).
+  let V = null, last = 0;
+  const live = async () => { const t = await (await fetch('sw.js', {cache: 'no-store'})).text(), m = t.match(/recup-v\d+/); return m ? m[0] : null; };
   const check = async () => {
     if (document.visibilityState !== 'visible' || Date.now() - last < 60000) return; last = Date.now();
-    try { const t = await (await fetch('sw.js', {cache: 'no-store'})).text(), m = t.match(/recup-v\d+/);
-      if (m && m[0] !== V && !S.sheet && !(typeof P !== 'undefined' && P.stack?.length)) location.reload(); } catch (e) {}
+    try { const m = await live(); if (!m) return; if (!V) { V = m; return; }
+      if (m === V || S.sheet || (typeof P !== 'undefined' && P.stack?.length)) return;
+      if (sessionStorage.getItem('tnr-upd') === m) return; sessionStorage.setItem('tnr-upd', m); location.reload(); } catch (e) {}
   };
-  document.addEventListener('visibilitychange', check); setTimeout(check, 4000);
+  live().then(m => { V = V || m; }).catch(() => {});
+  document.addEventListener('visibilitychange', check);
 })();
