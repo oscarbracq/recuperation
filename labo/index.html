@@ -2665,6 +2665,22 @@ canvas.vbar{position:absolute;inset:0;width:100%;height:100%;pointer-events:none
 .barsum{margin:12px 4px 8px;font-size:15px;line-height:1.45}
 .vres.barm{grid-template-columns:1fr 1fr}.vres.barm>div{display:flex;flex-direction:column;gap:2px}.vres.barm small{color:var(--fg2);font-size:11.5px;line-height:1.3;font-weight:400}
 .bartab{width:100%;border-collapse:collapse;margin-top:8px;font-size:13px}.bartab th,.bartab td{padding:6px 4px;text-align:left;border-bottom:1px solid color-mix(in srgb,var(--fg) 12%,transparent)}.bartab th{color:var(--fg2);font-weight:600;font-size:11.5px}
+/* v210 : chasse aux bugs */
+/* Questionnaire : le trait de couleur à gauche du titre (il passait au-dessus), la petite phrase en dessous */
+html.one #sheet.one-qs .qh{flex-direction:row;flex-wrap:wrap;justify-content:flex-start;align-items:center;text-align:left;column-gap:10px;row-gap:2px}
+html.one #sheet.one-qs .qh small{flex-basis:100%;padding-left:14px}
+/* Un chiffre n'est jamais coupé en deux lignes */
+.wkv{white-space:nowrap}
+/* « Consigne › » sur une seule ligne, même en très grand texte */
+.exmeta .lcons{white-space:nowrap}
+/* La case des grammes ne dépasse plus de l'écran (et le « g » reste visible) */
+.qty input{min-width:0;width:0}
+/* Planning sur téléphone : une séance faite sans nom = la coche seule, centrée (le mot « Faite » était coupé) */
+:root:not(.pc) .bcell .bchip.done.ghost{justify-content:center}
+:root:not(.pc) .bcell .bchip.done.ghost>span{display:none}
+:root:not(.pc) .bcell .bchip.done.ghost .bic{width:16px;height:16px}:root:not(.pc) .bcell .bchip.done.ghost .bic svg{width:10px;height:10px}
+/* Repas du jour : les noms des repas alignés, quelle que soit l'heure (« 16 h » ou « 08 h 30 ») */
+.mtl-h .mtl-t{min-width:3.5em}
 </style>
 
 <div class="aura" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
@@ -2736,7 +2752,7 @@ canvas.vbar{position:absolute;inset:0;width:100%;height:100%;pointer-events:none
 <div class="toast" id="toast" role="status"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="../supabase-db.js?v=67"></script>
+<script src="../supabase-db.js?v=68"></script>
 
 <script>
 const $ = s => document.querySelector(s);
@@ -6532,7 +6548,7 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-rtoo
 function vRLib() {
   return `<header class="top" style="margin-bottom:6px"><div class="sub">${RLIB.length} exercices · touche pour être guidé</div><h1>Exercices</h1></header>
     ${rMyEx()}
-    <div class="libsearch"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input class="search" type="search" placeholder="Rechercher un exercice de récupération" value="${esc(RQ)}" data-rlibq aria-label="Rechercher un exercice de récupération"></div>
+    <div class="libsearch"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input class="search" type="search" placeholder="Chercher un exercice" value="${esc(RQ)}" data-rlibq aria-label="Rechercher un exercice de récupération"></div>
     <div class="chipsx pc6 rtoolbar" role="group" aria-label="Matériel" style="margin-bottom:12px">${RTOOLS.map(([v, l]) => `<button type="button" class="chip" data-rtool="${v}" aria-pressed="${RTOOL === v}">${l}</button>`).join('')}</div>
     <div class="rlibl">${rlibCards()}</div>
     <p class="note" style="text-align:left">Les « ondes » (sons binauraux) ne sont pas proposées : leurs effets mesurés sont faibles et peu fiables (Garcia-Argibay et coll. 2019, méta-analyse).</p>`;
@@ -7663,6 +7679,10 @@ const TICK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-
 const trfMark = () => '<div class="mm-space" aria-hidden="true"></div>';
 async function dbSet(path, data) {
   if (path === 'settings/training' && !S.tsetReady) return false;   // v209 : jamais avant d'avoir lu le planning
+  // v210 : pareil pour les autres réglages et pour les journées : jamais avant de les avoir lus.
+  const rdy = {'settings/app': 'app', 'settings/fuel': 'fset', 'settings/blood': 'blood', 'settings/planning': 'planning', 'settings/jumps': 'jumps', 'profile/main': 'profile'}[path]
+    || (/^manual\//.test(path) ? 'manual' : /^fuel\//.test(path) ? 'fuel' : null);
+  if (rdy && !S.rd?.[rdy]) { console.warn('pas encore lu : rien enregistré', path); toast('Une seconde : tes données arrivent, réessaie'); return false; }
   if (!S.db) { toast('Non enregistré : ouvre l\'appli connecté à ton compte'); return false; }
   try { await S.db.doc(path).set(data); return true; } catch (e) { toast('Échec de l\'enregistrement, réessaie'); return false; }
 }
@@ -12898,17 +12918,17 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && P.stack.le
 // The live session clock ticks while its sheet is open.
 setInterval(() => { if (P.live && S.live) { const b = $('#pane-body .livehead b'); if (b) b.textContent = Math.max(0, Math.floor((Date.now() - new Date(S.live.start)) / 60000)) + ' min'; } }, 15000);
 function bootTNR(db) {
-  const col = (name, key) => db.collection(name).onSnapshot(snap => { const o = {}; snap.docs.forEach(d => o[d.id] = d.data()); S[key] = o; renderMod(); }, () => {});
+  const col = (name, key) => db.collection(name).onSnapshot(snap => { const o = {}; snap.docs.forEach(d => o[d.id] = d.data()); S[key] = o; (S.rd ||= {})[key] = true; renderMod(); }, () => {});
   col('plans', 'plans'); col('training', 'logs'); col('fuel', 'fuel'); col('foods', 'foods');
   db.doc('settings/training').onSnapshot(s => { S.tset = s.exists ? s.data() : {}; S.tsetReady = true;
     if (s.exists && S.tset.seasonV !== 3) { S.tset = {...S.tset, seasonOld: S.tset.seasonOld || S.tset.season || null, season: SEASON_2627(), seasonV: 3}; dbSet('settings/training', {...S.tset, updatedAt: new Date().toISOString()}); }
     if (s.exists && !S.tset.board1) { S.tset = {...S.tset, board1: TODAY}; /* v209 : ne vide plus jamais les séances à venir */ dbSet('settings/training', {...S.tset, updatedAt: new Date().toISOString()}); }
     renderMod(); }, () => {});
-  db.doc('settings/jumps').onSnapshot(s => { JUMPS = (s.exists ? s.data().list : null) || []; renderMod(); if (P.stack.length) paneRender(); }, () => {});
+  db.doc('settings/jumps').onSnapshot(s => { JUMPS = (s.exists ? s.data().list : null) || []; (S.rd ||= {}).jumps = true; renderMod(); if (P.stack.length) paneRender(); }, () => {});
   jumpShareCheck();
-  db.doc('settings/fuel').onSnapshot(s => { S.fset = s.exists ? s.data() : {}; renderMod(); }, () => {});
-  db.doc('settings/blood').onSnapshot(s => { S.blood = s.exists ? s.data() : {}; renderMod(); if (S.mod === 'R') render(); }, () => {});
-  db.doc('settings/planning').onSnapshot(s => { S.planning = s.exists ? s.data() : null; renderMod(); if (S.mod === 'R') render(); if (P.stack.length) paneRender(); }, () => {});
+  db.doc('settings/fuel').onSnapshot(s => { S.fset = s.exists ? s.data() : {}; (S.rd ||= {}).fset = true; renderMod(); }, () => {});
+  db.doc('settings/blood').onSnapshot(s => { S.blood = s.exists ? s.data() : {}; (S.rd ||= {}).blood = true; renderMod(); if (S.mod === 'R') render(); }, () => {});
+  db.doc('settings/planning').onSnapshot(s => { S.planning = s.exists ? s.data() : null; (S.rd ||= {}).planning = true; renderMod(); if (S.mod === 'R') render(); if (P.stack.length) paneRender(); }, () => {});
   db.doc('tdv/main').onSnapshot(s => { const d = s.exists ? s.data() : {}; TDV_PLANS = d.plans || []; TDV_FUEL = d.fuel || null; TDV_PROTO = d.proto || []; renderMod(); if (S.mod === 'R') render(); }, () => {});
 }
 
@@ -12935,14 +12955,14 @@ go('home', false);
     S[target] = o; S.syncedAt = synced; (S.sync ||= {})[col] = own; REST = null; ok(snap); render();
   }, fail);
   months('garmin', 'g'); months('withings', 'w');
-  db.collection('manual').onSnapshot(snap => { const o = {}; snap.docs.forEach(d => o[d.id] = d.data()); S.manual = o; render(); autoClose(); }, fail);
+  db.collection('manual').onSnapshot(snap => { const o = {}; snap.docs.forEach(d => o[d.id] = d.data()); S.manual = o; (S.rd ||= {}).manual = true; render(); autoClose(); }, fail);
   db.collection('reports').onSnapshot(snap => { S.reports = snap.docs.map(d => ({id: d.id, ...d.data()})); render(); }, fail);
   db.doc('analysis/latest').onSnapshot(snap => { S.analysis = snap.exists ? snap.data() : null; render(); }, fail);
   db.doc('analysis/coach').onSnapshot(snap => { S.coachAI = snap.exists ? snap.data() : null; render(); }, () => {});
-  db.doc('settings/app').onSnapshot(snap => { S.app = snap.exists ? snap.data() : {}; render(); renderMod(); }, () => {});
+  db.doc('settings/app').onSnapshot(snap => { S.app = snap.exists ? snap.data() : {}; (S.rd ||= {}).app = true; render(); renderMod(); }, () => {});
   db.doc('requests/sync').onSnapshot(snap => { S.req = snap.exists ? snap.data().requestedAt : null; render(); }, () => {});
   db.doc('status/sync').onSnapshot(snap => { S.checked = snap.exists ? snap.data() : null; render(); }, () => {});
-  db.doc('profile/main').onSnapshot(snap => { S.profile = snap.exists ? snap.data() : null; render(); }, fail);
+  db.doc('profile/main').onSnapshot(snap => { S.profile = snap.exists ? snap.data() : null; (S.rd ||= {}).profile = true; render(); }, fail);
   db.collection('screenpc').onSnapshot(snap => { const o = {}; snap.docs.forEach(d => o[d.id] = d.data()); S.screenpc = o; render(); if (P.stack.length && SCRP.open) paneRender(); }, () => {});
   db.collection('screenph').onSnapshot(snap => { const o = {}; snap.docs.forEach(d => o[d.id] = d.data()); S.screenph = o; render(); if (P.stack.length && SCRP.open) paneRender(); }, () => {});
   db.collection('screen').onSnapshot(snap => { const o = {}; snap.docs.forEach(d => o[d.id] = d.data()); S.screen = o; render(); if (P.stack.length && SCRP.open) paneRender(); }, () => {});
@@ -17861,7 +17881,7 @@ anaProfileHtml = function (kind) {
   const h = anaProfileHtml196(kind).replace(/(Note de ton coach · [^<]*?) · vu \d+ fois/g, '$1'), L = coachPts(kind);
   return h + `<div class="card cpbox"><span class="eyebrow">Les notes de mon coach</span>
     <div class="seg segsm" role="group" style="margin-top:8px"><button type="button" data-cplvl="good" aria-pressed="${CPL !== 'bad'}">Point fort</button><button type="button" data-cplvl="bad" aria-pressed="${CPL === 'bad'}">Point faible</button></div>
-    <div class="cprow"><input class="mini-in" data-cptxt placeholder="${kind === 'run' ? 'Ex. « bon placement du bassin à vitesse max »' : 'Ce que ton coach a remarqué'}"><button type="button" class="btn" data-cpadd="${kind}">Ajouter</button></div>
+    <div class="cprow"><input class="mini-in" data-cptxt placeholder="${kind === 'run' ? 'Ex. « bassin haut à vitesse max »' : 'Ce que ton coach a remarqué'}"><button type="button" class="btn" data-cpadd="${kind}">Ajouter</button></div>
     ${L.map(x => `<div class="cpli"><span class="cpt ${x.lvl}">${x.lvl === 'good' ? 'Fort' : 'Faible'}</span><span class="cpx">${esc(x.t)}<small>${esc(fmtShort(x.d))}</small></span><button type="button" class="cap-x" data-cpdel="${esc(x.id)}" aria-label="Retirer">×</button></div>`).join('')}
     <p class="small muted" data-tip="1" style="margin:8px 2px 0">Ses notes comptent comme des points sûrs : elles passent en tête de tes points forts ou faibles et guident la consigne de tes séances.</p></div>`;
 };
@@ -18136,6 +18156,115 @@ document.addEventListener('click', e => {
   live().then(m => { V = V || m; }).catch(() => {});
   document.addEventListener('visibilitychange', check);
 })();
+
+/* ================= v210 : chasse aux bugs du 7 décembre 2026 ================= */
+
+// 1) Un chiffre et son unité ne se séparent jamais en fin de ligne : « 23 h 15 », « 2 580 kcal », « 149 bpm », « 2 min ».
+//    L'espace entre les deux devient une espace insécable, dans tout texte affiché (et dans la version anglaise :
+//    le texte traduit garde sa version française d'origine, rien ne se mélange).
+(function oneGlue() {
+  const U = '(?:h|min|s|ms|%|kg|g|mg|µg|L|cl|ml|km|m|cm|mm|bpm|kcal|kJ|pts?|séries?|rép\\.?|reps?|jours?|j|soirs?|nuits?|matins?|séances?|sem\\.?|semaines?|mois|ans?|fois|°C|°|×)';
+  const NUM_U = new RegExp('(\\d)[ \\u202f](?=' + U + '(?![\\p{L}\\d]))', 'gu');   // 23 h, 2 580 kcal, 63 %
+  const H_MIN = /(\d (?:h|min)) (?=\d{2}(?!\d))/g;                         // 23 h 15, 1 min 30
+  const THOU = /(\d) (?=\d{3}(?![\d,]))/g;                                          // 2 580 écrit avec une espace normale
+  const TIMES = /× (?=\d)/g;                                                        // 3 × 5
+  const SKIP = new Set(['SCRIPT', 'STYLE', 'TEXTAREA', 'NOSCRIPT', 'INPUT', 'SELECT', 'OPTION']);
+  // Même largeur qu'avant (espace insécable normale) : seule la coupure de ligne change.
+  const glue = s => s.replace(THOU, '$1 ').replace(NUM_U, '$1 ').replace(H_MIN, '$1 ').replace(TIMES, '× ');
+  const doText = n => {
+    const v = n.data; if (!v || v.length > 4000 || !/\d[  ]/.test(v)) return;
+    const p = n.parentNode; if (!p || SKIP.has(p.nodeName) || p.isContentEditable) return;
+    const g = glue(v); if (g === v) return;
+    const en = n.__en === v;                       // texte déjà traduit en anglais : il reste « le texte traduit »
+    n.data = g; if (en) n.__en = g;
+  };
+  const walk = root => {
+    if (root.nodeType === 3) return doText(root);
+    if (root.nodeType !== 1 || SKIP.has(root.nodeName)) return;
+    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let n;
+    while ((n = w.nextNode())) doText(n);
+  };
+  new MutationObserver(ms => { for (const m of ms) { if (m.type === 'characterData') doText(m.target); else m.addedNodes.forEach(walk); } })
+    .observe(document.body, {childList: true, subtree: true, characterData: true});
+  walk(document.body);
+})();
+
+// 2) Les chiffres qui montent de 0 : avec un nombre à espaces (« 2 580 »), seul le premier morceau bougeait (« 0 580 »,
+//    « 1 580 », « 2 580 ») car l'appli écrit ses milliers avec une espace fine. Les deux espaces sont reconnues, et le
+//    nombre est réécrit avec l'espace fine (elle ne coupe jamais la ligne).
+oneCount = function (els) {
+  const SP = /[   ]/, SPg = /[   ]/g, items = [];
+  for (const el of els) { const tw = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); let n;
+    while ((n = tw.nextNode())) { const m = n.nodeValue.match(/^([^\d]*?)(\d{1,3}(?:[   ]\d{3})+|\d+)(,\d+)?([\s\S]*)$/); if (!m) continue;
+      const sep = SP.test(m[2]), dec = m[3] ? m[3].length - 1 : 0, v = parseFloat(m[2].replace(SPg, '') + (m[3] ? '.' + m[3].slice(1) : ''));
+      if (isFinite(v) && v > 0) items.push({n, pre: m[1], suf: m[4], v, dec, sep}); break; } }
+  if (!items.length) return;
+  const fmt = (x, d, sep) => { let [a, b] = x.toFixed(d).split('.'); if (sep) a = a.replace(/\B(?=(\d{3})+(?!\d))/g, ' '); return b ? a + ',' + b : a; };
+  const t0 = performance.now(), D = 950;
+  const step = t => { const k = Math.min(1, (t - t0) / D), e = 1 - Math.pow(1 - k, 3); for (const it of items) if (it.n.isConnected) it.n.nodeValue = it.pre + fmt(it.v * e, it.dec, it.sep) + it.suf; if (k < 1) requestAnimationFrame(step); };
+  for (const it of items) it.n.nodeValue = it.pre + fmt(0, it.dec, it.sep) + it.suf;
+  requestAnimationFrame(step);
+};
+
+// 3) Forme du jour au début d'une séance : malade avec de la fièvre, la poitrine prise ou le ventre, la carte disait
+//    « Bonne forme » et proposait +2,5 %. Même règle que Recovery (règle du « cou ») : sous le cou = forme basse,
+//    et le premier signe dit de ne pas s'entraîner ; au-dessus du cou seulement = jamais « Bonne forme ».
+const formCheck210 = formCheck;
+formCheck = function () {
+  const r = formCheck210.apply(this, arguments), sk = S.manual?.[TODAY]?.sick || [];
+  if (!Array.isArray(sk) || !sk.length || typeof SICK === 'undefined') return r;
+  const zone = id => SICK.find(x => x[0] === id)?.[2];
+  const red = sk.filter(id => ['fievre', 'poitrine', 'essouf', 'coeur', 'vertige', 'vomi', 'diar'].includes(id));
+  const below = sk.some(id => ['poit', 'gen', 'dig'].includes(zone(id)));
+  if (red.length) { r.lvl = 'low'; r.sig.unshift({v: -3, t: 'Pas d\'entraînement aujourd\'hui : repos, reprise 24 h après la fin des signes'}); }
+  else if (below) { r.lvl = 'low'; r.sig.unshift({v: -3, t: 'Signes sous le cou : repos ou séance très légère'}); }
+  else if (r.lvl === 'good') r.lvl = 'mid';
+  return r;
+};
+
+// 4) Séances : toucher un jour vide ouvrait une page vide (sa phrase d'aide, trop longue, était masquée).
+//    Le jour vide montre maintenant les séances à caler (un toucher la pose ce jour-là), ou de quoi en créer une.
+const dayPane210 = dayPane;
+dayPane = function (k, kind) {
+  dayPane210(k, kind);
+  const v = P.stack.at(-1); if (!v || v._d210) return; v._d210 = true;
+  const r0 = v.render;
+  v.render = () => {
+    const h = r0(), empty = !planForK(k, kind) && !moreOf(k, kind).length;
+    if (!empty) return h;
+    const L = [...(kind === 'gym' ? tdvTodo(8) : []), ...myPlans().filter(x => x.kind === kind)];
+    const head = `<p class="small muted" data-tip="1" style="margin:16px 4px 10px">${kind === 'gym' ? 'Musculation' : 'Sprint'} · rien de calé ce jour-là.${L.length ? ' Touche une séance pour la caler.' : ''}</p>`;
+    const list = L.length ? `<div class="list">${L.map(x => `<button class="rowbtn" data-proputp="${k}|${kind}|${esc(caleRef(x))}"><span><b>${esc(x.name)}</b><span class="meta">${x.title || x.desc ? esc(x.title || x.desc) + ' · ' : ''}${estMin(x)} min</span></span><span class="kc">+</span></button>`).join('')}</div>` : '';
+    return head + list + `<div class="stack" style="margin-top:12px"><button class="btn ghost" data-mmcreate="${k}|${kind}">+ Créer une séance</button></div>`;
+  };
+  paneRender();
+};
+
+// 5) Malade : Recovery suivait la récupération seule (« Batteries pleines, tu peux envoyer », effort « Soutenu ») même
+//    avec de la fièvre. La règle du « cou » passe avant, comme dans le bilan de la semaine (« Priorité : guérir ») :
+//    fièvre, poitrine, tout le corps ou ventre = jour de repos ; au-dessus du cou seulement = modéré au plus.
+const sick210 = () => {
+  const sk = S.manual?.[TODAY]?.sick; if (!Array.isArray(sk) || !sk.length || typeof SICK === 'undefined') return null;
+  if (sk.some(id => ['fievre', 'poitrine', 'essouf', 'coeur', 'vertige', 'vomi', 'diar'].includes(id))) return 'red';
+  if (sk.some(id => ['poit', 'gen', 'dig'].includes(SICK.find(x => x[0] === id)?.[2]))) return 'low';
+  return 'high';
+};
+const effortTarget210 = effortTarget;
+effortTarget = function (score, high) {
+  const t = effortTarget210(score, high), s = sick210(); if (!s) return t;
+  if (s !== 'high') return {lvl: EFFORT[0], text: 'Malade : pas d\'entraînement aujourd\'hui. Repos, eau et sommeil.'};
+  return t.lvl === EFFORT[2] || t.lvl === EFFORT[3] ? {lvl: EFFORT[1], text: 'Rhume (au-dessus du cou) : séance légère possible, sans intensité maximale.'} : t;
+};
+const recMsg210 = recMsg;
+recMsg = function (rec, kG) {
+  const s = sick210(); if (!s) return recMsg210(rec, kG);
+  return s === 'high' ? 'Rhume : séance légère au plus, ton corps se défend.' : 'Priorité : guérir. Repos aujourd\'hui.';
+};
+const vToday210 = vToday;
+vToday = function () {
+  const h = vToday210.apply(this, arguments), s = sick210(); if (!s) return h;
+  return h.replace(/(<p class="small muted" style="width:100%;text-align:center">)[^<]*(<\/p>)/, `$1${s === 'high' ? 'Ton corps se défend contre un rhume' : 'Ton corps lutte contre une maladie'}$2`);
+};
 
 /* TNR · English table, French → English (used by labo/one-i18n.js). One entry per text the app can show.
    {} = a hole (a number, a name…); the English side may reorder holes as {1} {2}.
@@ -20777,6 +20906,17 @@ const I18N_EN = {
 "Méthode": "Method",
 "Chercher : pistolet, ischios, bain…": "Search: massage gun, hamstrings, bath…",
 "Chercher un exercice": "Search for an exercise",
+"Malade : pas d'entraînement aujourd'hui. Repos, eau et sommeil.": "Sick: no training today. Rest, water and sleep.",
+"Rhume (au-dessus du cou) : séance légère possible, sans intensité maximale.": "Head cold (above the neck): a light session is possible, no maximal intensity.",
+"Rhume : séance légère au plus, ton corps se défend.": "Head cold: a light session at most, your body is fighting it.",
+"Priorité : guérir. Repos aujourd'hui.": "Priority: get well. Rest today.",
+"Ton corps se défend contre un rhume": "Your body is fighting a cold",
+"Ton corps lutte contre une maladie": "Your body is fighting an illness",
+"Pas d'entraînement aujourd'hui : repos, reprise 24 h après la fin des signes": "No training today: rest, resume 24 h after the signs are gone",
+"Signes sous le cou : repos ou séance très légère": "Signs below the neck: rest or a very light session",
+"rien de calé ce jour-là. Touche une séance pour la caler.": "nothing scheduled that day. Tap a session to schedule it.",
+"Ex. « bassin haut à vitesse max »": "E.g. “hips high at top speed”",
+"Ce que ton coach a remarqué": "What your coach noticed",
 "Ma récup ·": "My recovery ·",
 "Ma séance de récup": "My recovery session",
 "Séance de récupération": "Recovery session",

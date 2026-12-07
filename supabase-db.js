@@ -17,6 +17,25 @@ function makeSupabaseDb(SB) {
   // that write must not bring the old version back (a note saved, then gone when coming back).
   const mine = {};
   const fresher = (col, id, at) => { const w = mine[col + '/' + id]; return w && (!at || Date.parse(at) < w.t) ? w : null; };
+  // v210 · The last version the server gave us, per document: its time and a frozen copy. Before writing, the app
+  // checks whether the server changed since (another phone or computer, or this app left open asleep). If so, it keeps
+  // those changes and puts only its own on top, instead of writing an old version over a newer one.
+  const seenT = {}, baseJ = {};
+  const remember = (col, id, data, at) => { const k = col + '/' + id; seenT[k] = Date.parse(at || '') || 0; baseJ[k] = JSON.stringify(data === undefined ? null : data); };
+  const plain = v => !!v && typeof v === 'object' && !Array.isArray(v);
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  // What we had (base), what we want (ours), what the server has now (theirs): ours wins only where we changed something.
+  function merge3(base, ours, theirs) {
+    if (!plain(ours) || !plain(theirs)) return ours;
+    base = plain(base) ? base : {};
+    const out = {...theirs};
+    for (const k of new Set([...Object.keys(base), ...Object.keys(ours)])) {
+      if (!Object.prototype.hasOwnProperty.call(ours, k)) { if (k in out && same(out[k], base[k])) delete out[k]; continue; }
+      if (same(ours[k], base[k])) continue;
+      out[k] = plain(ours[k]) && plain(theirs[k]) ? merge3(base[k], ours[k], theirs[k]) : ours[k];
+    }
+    return out;
+  }
 
   async function load(col) {
     if (loading[col]) return loading[col];
@@ -28,6 +47,7 @@ function makeSupabaseDb(SB) {
         rows.push(...data);
         if (data.length < 1000) break;
       }
+      rows.forEach(r => remember(col, r.id, r.data, r.updated_at));
       const m = new Map(rows.map(r => { const w = fresher(col, r.id, r.updated_at); return [r.id, w ? w.data : r.data]; }));
       for (const [key, w] of Object.entries(mine)) { const i = key.lastIndexOf('/'); if (key.slice(0, i) === col && !m.has(key.slice(i + 1))) m.set(key.slice(i + 1), w.data); }
       cache[col] = m;
@@ -43,13 +63,40 @@ function makeSupabaseDb(SB) {
   const notify = col => listeners.forEach(l => { if (l.col === col) l.fn(l.id ? docSnap(col, l.id) : colSnap(col)); });
 
   // Live updates: the cloud sync writes, the open app redraws.
+  let subOnce = false;
   SB.channel('docs-live').on('postgres_changes', {event: '*', schema: 'public', table: 'docs'}, p => {
     const r = p.new && p.new.collection ? p.new : p.old;
     if (!r || !r.collection || !cache[r.collection]) return;
     if (p.eventType !== 'DELETE' && fresher(r.collection, r.id, p.new.updated_at)) return;
-    if (p.eventType === 'DELETE') cache[r.collection].delete(r.id); else cache[r.collection].set(r.id, p.new.data);
+    if (p.eventType === 'DELETE') { cache[r.collection].delete(r.id); delete seenT[r.collection + '/' + r.id]; delete baseJ[r.collection + '/' + r.id]; }
+    else { cache[r.collection].set(r.id, p.new.data); remember(r.collection, r.id, p.new.data, p.new.updated_at); }
     notify(r.collection);
-  }).subscribe();
+  }).subscribe(st => { if (st === 'SUBSCRIBED') { if (subOnce) refresh(); subOnce = true; } });
+
+  // v210 · Live updates missed while the app was asleep or offline are not sent again: when it comes back,
+  // it reads what changed on the server since (another device may have written), so it never works on an old copy.
+  let lastSync = Date.now(), hiddenAt = 0, busy = null;
+  function refresh() {
+    if (busy) return busy;
+    busy = (async () => {
+      const cols = Object.keys(cache).filter(c => !loading[c]); if (!cols.length) return;
+      const t0 = Date.now(), since = new Date(lastSync - 30 * 60e3).toISOString(), touched = new Set();
+      for (let from = 0; ; from += 1000) {
+        const {data, error} = await SB.from('docs').select('collection,id,data,updated_at').in('collection', cols).gt('updated_at', since).range(from, from + 999);
+        if (error || !data) return;
+        for (const r of data) {
+          const k = r.collection + '/' + r.id;
+          if (!cache[r.collection] || (Date.parse(r.updated_at) || 0) === seenT[k] || fresher(r.collection, r.id, r.updated_at)) continue;
+          cache[r.collection].set(r.id, r.data); remember(r.collection, r.id, r.data, r.updated_at); touched.add(r.collection);
+        }
+        if (data.length < 1000) break;
+      }
+      lastSync = t0; touched.forEach(notify);
+    })().catch(() => {}).finally(() => { busy = null; });
+    return busy;
+  }
+  document.addEventListener('visibilitychange', () => { if (document.hidden) hiddenAt = Date.now(); else if (hiddenAt && Date.now() - hiddenAt > 15000) refresh(); });
+  addEventListener('online', () => refresh());
 
   function listen(col, id, fn, err) {
     const l = {col, id, fn};
@@ -64,11 +111,20 @@ function makeSupabaseDb(SB) {
       async get() { await load(col); notify(col); return docSnap(col, id); },
       async one() { const {data, error} = await SB.from('docs').select('data').eq('collection', col).eq('id', id).maybeSingle(); if (error) throw error; return data?.data ?? null; },
       async set(data) {
+        const k = col + '/' + id;
+        let out = data;
+        // v210 · Has the server changed since we last read this document? Then keep its changes and add ours.
+        try {
+          const {data: row, error} = await SB.from('docs').select('data,updated_at').eq('collection', col).eq('id', id).maybeSingle();
+          if (!error && row && plain(row.data) && plain(data) && (Date.parse(row.updated_at) || 0) !== (seenT[k] || 0))
+            out = merge3(seenT[k] && baseJ[k] ? JSON.parse(baseJ[k]) : {}, data, row.data);
+        } catch (e) { /* offline: plain write below */ }
         const at = new Date().toISOString();
-        mine[col + '/' + id] = {data, t: Date.parse(at)};
-        const {error} = await SB.from('docs').upsert({collection: col, id, data, updated_at: at});
+        mine[k] = {data: out, t: Date.parse(at)};
+        const {error} = await SB.from('docs').upsert({collection: col, id, data: out, updated_at: at});
         if (error) throw error;
-        (cache[col] ||= new Map()).set(id, data);
+        remember(col, id, out, at);
+        (cache[col] ||= new Map()).set(id, out);
         notify(col);
       }
     };

@@ -117,7 +117,7 @@ anaProfileHtml = function (kind) {
   const h = anaProfileHtml196(kind).replace(/(Note de ton coach · [^<]*?) · vu \d+ fois/g, '$1'), L = coachPts(kind);
   return h + `<div class="card cpbox"><span class="eyebrow">Les notes de mon coach</span>
     <div class="seg segsm" role="group" style="margin-top:8px"><button type="button" data-cplvl="good" aria-pressed="${CPL !== 'bad'}">Point fort</button><button type="button" data-cplvl="bad" aria-pressed="${CPL === 'bad'}">Point faible</button></div>
-    <div class="cprow"><input class="mini-in" data-cptxt placeholder="${kind === 'run' ? 'Ex. « bon placement du bassin à vitesse max »' : 'Ce que ton coach a remarqué'}"><button type="button" class="btn" data-cpadd="${kind}">Ajouter</button></div>
+    <div class="cprow"><input class="mini-in" data-cptxt placeholder="${kind === 'run' ? 'Ex. « bassin haut à vitesse max »' : 'Ce que ton coach a remarqué'}"><button type="button" class="btn" data-cpadd="${kind}">Ajouter</button></div>
     ${L.map(x => `<div class="cpli"><span class="cpt ${x.lvl}">${x.lvl === 'good' ? 'Fort' : 'Faible'}</span><span class="cpx">${esc(x.t)}<small>${esc(fmtShort(x.d))}</small></span><button type="button" class="cap-x" data-cpdel="${esc(x.id)}" aria-label="Retirer">×</button></div>`).join('')}
     <p class="small muted" data-tip="1" style="margin:8px 2px 0">Ses notes comptent comme des points sûrs : elles passent en tête de tes points forts ou faibles et guident la consigne de tes séances.</p></div>`;
 };
