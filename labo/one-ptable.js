@@ -5,8 +5,12 @@
 function planTable(p) {
   const L = itemLabels(p.items), trk = p.kind === 'track';
   const cell = v => `<span>${v == null || v === '' ? '–' : v}</span>`;
-  const box = (it, i) => {
-    const e = exOf(it.ex), lab = L[i] ? `<span class="exlbl">${L[i]}</span>` : '';
+  // In the gym chosen for this session, an exercise shows as he does it there (guided hip thrust at Decathlon Marcq),
+  // with the load from that variant's own max. planFix catches the slips of a plan (isometric reps, 1 m of sled).
+  const gy = !trk ? GYM_CTX : null;
+  const box = (it0, i) => {
+    const it = planFix(gy ? gymItem(it0, gy) : it0), e = exOf(it.ex), lab = L[i] ? `<span class="exlbl">${L[i]}</span>` : '';
+    const rAt = j => { const R = Array.isArray(it.rests) && it.rests.length ? it.rests : null; return R ? R[Math.min(j, R.length - 1)] : it.rest; };
     let head = '', rows = '';
     if (e.t === 'test') { head = '<span>#</span><span>Essai</span>'; rows = Array.from({length: it.reps || 3}, (_, j) => `<div class="ptbr p2"><span class="n">${j + 1}</span>${cell('essai')}</div>`).join(''); }
     else if (it.min || e.u === 'min') { head = '<span></span><span>Durée</span>'; rows = `<div class="ptbr p2"><span class="n">1</span>${cell((it.min || it.reps || '') + ' min')}</div>`; }
@@ -23,13 +27,13 @@ function planTable(p) {
       head = '<span>#</span><span>Distance</span><span>Intensité</span><span>Récup</span>';
       rows = Array.from({length: +it.reps || 1}, (_, j) => `<div class="ptbr"><span class="n">${j + 1}</span>${cell((it.dist || '') + ' m')}${cell(it.pct ? it.pct + ' %' : '')}${cell(it.rest ? fmtRest(it.rest) : '')}</div>`).join('');
     } else {
-      const sg = suggest(it), kg = +it.kg > 0 ? fx(it.kg, 1) + ' kg' : sg?.kg ? fx(sg.kg, 1) + ' kg' : it.pct ? it.pct + ' %' : e.u === 'kg' ? '' : 'corps';
+      const sg = suggest(it), k = +it.kg > 0 ? +it.kg : sg?.kg ? +sg.kg : 0, kg = k ? fx(k, k % 1 ? 1 : 0) + ' kg' : it.pct ? it.pct + ' %' : e.u === 'kg' ? '' : 'corps';
       const reps = uVal(it, it.reps);
       head = '<span>Série</span><span>Répétitions</span><span>Charge</span><span>Récup</span>';
       const nx = p.items[i + 1]?.link; // enchaîné avec le suivant : « X » = tout de suite, pas de récup
-      rows = Array.from({length: +it.sets || 1}, (_, j) => `<div class="ptbr"><span class="n">${j + 1}</span>${cell(reps)}${cell(kg)}${nx ? '<span class="supx" title="Enchaîne tout de suite">X</span>' : cell(it.rest ? fmtRest(it.rest) : '')}</div>`).join('');
+      rows = Array.from({length: +it.sets || 1}, (_, j) => `<div class="ptbr"><span class="n">${j + 1}</span>${cell(reps)}${cell(kg)}${nx ? '<span class="supx" title="Enchaîne tout de suite">X</span>' : cell(rAt(j) ? fmtRest(rAt(j)) : '')}</div>`).join('');
     }
-    const sub = [it.rpct ? 'retenu à ' + it.rpct + ' %' : '', it.pct && !(e.t === 'track' || trk) ? it.pct + ' % du max' : '', it.ct && it.ct !== 'iso' ? ctName(it.ct) : it.ct === 'iso' ? 'isométrique' : '', it.link ? 'enchaîné avec le précédent' : ''].filter(Boolean).join(' · ');
+    const sub = [it.from ? 'à ' + gymName(gy) + ', à la place de ' + exOf(it.from).n.toLowerCase() : '', it.rpct ? 'retenu à ' + it.rpct + ' %' : '', it.pct && !(e.t === 'track' || trk) ? it.pct + ' % du max' : '', it.ct && it.ct !== 'iso' ? ctName(it.ct) : it.ct === 'iso' ? 'isométrique' : '', it.link ? 'enchaîné avec le précédent' : ''].filter(Boolean).join(' · ');
     return `<div class="ptab${it.link ? ' plink' : ''}"><button type="button" class="ptab-h" data-tex="${it.ex}">${lab}<b>${esc(e.n)}</b><span class="ptab-go" aria-hidden="true">›</span></button>
       ${sub ? `<p class="ptab-s">${esc(sub)}</p>` : ''}
       <div class="ptbr hd${head.split('<span').length - 1 === 2 ? ' p2' : ''}">${head}</div>${rows}

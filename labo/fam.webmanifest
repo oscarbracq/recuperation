@@ -1,0 +1,18 @@
+{
+  "name": "TNR Famille",
+  "short_name": "TNR Famille",
+  "description": "Les séances, les repas et les progrès de la famille, suivis par Oscar.",
+  "lang": "fr",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0B1733",
+  "theme_color": "#0B1733",
+  "icons": [
+    {"src": "fam-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "fam-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "fam-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}

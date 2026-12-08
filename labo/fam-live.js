@@ -1,0 +1,341 @@
+/* ================= TNR Famille · la séance en direct, le repos, la fin, le tutoriel =================
+   La séance est gardée sur le téléphone à chaque toucher : si l'appli se ferme, on la retrouve telle quelle. */
+'use strict';
+const liveKey = () => 'fam:live:' + FS.uid;
+const liveSave = () => { if (UI.live && !UI.live.done) try { localStorage.setItem(liveKey(), JSON.stringify(UI.live.st)); } catch (e) {} };
+const liveDrop = () => localStorage.removeItem(liveKey());
+const clock = ms => { const s = Math.max(0, Math.floor(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60; return (h ? h + ':' + pad2(m) : m) + ':' + pad2(s % 60); };
+const numv = v => v === '' || v == null ? 0 : Number(String(v).replace(',', '.')) || 0;
+const pickR = L => L[Math.floor(Math.random() * L.length)];
+let wakeL = null;
+async function wake(on) {
+  try {
+    if (on && 'wakeLock' in navigator && !document.hidden && !wakeL) { wakeL = await navigator.wakeLock.request('screen'); wakeL.addEventListener?.('release', () => { wakeL = null; }); }
+    else if (!on && wakeL) { await wakeL.release(); wakeL = null; }
+  } catch (e) { wakeL = null; }
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden && UI.live && !UI.live.done) { wake(true); if (UI.live.st.rest) restShow(); } });
+
+ACT.start = t => {
+  const s = famSess(t.dataset.id); if (!s) return;
+  const v = UI.ver || 'full', wk = famWeekFor(s), reco = famReco();
+  const items = famVersion(s, v, wk).map(x => {
+    const sg = famSuggest(x.ex, x.t, {comeback: reco.comeback});
+    return {ex: x.ex, role: x.role, t: x.t, note: x.note || '', sug: sg, sets: [...Array(x.t.sets)].map(() => ({kg: sg.kg ?? '', reps: '', done: false}))};
+  });
+  closeSheets();
+  liveOpen({sid: s.id, name: s.name, v, date: today(), t0: Date.now(), cur: 0, items, rest: null});
+  buzz(15); tutoEv('start');
+};
+function liveResume() {
+  let st = null; try { st = JSON.parse(localStorage.getItem(liveKey()) || 'null'); } catch (e) {}
+  if (!st) return false;
+  if (Date.now() - st.t0 > 5 * 3600e3) { liveDrop(); return false; }
+  liveOpen(st); toast('On reprend ta séance là où tu l\'avais laissée'); return true;
+}
+function liveOpen(st) {
+  const ov = el('div', 'live'); ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', 'Séance en cours');
+  document.body.append(ov);
+  UI.live = {st, el: ov};
+  const o = {live: true, close: () => liveClose(), back: () => (UI.live?.done ? liveClose() : liveQuit())};
+  UI.live.ov = o; OV.push(o); ovSync();
+  liveRender(true);
+  requestAnimationFrame(() => requestAnimationFrame(() => ov.classList.add('on')));
+  UI.live.tick = setInterval(() => { const c = $('#lvClock'); if (c && UI.live && !UI.live.done) c.textContent = clock(Date.now() - UI.live.st.t0); }, 1000);
+  wake(true); liveSave();
+  if (st.rest && st.rest.end > Date.now()) restShow(); else st.rest = null;
+}
+function liveClose() {
+  const L = UI.live; if (!L) return;
+  restEnd(true); wake(false); clearInterval(L.tick);
+  L.el.classList.remove('on'); setTimeout(() => L.el.remove(), 520);
+  const i = OV.indexOf(L.ov); if (i >= 0) OV.splice(i, 1);
+  UI.live = null; ovSync(); closeSheets();
+  UI.tab = 'today'; window.scrollTo(0, 0); renderTab(true);
+}
+const allDone = it => it.sets.length > 0 && it.sets.every(s => s.done);
+function warmHtml() {
+  return `<details class="card warmup" style="padding:14px 16px;margin-bottom:14px" open><summary style="font-weight:650;cursor:pointer">D'abord l'échauffement · 5${NB}min</summary><div class="list">${FAM_WARM.map(([n, d]) => `<div class="li"><span class="lt"><b>${esc(n)}</b></span><span class="small muted">${esc(d)}</span></div>`).join('')}</div></details>`;
+}
+function setRow(it, e, s, j) {
+  const t = it.t, fail = t.fail && j === it.sets.length - 1;
+  const ph = fail ? 'max' : it.sug?.reps && !it.sug.first ? it.sug.reps : t.reps[0] === t.reps[1] ? t.reps[0] : t.reps[0] + '-' + t.reps[1];
+  return `<div class="set ${s.done ? 'done' : ''}" data-j="${j}"><span class="sn ${fail ? 'f' : ''}">${fail ? 'À<br>FOND' : j + 1}</span>
+    ${e.unit === 'kg' ? `<span class="u"><input inputmode="decimal" enterkeyhint="next" data-f="kg" value="${s.kg === '' || s.kg == null ? '' : esc(String(s.kg).replace('.', ','))}" placeholder="—" aria-label="Charge, série ${j + 1}"><small>kg</small></span>` : `<span class="pdc">${e.unit === 's' ? 'Chrono' : 'Poids du corps'}</span>`}
+    <span class="u"><input inputmode="numeric" enterkeyhint="done" data-f="reps" value="${esc(s.reps ?? '')}" placeholder="${esc(ph)}" aria-label="${e.unit === 's' ? 'Secondes' : 'Répétitions'}, série ${j + 1}"><small>${e.unit === 's' ? 's' : 'rép.'}</small></span>
+    <button class="ck" data-act="lv-ck" data-j="${j}" aria-label="Série ${j + 1} faite">${ic('check')}</button></div>`;
+}
+function rirFb(it, v) {
+  const tr = it.t.rir, e = EXF[it.ex];
+  if (it.t.fail) return v === 0 ? 'Parfait : jusqu\'au bout. C\'est là que le muscle progresse le plus.' : `Il t'en restait ${v} : la prochaine fois, va jusqu'au bout sur cette série.`;
+  if (tr == null) return 'Noté.';
+  if (v >= tr + 2) { const kg = Math.max(0, ...it.sets.filter(s => s.done).map(s => numv(s.kg))); return kg ? `Trop facile : la prochaine fois, ${u(fkg(kg + famInc(e, kg)), 'kg')}.` : 'Trop facile : la prochaine fois, quelques répétitions de plus.'; }
+  if (v < tr - 1) return 'Un peu trop loin : garde-en une de plus la prochaine fois. Ça suffit pour progresser.';
+  return 'Pile dans la cible. Parfait.';
+}
+function rirHtml(it, e) {
+  if (e.unit === 's' || it.role === 'power') return '';
+  const last = it.sets.filter(s => s.done).at(-1), v = last?.rir;
+  return `<div class="rir" id="rirBox"><b>Sur ta dernière série, combien de répétitions de plus tu aurais pu faire ?</b><div class="sg">${[[0, 'Aucune'], [1, '1'], [2, '2'], [3, '3'], [4, '4 et +']].map(([x, l]) => `<button class="${v === x ? 'on' : ''}" data-act="lv-rir" data-v="${x}">${l}</button>`).join('')}</div>${v != null ? `<p class="fb">${esc(rirFb(it, v))}</p>` : `<p class="tiny muted" style="margin-top:8px">${it.t.rir != null ? 'Cible : ' + (it.t.rir === 0 ? 'aucune' : it.t.rir) + '. ' : ''}Bien faites, sans tricher.</p>`}</div>`;
+}
+function liveRender(anim, back) {
+  const L = UI.live; if (!L || L.done) return;
+  const st = L.st, it = st.items[st.cur], e = EXF[it.ex];
+  const total = st.items.reduce((a, x) => a + x.sets.length, 0), done = st.items.reduce((a, x) => a + x.sets.filter(s => s.done).length, 0);
+  const last = st.cur === st.items.length - 1, ad = allDone(it), t = it.t;
+  const rr = t.reps[0] === t.reps[1] ? String(t.reps[0]) : t.reps[0] + '-' + t.reps[1];
+  const sg = it.sug || {};
+  const lastTxt = sg.last ? sg.last.sets.map(s => (numv(s.kg) ? fkg(s.kg) + NB + 'kg×' : '') + s.reps).join(' · ') : '';
+  const y = $('.lv-body', L.el)?.scrollTop || 0;
+  L.el.innerHTML = `<div class="lv-top"><button class="iconbtn" data-act="lv-quit" aria-label="Quitter la séance">${ic('close')}</button><div class="lt"><b>${esc(st.name)}${st.v !== 'full' ? ' · ' + FAM_VER[st.v] : ''}</b><small id="lvClock">${clock(Date.now() - st.t0)}</small></div><button class="iconbtn" data-act="lv-info" aria-label="Comment faire">${ic('info')}</button></div>
+    <div class="lv-prog"><i style="width:${Math.round(100 * done / Math.max(1, total))}%"></i></div>
+    <div class="lv-tabs">${st.items.map((x, i) => `<button class="${i === st.cur ? 'on' : allDone(x) ? 'done' : ''}" data-act="lv-go" data-i="${i}" aria-label="Exercice ${i + 1}">${allDone(x) && i !== st.cur ? ic('check') : i + 1}</button>`).join('')}</div>
+    <div class="lv-body"><div class="lv-ex ${back ? 'back' : ''}" ${anim && !RM.matches ? '' : 'style="animation:none"'}>
+      ${st.cur === 0 && !done ? warmHtml() : ''}
+      <div class="kick t">Exercice ${st.cur + 1} sur ${st.items.length}</div>
+      <h2>${esc(e.n)}</h2><p class="muted">${esc(e.g)}</p>
+      <div class="stats"><div><b>${t.sets}${NB}×${NB}${rr}</b><small>séries × ${e.unit === 's' ? 'secondes' : 'rép.'}</small></div>${t.rir != null ? `<div><b>${t.rir === 0 ? 'Échec' : t.rir}</b><small>${t.rir === 0 ? 'jusqu\'au bout' : 'en réserve'}</small></div>` : ''}<div><b>${t.rest >= 60 ? (t.rest % 60 ? Math.floor(t.rest / 60) + NB + 'min' + NB + (t.rest % 60) : t.rest / 60 + NB + 'min') : t.rest + NB + 's'}</b><small>de repos</small></div></div>
+      ${t.fail ? `<p class="hint">${ic('bolt')}<span>Dernière série : à fond, jusqu'à ne plus pouvoir en faire une de plus.</span></p>` : ''}
+      <p class="hint" style="color:var(--ink)">${ic('info')}<span>${esc(e.cue)}</span></p>
+      ${sg.why ? `<p class="hint">${ic('spark')}<span>${esc(sg.why)}</span></p>` : lastTxt ? `<p class="hint">${ic('chart')}<span>La dernière fois : ${esc(lastTxt)}</span></p>` : sg.first && e.unit === 'kg' ? `<p class="hint">${ic('spark')}<span>Première fois : prends une charge facile, tu ajusteras à la série suivante.</span></p>` : ''}
+      ${it.note ? `<p class="hint">${ic('msg')}<span>Oscar : ${esc(it.note)}</span></p>` : ''}
+      <div class="sets">${it.sets.map((s, j) => setRow(it, e, s, j)).join('')}</div>
+      <button class="addset" data-act="lv-add">+ Ajouter une série</button>
+      ${ad ? rirHtml(it, e) : ''}
+      <div class="lv-tools"><button class="btn soft sm" data-act="lv-swap">${ic('swap')} Remplacer</button><button class="btn soft sm" data-act="lv-skip">${last ? 'Passer' : 'Passer cet exercice'}</button></div>
+    </div></div>
+    <div class="lv-foot"><button class="btn ${ad ? 'go' : ''}" data-act="${last ? 'lv-finish' : 'lv-next'}">${last ? 'Terminer la séance' : 'Exercice suivant'} ${ic('arrow')}</button></div>`;
+  if (!anim) $('.lv-body', L.el).scrollTop = y;
+  for (const inp of $$('.set input', L.el)) inp.addEventListener('input', () => {
+    const s = it.sets[Number(inp.closest('.set').dataset.j)];
+    s[inp.dataset.f] = inp.dataset.f === 'kg' ? inp.value.replace(/[^\d.,]/g, '') : inp.value.replace(/\D/g, '');
+    if (inp.dataset.f === 'kg' && s.kg !== inp.value) inp.value = s.kg;
+    liveSave();
+  });
+}
+ACT['lv-ck'] = t => {
+  const st = UI.live.st, it = st.items[st.cur], j = Number(t.dataset.j), s = it.sets[j];
+  if (s.done) { s.done = false; delete s.rir; liveSave(); liveRender(false); return; }
+  const fail = it.t.fail && j === it.sets.length - 1;
+  if (!(Number(s.reps) > 0)) {
+    if (fail) { const i = $(`.set[data-j="${j}"] input[data-f=reps]`, UI.live.el); i?.focus(); toast('Jusqu\'au bout : combien de répétitions ?'); return; }
+    s.reps = String(it.sug?.reps && !it.sug.first ? it.sug.reps : it.t.reps[0]);   // case vide = le bas de la fourchette : la progression reste honnête
+  }
+  s.done = true; s.at = Date.now();
+  for (let k = j + 1; k < it.sets.length; k++) if (it.sets[k].kg === '' || it.sets[k].kg == null) it.sets[k].kg = s.kg;
+  buzz(14); liveSave();
+  const ad = allDone(it), lastEx = st.cur === st.items.length - 1;
+  liveRender(false);
+  if (!(ad && lastEx)) restStart(it.t.rest);
+  if (ad) setTimeout(() => $('#rirBox', UI.live?.el)?.scrollIntoView({behavior: RM.matches ? 'auto' : 'smooth', block: 'center'}), 120);
+  tutoEv('check');
+};
+ACT['lv-rir'] = t => {
+  const it = UI.live.st.items[UI.live.st.cur], last = it.sets.filter(s => s.done).at(-1); if (!last) return;
+  last.rir = Number(t.dataset.v); buzz(8); liveSave();
+  const box = $('#rirBox', UI.live.el); if (box) box.outerHTML = rirHtml(it, EXF[it.ex]);
+};
+const liveGo = i => { const st = UI.live.st, b = i < st.cur; st.cur = clamp(i, 0, st.items.length - 1); liveSave(); liveRender(true, b); $('.lv-body', UI.live.el).scrollTop = 0; const tb = $('.lv-tabs button.on', UI.live.el); tb?.scrollIntoView({inline: 'center', block: 'nearest'}); };
+ACT['lv-go'] = t => liveGo(Number(t.dataset.i));
+ACT['lv-next'] = () => liveGo(UI.live.st.cur + 1);
+ACT['lv-skip'] = () => { const st = UI.live.st; if (st.cur === st.items.length - 1) ACT['lv-finish'](); else liveGo(st.cur + 1); };
+ACT['lv-add'] = () => { const it = UI.live.st.items[UI.live.st.cur], l = it.sets.at(-1); if (it.sets.length >= 10) return; it.sets.push({kg: l?.kg ?? '', reps: '', done: false}); liveSave(); liveRender(false); buzz(6); };
+ACT['lv-info'] = () => ACT.exinfo({dataset: {ex: UI.live.st.items[UI.live.st.cur].ex}});
+ACT['lv-swap'] = () => {
+  const it = UI.live.st.items[UI.live.st.cur], e = EXF[it.ex], p = prof(), eq = famEquip(p);
+  const ids = [...new Set([...e.alt, ...FAM_EX.map(a => a[0]).filter(id => EXF[id].pat === e.pat)])].filter(id => id !== e.id && EXF[id]);
+  const L = ids.map(id => EXF[id]).sort((a, b) => famDoable(b, eq, p) - famDoable(a, eq, p));
+  sheet({title: 'Remplacer', body: `<p class="small muted">Machine prise, gêne, ou pas le bon matériel ? Choisis un autre exercice pour ${esc(e.n.toLowerCase())}.</p><div class="list">${L.map(a => `<button class="li" data-act="lv-swapto" data-ex="${a.id}"><span class="lt"><b>${esc(a.n)}</b><small>${esc(a.g)}${famDoable(a, eq, p) ? '' : ' · autre matériel'}${(p.zones || []).some(z => a.zones.includes(z)) ? ' · charge une zone sensible' : ''}</small></span>${ic('swap')}</button>`).join('')}</div>`});
+};
+ACT['lv-swapto'] = t => {
+  const st = UI.live.st, it = st.items[st.cur], ex = t.dataset.ex, sg = famSuggest(ex, it.t), nd = it.sets.filter(s => s.done).length;
+  const fresh = n => [...Array(Math.max(1, n))].map(() => ({kg: sg.kg ?? '', reps: '', done: false}));
+  if (nd) { const rest = it.sets.length - nd; it.sets = it.sets.filter(s => s.done); st.items.splice(st.cur + 1, 0, {...it, ex, sug: sg, sets: fresh(rest)}); st.cur++; }
+  else { it.ex = ex; it.sug = sg; it.sets = fresh(it.sets.length); }
+  closeSheets(); liveSave(); liveRender(true); toast('Exercice remplacé'); buzz(8);
+};
+function liveQuit() {
+  if (topSheet()) return topSheet().close();
+  const st = UI.live.st, done = st.items.reduce((a, x) => a + x.sets.filter(s => s.done).length, 0);
+  const o = sheet({title: 'Quitter la séance ?', body: `<p class="muted">${done ? plural(done, 'série faite', 'séries faites') + ' : tu peux les garder, ça compte.' : 'Rien n\'est encore coché.'}</p>`,
+    foot: `${done ? '<button class="btn" data-k="save">Garder ce qui est fait</button>' : ''}<button class="btn ghost" data-k="drop">${done ? 'Tout effacer' : 'Quitter'}</button><button class="btn soft" data-k="stay">Continuer la séance</button>`});
+  o.sh.querySelector('.sh-f').onclick = e => {
+    const b = e.target.closest('[data-k]'); if (!b) return; o.close();
+    if (b.dataset.k === 'save') liveFinish(); else if (b.dataset.k === 'drop') { liveDrop(); liveClose(); toast('Séance effacée'); }
+  };
+}
+ACT['lv-quit'] = () => liveQuit();
+ACT['lv-finish'] = async () => {
+  const st = UI.live.st, total = st.items.reduce((a, x) => a + x.sets.length, 0), done = st.items.reduce((a, x) => a + x.sets.filter(s => s.done).length, 0);
+  if (!done) return liveQuit();
+  if (done < total && !await ask('Terminer maintenant ?', `${done} séries sur ${total} faites. C'est déjà une vraie séance.`, 'Terminer', 'Continuer')) return;
+  liveFinish();
+};
+
+// ---------- Le repos entre les séries ----------
+function restStart(sec) { const st = UI.live.st; st.rest = {end: Date.now() + sec * 1000, dur: sec}; liveSave(); restShow(); }
+function restShow() {
+  let b = $('.restbox'); const r = UI.live?.st.rest; if (!r) return;
+  if (!b) { b = el('div', 'restbox'); b.setAttribute('role', 'timer'); document.body.append(b); }
+  const was = UI.anim; UI.anim = false;
+  b.innerHTML = `${ring(1, {s: 76, w: 6, c: '#fff', label: ''})}<div class="rt"><b>Repos</b><small>Respire, bois une gorgée d'eau.</small></div><div class="rbtns"><button class="btn" data-act="rest-skip">Passer</button><button class="btn ghost" data-act="rest-add">+15${NB}s</button></div>`;
+  UI.anim = was; b.classList.remove('end'); requestAnimationFrame(() => b.classList.add('on'));
+  restLoop();
+}
+function restLoop() {
+  cancelAnimationFrame(UI.restRaf);
+  const b = $('.restbox'), r = UI.live?.st.rest; if (!b || !r) return;
+  const c = b.querySelector('.rf'), lab = b.querySelector('.ring b'), L = Number(c.getAttribute('stroke-dasharray'));
+  const f = () => {
+    const rr = UI.live?.st.rest; if (!rr) return;
+    const left = rr.end - Date.now(); if (left <= 0) return restEnd();
+    c.style.strokeDashoffset = (L * (1 - left / (rr.dur * 1000))).toFixed(1);
+    const s = Math.ceil(left / 1000); lab.textContent = s >= 60 ? Math.floor(s / 60) + ':' + pad2(s % 60) : String(s);
+    UI.restRaf = requestAnimationFrame(f);
+  };
+  f();
+}
+function restEnd(skipped) {
+  cancelAnimationFrame(UI.restRaf);
+  const b = $('.restbox'), had = !!UI.live?.st.rest;
+  if (UI.live) { UI.live.st.rest = null; liveSave(); }
+  if (!b) return;
+  if (!skipped && had) {
+    buzz([40, 70, 40]); b.classList.add('end');
+    b.querySelector('.rt b').textContent = 'C\'est reparti !'; b.querySelector('.rt small').textContent = 'Série suivante.';
+    b.querySelector('.ring b').textContent = '0';
+    setTimeout(() => b.classList.remove('on'), 1300);
+  } else b.classList.remove('on');
+  setTimeout(() => { if (!b.classList.contains('on')) b.remove(); }, 1900);
+}
+ACT['rest-skip'] = () => { restEnd(true); tutoEv('rest-skip'); };
+ACT['rest-add'] = () => { const r = UI.live?.st.rest; if (r) { r.end += 15000; r.dur += 15; liveSave(); buzz(6); } };
+
+// ---------- La fin : enregistrement, records, confettis ----------
+function liveFinish() {
+  const L = UI.live; if (!L || L.done) return;
+  restEnd(true);
+  const st = L.st, id = famId();
+  const log = {id, date: st.date, at: new Date(st.t0).toTimeString().slice(0, 5), sid: st.sid, name: st.name, v: st.v, min: Math.max(1, Math.round((Date.now() - st.t0) / 60000)),
+    items: st.items.map(x => ({ex: x.ex, t: {sets: x.t.sets, reps: x.t.reps, rir: x.t.rir}, sets: x.sets.map(s => ({kg: numv(s.kg), reps: Number(s.reps) || 0, rir: s.rir ?? null, done: !!s.done}))}))};
+  const before = famLogs(), gap = before.length ? ddiff(st.date, before.at(-1).date) : null, wkBefore = famWeekCount(st.date);
+  log.records = famRecords(log).map(r => ({ex: r.ex, kg: r.kg, reps: r.reps})); log.ton = Math.round(famTonnage(log));
+  const {id: _, ...data} = log; FS.put('log', id, data);
+  liveDrop(); L.done = id; wake(false); clearInterval(L.tick);
+  const n = before.length + 1, recs = log.records, goal = famGoal(), weekNow = wkBefore + 1 >= goal && wkBefore < goal;
+  const msg = n === 1 ? pickR(FAM_MSG.first) : gap != null && gap > 10 ? pickR(FAM_MSG.comeback) : recs.length ? pickR(FAM_MSG.record) : st.v !== 'full' ? pickR(FAM_MSG.light) : pickR(FAM_MSG.done);
+  const mile = FAM_MSG.milestone[n], sets = famSetsDone(log);
+  L.el.innerHTML = `<div class="fin" style="overflow-y:auto;height:100%"><div class="bigck">${ic('check')}</div>
+    <h1>${n === 1 ? 'Première séance !' : 'Séance faite !'}</h1><p class="muted" style="max-width:32ch">${esc(msg)}</p>
+    <div class="grid3"><div><b data-count="${log.min}">${log.min}</b><small>minutes</small></div><div><b data-count="${sets}">${sets}</b><small>séries</small></div><div><b data-count="${log.ton}">${fbig(log.ton)}</b><small>kg soulevés</small></div></div>
+    ${recs.length ? `<div class="recs">${recs.map((r, i) => `<div class="rec" style="animation-delay:${0.5 + i * 0.12}s">${ic('trophy')}<span><b>${esc(EXF[r.ex]?.n || r.ex)}</b><br><small>${r.kg ? u(fkg(r.kg), 'kg') + ' × ' + r.reps : u(r.reps, EXF[r.ex]?.unit === 's' ? 's' : 'rép.')} · nouveau record</small></span></div>`).join('')}</div>` : ''}
+    ${weekNow ? `<p class="fin-note t">${esc(pickR(FAM_MSG.week))}</p>` : ''}
+    ${mile ? `<p class="fin-note g">${esc(mile)}</p>` : ''}
+    <div class="rpe"><b>C'était dur comment ?</b><div class="sg">${[[3, 'Facile'], [5, 'Correct'], [7, 'Dur'], [9, 'Très dur']].map(([v, l]) => `<button data-act="lv-rpe" data-v="${v}">${l}</button>`).join('')}</div></div>
+    <button class="btn" data-act="lv-close" style="margin-top:auto;max-width:420px">Terminer</button></div>`;
+  UI.anim = true; countUp(L.el); UI.anim = false;
+  buzz(recs.length ? [30, 50, 30, 50, 60] : [25, 50, 25]);
+  setTimeout(() => confetti(recs.length || n === 1 || weekNow ? 1.5 : 1), 250);
+  if (TU) tutoEnd(true);
+}
+ACT['lv-rpe'] = t => { const id = UI.live?.done, l = id && FS.get('log', id); if (l) FS.put('log', id, {...l, rpe: Number(t.dataset.v)}); $$('.rpe button').forEach(c => c.classList.toggle('on', c === t)); buzz(6); };
+ACT['lv-close'] = () => liveClose();
+function confetti(power = 1) {
+  if (RM.matches) return;
+  const c = el('canvas'); c.id = 'confetti'; document.body.append(c);
+  const dpr = Math.min(2, devicePixelRatio || 1), W = innerWidth, H = innerHeight;
+  c.width = W * dpr; c.height = H * dpr; c.style.width = W + 'px'; c.style.height = H + 'px';
+  const x = c.getContext('2d'); x.scale(dpr, dpr);
+  const COL = ['#F0453A', '#2F74F5', '#13A869', '#E89B12', '#0B1733', '#FFD66B'];
+  const P = [...Array(Math.round(130 * power))].map((_, i) => ({x: W / 2 + (Math.random() - 0.5) * 80, y: H * 0.3, vx: (Math.random() - 0.5) * 14, vy: -Math.random() * 14 - 5, r: Math.random() * 6.3, vr: (Math.random() - 0.5) * 0.35, w: 6 + Math.random() * 6, h: 5 + Math.random() * 7, c: COL[i % COL.length]}));
+  const t0 = performance.now();
+  const f = t => {
+    const k = (t - t0) / 1000; x.clearRect(0, 0, W, H);
+    for (const p of P) { p.vy += 0.34; p.vx *= 0.985; p.x += p.vx; p.y += p.vy; p.r += p.vr; x.save(); x.translate(p.x, p.y); x.rotate(p.r); x.globalAlpha = Math.max(0, 1 - k / 2.6); x.fillStyle = p.c; x.fillRect(-p.w / 2, -p.h / 2, p.w, p.h * Math.abs(Math.cos(p.r * 2))); x.restore(); }
+    if (k < 2.6) requestAnimationFrame(f); else c.remove();
+  };
+  requestAnimationFrame(f);
+}
+
+// ---------- Le tutoriel : 5 bulles, et c'est la personne qui fait chaque geste ----------
+// Chaque étape trouve sa cible à chaque image : si l'écran change (feuille, séance, repos), la bulle suit.
+const TUTO = [
+  {get: () => $('#todayCard[data-act=sess]'), ev: 'open-sess', text: 'Voici ta séance. Touche la carte pour voir ce qu\'il y a dedans.'},
+  {get: () => $('.sh.on .seg'), ev: 'ver', text: 'Peu de temps ou petite forme ? Choisis ta version. Pour une 1re fois, Express (15 min) suffit.'},
+  {get: () => $('.sh.on .sh-f [data-act=start]') || (!$('.sh.on') && $('#todayCard [data-act=start]')), ev: 'start', text: 'Tout est prêt. Lance la séance !'},
+  {get: () => UI.live && !UI.live.done && !$('.sh.on') && $('.live .set:not(.done)'), ev: 'check', text: 'Fais ta 1re série. Change la charge si besoin, puis touche ✓.'},
+  {get: () => $('.restbox.on [data-act=rest-skip]'), ev: 'rest-skip', text: 'Le repos démarre tout seul. Touche « Passer » quand tu es prêt(e).'},
+  {final: true, text: 'Bravo, tu sais tout ! Continue ta séance à ton rythme. Oscar verra tes progrès.'}
+];
+let TU = null;
+const tutoTarget = () => { const s = TU && TUTO[TU.i]; return s && !s.final ? s.get() || null : null; };
+function tutoStart(again) {
+  if (TU || UI.screen !== 'main' || UI.live) return;
+  if (UI.tab !== 'today' || !$('#todayCard[data-act=sess]')) { closeSheets(); UI.tab = 'today'; UI.force = today(); UI.ver = null; window.scrollTo(0, 0); renderTab(false); }
+  if (!$('#todayCard[data-act=sess]')) { if (again) toast('Ta séance du jour est déjà faite : refais le tutoriel demain.'); return; }
+  TU = {i: 0, miss: 0, seen: -1};
+  const lay = el('div'); lay.id = 'cm';
+  lay.innerHTML = '<div class="hole"></div><div class="bub" role="dialog" aria-live="polite"><span class="arr"></span><p></p><div class="row sb"><small></small><button class="skip">Passer le tutoriel</button></div></div>';
+  document.body.append(lay); TU.lay = lay;
+  lay.querySelector('.skip').onclick = () => tutoEnd();
+  document.addEventListener('click', tutoGuard, true); document.addEventListener('pointerdown', tutoGuard, true);
+  tutoLoop();
+}
+// Pendant le tutoriel, seule la cible répond (et la bulle). Le reste de l'écran est en pause.
+function tutoGuard(e) {
+  if (!TU || e.target.closest?.('#cm .bub')) return;
+  const tg = tutoTarget();
+  if (tg && tg.contains(e.target)) return;
+  e.stopPropagation(); e.preventDefault();
+}
+function tutoEv(name) {
+  if (!TU) return;
+  const i = TUTO.findIndex((s, k) => k >= TU.i && s.ev === name);
+  if (i >= 0) { TU.i = i + 1; TU.miss = 0; }
+}
+function tutoLoop() {
+  if (!TU) return;
+  const s = TUTO[TU.i], lay = TU.lay, hole = lay.querySelector('.hole'), bub = lay.querySelector('.bub');
+  if (TU.seen !== TU.i) {
+    TU.seen = TU.i; bub.querySelector('p').textContent = s.text;
+    bub.querySelector('small').textContent = s.final ? '' : `${TU.i + 1} / ${TUTO.length - 1}`;
+    const sk = bub.querySelector('.skip'); sk.textContent = s.final ? 'C\'est parti !' : 'Passer le tutoriel';
+    sk.className = s.final ? 'btn sm skip' : 'skip';
+    bub.style.animation = 'none'; void bub.offsetWidth; bub.style.animation = '';
+    TU.scrolled = false; if (s.final) buzz([20, 40, 20]);
+  }
+  const tg = tutoTarget();
+  if (!tg) {
+    hole.style.cssText = `left:50%;top:50%;width:0;height:0;opacity:${s.final ? 1 : 0}`;
+    bub.classList.remove('up', 'down'); bub.querySelector('.arr').style.display = 'none';
+    bub.style.top = Math.round(innerHeight / 2 - bub.offsetHeight / 2) + 'px';
+    if (!s.final && ++TU.miss > 90) {   // la cible a disparu depuis 1,5 s : on reprend au bon endroit
+      TU.miss = 0;
+      if (TU.i === 4) TU.i = 5;                       // le repos s'est fini tout seul
+      else if (TU.i === 3 && !UI.live) TU.i = 0;      // la séance a été fermée
+      else if (TU.i === 1 || TU.i === 2) { closeSheets(); TU.i = 0; }
+      else if (TU.i === 0) return tutoEnd(true);      // plus de séance à montrer
+    }
+  } else {
+    TU.miss = 0;
+    const r = tg.getBoundingClientRect();
+    if (!TU.scrolled && (r.top < 70 || r.bottom > innerHeight - 90)) { TU.scrolled = true; tg.scrollIntoView({block: 'center', behavior: RM.matches ? 'auto' : 'smooth'}); }
+    const pd = 8;
+    hole.style.cssText = `left:${r.left - pd}px;top:${r.top - pd}px;width:${r.width + pd * 2}px;height:${r.height + pd * 2}px;opacity:1`;
+    const bh = bub.offsetHeight, below = innerHeight - r.bottom > bh + 34;
+    bub.classList.toggle('up', below); bub.classList.toggle('down', !below);
+    const top = below ? r.bottom + pd + 16 : r.top - pd - 16 - bh;
+    bub.style.top = Math.round(clamp(top, 10, innerHeight - bh - 10)) + 'px';
+    const br = bub.getBoundingClientRect(), ax = clamp(r.left + r.width / 2 - br.left, 26, br.width - 26);
+    bub.querySelector('.arr').style.display = ''; bub.style.setProperty('--ax', ax + 'px');
+  }
+  TU.raf = requestAnimationFrame(tutoLoop);
+}
+function tutoEnd(quiet) {
+  if (!TU) return;
+  cancelAnimationFrame(TU.raf); TU.lay.remove();
+  document.removeEventListener('click', tutoGuard, true); document.removeEventListener('pointerdown', tutoGuard, true);
+  const fin = TU.i >= TUTO.length - 1; TU = null;
+  const p = FS.get('profile', 'main'); if (p && !p.tuto) FS.put('profile', 'main', {...p, tuto: true});
+  if (!quiet && !fin) toast('Tu peux revoir le tutoriel dans ton compte');
+}

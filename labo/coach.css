@@ -1,0 +1,36 @@
+/* Appli coach (ordinateur) : par-dessus fam.css. */
+body.coach{overflow:auto}
+.cw{display:grid;grid-template-columns:300px 1fr;min-height:100vh}
+.side{position:sticky;top:0;height:100vh;overflow:auto;padding:22px 16px;display:flex;flex-direction:column;gap:12px;border-right:1px solid var(--line);background:var(--card)}
+.brand{font-size:1.15rem;display:flex;align-items:center;gap:8px}.brand b{letter-spacing:.04em}
+.mlist{display:flex;flex-direction:column;gap:4px}
+.mi{display:flex;align-items:center;gap:10px;padding:10px;border-radius:14px;border:0;background:none;color:inherit;text-align:left;cursor:pointer}
+.mi:hover{background:var(--card2)}.mi.on{background:var(--r2)}
+.mi .lt{display:flex;flex-direction:column;min-width:0;flex:1}.mi small{color:var(--ink3);font-size:.8rem}
+.av{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--card2);font-weight:700;flex:none}
+.dot{font-style:normal;min-width:22px;height:22px;border-radius:11px;background:var(--r);color:#fff;font-size:.78rem;display:grid;place-items:center;font-weight:700}
+.wi{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:.9rem}.wi small{display:block;color:var(--ink3);font-size:.78rem}
+.addf{display:flex;flex-direction:column;gap:8px}.addf .inp,.reply .inp,.row2 .inp,.it .inp{min-height:42px;font-size:.95rem;border-radius:11px}
+.pane{padding:28px 32px;max-width:1400px;min-width:0}
+.ph{display:flex;flex-wrap:wrap;justify-content:space-between;gap:24px;align-items:flex-start;margin-bottom:18px}.ph h1{margin:0 0 4px}
+.kpis{display:flex;gap:10px}.kpis div{background:var(--card);border-radius:14px;padding:10px 16px;min-width:120px;text-align:center}
+.kpis b{display:block;font-size:1.6rem;font-variant-numeric:tabular-nums}.kpis small{color:var(--ink3);font-size:.8rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(420px,100%),1fr));gap:16px;align-items:start}
+.grid .card h3{margin:0 0 8px}
+.ses{margin:12px 0}.ses h4{display:flex;align-items:center;gap:8px;margin:0 0 6px}.ses h4 small{color:var(--ink3);font-weight:500}
+.ses ol{margin:0;padding-left:22px}.ses li{margin:3px 0}.ses em{display:block;color:var(--ink3);font-size:.88rem}
+.hist details{border-top:1px solid var(--line);padding:8px 0}.hist summary{cursor:pointer}.hist ul{margin:6px 0 0;padding-left:20px;font-size:.92rem}
+.msgs{display:flex;flex-direction:column;gap:6px;max-height:340px;overflow:auto;margin-bottom:10px}
+.msgs .m{margin:0;max-width:80%;padding:8px 12px;border-radius:14px;background:var(--card2);align-self:flex-start}
+.msgs .m.me{align-self:flex-end;background:var(--r2)}.msgs small{display:block;color:var(--ink3);font-size:.75rem}
+.reply{display:flex;gap:8px;align-items:flex-end}.reply textarea{flex:1;padding:10px 12px;resize:vertical}
+.row2{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap}.row2 label{flex:1;min-width:220px;display:flex;flex-direction:column;gap:4px;font-weight:600;font-size:.9rem}
+.ses-ed{margin-top:14px}
+.it{width:100%;border-collapse:collapse;margin:12px 0}.it th{text-align:left;font-size:.8rem;color:var(--ink3);font-weight:600;padding:4px}
+.it td{padding:4px;vertical-align:middle}.it .inp{padding:0 8px}.it .n{width:76px}.it .rr{white-space:nowrap}.it select.inp{min-width:220px}
+.it .acts{white-space:nowrap}.it .iconbtn{width:34px;height:34px}
+.edbar{position:sticky;bottom:0;display:flex;gap:10px;align-items:center;padding:14px 0;background:var(--bg)}.grow{flex:1}
+.err{color:var(--t);font-size:.9rem;margin:0}
+.login{max-width:380px;margin:12vh auto;display:flex;flex-direction:column;gap:12px}
+.coach .toast{bottom:24px}
+.coach #app{max-width:none;box-shadow:none}

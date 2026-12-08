@@ -10,8 +10,10 @@ function liveItemMin(it, i) {
   if (exOf(it.ex).u === 'min') return arr.reduce((a, r) => a + (+r.min || +tg.min || 0), 0) || +tg.min || 10;
   const linked = L.items[i + 1]?.tg?.link && it.sets, rest = linked ? 15 : +(it.rest ?? tg.rest ?? 60) || 60;
   const uni = arr.some(x => x.side), work = it.reps ? (+tg.dist || +arr[0]?.dist || 30) / 6 : 40;
-  const ramp = it.sets && unitOf(it) === 'reps' ? rampText(it.ex, +(arr[0]?.kg || 0), +(tg.reps || arr[0]?.reps || 0), true).length : 0;
-  return (arr.length * work + (uni ? arr.length / 2 : arr.length) * rest + ramp * 75) / 60;
+  const ramp = it.sets && unitOf(it) === 'reps' ? rampText(it.ex, +(arr[0]?.kg || tg.kg || 0), +(tg.reps || arr[0]?.reps || 0), true).length : 0;
+  // The rest can change from one set to the next (rests in the plan, or changed during the session).
+  const nS = it.sets ? nSets(it) : uni ? arr.length / 2 : arr.length, restT = !linked && it.sets ? [...Array(nS)].reduce((a, _, n) => a + (restAt(it, n) || 60), 0) : nS * rest;
+  return (arr.length * work + restT + ramp * 75) / 60;
 }
 // Le plan minute par minute, depuis « Commencer la séance » : l'échauffement d'abord, puis chaque exercice.
 function livePlanT() {

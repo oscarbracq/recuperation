@@ -1,7 +1,9 @@
 # Builds the two apps from the same page (sprint-lab.html):
 #   · index.html (the real app, phone and computer) = the page + labo/one.css + labo/one.js: floating glass bars,
 #     T/N/R switch, Accueil, animations, opening where the letters fly into place;
-#   · labo/index.html = the classic page (the app as it was before the switch), kept to reach what only it still has.
+#   · labo/classique.html = the classic page (the app as it was before the switch), kept to reach what only it still has;
+#   · labo/essai.html = TNR Lab (the real app in a sandbox). labo/index.html is the family app (TNR Famille, labo/fam*.js),
+#     written by hand, not built here.
 # Both read and write the real account (no sandbox any more).
 # Run from the app folder:  python -I labo/build-labo.py
 import os, re, shutil, subprocess
@@ -40,7 +42,7 @@ HID = "    if (document.hidden) { el.remove(); bars(); return; }" + chr(10)
 h = must(h, HID, HID + "    if (window.ONE_SPLASH && window.ONE_SPLASH(el, svg, bars)) return;" + chr(10), 1)
 assert "navigator.serviceWorker.register('sw.js')" in h and 'labSandbox' not in h
 open('index.html', 'w', encoding='utf-8', newline='').write(h)
-# 3) TNR Lab (labo/index.html): the real app, exactly, to try things on the phone's browser. It reads the real account
+# 3) TNR Lab (labo/essai.html): the real app, exactly, to try things on the phone's browser. It reads the real account
 #    but every write stays on this phone (labo/nx-head.js, labSandbox): sessions, menus, questionnaires made here never
 #    reach the account nor the real app. No sync, no notification, no install, no service worker. The colour tests
 #    (labo/da.css, labo/da.js) stay one tap away.
@@ -57,5 +59,5 @@ assert "navigator.serviceWorker.register('sw.js')" not in L
 L = must(L, '<meta name="apple-mobile-web-app-title" content="TNR Athletics">', '<meta name="apple-mobile-web-app-title" content="TNR Lab"><title>TNR Lab</title>')
 k = L.rindex('</body>')
 L = L[:k] + '<style>' + open('labo/da.css', encoding='utf-8').read() + '</style><script>' + open('labo/da.js', encoding='utf-8').read() + '</script>' + L[k:]
-open('labo/index.html', 'w', encoding='utf-8', newline='').write(L)
-print('built: index.html (nouvelle appli)', len(h), '· labo/index.html (TNR Lab, tests de couleurs) · labo/classique.html')
+open('labo/essai.html', 'w', encoding='utf-8', newline='').write(L)
+print('built: index.html (nouvelle appli)', len(h), '· labo/essai.html (TNR Lab, tests de couleurs) · labo/classique.html')

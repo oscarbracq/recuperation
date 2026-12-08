@@ -35,6 +35,11 @@ function ctContext() {
   const gs = CTR.gyms.length ? CTR.gyms : ['dmarcq'];
   L.push(gs.length > 1 ? `Salles possibles : ${gs.map(gymName).join(', ')}. Une séance se fait dans UNE seule salle, avec seulement son matériel (pas de matériel d'une autre salle dans la même séance).` : `Salle : ${gymName(gs[0])}.`);
   for (const g of gs) L.push(`Matériel de ${gymName(g)} (identifiant de salle « ${g} », identifiants de l'appli) : ${GYM_EQ[g].join(', ')}.`);
+  // A machine weighs differently in each gym: its max is the one of that gym. And the variant he does in each gym.
+  for (const g of gs) { const mm = [...MACH].filter(id => EXI[id] && gymHas(g, id)).map(id => { const r = rmOf(id, '', g)?.kg; return r ? `${exOf(id).n} (${id}) ${fx(r)} kg` : ''; }).filter(Boolean);
+    if (mm.length) L.push(`Maxima sur machine à ${gymName(g)} (chaque salle a ses propres machines) : ${mm.join(', ')}.`); }
+  const gv = gs.flatMap(g => Object.keys({...(GYM_VAR0[g] || {}), ...(S.tset?.gymVar?.[g] || {})}).map(b => { const v = gymVarOf(g, b); return v ? `à ${gymName(g)}, ${exOf(b).n} (${b}) se fait en ${exOf(v).n.toLowerCase()} (${v}), avec son propre max` : ''; })).filter(Boolean);
+  if (gv.length) L.push('Variantes par salle (mets directement l\'identifiant de la variante) : ' + gv.join(' ; ') + '.');
   return L.join('\n');
 }
 function ctPrompt() {
@@ -50,12 +55,22 @@ Ce qu'Oscar demande :
 Ce que l'appli sait déjà :
 ${ctContext()}
 
-Règles : un échauffement adapté à chaque séance (avec le matériel de la salle), une montée en charge, un retour au calme ; chaque séance dans UNE seule salle (champ "gym" = identifiant de la salle), avec uniquement les exercices faisables avec le matériel de cette salle ; identifiants d'exercices de l'appli (référence salles-et-exercices.md du skill) ; progression semaine par semaine, et une semaine allégée si le cycle le demande ; jamais de nordic ni de réception dure (périostites). Ce sont des salles commerciales, en intérieur, avec peu de place et du monde autour : pas de lancer de ballon vers l'arrière ou en hauteur, pas d'exercice qui demande beaucoup de place ou qui peut gêner les autres ; repère-les et propose une adaptation (swing kettlebell, lancer au sol, lancer contre le mur).
+Règles : un échauffement adapté à chaque séance (avec le matériel de la salle), un retour au calme ; chaque séance dans UNE seule salle (champ "gym" = identifiant de la salle), avec uniquement les exercices faisables avec le matériel de cette salle ; identifiants d'exercices de l'appli (référence salles-et-exercices.md du skill) ; progression semaine par semaine, et une semaine allégée si le cycle le demande ; jamais de nordic ni de réception dure (périostites). Ce sont des salles commerciales, en intérieur, avec peu de place et du monde autour : pas de lancer de ballon vers l'arrière ou en hauteur, pas d'exercice qui demande beaucoup de place ou qui peut gêner les autres ; repère-les et propose une adaptation (swing kettlebell, lancer au sol, lancer contre le mur).
+
+Format des exercices (zéro erreur, l'appli les affiche tels quels) :
+- Charges : en % de son max ACTUEL ("pct"), jamais un kg fixe sous son niveau. L'appli calcule les kilos depuis son max (test ou séries récentes, le plus haut), et le max d'une machine est celui de la salle.
+- Montée en charge : l'appli la calcule toute seule depuis la charge de la 1re série. Ne l'écris jamais en séries de travail (pas de « 12 × 12 puis 16 × 12 ») : toutes les séries de travail d'un exercice ont la même charge.
+- Isométrie : "u":"s" et "ct":"iso", "reps" = secondes de maintien (5 = 5 secondes, jamais 5 répétitions).
+- Traîneau poussé ou tiré : "reps" = mètres (ex. 10), pas 1.
+- Une jambe ou un bras à la fois : "sets" = séries par côté ; l'appli fait une ligne droite et une ligne gauche.
+- Récup : "rest" en secondes. Si elle change d'une série à l'autre (contraste, cluster, pyramide), ajoute "rests" : une valeur par série, ex. "rests":[90,90,180].
+- RPE visé : "rpe" (un nombre, ou une liste par série). Pas de RPE inventé si le % suffit.
+- "note" : seulement une consigne utile qu'on pourrait oublier (le plus vite possible ou en contrôle, en chaussettes, prise large…). Sinon pas de note.
 
 Les blocs de sa saison (PPG, Foncier, PPS, Pré-compétition, Compétition) seront recalés sur ta programmation : nomme chaque séance avec son bloc (« PPS S2 · … », « Pré-compét. S1 · … », « Compét. S1 · … ») et donne dans "blocks" la date de début (un lundi) de chaque bloc qui commence pendant ou juste après ces semaines, compétition comprise.
 
 Réponds d'abord par un tableau court par semaine, puis TERMINE par un seul bloc \`\`\`json, exactement de cette forme (Oscar le recolle dans l'appli) :
-{"tnr":"plan","blocks":[{"name":"Pré-compétition","from":"AAAA-MM-JJ"},{"name":"Compétition","from":"AAAA-MM-JJ"}],"sessions":[{"date":"AAAA-MM-JJ","gym":"dmarcq","name":"PPS S2 · Force","title":"…","desc":"…","warm":{"sel":["w_bike","m_ank","a_tib"],"preset":null},"cool":{"min":5,"sel":["r_coh"]},"items":[{"ex":"halfsquat","sets":4,"reps":3,"pct":85,"rest":240,"tempo":[2,0,1,0],"note":"…"},{"ex":"boxjump","sets":4,"reps":3,"rest":180,"link":true}]}]}`;
+{"tnr":"plan","blocks":[{"name":"Pré-compétition","from":"AAAA-MM-JJ"},{"name":"Compétition","from":"AAAA-MM-JJ"}],"sessions":[{"date":"AAAA-MM-JJ","gym":"dmarcq","name":"PPS S2 · Force","title":"…","desc":"…","warm":{"sel":["w_bike","m_ank","a_tib"],"preset":null},"cool":{"min":5,"sel":["r_coh"]},"items":[{"ex":"halfsquat","sets":4,"reps":3,"pct":85,"rest":240,"rests":[240,240,300],"tempo":[2,0,1,0],"note":"…"},{"ex":"boxjump","sets":4,"reps":3,"rest":180,"link":true},{"ex":"legcurl_iso1","sets":3,"reps":5,"u":"s","ct":"iso","rest":60}]}]}`;
 }
 function ctParse(txt) {
   CTR.err = ''; CTR.parsed = null; if (!txt.trim()) return;
