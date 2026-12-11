@@ -106,6 +106,13 @@ const FAM_ACT = [
   ['a_jardin', 'Jardinage', 'jardinage jardin bricolage tonte', 4, 'Plie les jambes pour soulever, pas le dos.'],
   ['a_boxe', 'Boxe', 'boxe combat sac frappe', 8, 'Garde les mains hautes et souffle à chaque coup.']
 ];
+// Le bouton + du planning : chaque activité a sa famille (les onglets) et son image.
+// muscu et abdos ne sont pas des activités à durée : ils ouvrent les exercices (ou une séance du programme).
+const FAM_CATS = [['all', 'Tout'], ['cardio', 'Cardio'], ['renfo', 'Renforcement'], ['sport', 'Sports'], ['doux', 'Détente']];
+const FAM_ACT_UI = {muscu: ['renfo', '🏋️', 'Musculation', 'Une séance ou un exercice'], abdos: ['renfo', '🧱', 'Abdos et gainage', 'Un exercice rapide'],
+  a_velo: ['cardio', '🚴'], a_veloapp: ['cardio', '🚴'], a_marche: ['cardio', '🚶'], a_marcherap: ['cardio', '🚶'], a_nordique: ['cardio', '🥾'], a_rando: ['cardio', '🥾'],
+  a_course: ['cardio', '🏃'], a_tapis: ['cardio', '🏃'], a_natation: ['cardio', '🏊'], a_aquagym: ['cardio', '🏊'], a_rameur: ['cardio', '🚣'], a_ellip: ['cardio', '🚴'],
+  a_pilates: ['renfo', '🤸'], a_danse: ['sport', '💃'], a_tennis: ['sport', '🎾'], a_golf: ['sport', '⛳'], a_boxe: ['sport', '🥊'], a_yoga: ['doux', '🧘'], a_jardin: ['doux', '🌱']};
 for (const [id, n, kw, met, cue] of FAM_ACT) EXF[id] = {id, n, g: 'Cœur, endurance', pat: 'cardio', eq: ['pdc'], place: 'tous', lvl: 1, zones: [], cue, steps: [], unit: 's', alt: [], act: true, kw, met};
 // Une durée lisible : 45 s, 20 min, 1 h 30.
 const famDur = s => { s = Math.round(Number(s) || 0); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, r = s % 60; return h ? h + NB + 'h' + (m ? NB + String(m).padStart(2, '0') : '') : m ? m + NB + 'min' + (r ? NB + r + NB + 's' : '') : r + NB + 's'; };

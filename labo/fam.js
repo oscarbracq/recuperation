@@ -479,6 +479,7 @@ function renderTab(anim) {
   if (anim) countUp(page);
   UI.anim = false; UI.ringAnim = false;
   clearTimeout(UI.flT); UI.flT = setTimeout(flameCheck, 500);
+  const fc = $('#dblCard.on'); if (fc) fireRun(fc);
 }
 ACT.tab = t => { typeof tutoEv === 'function' && tutoEv('tab-' + t.dataset.tab); if (UI.tab === t.dataset.tab) { window.scrollTo({top: 0, behavior: 'smooth'}); return; } UI.tab = t.dataset.tab; window.scrollTo(0, 0); renderTab(true); buzz(4); };
 // Le sélecteur Complète / Allégée / Express : la pastille glisse sous la version choisie.
@@ -557,18 +558,28 @@ const pickDay = L => L[(Number(today().replace(/-/g, '')) % L.length)];
 ACT.force = () => { UI.force = today(); UI.ver = null; renderTab(false); };
 ACT.ver = t => { UI.ver = t.dataset.v; segMove(t); buzz(5); typeof tutoEv === 'function' && tutoEv('ver'); };
 function weekCard() {
-  const plan = famWeekPlan(), done = famWeekCount(), goal = famGoal(), t = today();
-  return `<div class="card tap" data-act="tab" data-tab="train"><div class="row sb"><div><div class="kick t">Cette semaine · mon planning</div><h3>${done}/${goal} séance${goal > 1 ? 's' : ''}</h3><p class="small muted">${done >= goal ? 'Objectif atteint, bravo !' : done ? 'Bien lancé, continue.' : 'Une séance suffit pour bien commencer.'}</p></div>${ring(done / goal, {s: 58, w: 6, label: done})}</div>
-    <div class="week">${plan.map(r => {
-      let cls = 'wd', inner = String(dparse(r.k).getDate());
-      if (r.k === t) cls += ' today';
-      if (r.state === 'done') { cls += ' done'; inner = ic('check'); } else if (r.state === 'missed') cls += ' miss'; else if (r.state === 'today' || r.state === 'next') cls += ' plan'; else if (r.mob) { cls += ' mob'; inner = ic('leaf'); }
-      if (r.sportPlanned || r.sport.length || r.ag.some(a => !a.done)) cls += ' sport';
-      return `<div class="${cls}"><span>${DAYS_S[dow(r.k)].charAt(0)}</span><i>${inner}</i></div>`;
-    }).join('')}</div></div>`;
+  const plan = famWeekPlan(), done = famWeekCount(), goal = famGoal(), t = today(), mon = monday(t), food = !!famFoodDay(t);
+  const fw = food ? famFoodWeek(mon) : 0;
+  const sRow = plan.map(r => {
+    let cls = 'wd', inner = String(dparse(r.k).getDate());
+    if (r.k === t) cls += ' today';
+    if (r.state === 'done') { cls += ' done'; inner = ic('check'); } else if (r.state === 'missed') cls += ' miss'; else if (r.state === 'today' || r.state === 'next') cls += ' plan';
+    if (r.sportPlanned || r.sport.length || r.ag.some(a => !a.done)) cls += ' sport';
+    return `<div class="${cls}"><span>${DAYS_S[dow(r.k)].charAt(0)}</span><i>${inner}</i></div>`;
+  }).join('');
+  const fRow = !food ? '' : [...Array(7)].map((_, i) => {
+    const k = dadd(mon, i), fd = k <= t ? famFoodDay(k) : null; let cls = 'wd rp', inner = String(dparse(k).getDate());
+    if (k === t) cls += ' today';
+    if (fd?.ok) { cls += ' done'; inner = ic('check'); } else if (k < t && fd?.d.any) cls += ' miss';
+    return `<span class="${cls}"><i>${inner}</i></span>`;
+  }).join('');
+  return `<div class="card tap wkc" data-act="tab" data-tab="train"><div class="row sb"><div><div class="kick t">Cette semaine · mon planning</div><h3>${done}/${goal} séance${goal > 1 ? 's' : ''}${food ? ` <span class="muted small">· repas ${fw}/${FAM_FOOD_NEED} jours</span>` : ''}</h3><p class="small muted">${done >= goal ? 'Objectif atteint, bravo !' : done ? 'Bien lancé, continue.' : 'Une séance suffit pour bien commencer.'}</p></div>${ring(done / goal, {s: 58, w: 6, label: done})}</div>
+    <div class="wlab">Séances</div><div class="week">${sRow}</div>
+    ${food ? `<button class="wrp" data-act="tab" data-tab="food"><span class="wlab">Repas dans l'objectif</span><span class="week">${fRow}</span></button>` : ''}</div>`;
 }
 // ---------- Les flammes : Objectif séances et Objectif repas (par semaine), et la double flamme (les deux le même jour) ----------
 const DBL_TXT = ['Séance et repas au top : c\'est exactement comme ça qu\'on progresse.', 'Journée parfaite. Ton corps te dit merci.', 'Tu as fait ce qu\'il fallait, de A à Z. Bravo !', 'Bouger et bien manger le même jour : la meilleure recette.', 'Une journée comme celle-là, c\'est du muscle et de la santé en plus.'];
+const DBL_NAME = 'Journée parfaite';
 const DBL_WHY = 'Entraînement et repas ensemble : tes chances d\'atteindre ton objectif sont multipliées.';
 const FOOD_TXT = ['Semaine réussie pour ton objectif repas : ta flamme continue !', 'Objectif repas de la semaine atteint. Bien joué !', 'Une semaine de plus à bien manger. Bravo !'];
 const WEEK_TXT = ['Semaine réussie : ta flamme Séances continue !', 'Objectif séances de la semaine atteint. Bravo !', 'Encore une semaine dans la boîte !'];
@@ -588,7 +599,7 @@ function famMissTxt(fd) {
   if (M.some(x => x[0] === 'over')) out.push('un peu moins de calories');
   return out.join(', ');
 }
-const emberHtml = () => `<span class="fire" aria-hidden="true"><i></i><i></i><i></i></span><span class="emb" aria-hidden="true">${[...Array(14)].map((_, i) => `<i style="--x:${(i * 41 + 7) % 100}%;--d:${((i * 0.53) % 3).toFixed(2)}s;--t:${(2.3 + (i % 5) * 0.4).toFixed(1)}s;--s:${(0.55 + (i % 3) * 0.3).toFixed(2)};--w:${((i % 2 ? 1 : -1) * (6 + (i * 7) % 18))}px"></i>`).join('')}</span>`;
+const emberHtml = () => '<canvas class="fire" aria-hidden="true"></canvas>';
 function flamesCard() {
   const t = today(), mon = monday(t), goal = famGoal(), need = famNeed(goal), done = famWeekDone(mon), ws = famStreak();
   const food = !!famFoodDay(t), fw = food ? famFoodWeek(mon) : 0, fs = food ? famFoodStreak() : 0, td = famDayFlame(t);
@@ -596,15 +607,14 @@ function flamesCard() {
   const nD = days.filter(d => d.f === 'giga').length;
   let miss = '';
   if (food && !td.giga) { const parts = []; if (!td.moveOk) parts.push('ta séance du jour'); if (!td.food) parts.push(famMissTxt(td.fd)); miss = 'Pour l\'avoir aujourd\'hui : ' + parts.filter(Boolean).join(', ') + '.'; }
-  const top = food ? `<button class="dbl ${td.giga ? 'on' : ''}" id="dblCard" data-act="flames">${td.giga ? emberHtml() : ''}<span class="gf">${flameSvg(td.giga ? 'g' : 'off')}</span><span class="gt"><b>${td.giga ? 'Double flamme !' : 'Double flamme'}</b><small>${td.giga ? esc(pickDay(DBL_TXT)) : esc(miss)}</small>${td.giga ? `<small class="why">${esc(DBL_WHY)}</small>` : ''}</span></button>` : '';
+  const top = food ? `<button class="dbl ${td.giga ? 'on' : ''}" id="dblCard" data-act="flames">${td.giga ? emberHtml() : ''}<span class="gf">${flameSvg(td.giga ? 'g' : 'off')}</span><span class="gt"><b>${td.giga ? DBL_NAME + ' !' : DBL_NAME}</b><small>${td.giga ? esc(pickDay(DBL_TXT)) : esc(miss)}</small>${td.giga ? `<small class="why">${esc(DBL_WHY)}</small>` : ''}</span></button>` : '';
   const wk = n => n > 1 ? 'semaines' : 'semaine';
   return `<div class="card flames">${top}
     <div class="fl2 ${food ? '' : 'one'}">
       <button class="ft s ${ws ? 'on' : ''}" data-act="flames">${flameSvg('s')}<span><small class="fk">Objectif séances</small><b class="num">${ws}</b> <i>${wk(ws)}</i><small>${done}/${need} cette semaine</small></span></button>
       ${food ? `<button class="ft r ${fs ? 'on' : ''}" data-act="flames">${flameSvg('r')}<span><small class="fk">Objectif repas</small><b class="num">${fs}</b> <i>${wk(fs)}</i><small>${fw}/${FAM_FOOD_NEED} jours cette semaine</small></span></button>` : ''}
     </div>
-    ${food ? `<div class="fweek">${days.map(d => `<div class="fd ${d.f} ${d.k === t ? 'today' : ''}">${d.f === 'fut' ? '<i></i>' : flameSvg(d.f === 'giga' ? 'g' : d.f === 'food' ? 'r' : d.f === 'move' ? 's' : 'off')}<span>${DAYS_S[dow(d.k)].charAt(0)}</span></div>`).join('')}</div>
-      <p class="tiny muted" style="margin-top:6px">${nD ? `${plural(nD, 'double flamme', 'doubles flammes')} cette semaine. ` : ''}Touche une flamme pour voir les règles.</p>` : `<p class="small muted" style="margin-top:8px">${done >= need ? 'Semaine réussie : ta flamme continue !' : `Fais ${plural(need - done, 'séance', 'séances')} de plus cette semaine pour garder ta flamme.`}</p>`}
+    <p class="tiny muted" style="margin-top:8px">${nD ? `${plural(nD, 'journée parfaite', 'journées parfaites')} cette semaine. ` : ''}Touche une flamme pour voir les règles.</p>
   </div>`;
 }
 ACT.flames = () => {
@@ -612,16 +622,64 @@ ACT.flames = () => {
   const r10 = x => fbig(Math.round(x / 10) * 10);
   sheet({title: 'Mes flammes', body: `<div class="frule s">${flameSvg('s')}<div><b>Objectif séances</b><p>Ton objectif : ${plural(goal, 'séance', 'séances')} par semaine. Ta semaine est réussie à partir de <b>${plural(need, 'séance', 'séances')}</b> (les 2/3 ; séances, activités et sport comptent). Une flamme de plus chaque semaine réussie.</p></div></div>
     ${food ? `<div class="frule r">${flameSvg('r')}<div><b>Objectif repas</b><p>Un jour réussi, avec tes repas cochés : au moins <b>${u(P.min, 'g')} de protéines</b>${kc ? `, ${u(kc.carbMin, 'g')} de glucides, ${u(kc.fatMin, 'g')} de lipides, et entre <b>${r10(kc.tgt * lo)} et ${r10(kc.tgt * hi)} kcal</b> aujourd'hui` : ''}. Ta semaine est réussie à partir de <b>${FAM_FOOD_NEED} jours réussis</b>. Une flamme de plus chaque semaine réussie.</p></div></div>
-    <div class="frule g">${flameSvg('g')}<div><b>Double flamme</b><p>Le même jour : un jour repas réussi <b>et</b> ta séance faite. Un jour de repos prévu compte aussi, et tous les jours une fois ton objectif séances de la semaine atteint.</p><p class="why">${esc(DBL_WHY)}</p></div></div>` : '<p class="small muted">Active « Planifier mes repas » dans Repas pour gagner aussi la flamme Repas et la double flamme.</p>'}`});
+    <div class="frule g">${flameSvg('g')}<div><b>${DBL_NAME}</b><p>Le même jour : un jour repas réussi <b>et</b> ta séance faite. Un jour de repos prévu compte aussi, et tous les jours une fois ton objectif séances de la semaine atteint.</p><p class="why">${esc(DBL_WHY)}</p></div></div>` : '<p class="small muted">Active « Planifier mes repas » dans Repas pour gagner aussi la flamme Repas et la journée parfaite.</p>'}`});
 };
-// La double flamme s'allume : la carte prend feu, des étincelles partent de la flamme.
+// Le feu de la journée parfaite : de vraies flammes (des centaines de petites lueurs qui montent, se refroidissent
+// du blanc au rouge et s'éteignent), dessinées dans la carte. Il ne tourne que quand la carte est à l'écran.
+const FIRE = new WeakMap();
+function fireSprites() {
+  if (fireSprites.s) return fireSprites.s;
+  const mk = (r, g, b) => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), gr = x.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, `rgba(${r},${g},${b},1)`); gr.addColorStop(0.35, `rgba(${r},${g},${b},.5)`); gr.addColorStop(1, `rgba(${r},${g},${b},0)`); x.fillStyle = gr; x.fillRect(0, 0, 64, 64); return c; };
+  return (fireSprites.s = [mk(255, 246, 220), mk(255, 214, 120), mk(255, 160, 50), mk(244, 96, 28), mk(200, 44, 30), mk(110, 20, 36)]);
+}
+function fireRun(card, boost) {
+  const cv = card?.querySelector('canvas.fire'); if (!cv || RM.matches) return;
+  let st = FIRE.get(cv);
+  if (!st) {
+    st = {P: [], E: [], vis: true, boost: 0, raf: 0}; FIRE.set(cv, st);
+    const ctx = cv.getContext('2d'), SP = fireSprites();
+    let last = 0;
+    const loop = t => {
+      st.raf = 0; if (!cv.isConnected || !st.vis) { last = 0; return; }
+      const dt = Math.min(2.5, last ? (t - last) / 16.7 : 1); last = t;
+      const W = cv.clientWidth, H = cv.clientHeight, dpr = Math.min(2, devicePixelRatio || 1);
+      if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.globalCompositeOperation = 'source-over'; ctx.clearRect(0, 0, W, H);
+      const b = st.boost ? Math.max(0, 1 - (t - st.boost) / 2200) : 0, heat = 0.55 + 1.5 * b * b;
+      // Les flammes naissent au pied de la carte, un peu plus fort sous la flamme (à gauche).
+      for (let n = Math.round(W / 16 * heat * dt); n > 0; n--) {
+        const x = Math.random() < 0.35 ? 20 + Math.random() * 60 : Math.random() * W;
+        st.P.push({x, y: H + 8, vx: (Math.random() - 0.5) * 0.5, vy: -(0.7 + Math.random() * 1.1) * (1 + b * 1.4), l: 0, m: 38 + Math.random() * 34 * (1 + b), s: (16 + Math.random() * 18) * (1 + b * 0.5), w: Math.random() * 6.28});
+      }
+      if (Math.random() < 0.1 * heat * dt) st.E.push({x: Math.random() * W, y: H - Math.random() * 20, vx: (Math.random() - 0.5) * 0.6, vy: -(0.9 + Math.random() * 1.2), l: 0, m: 90 + Math.random() * 80, w: Math.random() * 6.28});
+      ctx.globalCompositeOperation = 'lighter';
+      for (let i = st.P.length - 1; i >= 0; i--) {
+        const p = st.P[i]; p.l += dt; if (p.l >= p.m) { st.P.splice(i, 1); continue; }
+        const f = p.l / p.m; p.w += 0.08 * dt;
+        p.x += (p.vx + Math.sin(p.w) * 0.35) * dt; p.y += p.vy * dt; p.vy *= 1 - 0.004 * dt;
+        const a = (f < 0.12 ? f / 0.12 : 1) * (1 - f) * 0.5, sz = p.s * (1 - f * 0.55);
+        ctx.globalAlpha = a; ctx.drawImage(SP[Math.min(5, Math.floor(f * 6))], p.x - sz / 2, p.y - sz / 2, sz, sz);
+      }
+      for (let i = st.E.length - 1; i >= 0; i--) {
+        const p = st.E[i]; p.l += dt; if (p.l >= p.m) { st.E.splice(i, 1); continue; }
+        const f = p.l / p.m; p.w += 0.12 * dt; p.x += (p.vx + Math.sin(p.w) * 0.5) * dt; p.y += p.vy * dt;
+        ctx.globalAlpha = (1 - f) * (0.6 + 0.4 * Math.sin(p.l * 0.5)); ctx.drawImage(SP[1], p.x - 2.5, p.y - 2.5, 5, 5);
+      }
+      ctx.globalAlpha = 1;
+      st.raf = requestAnimationFrame(loop);
+    };
+    new IntersectionObserver(es => { st.vis = es.some(e => e.isIntersecting); if (st.vis && !st.raf) st.raf = requestAnimationFrame(loop); }).observe(cv);
+    st.raf = requestAnimationFrame(loop);
+  }
+  if (boost) st.boost = performance.now();
+}
+// La journée parfaite s'allume : le feu monte d'un coup, la flamme grandit, puis tout se pose.
 function dblIgnite(c, big) {
   if (!c || RM.matches) return;
   c.classList.remove('ign'); void c.offsetWidth; c.classList.add('ign');
-  if (big) buzz([20, 60, 30, 60, 60]);
-  const n = big ? 22 : 12;
-  for (let i = 0; i < n; i++) { const s = el('i', 'spk'); s.style.cssText = `--a:${Math.round(i * 360 / n + (i % 3) * 7)}deg;--r:${big ? 60 + (i % 4) * 22 : 40 + (i % 3) * 14}px;--dl:${(i % 5) * 40}ms`; c.append(s); }
-  setTimeout(() => { c.classList.remove('ign'); c.querySelectorAll('.spk').forEach(x => x.remove()); }, 2600);
+  fireRun(c, true);
+  if (big) buzz([15, 50, 25, 50, 50]);
+  setTimeout(() => c.classList.remove('ign'), 2400);
 }
 // Gagnée à l'instant : on revient à l'accueil, la carte se centre, et elle s'allume.
 function dblShow() {
@@ -663,8 +721,8 @@ function tToday() {
     : `<div class="card"><div class="kick r">${ic('bolt')} ${esc(sportName(sp))}</div><h3>${esc(sportName(sp))} aujourd'hui</h3><p class="small muted">Note-la quand c'est fait : l'appli dose ta muscu avec ta fatigue.</p><button class="btn soft" data-act="sport-log" style="margin-top:12px">C'est fait</button></div>`);
   const agT = row.ag.filter(a => !a.done);
   if (agT.length) parts.push(`<div class="card"><div class="row sb"><div class="kick r" style="margin:0">${ic('cal')} Prévu aujourd'hui</div><button class="link sm" data-act="ag-add" data-k="${t}">${ic('plus')} Ajouter</button></div><div class="dc" style="display:flex;flex-direction:column;gap:6px;margin-top:10px">${agT.map(a => agPill(a, t, t)).join('')}</div></div>`);
-  parts.push(weekCard());
   parts.push(flamesCard());
+  parts.push(weekCard());
   if (p.meals && p.meals !== 'non') parts.push(foodMini());
   // Pas encore installée sur ce téléphone : une petite carte, qui revient au plus tôt 2 semaines après « Plus tard ».
   const hid = Number(localStorage.getItem('fam:insthide') || 0);
@@ -751,77 +809,156 @@ ACT['sp-day'] = (t, e) => {
     if (ev.target.closest('[data-all]')) { const p = prof(), old = p.sport; FS.put('profile', 'main', {...p, sport: {...old, days: (old.days || []).filter(d => d !== dow(k))}}); o.close(); buzz(12); toastUndo(`Plus de ${sportName(sp.kind).toLowerCase()} le ${wd}`, () => FS.put('profile', 'main', {...prof(), sport: old})); }
   });
 };
-// Ajouter au planning : une activité (une fois ou chaque semaine), ou une séance de muscu ce jour-là.
+// Le bouton + d'un jour : quelque chose de rapide. Les activités par onglets (favoris en haut, avec l'étoile),
+// une durée pour le cardio ; la muscu ouvre une séance du programme ou un exercice rapide (séries, répétitions, charge).
+const famActFav = () => { const d = SRC.get('flag', 'actfav'); return d?.ids || ['muscu']; };
+const actUi = id => { const u0 = FAM_ACT_UI[id] || ['cardio', '❤️']; return {id, cat: u0[0], emo: u0[1], n: u0[2] || EXF[id]?.n || id, sub: u0[3] || ''}; };
+const FAM_ACT_ALL = () => ['muscu', 'abdos', ...FAM_ACT.map(r => r[0])].map(actUi);
+const QX_G = [['legs', 'Jambes', ['squat', 'hinge', 'lunge', 'glute', 'calf']], ['up', 'Haut du corps', ['hpush', 'vpush', 'hpull', 'vpull', 'delts', 'arms']], ['core', 'Abdos', ['core', 'neck', 'carry']]];
 ACT['ag-add'] = (t, e) => {
   e?.stopPropagation();
-  const k0 = t.dataset.k || today(), tt = today(), mon = monday(k0), prog = progOf();
-  let q = '', pick = null, sec = 1800, du = 'min', rep = false, days = [dow(k0)];
-  const canSess = prog?.sessions?.length && k0 >= tt && !famPlanDays(mon).includes(k0) && !famLogsOn(k0).length;
-  const res = () => {
-    const L = q.trim() ? famSearchEx(q).filter(e => e.act) : FAM_ACT.map(r => EXF[r[0]]);
-    const free = q.trim().length > 1 ? `<button class="li" data-free><span class="badge">${ic('plus')}</span><span class="lt"><b>Ajouter « ${esc(q.trim())} »</b><small>Une autre activité</small></span></button>` : '';
-    return (L.length ? L.map(e => exRow(e, 'data-ap')).join('') : '') + free;
+  const k0 = t.dataset.k || today(), tt = today(), prog = progOf(), wd = k0 === tt ? 'aujourd\'hui' : 'ce ' + DAYS[dow(k0)];
+  let cat = 'all', pick = null, sec = 1800, du = 'min', rep = false, days = [dow(k0)], grp = 'legs', qx = null, qs = 3, qr = 10, qkg = '';
+  const star = id => `<button class="astar ${famActFav().includes(id) ? 'on' : ''}" data-star="${id}" aria-label="Favori">${ic('star')}</button>`;
+  const listHtml = () => {
+    const F = famActFav(), L = FAM_ACT_ALL().filter(a => cat === 'all' || a.cat === cat).sort((a, b) => (F.includes(b.id) ? 1 : 0) - (F.includes(a.id) ? 1 : 0));
+    return L.map((a, i) => `<div class="li arow" style="animation-delay:${Math.min(i, 12) * 22}ms"><button class="apick" data-ap="${a.id}"><span class="aemo">${a.emo}</span><span class="lt"><b>${esc(a.n)}</b>${a.sub ? `<small>${esc(a.sub)}</small>` : ''}</span></button>${star(a.id)}</div>`).join('');
   };
-  const body = () => pick ? `<div class="pickd"><span class="badge r">${ic('heart')}</span><b>${esc(pick.n)}</b><button class="link" data-back>Changer</button></div>
+  const sessRows = () => { const S = [...(prog?.sessions || []), ...famMine()]; return S.map(s => `<button class="li" data-place="${s.id}"><span class="badge ${s.mine ? 'f' : 't'}">${esc(s.mine ? '★' : s.id)}</span><span class="lt"><b>${esc(s.name)}</b><small>${esc(s.sub || '')}</small></span>${ic('plus')}</button>`).join(''); };
+  const qxHtml = () => {
+    const x = EXF[qx], sx = x.unit === 's';
+    return `<div class="pickd"><span class="aemo sm">🏋️</span><b>${esc(x.n)}</b><button class="iconbtn sm" data-act="exinfo" data-ex="${x.id}" aria-label="Voir la fiche">${ic('info')}</button></div>
+      <div class="qxs"><span class="stp"><button data-qx="s" data-d="-1" aria-label="Moins">${ic('minus')}</button><i>${qs}${NB}${qs > 1 ? 'séries' : 'série'}</i><button data-qx="s" data-d="1" aria-label="Plus">${ic('plus')}</button></span>
+      <span class="stp"><button data-qx="r" data-d="-1" aria-label="Moins">${ic('minus')}</button><i>${sx ? famDur(qr) : qr + NB + 'rép.'}</i><button data-qx="r" data-d="1" aria-label="Plus">${ic('plus')}</button></span></div>
+      ${sx || x.eq.every(q => q === 'pdc') ? '' : `<div class="field" style="margin-top:12px"><label for="qkg">Charge (facultatif)</label><span class="durf"><input class="inp" id="qkg" inputmode="decimal" placeholder="kg" value="${esc(qkg)}"><span class="unit">kg</span></span></div>`}`;
+  };
+  const body = () => {
+    if (!pick) return `<div class="ctabs" id="acat">${FAM_CATS.map(([c, l]) => `<button class="${c === cat ? 'on' : ''}" data-cat="${c}">${l}</button>`).join('')}</div><div class="list pkl" id="al">${listHtml()}</div>`;
+    if (pick.id === 'muscu' || pick.id === 'abdos') {
+      if (qx) return qxHtml();
+      const canP = k0 >= tt && (prog?.sessions?.length || famMine().length) && pick.id === 'muscu';
+      const ex = FAM_EX.map(r => EXF[r[0]]).filter(x => QX_G.find(g => g[0] === grp)[2].includes(x.pat));
+      return `${canP ? `<p class="kick">Une séance de mon programme</p><div class="list">${sessRows()}</div>` : ''}
+        ${k0 <= tt ? `<p class="kick" style="margin-top:${canP ? 16 : 0}px">Un exercice rapide</p><div class="ctabs" id="qg">${QX_G.map(g => `<button class="${g[0] === grp ? 'on' : ''}" data-g="${g[0]}">${g[1]}</button>`).join('')}</div><div class="list pkl">${ex.map(x => exRow(x, 'data-qp')).join('')}</div>` : canP ? '' : '<p class="small muted">Pour prévoir de la muscu, fais glisser une séance de ton programme sur ce jour.</p>'}`;
+    }
+    return `<div class="pickd"><span class="aemo sm">${actUi(pick.id).emo}</span><b>${esc(pick.n)}</b></div>
       <p class="kick" style="margin-top:14px">Combien de temps ?</p>${durField(sec, du, '')}
       <div class="sg" id="aq" style="margin-top:8px">${[[900, '15 min'], [1800, '30 min'], [2700, '45 min'], [3600, '1 h'], [5400, '1 h 30']].map(([v, l]) => `<button class="${v === sec ? 'on' : ''}" data-q="${v}">${l}</button>`).join('')}</div>
       <p class="kick" style="margin-top:14px">Quand ?</p>
-      <div class="sg" id="arep"><button class="${rep ? '' : 'on'}" data-rep="0">Seulement ${k0 === tt ? 'aujourd\'hui' : 'ce ' + DAYS[dow(k0)]}</button><button class="${rep ? 'on' : ''}" data-rep="1">Toutes les semaines</button></div>
-      <div class="agdays ${rep ? 'on' : ''}" id="awd">${DAYS_S.map((d, i) => `<button class="${days.includes(i) ? 'on' : ''}" data-wd="${i}" aria-label="${DAYS[i]}">${d}</button>`).join('')}</div>`
-    : `${canSess ? `<button class="li agsess" data-sess><span class="badge t">${ic('dumb')}</span><span class="lt"><b>Une séance de muscu ${k0 === tt ? 'aujourd\'hui' : 'ce ' + DAYS[dow(k0)]}</b><small>La prochaine de ton programme</small></span>${ic('plus')}</button>` : ''}
-      <div class="srch" style="margin-top:${canSess ? 10 : 0}px">${ic('search')}<input type="search" id="aqq" placeholder="Chercher : vélo, marche, natation…" autocomplete="off" value="${esc(q)}" aria-label="Chercher une activité"></div><div class="list pkl" id="ar" style="margin-top:8px">${res()}</div>`;
-  const o = sheet({title: `Ajouter · ${esc(k0 === tt ? 'aujourd\'hui' : dlong(k0))}`, cls: 'tall', body: body(), foot: '<button class="btn go" data-ok disabled>Ajouter au planning</button>'});
-  const ok = o.sh.querySelector('[data-ok]');
-  const re = () => { o.sh.querySelector('.sh-b').innerHTML = body(); ok.disabled = !pick || !(sec > 0) || (rep && !days.length); o.sh.querySelector('.sh-b').firstElementChild?.classList.add('fadein'); };
+      <div class="sg" id="arep"><button class="${rep ? '' : 'on'}" data-rep="0">Seulement ${wd}</button><button class="${rep ? 'on' : ''}" data-rep="1">Toutes les semaines</button></div>
+      <div class="agdays ${rep ? 'on' : ''}" id="awd">${DAYS_S.map((d, i) => `<button class="${days.includes(i) ? 'on' : ''}" data-wd="${i}" aria-label="${DAYS[i]}">${d}</button>`).join('')}</div>`;
+  };
+  const title = () => pick ? esc(pick.n) : `Ajouter · ${esc(k0 === tt ? 'aujourd\'hui' : dlong(k0))}`;
+  const foot = () => !pick ? '' : (pick.id === 'muscu' || pick.id === 'abdos') ? (qx ? '<button class="btn go" data-ok>C\'est fait</button>' : '') : '<button class="btn go" data-ok>Ajouter au planning</button>';
+  const o = sheet({title: title(), cls: 'tall', body: body(), foot: '<div id="afoot"></div>'});
+  const re = (fwd) => {
+    o.sh.querySelector('.sh-h h2').innerHTML = title(); o.sh.querySelector('#afoot').innerHTML = foot();
+    const b = o.sh.querySelector('.sh-b'); b.innerHTML = body(); b.scrollTop = 0;
+    b.classList.remove('slin', 'slback'); void b.offsetWidth; b.classList.add(fwd === false ? 'slback' : 'slin');
+    const ok = o.sh.querySelector('[data-ok]'); if (ok && pick?.id?.startsWith('a_')) ok.disabled = !(sec > 0) || (rep && !days.length);
+  };
+  // La croix revient d'un cran (l'exercice, puis la liste des activités) ; sur la liste, elle ferme.
+  o.sh.querySelector('[data-x]').onclick = () => { if (qx) { qx = null; buzz(5); return re(false); } if (pick) { pick = null; buzz(5); return re(false); } o.close(); };
   o.sh.addEventListener('input', ev => {
-    if (ev.target.id === 'aqq') { q = ev.target.value; o.sh.querySelector('#ar').innerHTML = res(); }
-    if (ev.target.matches('[data-dv]')) { const v = durSec(ev.target.value, du); sec = v; ok.disabled = !(v > 0) || (rep && !days.length); $$('#aq button', o.sh).forEach(c => c.classList.toggle('on', Number(c.dataset.q) === v)); }
+    if (ev.target.matches('[data-dv]')) { const v = durSec(ev.target.value, du); sec = v; const ok = o.sh.querySelector('[data-ok]'); if (ok) ok.disabled = !(v > 0) || (rep && !days.length); $$('#aq button', o.sh).forEach(c => c.classList.toggle('on', Number(c.dataset.q) === v)); }
+    if (ev.target.id === 'qkg') qkg = ev.target.value;
   });
   o.sh.addEventListener('click', ev => {
     if (ev.target.closest('[data-act]')) return;
-    if (ev.target.closest('[data-sess]')) { FS.put('plan', mon, {days: [...new Set([...famPlanDays(mon), k0])].sort()}); o.close(); buzz(12); toast(`Séance ajoutée ${k0 === tt ? 'aujourd\'hui' : 'le ' + DAYS[dow(k0)]}`); return; }
-    const p = ev.target.closest('[data-ap]'); if (p) { pick = EXF[p.dataset.ap]; buzz(8); return re(); }
-    if (ev.target.closest('[data-free]')) { pick = {id: '', n: q.trim().slice(0, 40).replace(/^./, c => c.toUpperCase()), act: true}; buzz(8); return re(); }
-    if (ev.target.closest('[data-back]')) { pick = null; return re(); }
+    const st = ev.target.closest('[data-star]');
+    if (st) { const id = st.dataset.star, F = famActFav(), on = !F.includes(id); FS.put('flag', 'actfav', {ids: on ? [id, ...F] : F.filter(x => x !== id), at: Date.now()}); st.classList.toggle('on', on); st.classList.remove('pop'); void st.offsetWidth; st.classList.add('pop'); buzz(8); return; }
+    const c = ev.target.closest('[data-cat]'); if (c) { cat = c.dataset.cat; $$('#acat button', o.sh).forEach(x => x.classList.toggle('on', x === c)); o.sh.querySelector('#al').innerHTML = listHtml(); buzz(4); return; }
+    const p = ev.target.closest('[data-ap]'); if (p) { const id = p.dataset.ap; pick = id.startsWith('a_') ? EXF[id] : {id, n: actUi(id).n}; grp = id === 'abdos' ? 'core' : 'legs'; buzz(8); return re(); }
+    const pl = ev.target.closest('[data-place]'); if (pl) { const sid = pl.dataset.place, S = famSess(sid); famPlace(sid, k0); o.close(); buzz([12, 30, 12]); toast(`${S?.name || 'Séance'} : ${wd}`); return; }
+    const g = ev.target.closest('[data-g]'); if (g) { grp = g.dataset.g; buzz(4); return re(); }
+    const qp = ev.target.closest('[data-qp]'); if (qp) { qx = qp.dataset.qp; const x = EXF[qx]; qr = x.unit === 's' ? 30 : 10; qs = 3; qkg = ''; buzz(8); return re(); }
+    const qb = ev.target.closest('[data-qx]');
+    if (qb) { const d = Number(qb.dataset.d), sx = EXF[qx].unit === 's'; if (qb.dataset.qx === 's') qs = clamp(qs + d, 1, 10); else qr = clamp(qr + d * (sx ? 5 : 1), sx ? 5 : 1, sx ? 600 : 100); buzz(4); const k = o.sh.querySelector('#qkg')?.value; if (k != null) qkg = k; o.sh.querySelector('.sh-b').innerHTML = body(); return; }
     const d = ev.target.closest('[data-du]'); if (d) { du = d.dataset.du; const v = durSec(o.sh.querySelector('[data-dv]').value, du); if (v > 0) sec = v; buzz(5); return re(); }
     const qq = ev.target.closest('[data-q]'); if (qq) { sec = Number(qq.dataset.q); du = durBest(sec); buzz(5); return re(); }
-    const r = ev.target.closest('[data-rep]'); if (r) { rep = r.dataset.rep === '1'; buzz(5); $$('#arep button', o.sh).forEach(c => c.classList.toggle('on', c === r)); o.sh.querySelector('#awd').classList.toggle('on', rep); ok.disabled = !pick || !(sec > 0) || (rep && !days.length); return; }
-    const w = ev.target.closest('[data-wd]'); if (w) { const i = Number(w.dataset.wd); days = days.includes(i) ? days.filter(x => x !== i) : [...days, i].sort(); w.classList.toggle('on', days.includes(i)); buzz(5); ok.disabled = !pick || !(sec > 0) || (rep && !days.length); }
-  });
-  ok.onclick = () => {
+    const r = ev.target.closest('[data-rep]'); if (r) { rep = r.dataset.rep === '1'; buzz(5); $$('#arep button', o.sh).forEach(x => x.classList.toggle('on', x === r)); o.sh.querySelector('#awd').classList.toggle('on', rep); const ok = o.sh.querySelector('[data-ok]'); if (ok) ok.disabled = !(sec > 0) || (rep && !days.length); return; }
+    const w = ev.target.closest('[data-wd]'); if (w) { const i = Number(w.dataset.wd); days = days.includes(i) ? days.filter(x => x !== i) : [...days, i].sort(); w.classList.toggle('on', days.includes(i)); buzz(5); const ok = o.sh.querySelector('[data-ok]'); if (ok) ok.disabled = !(sec > 0) || (rep && !days.length); return; }
+    if (!ev.target.closest('[data-ok]')) return;
+    if (qx) {
+      const x = EXF[qx], kg = Number(String(qkg).replace(',', '.')) || 0, id = famId(), sets = [...Array(qs)].map(() => ({kg, reps: qr, rir: null, done: true}));
+      FS.put('log', id, {date: k0, at: new Date().toTimeString().slice(0, 5), sid: 'ex', name: x.n, v: 'full', min: Math.max(2, Math.round(qs * ((x.unit === 's' ? qr : qr * 4) + 75) / 60)), quick: true,
+        items: [{ex: qx, t: {sets: qs, reps: [qr, qr], rir: null}, sets}], records: [], ton: kg * qr * qs});
+      o.close(); buzz([20, 40, 20]); toast(`${x.n} : c'est noté. Bravo !`); return;
+    }
     if (!pick || !(sec > 0) || (rep && !days.length)) return;
-    // Chaque semaine : on commence au premier jour choisi à partir de la date touchée.
     FS.put('agenda', famId(), rep ? {n: pick.n, ex: pick.id || '', sec, rep: true, days, from: k0, skip: [], at: Date.now()} : {n: pick.n, ex: pick.id || '', sec, rep: false, date: k0, at: Date.now()});
     o.close(); buzz([12, 30, 12]);
-    toast(rep ? `${pick.n} : chaque ${days.map(d => DAYS[d]).join(', ')}` : `${pick.n} ajouté ${k0 === tt ? 'aujourd\'hui' : 'le ' + DAYS[dow(k0)]}`);
-  };
+    toast(rep ? `${pick.n} : chaque ${days.map(d2 => DAYS[d2]).join(', ')}` : `${pick.n} ajouté ${wd}`);
+  });
 };
+// ---------- Glisser une séance sur un jour (au doigt ou à la souris) ----------
+// On attrape la poignée ⠿ ; les jours où on peut la poser s'allument ; on lâche sur un jour.
+const DRG = {};
+document.addEventListener('pointerdown', e => {
+  const g = e.target.closest?.('.grip[data-drag]'); if (!g) return;
+  e.preventDefault(); Object.assign(DRG, {g, on: false, id: g.dataset.drag, from: g.dataset.from || null, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, pid: e.pointerId});
+  try { g.setPointerCapture(e.pointerId); } catch (x) {}
+});
+document.addEventListener('pointermove', e => {
+  if (!DRG.g || e.pointerId !== DRG.pid) return;
+  DRG.x = e.clientX; DRG.y = e.clientY;
+  if (!DRG.on) { if (Math.hypot(DRG.x - DRG.x0, DRG.y - DRG.y0) < 6) return; dragStart(); }
+  e.preventDefault();
+}, {passive: false});
+document.addEventListener('pointerup', e => { if (DRG.g && e.pointerId === DRG.pid) dragEnd(true); });
+document.addEventListener('pointercancel', () => { if (DRG.g) dragEnd(false); });
+document.addEventListener('click', e => { if (e.target.closest?.('.grip')) { e.stopPropagation(); e.preventDefault(); if (!DRG.moved) toast('Garde le doigt sur ⠿ et fais glisser sur un jour.'); DRG.moved = false; } }, true);
+function dragStart() {
+  DRG.on = true; DRG.moved = true; buzz(10);
+  const src = DRG.g.closest('.prow, .pill'), r = src.getBoundingClientRect(), S = famSess(DRG.id);
+  const gh = el('div', 'dghost'); gh.innerHTML = `<span class="badge ${S?.mine ? 'f' : 't'}">${esc(S?.mine ? '★' : S?.id || '')}</span><b>${esc(S?.name || 'Séance')}</b>`;
+  gh.style.width = Math.min(r.width, 280) + 'px'; document.body.append(gh); DRG.gh = gh; DRG.ox = Math.min(40, r.width / 2); DRG.oy = 24;
+  src.classList.add('dsrc'); DRG.src = src; document.body.classList.add('dragging');
+  const tt = today(); $$('.dayrow[data-k]').forEach(d => d.classList.toggle('dz', d.dataset.k >= tt && d.dataset.k !== DRG.from));
+  const tick = () => {
+    if (!DRG.on) return;
+    DRG.gh.style.transform = `translate3d(${DRG.x - DRG.ox}px,${DRG.y - DRG.oy}px,0) rotate(-2deg) scale(1.04)`;
+    if (DRG.y < 110) window.scrollBy(0, -Math.ceil((110 - DRG.y) / 8)); else if (DRG.y > innerHeight - 130) window.scrollBy(0, Math.ceil((DRG.y - innerHeight + 130) / 8));
+    const t0 = document.elementFromPoint(DRG.x, DRG.y)?.closest('.dayrow.dz');
+    if (t0 !== DRG.over) { DRG.over?.classList.remove('over'); DRG.over = t0; if (t0) { t0.classList.add('over'); buzz(4); } }
+    requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+}
+function dragEnd(drop) {
+  const was = DRG.on, to = drop && was && DRG.over?.dataset.k; DRG.on = false;
+  DRG.over?.classList.remove('over'); $$('.dayrow.dz').forEach(d => d.classList.remove('dz')); document.body.classList.remove('dragging'); DRG.src?.classList.remove('dsrc');
+  const gh = DRG.gh; if (gh) { gh.classList.add('out'); setTimeout(() => gh.remove(), 220); }
+  const id = DRG.id, from = DRG.from; Object.assign(DRG, {g: null, gh: null, src: null, over: null});
+  if (to && to !== from) { const S = famSess(id); famPlace(id, to, from); buzz([12, 30, 12]); toast(`${S?.name || 'Séance'} : ${DAYS[dow(to)]} ${dparse(to).getDate()}`); }
+  setTimeout(() => { DRG.moved = false; }, 60);
+}
 
 // ---------- Séances ----------
 function tTrain() {
   const prog = progOf(), t = today(), mon = dadd(monday(t), UI.weekOff * 7), wk = famWeek(prog);
   let plan = famWeekPlan(mon);
-  if (UI.weekOff > 0) { const cur = famWeekPlan().filter(r => r.sess).length * UI.weekOff; plan = plan.map(r => r.sess ? {...r, sess: prog.sessions[(prog.sessions.indexOf(r.sess) + cur) % prog.sessions.length]} : r); }
-  const sp = prof().sport?.kind, parts = [];
-  parts.push(`<div class="card"><div class="row sb"><button class="iconbtn" data-act="wk" data-d="-1" aria-label="Semaine d'avant">${ic('chevL')}</button><div style="text-align:center"><div class="kick" style="justify-content:center;margin:0">${UI.weekOff === 0 ? 'Cette semaine' : UI.weekOff === 1 ? 'Semaine prochaine' : UI.weekOff === -1 ? 'Semaine dernière' : 'Semaine'}</div><b>${dshort(mon)} – ${dshort(dadd(mon, 6))}</b></div><button class="iconbtn" data-act="wk" data-d="1" aria-label="Semaine d'après" ${UI.weekOff >= 3 ? 'disabled style="opacity:.3"' : ''}>${ic('chevR')}</button></div>
-    ${UI.weekOff >= 0 ? `<p class="tiny muted aghint">${ic('plus')} Touche + pour ajouter une activité. Touche une activité pour l'enlever.</p>` : ''}
+  if (UI.weekOff > 0) { const cur = famWeekPlan().filter(r => r.sess).length * UI.weekOff; plan = plan.map(r => r.sess && !r.pinned && prog ? {...r, sess: prog.sessions[(prog.sessions.indexOf(r.sess) + cur) % prog.sessions.length]} : r); }
+  const sp = prof().sport?.kind, parts = [], mine = famMine();
+  // Mon programme, en haut : ses séances (et celles que la personne a créées, en couleur), à glisser sur un jour.
+  if (prog || mine.length) parts.push(`<div class="sec"><h2>Mon programme</h2>${prog?.by === 'coach' ? '<span class="tag g">Préparé par Oscar</span>' : ''}</div>
+    <div class="card progc">${prog ? `<div class="kick t">${esc(prog.name)} · semaine ${wk.n} sur 4${wk.deload ? ' · allégée' : ''}</div>` : ''}
+    <div class="list" style="margin-top:4px">${[...(prog?.sessions || []), ...mine].map(s => `<div class="li prow ${s.mine ? 'mine' : ''}" data-act="sess" data-id="${s.id}" role="button" tabindex="0"><span class="badge ${s.mine ? 'f' : 't'}">${esc(s.mine ? '★' : s.id)}</span><span class="lt"><b>${esc(s.name)}</b><small>${s.mine ? 'Ma séance · ' : esc(s.sub || '') + ' · '}${plural(s.items.length, 'exercice', 'exercices')} · ${u(famVerMin(s, 'full', s.mine ? famWeekFor(s) : wk), 'min')}</small></span><span class="grip" data-drag="${s.id}" aria-label="Glisser sur un jour">⠿</span></div>`).join('')}</div>
+    <p class="tiny muted" style="margin-top:8px">Garde le doigt sur ⠿ et fais glisser une séance sur un jour.</p></div>`);
+  parts.push(`<div class="card"><div class="row sb"><button class="iconbtn" data-act="wk\" data-d="-1" aria-label="Semaine d'avant">${ic('chevL')}</button><div style="text-align:center"><div class="kick" style="justify-content:center;margin:0">${UI.weekOff === 0 ? 'Cette semaine' : UI.weekOff === 1 ? 'Semaine prochaine' : UI.weekOff === -1 ? 'Semaine dernière' : 'Semaine'}</div><b>${dshort(mon)} – ${dshort(dadd(mon, 6))}</b></div><button class="iconbtn" data-act="wk" data-d="1" aria-label="Semaine d'après" ${UI.weekOff >= 3 ? 'disabled style="opacity:.3"' : ''}>${ic('chevR')}</button></div>
+    ${UI.weekOff >= 0 ? `<p class="tiny muted aghint">${ic('plus')} Touche + pour noter quelque chose de rapide : vélo, marche, un exercice…</p>` : ''}
     <div style="margin-top:6px">${plan.map(r => {
       const items = [];
       for (const l of r.logs) items.push(`<button class="pill done" data-act="log" data-id="${l.id}"><span class="badge t" style="width:32px;height:32px;border-radius:10px;display:grid;place-items:center;background:var(--t);color:#fff">${ic('check')}</span><span class="lt"><b>${esc(l.name)}</b><small>${u(l.min || 0, 'min')}${l.sid === 'act' ? '' : ' · ' + plural(famSetsDone(l), 'série', 'séries')}${l.v && l.v !== 'full' ? ' · ' + FAM_VER[l.v].toLowerCase() : ''}</small></span>${ic('chevR')}</button>`);
       if (r.state === 'missed') items.push(`<div class="pill miss"><span class="lt"><b>Séance pas faite</b><small>Pas grave : la suivante t'attend.</small></span>${r.k >= dadd(t, -3) ? `<button class="btn sm soft" data-act="move" data-k="${r.k}">Déplacer</button>` : ''}</div>`);
-      if (r.state === 'today' || r.state === 'next') items.push(`<div class="pill" data-act="sess" data-id="${r.sess.id}" role="button" tabindex="0"><span class="lt"><b>${esc(r.sess.name)}</b><small>${esc(r.sess.sub)}</small></span><button class="btn sm soft" data-act="move" data-k="${r.k}">Déplacer</button></div>`);
+      if (r.state === 'today' || r.state === 'next') items.push(`<div class="pill ${r.sess.mine ? 'mine' : ''}" data-act="sess" data-id="${r.sess.id}" role="button" tabindex="0"><span class="lt"><b>${esc(r.sess.name)}</b><small>${esc(r.sess.mine ? 'Ma séance' : r.sess.sub || '')}</small></span><button class="btn sm soft" data-act="move" data-k="${r.k}">Déplacer</button>${r.k >= t ? `<span class="grip" data-drag="${r.sess.id}" data-from="${r.k}" aria-label="Glisser sur un autre jour">⠿</span>` : ''}</div>`);
       if (sp && (r.sportPlanned || r.sport.length)) items.push(r.sport.length ? `<div class="pill sp"><span class="lt"><b>${esc(sportName(sp))}</b><small>Faite · ${u(r.sport[0].min, 'min')}</small></span></div>`
         : `<button class="pill sp" data-act="sp-day" data-k="${r.k}"><span class="lt"><b>${esc(sportName(sp))}</b><small>${r.k < t ? 'Pas notée' : 'Prévue'}</small></span>${ic('chevR')}</button>`);
       for (const a of r.ag) if (!a.done) items.push(agPill(a, r.k, t));
       if (r.mob) items.push(`<div class="pill mb"><span class="lt"><b>Mobilité</b><small>${esc((FAM_MOB.find(m => m.id === r.mob.id) || {}).n || '')}</small></span></div>`);
-      return `<div class="dayrow ${r.k === t ? 'today' : ''}"><div class="dn"><small>${DAYS_S[dow(r.k)]}</small><b>${dparse(r.k).getDate()}</b></div><div class="dc">${items.join('') || '<span class="rest-day">Repos</span>'}</div>${r.k >= t ? `<button class="agadd" data-act="ag-add" data-k="${r.k}" aria-label="Ajouter le ${esc(dlong(r.k))}">${ic('plus')}</button>` : ''}</div>`;
+      return `<div class="dayrow ${r.k === t ? 'today' : ''}" data-k="${r.k}"><div class="dn"><small>${DAYS_S[dow(r.k)]}</small><b>${dparse(r.k).getDate()}</b></div><div class="dc">${items.join('') || '<span class="rest-day">Repos</span>'}</div>${r.k >= t ? `<button class="agadd" data-act="ag-add" data-k="${r.k}" aria-label="Ajouter le ${esc(dlong(r.k))}">${ic('plus')}</button>` : ''}</div>`;
     }).join('')}</div></div>`);
-  if (prog) parts.push(`<div class="sec"><h2>Mon programme</h2>${prog.by === 'coach' ? '<span class="tag g">Préparé par Oscar</span>' : ''}</div>
-    <div class="card"><div class="row sb"><div><div class="kick t">${esc(prog.name)}</div><h3>Semaine ${wk.n} sur 4${wk.deload ? ' · allégée' : ''}</h3><p class="small muted">${wk.deload ? 'Semaine plus légère : la forme arrive quand la fatigue baisse.' : wk.n === 3 ? 'Dernière grosse semaine avant la semaine allégée.' : 'Toutes les 4 semaines, une semaine plus légère.'}</p></div></div>
-    <div class="list" style="margin-top:6px">${prog.sessions.map(s => `<button class="li" data-act="sess" data-id="${s.id}"><span class="badge t">${esc(s.id)}</span><span class="lt"><b>${esc(s.name)}</b><small>${esc(s.sub)} · ${plural(s.items.length, 'exercice', 'exercices')} · ${u(famVerMin(s, 'full', wk), 'min')}</small></span>${ic('chevR')}</button>`).join('')}</div></div>`);
-  const mine = famMine();
-  parts.push(`<div class="sec"><h2>Mes séances</h2></div><div class="card">${mine.length ? `<div class="list">${mine.map(s => `<button class="li" data-act="sess" data-id="${s.id}"><span class="badge f">${ic('edit')}</span><span class="lt"><b>${esc(s.name)}</b><small>${plural(s.items.length, 'exercice', 'exercices')} · ${u(famVerMin(s, 'full', famWeekFor(s)), 'min')}</small></span>${ic('chevR')}</button>`).join('')}</div>` : '<p class="small muted" style="margin:0 0 10px">Fais ta propre séance avec les exercices que tu aimes. Elle s\'ajoute à ton programme.</p>'}<div class="duo" style="margin-top:${mine.length ? 10 : 0}px"><button class="btn soft" data-act="my-new">${ic('plus')} Créer une séance</button><button class="btn soft" data-act="act-log">${ic('heart')} Noter une activité</button></div></div>`);
-  parts.push(`<div class="sec"><h2>Mobilité et récup</h2></div><div class="card"><div class="list">${FAM_MOB.map(m => `<button class="li" data-act="mob" data-id="${m.id}"><span class="badge f">${ic('leaf')}</span><span class="lt"><b>${esc(m.n)}</b><small>${u(m.min, 'min')} · sans matériel</small></span>${ic('chevR')}</button>`).join('')}</div></div>`);
+  parts.push(`<button class="btn soft wide" data-act="my-new" style="margin-top:12px;width:100%">${ic('plus')} Créer une séance</button>`);
   const L = famLogs().reverse();
   parts.push(`<div class="sec"><h2>Historique</h2></div><div class="card">${L.length ? `<div class="list">${L.slice(0, UI.histAll ? 200 : 6).map(l => `<button class="li" data-act="log" data-id="${l.id}"><span class="badge">${dparse(l.date).getDate()}</span><span class="lt"><b>${esc(l.name)}</b><small>${esc(drel(l.date))} · ${u(l.min || 0, 'min')}${l.sid === 'act' ? '' : ' · ' + plural(famSetsDone(l), 'série', 'séries')}</small></span>${ic('chevR')}</button>`).join('')}</div>${L.length > 6 && !UI.histAll ? '<button class="link" data-act="hist-all">Tout voir</button>' : ''}` : `<div class="empty">${ic('dumb')}<p>Tes séances faites apparaîtront ici.</p></div>`}</div>`);
   return ['Séances', parts.join('')];
@@ -840,13 +977,11 @@ ACT.move = (t, e) => {
     ${cur.includes(from) ? '<button class="link" data-skipday style="align-self:flex-start">Ne pas la faire cette semaine</button>' : ''}`});
   o.sh.querySelector('#mv').onclick = e2 => {
     const b = e2.target.closest('[data-k]'); if (!b || b.disabled) return; const to = b.dataset.k;
-    FS.put('plan', mon, {days: cur.filter(k => k !== from)});
-    const m2 = monday(to), c2 = monday(to) === mon ? cur.filter(k => k !== from) : famPlanDays(m2);
-    FS.put('plan', m2, {days: [...new Set([...c2, to])].sort()});
+    famPlace(famWeekPlan(mon).find(r => r.k === from)?.sess?.id || famPlanSess(mon)[from] || null, to, from);
     if (from < tt) FS.put('flag', 'missed-' + from, {at: Date.now()});
     o.close(); buzz(10); toast('Séance déplacée à ' + drel(to));
   };
-  o.sh.querySelector('[data-skipday]')?.addEventListener('click', () => { FS.put('plan', mon, {days: cur.filter(k => k !== from)}); if (from < tt) FS.put('flag', 'missed-' + from, {at: Date.now()}); o.close(); toast('C\'est noté.'); });
+  o.sh.querySelector('[data-skipday]')?.addEventListener('click', () => { famUnplace(from); if (from < tt) FS.put('flag', 'missed-' + from, {at: Date.now()}); o.close(); toast('C\'est noté.'); });
 };
 // Détail d'une séance avant de la lancer : versions, échauffement, exercices.
 ACT.sess = t => {
@@ -858,7 +993,7 @@ ACT.sess = t => {
     return `<p class="muted" style="margin-top:-6px">${esc(s.sub)}</p>
       <div class="seg light">${['full', 'light', 'express'].map(v => `<button data-act="ver-sh" data-v="${v}" class="${v === UI.ver ? 'on' : ''}">${FAM_VER[v]}<small>${u(famVerMin(s, v, wk), 'min')}</small>${v === reco.v ? '<i class="reco"></i>' : ''}</button>`).join('')}<span class="knob"></span></div>
       ${reco.why ? `<p class="why muted">${ic('info')}<span>${esc(reco.why)}</span></p>` : ''}
-      <details class="card" style="padding:14px 16px;box-shadow:none;background:var(--card2)"><summary style="font-weight:650;cursor:pointer">Échauffement · ${u(UI.ver === 'express' ? 3 : 5, 'min')}</summary><div class="list warmup">${FAM_WARM.slice(0, UI.ver === 'express' ? 3 : 6).map(([n, d]) => `<div class="li"><span class="lt"><b>${esc(n)}</b></span><span class="small muted">${esc(d)}</span></div>`).join('')}</div></details>
+      <details class="card wuc" style="padding:14px 16px;box-shadow:none;background:var(--card2)"><summary style="font-weight:650;cursor:pointer">Échauffement · ${u(UI.ver === 'express' ? 3 : 5, 'min')} <small class="muted">· touche un mouvement pour le voir</small></summary>${warmList(s.items, UI.ver === 'express' ? 4 : 6)}</details>
       <div class="list exl" id="exl">${items.map((x, i) => { const e = EXF[x.ex]; return `<button class="li" data-act="exinfo" data-ex="${e.id}"><span class="badge t">${i + 1}</span><span class="lt"><b>${esc(e.n)}</b><small>${esc(tgtTxt(x.t, e))}</small></span>${ic('info')}</button>`; }).join('')}</div>`;
   };
   const o = sheet({title: esc(s.name), body: body(), foot: `<button class="btn go" data-act="start" data-id="${s.id}">${ic('play', 'fill')} Commencer</button>${s.mine ? `<button class="btn ghost" data-act="my-edit" data-id="${s.id}">${ic('edit')} Modifier</button>` : ''}`});
@@ -867,6 +1002,12 @@ ACT.sess = t => {
   typeof tutoEv === 'function' && tutoEv('open-sess');
 };
 ACT['ver-sh'] = t => { UI.ver = t.dataset.v; segMove(t); buzz(5); setTimeout(() => UI.sessSheet?.rebody?.(), 380); if ($('#todayCard')) renderTab(false); typeof tutoEv === 'function' && tutoEv('ver'); };
+// L'échauffement : chaque mouvement se touche pour voir comment le faire (et la vidéo d'un exercice proche).
+const warmList = (items, n = 6) => `<div class="list warmup">${famWarm(items, n).map((w, i) => `<button class="li wu" data-act="wuinfo" data-w="${w.id}" data-ex="${esc(w.ex || '')}" data-n="${esc(w.n)}" style="animation-delay:${i * 40}ms"><span class="aemo sm">${w.ic}</span><span class="lt"><b>${esc(w.n)}</b><small>${esc(w.d)}</small></span>${ic('info')}</button>`).join('')}</div>`;
+ACT.wuinfo = t => {
+  const w = FAM_WU[t.dataset.w]; if (!w) return; const e = t.dataset.ex && EXF[t.dataset.ex];
+  sheet({title: esc(t.dataset.n || w.n), body: `<p class="kick">${esc(w.d)}</p>${e ? vidHtml(e) : ''}<ol class="wsteps">${w.steps.map(x => `<li>${esc(x)}</li>`).join('')}</ol>${e && t.dataset.w !== 'light' ? `<p class="tiny muted">La vidéo montre l'exercice « ${esc(e.n)} » : ici, fais-le plus doucement, sans charge.</p>` : ''}`});
+};
 function tgtTxt(t, e) {
   if (e.act) return famDur(t.reps[0]) + (t.sets > 1 ? ' · ' + t.sets + ' fois' : '');
   const r =t.reps[0] === t.reps[1] ? String(t.reps[0]) : t.reps[0] + '-' + t.reps[1];
@@ -1265,7 +1406,7 @@ function setBody() {
     <p class="tiny muted" style="text-align:center;margin-top:8px">TNR Famille · 0 IA : tout marche sans intelligence artificielle.</p>`;
 }
 // ---------- Créer ou modifier une de ses séances ----------
-const FAM_PICK = [['legs', 'Jambes', ['squat', 'hinge', 'lunge', 'glute', 'calf']], ['up', 'Haut', ['hpush', 'vpush', 'hpull', 'vpull', 'delts', 'arms']], ['core', 'Ventre', ['core', 'neck', 'carry']], ['pow', 'Cardio', ['power', 'cardio']]];
+const FAM_PICK = [['legs', 'Jambes', ['squat', 'hinge', 'lunge', 'glute', 'calf']], ['up', 'Haut du corps', ['hpush', 'vpush', 'hpull', 'vpull', 'delts', 'arms']], ['core', 'Abdos', ['core', 'neck', 'carry']], ['pow', 'Cardio', ['power', 'cardio']]];
 // Tout ce qu'on peut chercher : les exercices de la bibliothèque, puis les activités (vélo, marche, natation…).
 const famAllEx = () => [...FAM_EX.map(r => EXF[r[0]]), ...FAM_ACT.map(r => EXF[r[0]])];
 const fold = x => String(x || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9 ]+/g, ' ').trim();
@@ -1296,33 +1437,41 @@ function durField(sec, du, attrs) {
 const durSec = (v, du) => Math.round((Number(String(v).replace(',', '.')) || 0) * DU[du][0]);
 ACT['my-new'] = () => famEditor({id: '', name: '', items: []});
 ACT['my-edit'] = t => { const s = SRC.get('mysess', t.dataset.id); if (s) { closeSheets(); famEditor(JSON.parse(JSON.stringify({...s, id: t.dataset.id}))); } };
+// Un nom tout seul si on n'en écrit pas : les parties travaillées (« Cuisses · pousser »).
+const famAutoName = items => { const W = [...new Set(items.map(x => MUS[EXF[x.ex]?.pat]).filter(Boolean))].slice(0, 2); return W.length ? W.join(' · ').replace(/^./, c => c.toUpperCase()) : 'Ma séance'; };
 function famEditor(ed) {
-  let q = '';
+  let q = '', grp = 'legs';
   const items = () => ed.items.length ? `<div class="list myl">${ed.items.map((x, i) => { const e = EXF[x.ex], s = e.unit === 's'; return `<div class="li myit"><span class="badge ${e.act ? 'r' : 't'}">${i + 1}</span><span class="lt"><b>${esc(e.n)}</b>
       ${e.act ? `<span class="mysteps">${durField(x.reps[0], x.du, `data-i="${i}"`)}</span>` : `<span class="mysteps"><span class="stp"><button data-e="sets" data-i="${i}" data-d="-1" aria-label="Une série de moins">${ic('minus')}</button><i>${x.sets}${NB}séries</i><button data-e="sets" data-i="${i}" data-d="1" aria-label="Une série de plus">${ic('plus')}</button></span>
       <span class="stp"><button data-e="reps" data-i="${i}" data-d="-1" aria-label="Moins">${ic('minus')}</button><i>${s ? famDur(x.reps[0]) : x.reps[0] + NB + 'rép.'}</i><button data-e="reps" data-i="${i}" data-d="1" aria-label="Plus">${ic('plus')}</button></span>
       <span class="stp"><button data-e="rest" data-i="${i}" data-d="-1" aria-label="Moins de repos">${ic('minus')}</button><i>repos ${restTxt(x.rest)}</i><button data-e="rest" data-i="${i}" data-d="1" aria-label="Plus de repos">${ic('plus')}</button></span></span>`}</span>
       <span class="myside">${i ? `<button class="iconbtn" data-e="up" data-i="${i}" aria-label="Monter">${ic('chevU')}</button>` : ''}<button class="iconbtn" data-e="del" data-i="${i}" aria-label="Retirer">${ic('trash')}</button></span></div>`; }).join('')}</div>`
-      : '<p class="muted small">Cherche un exercice ou une activité (vélo, marche, squat…), ou parcours par catégorie.</p>';
-  const res = () => { if (!q.trim()) return ''; const L = famSearchEx(q); return L.length ? L.map(e => exRow(e, 'data-pk')).join('') : `<p class="small muted" style="padding:12px 2px">Rien trouvé pour « ${esc(q)} ». Essaie un autre mot : vélo, pompes, gainage…</p>`; };
-  const body = () => `<div class="field"><label for="myn">Nom de la séance</label><input class="inp" id="myn" maxlength="40" placeholder="Ex. : Vélo du matin" value="${esc(ed.name)}"></div>
+      : '<p class="muted small">Touche les exercices que tu veux faire : ils s\'ajoutent ici. L\'échauffement est préparé tout seul.</p>';
+  const res = () => {
+    const L = q.trim() ? famSearchEx(q).filter(e => !e.act) : famAllEx().filter(e => !e.act && FAM_PICK.find(g => g[0] === grp)[2].includes(e.pat));
+    return L.length ? L.map(e => exRow(e, 'data-pk')).join('') : `<p class="small muted" style="padding:12px 2px">Rien trouvé pour « ${esc(q)} ». Essaie un autre mot : pompes, gainage…</p>`;
+  };
+  const body = () => `<div class="field"><label for="myn">Nom de la séance</label><input class="inp" id="myn" maxlength="40" placeholder="Facultatif : il se met tout seul" value="${esc(ed.name)}"></div>
     <div id="myItems">${items()}</div>
-    <div class="srch" style="margin-top:12px">${ic('search')}<input type="search" id="exq" placeholder="Chercher : vélo, marche, squat, gainage…" autocomplete="off" enterkeyhint="search" value="${esc(q)}" aria-label="Chercher un exercice ou une activité"></div>
-    <div class="list pkl" id="exr">${res()}</div>
-    <button class="btn soft" data-e="add" style="margin-top:10px">${ic('list')} Parcourir par catégorie</button>`;
+    <p class="kick" style="margin-top:16px">Ajouter un exercice</p>
+    <div class="srch">${ic('search')}<input type="search" id="exq" placeholder="Chercher : squat, pompes, gainage…" autocomplete="off" enterkeyhint="search" value="${esc(q)}" aria-label="Chercher un exercice"></div>
+    <div class="ctabs ${q.trim() ? 'hide' : ''}" id="exg" style="margin-top:10px">${FAM_PICK.map(g => `<button class="${g[0] === grp ? 'on' : ''}" data-g="${g[0]}">${g[1]}</button>`).join('')}</div>
+    <div class="list pkl" id="exr">${res()}</div>`;
   const o = sheet({title: ed.id ? 'Modifier ma séance' : 'Créer une séance', body: body(),
     foot: `<button class="btn go" data-e="save">Enregistrer</button>${ed.id ? '<button class="btn ghost" data-e="rm">Supprimer la séance</button>' : ''}`});
   const reItems = () => { o.sh.querySelector('#myItems').innerHTML = items(); };
-  const add = id => { ed.items.push(famItemNew(id)); if (!ed.name.trim() && EXF[id].act) { ed.name = EXF[id].n; o.sh.querySelector('#myn').value = ed.name; } q = ''; o.sh.querySelector('#exq').value = ''; o.sh.querySelector('#exr').innerHTML = ''; reItems(); buzz(10);
+  requestAnimationFrame(() => { o.sh.querySelector('.sh-b').scrollTop = 0; });
+  const add = id => { ed.items.push(famItemNew(id)); if (q) { q = ''; o.sh.querySelector('#exq').value = ''; o.sh.querySelector('#exg').classList.remove('hide'); o.sh.querySelector('#exr').innerHTML = res(); } reItems(); buzz(10);
     const last = o.sh.querySelector('#myItems .myit:last-child'); last?.classList.add('new'); last?.scrollIntoView({behavior: RM.matches ? 'auto' : 'smooth', block: 'center'}); if (EXF[id].act) setTimeout(() => last?.querySelector('[data-dv]')?.select(), 350); };
   o.sh.addEventListener('input', e => {
     if (e.target.id === 'myn') ed.name = e.target.value;
-    else if (e.target.id === 'exq') { q = e.target.value; o.sh.querySelector('#exr').innerHTML = res(); }
+    else if (e.target.id === 'exq') { q = e.target.value; o.sh.querySelector('#exg').classList.toggle('hide', !!q.trim()); o.sh.querySelector('#exr').innerHTML = res(); }
     else if (e.target.matches('[data-dv]')) { const x = ed.items[Number(e.target.dataset.i)]; const v = durSec(e.target.value, x.du || durBest(x.reps[0])); if (v > 0) x.reps = [v, v]; }
   });
   o.sh.addEventListener('click', async e => {
     if (e.target.closest('[data-act]')) return;
     const pk = e.target.closest('[data-pk]'); if (pk) return add(pk.dataset.pk);
+    const gg = e.target.closest('[data-g]'); if (gg) { grp = gg.dataset.g; $$('#exg button', o.sh).forEach(c => c.classList.toggle('on', c === gg)); o.sh.querySelector('#exr').innerHTML = res(); buzz(4); return; }
     const du = e.target.closest('[data-du]');
     if (du) { const x = ed.items[Number(du.dataset.i)], inp = du.closest('.durf').querySelector('[data-dv]'); x.du = du.dataset.du; const v = durSec(inp.value, x.du); if (v > 0) x.reps = [v, v]; $$('button', du.parentNode).forEach(c => c.classList.toggle('on', c === du)); buzz(5); return; }
     const b = e.target.closest('[data-e]'); if (!b) return;
@@ -1334,14 +1483,13 @@ function famEditor(ed) {
     else if (b.dataset.e === 'del') { const row = b.closest('.myit'); row.classList.add('out'); buzz(8); await new Promise(r => setTimeout(r, RM.matches ? 0 : 260)); ed.items.splice(i, 1); reItems(); return; }
     else if (b.dataset.e === 'add') return famPicker(id => add(id));
     else if (b.dataset.e === 'save') {
-      const name = ed.name.trim();
-      if (!name) { const n = o.sh.querySelector('#myn'); n.classList.add('bad'); n.focus(); return toast('Donne un nom à ta séance.'); }
       if (!ed.items.length) return toast('Ajoute au moins un exercice.');
+      const name = ed.name.trim() || famAutoName(ed.items);
       if (ed.items.some(x => EXF[x.ex].act && !(x.reps[0] > 0))) return toast('Écris une durée.');
       ed.items.forEach((x, k) => { x.role = k < 2 ? 'main' : 'acc'; });
       const id = ed.id || 'm' + Date.now().toString(36);
       FS.put('mysess', id, {name, sub: 'Ma séance', mine: true, by: 'me', at: ed.at || Date.now(), items: ed.items});
-      o.close(); buzz(15); toast(ed.id ? 'Séance modifiée.' : 'Séance créée : elle est dans « Mes séances ».'); renderTab(false); return;
+      o.close(); buzz(15); toast(ed.id ? 'Séance modifiée.' : 'Séance créée : elle est dans ton programme. Fais-la glisser sur un jour.'); renderTab(false); return;
     }
     else if (b.dataset.e === 'rm') {
       if (!await ask('Supprimer cette séance ?', 'Tes séances déjà faites restent dans ton historique.', 'Supprimer', 'Garder', true)) return;

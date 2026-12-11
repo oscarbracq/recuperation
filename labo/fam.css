@@ -754,3 +754,71 @@ span.fimg.b{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3
 #cm .bub .bb{display:flex;align-items:center;gap:10px}
 #cm .bub .nx{padding:0 18px;font-size:.95rem}
 .bday .stepper{margin:0;gap:12px}.bday .stepper input{width:160px;font-size:2.6rem;padding:0}
+/* v215 : bouton +, programme à glisser, échauffement, accueil, feu */
+.ctabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -20px;padding:2px 20px 4px;flex-shrink:0}
+.ctabs::-webkit-scrollbar{display:none}
+.ctabs button{flex:none;padding:8px 14px;border-radius:999px;background:var(--card2);color:var(--ink2);font-weight:650;font-size:.88rem;box-shadow:inset 0 0 0 1px var(--line);transition:background .2s,color .2s,transform .15s var(--out)}
+.ctabs button.on{background:var(--ink);color:var(--bg);box-shadow:none}
+.ctabs button:active{transform:scale(.95)}
+.arow{display:flex;align-items:center;gap:4px;padding:0;animation:rowIn .35s var(--out) both}
+@keyframes rowIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.apick{flex:1;display:flex;align-items:center;gap:12px;padding:10px 4px;text-align:left;min-width:0;border-radius:14px}
+.apick:active{background:var(--card2)}
+.apick .lt b{display:block;font-weight:650}.apick .lt small{color:var(--ink3);font-size:.8rem}
+.aemo{width:42px;height:42px;border-radius:13px;display:grid;place-items:center;background:var(--card2);font-size:1.35rem;flex:none}
+.aemo.sm{width:36px;height:36px;font-size:1.15rem;border-radius:11px}
+.astar{width:44px;height:44px;display:grid;place-items:center;color:var(--ink3);flex:none;border-radius:12px}
+.astar .ic{width:22px;height:22px;transition:transform .25s var(--out)}
+.astar.on{color:var(--gold)}.astar.on .ic{fill:currentColor}
+.astar.pop .ic{animation:starPop .45s var(--out)}
+@keyframes starPop{0%{transform:scale(.6)}50%{transform:scale(1.3)}100%{transform:none}}
+.sh-b.slin{animation:slIn .32s var(--out)}.sh-b.slback{animation:slBack .32s var(--out)}
+@keyframes slIn{from{opacity:0;transform:translateX(24px)}to{opacity:1;transform:none}}
+@keyframes slBack{from{opacity:0;transform:translateX(-24px)}to{opacity:1;transform:none}}
+.qxs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.qxs .stp{padding:4px}.qxs .stp button{width:44px;height:44px}.qxs .stp i{font-size:1rem}
+.pickd .iconbtn{flex:none}
+/* Mon programme, à glisser */
+.progc .prow{border-radius:14px;padding-right:0}
+.progc .prow.mine{background:var(--f2);box-shadow:none;margin:2px 0;padding-left:10px}
+.progc .prow.mine b{color:var(--f)}
+.pill.mine{background:var(--f2);box-shadow:none}.pill.mine b{color:var(--f)}
+.grip{width:44px;align-self:stretch;min-height:44px;display:grid;place-items:center;flex:none;color:var(--ink3);font-size:1.3rem;line-height:1;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;border-radius:12px}
+.grip:active{background:var(--line);cursor:grabbing}
+.dsrc{opacity:.35;transition:opacity .2s}
+body.dragging,body.dragging *{user-select:none;-webkit-user-select:none;cursor:grabbing}
+.dghost{position:fixed;left:0;top:0;z-index:90;display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:16px;background:var(--card);box-shadow:0 18px 40px rgba(0,0,0,.28),inset 0 0 0 1.5px var(--t);pointer-events:none;will-change:transform;transition:opacity .2s}
+.dghost b{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dghost .badge{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:var(--t2);color:var(--t);font-weight:750;flex:none}
+.dghost .badge.f{background:var(--f2);color:var(--f)}
+.dghost.out{opacity:0}
+.dayrow.dz{transition:background .2s,box-shadow .2s;border-radius:14px}
+body.dragging .dayrow.dz{background:color-mix(in srgb,var(--t2) 45%,transparent)}
+.dayrow.dz.over{background:var(--t2);box-shadow:inset 0 0 0 2px var(--t)}
+.dayrow.dz.over .dn b{transform:scale(1.15);transition:transform .2s var(--out)}
+/* Échauffement : chaque mouvement se touche */
+.warmup .wu{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:10px 2px;animation:rowIn .35s var(--out) both}
+.warmup .wu .lt{flex:1;min-width:0}.warmup .wu b{display:block;font-weight:650}.warmup .wu small{color:var(--ink3);font-size:.8rem}
+.warmup .wu>.ic{color:var(--ink3);width:18px;height:18px;flex:none}
+.warmup .wu:active{background:var(--line);border-radius:12px}
+.wsteps{margin:4px 0 0;padding-left:22px;display:flex;flex-direction:column;gap:8px;line-height:1.4}
+/* Accueil : la semaine, séances et repas */
+.wlab{display:block;margin-top:14px;font-size:.74rem;font-weight:700;color:var(--ink3);text-transform:uppercase;letter-spacing:.04em}
+.wkc .wlab+.week{margin-top:6px}
+.wrp{display:block;width:100%;text-align:left;border-radius:14px}
+.wrp .week{margin-top:6px}
+.wrp:active{opacity:.75}
+.wd.rp.done i{background:var(--r);color:#fff}
+/* La journée parfaite : un vrai feu dessiné dans la carte */
+.dbl .fire{position:absolute;left:0;top:0;width:100%;height:100%;z-index:0;pointer-events:none;filter:none;opacity:1;mix-blend-mode:screen}
+.dbl.on{background:radial-gradient(120% 90% at 30% 120%,#5a1a08 0%,#2a0d0a 45%,#140808 100%);box-shadow:0 12px 34px rgba(120,40,10,.35),inset 0 0 0 1px rgba(255,160,70,.22)}
+.dbl.on .gt{text-shadow:0 1px 8px rgba(0,0,0,.6)}
+.dbl.on .gf{background:rgba(0,0,0,.25);box-shadow:0 0 24px rgba(255,140,40,.35)}
+.dbl.on .fsvg{animation:flick 2.2s ease-in-out infinite}
+.dbl.ign{animation:dblPop .9s var(--out)}
+@keyframes dblPop{0%{transform:scale(.985)}40%{transform:scale(1.015)}100%{transform:none}}
+.dbl.ign .gf .fsvg{animation:fsRise 1s var(--out),flick 2.2s ease-in-out 1s infinite}
+@keyframes fsRise{0%{transform:scale(.6) translateY(6px);opacity:.3}60%{transform:scale(1.12)}100%{transform:none;opacity:1}}
+.dbl.ign::after{background:radial-gradient(ellipse at 50% 110%,rgba(255,170,70,.55),transparent 70%);animation:dblFlash 1.6s ease-out}
+@media (prefers-reduced-motion:reduce){.arow,.warmup .wu,.sh-b.slin,.sh-b.slback,.astar.pop .ic{animation:none}.dbl.on{background:radial-gradient(120% 90% at 30% 120%,#b8460f 0%,#5a1a08 45%,#1c0a08 100%)}}
+.sh .sh-f:has(#afoot:empty){display:none}

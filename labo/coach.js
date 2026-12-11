@@ -72,6 +72,7 @@ function fiche(uid) {
       <section class="card"><div class="row sb"><h3>Programme${prog ? ' · ' + esc(prog.name) : ''}</h3><span class="tag ${prog?.by === 'coach' ? 'g' : ''}">${prog?.by === 'coach' ? 'Fait par toi' : 'Automatique'}</span></div>
         ${prog ? `<p class="small muted">Semaine ${wk.n} sur 4${wk.deload ? ' (allégée)' : ''} · depuis le ${esc(prog.start || '')}</p>${prog.note ? `<p class="note">${esc(prog.note)}</p>` : ''}${sessList(prog.sessions)}` : '<p class="muted">Pas encore de programme (questionnaire pas fini).</p>'}
         <div class="duo"><button class="btn" data-c="edit">${prog ? 'Modifier le programme' : 'Créer un programme'}</button><button class="btn ghost" data-c="paste">Coller un bloc (skill)</button></div></section>
+      ${planner(uid, prog, mine)}
       <section class="card"><h3>Ses séances à ${p.sex === 'f' ? 'elle' : 'lui'}</h3>${mine.length ? sessList(mine.map(s => ({...s, id: '·'}))) : '<p class="muted small">Aucune séance créée dans l\'appli.</p>'}</section>
       <section class="card"><h3>Historique</h3>${L.length ? `<div class="hist">${L.slice(0, 15).map(l => `<details><summary><b>${esc(l.date)}</b> ${esc(l.name)} <span class="muted">· ${u(l.min || 0, 'min')} · ${plural(famSetsDone(l), 'série', 'séries')}${l.rpe ? ' · effort ' + l.rpe + '/10' : ''}</span></summary><ul>${(l.items || []).map(x => `<li>${esc(EXF[x.ex]?.n || x.ex)} : ${(x.sets || []).filter(s => s.done).map(s => (EXF[x.ex]?.act ? famDur(s.reps) : (s.kg ? s.kg + NB + 'kg × ' : '') + (s.reps || '?') + (s.rir != null ? ' (' + s.rir + ' en réserve)' : ''))).join(', ') || '—'}</li>`).join('')}</ul></details>`).join('')}</div>` : '<p class="muted small">Pas encore de séance faite.</p>'}</section>
       <section class="card"><h3>Messages</h3><div class="msgs">${msgs.map(m => `<p class="m ${m.from === 'coach' ? 'me' : ''}"><span>${esc(m.text)}</span><small>${new Date(m.at || 0).toLocaleString('fr-FR', {dateStyle: 'short', timeStyle: 'short'})}${m.from === 'coach' && m.read ? ' · lu' : ''}</small></p>`).join('') || '<p class="muted small">Pas encore de message.</p>'}</div>
@@ -137,6 +138,41 @@ function pasteGo(v) {
 }
 
 // ---------- Actions ----------
+// ---------- Le planning : Oscar fait glisser une séance sur un jour ; la personne la voit à la prochaine synchro ----------
+const DN = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
+function planner(uid, prog, mine) {
+  const S = [...(prog?.sessions || []), ...mine.map(s => ({...s, mine: true}))];
+  if (!S.length) return '';
+  famUse(mem(uid));
+  const t = today(), weeks = [0, 1].map(w => { const mon = dadd(monday(t), w * 7); return {mon, days: famPlanDays(mon), pin: famPlanSess(mon), rows: famWeekPlan(mon)}; });
+  famUse();
+  const nm = id => S.find(s => s.id === id)?.name || 'Séance';
+  return `<section class="card cplan"><div class="row sb"><h3>Planning</h3><span class="small muted">Fais glisser une séance sur un jour</span></div>
+    <div class="cpal">${S.map(s => `<span class="cchip ${s.mine ? 'mine' : ''}" draggable="true" data-sid="${esc(s.id)}"><i>${esc(s.mine ? '★' : s.id)}</i>${esc(s.name)}</span>`).join('')}</div>
+    ${weeks.map((w, wi) => `<p class="kick">${wi ? 'Semaine prochaine' : 'Cette semaine'} · du ${dparse(w.mon).getDate()}/${dparse(w.mon).getMonth() + 1}</p><div class="cweek">${w.rows.map((r, i) => {
+      const k = r.k, on = w.days.includes(k), past = k < t, sid = w.pin[k];
+      return `<div class="cday ${on ? 'on' : ''} ${past ? 'past' : ''} ${k === t ? 'today' : ''}" data-k="${k}"><small>${DN[i]} ${dparse(k).getDate()}</small>${on ? `<b class="${sid ? 'pin' : ''}">${esc(sid ? nm(sid) : r.sess ? r.sess.name : 'Séance')}</b>${past ? '' : `<button class="cx" data-c="pdel" data-k="${k}" title="Enlever">×</button>`}` : past ? '' : '<em>Repos</em>'}</div>`;
+    }).join('')}</div>`).join('')}
+    <p class="tiny muted">Un jour sans séance précise suit l'ordre du programme. Ce que tu poses ici arrive dans son appli.</p></section>`;
+}
+async function planSet(k, sid) {
+  const uid = C.sel; famUse(mem(uid));
+  const m = monday(k), d = [...new Set([...famPlanDays(m), k])].sort(), S = famPlanSess(m);
+  if (sid) S[k] = sid; else delete S[k];
+  famUse();
+  try { await put(uid, 'plan', m, {days: d, sess: S}); render(); toast('Planning envoyé.'); } catch (x) { toast('Erreur : pas envoyé.'); }
+}
+async function planDel(k) {
+  const uid = C.sel; famUse(mem(uid));
+  const m = monday(k), d = famPlanDays(m).filter(x => x !== k), S = famPlanSess(m); delete S[k];
+  famUse();
+  try { await put(uid, 'plan', m, {days: d, sess: S}); render(); } catch (x) { toast('Erreur : pas enlevé.'); }
+}
+const overOff = keep => $$('.cday.over').forEach(x => { if (x !== keep) x.classList.remove('over'); });
+document.addEventListener('dragstart', e => { const c = e.target.closest?.('.cchip'); if (!c) return; e.dataTransfer.setData('text/plain', c.dataset.sid); e.dataTransfer.effectAllowed = 'copy'; document.body.classList.add('cdrag'); });
+document.addEventListener('dragend', () => { document.body.classList.remove('cdrag'); overOff(null); });
+document.addEventListener('dragover', e => { const d = e.target.closest?.('.cday:not(.past)'); if (!d) return; e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; overOff(d); d.classList.add('over'); });
+document.addEventListener('drop', e => { const d = e.target.closest?.('.cday:not(.past)'); if (!d) return; e.preventDefault(); overOff(null); const sid = e.dataTransfer.getData('text/plain'); if (sid) planSet(d.dataset.k, sid); });
 document.addEventListener('click', async e => {
   const b = e.target.closest('[data-c]'); if (!b) return;
   const c = b.dataset.c, i = Number(b.dataset.s), j = Number(b.dataset.j), E = C.ed;
@@ -153,6 +189,7 @@ document.addEventListener('click', async e => {
   else if (c === 'iup') { const L = E.sessions[i].items; L.splice(j - 1, 0, L.splice(j, 1)[0]); render(); }
   else if (c === 'unallow') { if (confirm('Retirer cette invitation ?')) { await BK.allowDel(b.dataset.e).catch(() => toast('Refusé.')); load(false); } }
   else if (c === 'logout') logout();
+  else if (c === 'pdel') planDel(b.dataset.k);
 });
 document.addEventListener('submit', async e => {
   const f = e.target.closest('[data-f]'); if (!f) return; e.preventDefault();

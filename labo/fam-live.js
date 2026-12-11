@@ -54,8 +54,8 @@ function liveClose() {
   UI.tab = 'today'; window.scrollTo(0, 0); renderTab(true);
 }
 const allDone = it => it.sets.length > 0 && it.sets.every(s => s.done);
-function warmHtml() {
-  return `<details class="card warmup" style="padding:14px 16px;margin-bottom:14px" open><summary style="font-weight:650;cursor:pointer">D'abord l'échauffement · 5${NB}min</summary><div class="list">${FAM_WARM.map(([n, d]) => `<div class="li"><span class="lt"><b>${esc(n)}</b></span><span class="small muted">${esc(d)}</span></div>`).join('')}</div></details>`;
+function warmHtml(items) {
+  return `<details class="card wuc" style="padding:14px 16px;margin-bottom:14px" open><summary style="font-weight:650;cursor:pointer">D'abord l'échauffement · 5${NB}min <small class="muted">· touche un mouvement pour le voir</small></summary>${warmList(items || [], 6)}</details>`;
 }
 function setRow(it, e, s, j) {
   const t = it.t, fail = t.fail && j === it.sets.length - 1;
@@ -101,7 +101,7 @@ function liveRender(anim, back) {
     <div class="lv-prog"><i style="width:${Math.round(100 * done / Math.max(1, total))}%"></i></div>
     <div class="lv-tabs">${st.items.map((x, i) => `<button class="${i === st.cur ? 'on' : allDone(x) ? 'done' : ''}" data-act="lv-go" data-i="${i}" aria-label="Exercice ${i + 1}">${allDone(x) && i !== st.cur ? ic('check') : i + 1}</button>`).join('')}</div>
     <div class="lv-body"><div class="lv-ex ${back ? 'back' : ''}" ${anim && !RM.matches ? '' : 'style="animation:none"'}>
-      ${st.cur === 0 && !done ? warmHtml() : ''}
+      ${st.cur === 0 && !done ? warmHtml(st.items) : ''}
       <div class="kick t">Exercice ${st.cur + 1} sur ${st.items.length}</div>
       <h2>${esc(e.n)}</h2><p class="muted">${esc(e.g)}</p>
       <div class="stats"><div><b>${e.act ? famDur(t.reps[0]) : t.sets + NB + '×' + NB + rr}</b><small>${e.act ? 'à faire' : 'séries × ' + (e.unit === 's' ? 'secondes' : 'rép.')}</small></div>${t.rir != null ? `<div><b>${t.rir === 0 ? 'Échec' : t.rir}</b><small>${t.rir === 0 ? 'jusqu\'au bout' : 'en réserve'}</small></div>` : ''}${t.rest ? `<div><b>${t.rest >= 60 ? (t.rest % 60 ? Math.floor(t.rest / 60) + NB + 'min' + NB + (t.rest % 60) : t.rest / 60 + NB + 'min') : t.rest + NB + 's'}</b><small>de repos</small></div>` : ''}</div>
@@ -283,10 +283,12 @@ const TUTO = [
   {id: 'hello', next: true, text: 'Bienvenue ! On fait le tour de l\'appli ensemble, en 1 minute. Tu fais chaque geste, la bulle te guide.'},
   {id: 'forme', next: true, get: () => tuOn('today') && ($('[data-act=chk]') || $('[data-act=chk-edit]'))?.closest('.card'), text: 'Chaque jour, dis comment tu te sens : 3 touches. L\'appli adapte ta séance à ta forme.'},
   {id: 'card', next: true, get: () => tuOn('today') && $('#todayCard'), text: () => $('#todayCard[data-act=sess]') ? 'Ta séance du jour. On la lance ensemble à la fin du tour.' : 'Ici : ta séance du jour, ou ton jour de repos.'},
-  {id: 'flames', next: true, get: () => tuOn('today') && $('.card.flames'), text: 'Tes flammes : ton objectif séances et ton objectif repas, semaine après semaine. Les deux le même jour : la double flamme !'},
+  {id: 'flames', next: true, get: () => tuOn('today') && $('.card.flames'), text: 'Tes flammes : ton objectif séances et ton objectif repas, semaine après semaine. Les deux le même jour : une journée parfaite, et la carte prend feu !'},
   {id: 'acct', next: true, get: () => tuOn('today') && $('#top .avatar'), text: 'Ton compte : ton profil, tes réglages, et ce tutoriel si tu veux le revoir.'},
   {id: 'go-train', ev: 'tab-train', get: () => tuNav('train'), text: 'Touche « Séances », en bas.'},
-  {id: 'plan', next: true, get: () => tuOn('train') && $('[data-act=wk]')?.closest('.card'), text: 'Ta semaine. Touche + pour ajouter une activité (marche, vélo…). « Déplacer » change une séance de jour.'},
+  {id: 'progc', next: true, get: () => tuOn('train') && $('.card.progc'), text: 'Ton programme. Garde le doigt sur ⠿ et fais glisser une séance sur le jour que tu veux.'},
+  {id: 'plan', next: true, get: () => tuOn('train') && $('[data-act=wk]')?.closest('.card'), text: 'Ta semaine. Touche + sur un jour pour noter quelque chose de rapide : vélo, marche, un exercice.'},
+  {id: 'mynew', next: true, get: () => tuOn('train') && $('#app [data-act=my-new]'), text: 'Ici, tu crées ta propre séance. Elle se range dans ton programme, avec son échauffement.'},
   {id: 'go-food', ev: 'tab-food', get: () => tuNav('food'), text: 'Maintenant, touche « Repas ».'},
   {id: 'food', next: true, get: () => tuOn('food') && ($('.card.energy') || $('.hand')?.closest('.card')), text: () => $('.card.energy') ? 'Tes calories et tes protéines du jour. Les barres se remplissent avec les repas que tu coches.' : 'La règle de la main : la bonne quantité à chaque repas, sans peser.'},
   {id: 'meals', next: true, get: () => tuOn('food') && $('#mealList'), text: 'Touche « + Choisir » pour ajouter un plat ou un aliment. Touche le rond quand c\'est mangé.'},

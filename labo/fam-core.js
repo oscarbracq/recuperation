@@ -206,6 +206,37 @@ const FamSync = {
 const FAM_ALL_EQ = ['barre', 'halteres', 'kb', 'machine', 'poulie', 'elastique', 'banc', 'traction', 'box', 'mb', 'velo', 'corde', 'pdc'];
 const FAM_SPORTS = [['boxe', 'Boxe'], ['course', 'Course à pied'], ['foot', 'Football'], ['velo', 'Vélo'], ['natation', 'Natation'], ['judo', 'Judo, lutte'], ['danse', 'Danse'], ['autre', 'Autre sport']];
 const sportName = k => (FAM_SPORTS.find(x => x[0] === k) || [0, 'Sport'])[1];
+// L'échauffement est construit à partir des exercices de la séance (des règles, pas d'IA) :
+// 2 min pour chauffer, 2 à 4 mouvements pour les parties qui vont travailler, puis 1 série légère du 1er exercice.
+// ex : la fiche (et la vidéo) d'un exercice proche, pour voir le geste.
+const FAM_WU = {
+  cardio: {n: 'Marche rapide, vélo ou rameur', d: '2 min', ic: '🚶', steps: ['Un rythme où tu peux encore parler.', 'Le cœur monte doucement, le corps chauffe.']},
+  squat: {n: 'Squats lents au poids du corps', d: '10 fois', ic: '🦵', ex: 'squatpdc', steps: ['Pieds largeur d\'épaules, bras devant toi.', 'Descends lentement comme pour t\'asseoir, talons au sol.', 'Remonte en poussant le sol. Va un peu plus bas à chaque fois.']},
+  fente: {n: 'Fentes arrière', d: '5 par jambe', ic: '🦵', ex: 'fente', steps: ['Debout, fais un grand pas en arrière.', 'Descends le genou arrière vers le sol, sans le poser.', 'Reviens et change de jambe.']},
+  hinge: {n: 'Bascules du buste (« bonjour »)', d: '10 fois', ic: '🙇', steps: ['Debout, mains sur les hanches, genoux un peu pliés.', 'Penche le buste en avant en poussant les fesses en arrière, dos bien plat.', 'Tu sens l\'arrière des cuisses s\'étirer : remonte en serrant les fesses.']},
+  cheville: {n: 'Montées sur la pointe des pieds', d: '15 fois', ic: '🦶', steps: ['Debout, une main sur un mur si besoin.', 'Monte sur la pointe des pieds, lentement.', 'Redescends les talons jusqu\'au sol.']},
+  bras: {n: 'Grands cercles de bras', d: '10 par sens', ic: '🙆', steps: ['Debout, bras tendus sur les côtés.', 'Fais de grands cercles lents, vers l\'avant.', 'Puis 10 vers l\'arrière.']},
+  mur: {n: 'Pompes contre un mur', d: '10 fois', ic: '🧱', ex: 'pompes', steps: ['Mains sur un mur à hauteur d\'épaules, un grand pas en arrière.', 'Corps droit de la tête aux talons.', 'Plie les coudes vers le mur, puis pousse.']},
+  omo: {n: 'Serrer les omoplates', d: '12 fois', ic: '🤸', steps: ['Debout, bras tendus devant toi.', 'Tire les épaules en arrière : les omoplates se rapprochent.', 'Relâche, sans plier les coudes.']},
+  chat: {n: 'Dos rond, dos creux', d: '8 fois', ic: '🐈', steps: ['À quatre pattes, mains sous les épaules.', 'Arrondis le dos en soufflant, la tête rentre.', 'Creuse le dos en inspirant, le regard devant.']},
+  light: {n: '1 série légère', d: '10 rép.', ic: '🏋️', steps: ['Le 1er exercice de ta séance, avec la moitié de ta charge.', 'Lentement, pour bien sentir le geste.']}
+};
+function famWarm(items, n = 6) {
+  const P = new Set((items || []).map(x => EXF[x.ex]?.pat).filter(Boolean)), L = ['cardio'];
+  if (P.has('squat') || P.has('lunge') || P.has('glute') || P.has('power') || P.has('impact')) L.push('squat');
+  if (P.has('lunge') || P.has('glute')) L.push('fente');
+  if (P.has('hinge')) L.push('hinge');
+  if (P.has('calf') || P.has('impact')) L.push('cheville');
+  if (['hpush', 'vpush', 'delts', 'arms', 'hpull', 'vpull'].some(x => P.has(x))) L.push('bras');
+  if (P.has('hpush') || P.has('vpush')) L.push('mur');
+  if (P.has('hpull') || P.has('vpull')) L.push('omo');
+  if (P.has('core') || P.has('carry') || P.has('hinge')) L.push('chat');
+  if (L.length < 3) L.push('squat', 'bras');
+  const first = (items || []).map(x => EXF[x.ex]).find(e => e && !e.act && e.pat !== 'cardio');
+  const out = [...new Set(L)].slice(0, n - (first ? 1 : 0)).map(id => ({id, ...FAM_WU[id]}));
+  if (first) out.push({id: 'light', ...FAM_WU.light, n: '1 série légère : ' + first.n, ex: first.id});
+  return out;
+}
 const FAM_WARM = [['Marche rapide, vélo ou rameur', '2 min'], ['Grands cercles de bras', '10 par sens'], ['Squats lents au poids du corps', '10'], ['Fentes arrière', '5 par jambe'], ['Pompes contre un mur', '10'], ['1 série légère du 1er exercice', '10 rép.']];
 const ARM_B = ['curl', 'curlmarteau'], ARM_T = ['tripoulie', 'dipsbanc'];
 const PAT_IDS = {impact: ['sautsquat', 'sautbox', 'corde', 'talons'], power: ['lancer', 'swing', 'sautbox', 'sautsquat']};
@@ -450,7 +481,11 @@ const famSetsDone = log => (log.items || []).reduce((a, x) => a + (x.sets || [])
 // 1 → 1, 2 → 2, 3 → 2, 4 → 3, 5 → 4, 6 → 4. La flamme Séances = le nombre de semaines réussies d'affilée.
 // La semaine en cours ne casse rien tant qu'elle n'est pas finie.
 const famNeed = (goal = famGoal()) => Math.ceil(goal * 2 / 3);
-function famWeekDone(mon, upto) { const end = upto || dadd(mon, 6), inW = k => k >= mon && k <= end; return famLogs().filter(l => inW(l.date)).length + SRC.list('sport').filter(x => inW(x.date)).length; }
+// Exercices rapides notés avec « + » : un jour en compte une seule séance, et rien de plus si une vraie séance est faite ce jour-là.
+function famWeekDone(mon, upto) {
+  const end = upto || dadd(mon, 6), inW = k => k >= mon && k <= end, L = famLogs().filter(l => inW(l.date)), full = L.filter(l => !l.quick), fd = new Set(full.map(l => l.date));
+  return full.length + new Set(L.filter(l => l.quick && !fd.has(l.date)).map(l => l.date)).size + SRC.list('sport').filter(x => inW(x.date)).length;
+}
 function famStreak() {
   const need = famNeed(), m0 = monday(today()), start = famStart();
   let n = famWeekDone(m0) >= need ? 1 : 0, mon = dadd(m0, -7);
@@ -500,7 +535,7 @@ function famDayFlame(k) {
   const fd = famFoodDay(k), mv = famMoveDay(k), wk = famWeekDone(monday(k), k) >= famNeed(), moveOk = mv.ok || wk;
   return {food: !!fd?.ok, move: mv.did, moveOk, giga: !!fd?.ok && moveOk, fd, mv, wk};
 }
-const famWeekCount = (k = today()) => { const mon = monday(k), end = dadd(mon, 6); return famLogs().filter(l => l.date >= mon && l.date <= end).length; };
+const famWeekCount = (k = today()) => { const mon = monday(k), end = dadd(mon, 6); return famWeekDone(mon) - SRC.list('sport').filter(x => x.date >= mon && x.date <= end).length; };
 const famGoal = () => clamp(Number(prof().freq) || progOf()?.freq || 2, 1, 7);
 
 // ---------- Le planning de la semaine ----------
@@ -508,6 +543,16 @@ function famPlanDays(mon) {
   const P = SRC.get('plan', mon); if (P?.days) return [...P.days].sort();
   const p = prof(); return (p.days || []).map(d => dadd(mon, d)).sort();
 }
+// Une séance posée sur un jour précis (glissée à la main, par la personne ou par Oscar) : plan.sess = {jour: id}.
+const famPlanSess = mon => ({...(SRC.get('plan', mon)?.sess || {})});
+// Placer une séance un jour (to). from : le jour qu'elle quitte, s'il y en a un. Les autres jours ne bougent pas.
+function famPlace(sid, to, from) {
+  if (from) { const m = monday(from), d = famPlanDays(m).filter(k => k !== from), S = famPlanSess(m); delete S[from]; FS.put('plan', m, {days: d, sess: S}); }
+  const m = monday(to), d = [...new Set([...famPlanDays(m), to])].sort(), S = famPlanSess(m);
+  if (sid) S[to] = sid; else delete S[to];
+  FS.put('plan', m, {days: d, sess: S});
+}
+function famUnplace(k) { const m = monday(k), S = famPlanSess(m); delete S[k]; FS.put('plan', m, {days: famPlanDays(m).filter(x => x !== k), sess: S}); }
 function famNextSess(prog = progOf(), after) {
   if (!prog?.sessions?.length) return null;
   const L = famLogs().filter(l => !after || l.date < after).filter(l => prog.sessions.some(s => s.id === l.sid));
@@ -527,7 +572,7 @@ function famAgendaOn(k) {
 const famSportSkip = k => !!SRC.get('flag', 'spskip-' + k);
 // Les séances prévues de la semaine, avec leur état : faite, manquée, aujourd'hui, à venir.
 function famWeekPlan(mon = monday(today())) {
-  const prog = progOf(), t = today(), days = famPlanDays(mon), out = [], start = famStart();
+  const prog = progOf(), t = today(), days = famPlanDays(mon), pin = famPlanSess(mon), out = [], start = famStart();
   const nx = famNextSess(prog);
   let rot = nx && prog ? prog.sessions.indexOf(nx) : 0;
   for (let i = 0; i < 7; i++) {
@@ -535,7 +580,13 @@ function famWeekPlan(mon = monday(today())) {
     const row = {k, planned, logs, sport: famSportOn(k), sportPlanned: (prof().sport?.days || []).includes(i) && !!prof().sport?.kind && !famSportSkip(k), mob: SRC.get('mob', k), ag: famAgendaOn(k)};
     if (logs.length) row.state = 'done';
     else if (planned && k < t) row.state = 'missed';
-    else if (planned && prog?.sessions?.length) { row.state = k === t ? 'today' : 'next'; row.sess = prog.sessions[rot % prog.sessions.length]; rot++; }
+    else if (planned && (pin[k] && famSess(pin[k]))) { row.state = k === t ? 'today' : 'next'; row.sess = famSess(pin[k]); row.pinned = true; }
+    else if (planned && prog?.sessions?.length) {
+      // L'ordre du programme, en sautant une séance déjà posée à la main cette semaine (pas deux fois la même).
+      const L = prog.sessions, used = new Set(Object.entries(pin).filter(([d]) => days.includes(d) && d >= t).map(([, v]) => v));
+      for (let j = 0; j < L.length && used.has(L[rot % L.length].id) && used.size < L.length; j++) rot++;
+      row.state = k === t ? 'today' : 'next'; row.sess = L[rot % L.length]; rot++;
+    }
     else row.state = 'rest';
     out.push(row);
   }

@@ -1,10 +1,10 @@
 // TNR Famille : marche sans réseau. Chaque fichier de l'appli famille est d'abord demandé au réseau (toujours la
 // dernière version) ; le cache ne sert que sans réseau. Rien d'autre ne passe ici : ni le TNR Lab (essai.html), ni
 // l'appli coach, ni les données (Supabase est toujours lu en direct).
-const CACHE = 'fam-v5';
+const CACHE = 'fam-v6';
 const LIB = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js';
 const OWN = /\/labo\/(?:index\.html)?$|\/labo\/fam[\w.-]*\.(?:js|css|png|webmanifest)$/;
-const SHELL = ['./', 'fam.css?v=5', 'fam-data.js?v=5', 'fam-core.js?v=5', 'fam.js?v=5', 'fam-live.js?v=5', 'fam-tips.js?v=5', 'fam.webmanifest', 'fam-192.png', 'fam-180.png'];
+const SHELL = ['./', 'fam.css?v=6', 'fam-data.js?v=6', 'fam-core.js?v=6', 'fam.js?v=6', 'fam-live.js?v=6', 'fam-tips.js?v=6', 'fam.webmanifest', 'fam-192.png', 'fam-180.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL).then(() => c.add(LIB).catch(() => {}))).catch(() => {}));
