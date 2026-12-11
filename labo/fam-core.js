@@ -443,16 +443,44 @@ function famRecords(log) {
 const famTonnage = log => (log.items || []).reduce((a, x) => a + (x.sets || []).filter(s => s.done).reduce((b, s) => b + (Number(s.kg) || 0) * (Number(s.reps) || 0), 0), 0);
 const famSetsDone = log => (log.items || []).reduce((a, x) => a + (x.sets || []).filter(s => s.done).length, 0);
 
-// ---------- Semaines actives (une semaine compte dès qu'on a bougé une fois : jamais de chaîne cassée en un jour) ----------
-function famActiveDays(mon) {
-  const end = dadd(mon, 6), inW = k => k >= mon && k <= end;
-  return new Set([...famLogs().map(l => l.date), ...SRC.list('sport').map(s => s.date), ...SRC.list('mob').map(m => m.date || m.id)].filter(k => k && inW(k)));
-}
+// ---------- Les flammes ----------
+// Séances : une semaine est réussie quand on fait au moins les 2/3 de son objectif (arrondi au-dessus) :
+// 1 → 1, 2 → 2, 3 → 2, 4 → 3, 5 → 4, 6 → 4. La flamme Séances = le nombre de semaines réussies d'affilée.
+// La semaine en cours ne casse rien tant qu'elle n'est pas finie.
+const famNeed = (goal = famGoal()) => Math.ceil(goal * 2 / 3);
+function famWeekDone(mon) { const end = dadd(mon, 6), inW = k => k >= mon && k <= end; return famLogs().filter(l => inW(l.date)).length + SRC.list('sport').filter(x => inW(x.date)).length; }
 function famStreak() {
-  let mon = monday(today()), n = 0;
-  if (!famActiveDays(mon).size) mon = dadd(mon, -7);
-  while (famActiveDays(mon).size && n < 520) { n++; mon = dadd(mon, -7); }
+  const need = famNeed(), m0 = monday(today()), start = famStart();
+  let n = famWeekDone(m0) >= need ? 1 : 0, mon = dadd(m0, -7);
+  while (famWeekDone(mon) >= need && n < 520) { n++; mon = dadd(mon, -7); if (start && dadd(mon, 6) < start) break; }
   return n;
+}
+// Repas : une journée est réussie quand ce qui est coché comme mangé atteint le minimum de protéines
+// ET des calories dans l'objectif (perdre : 80 à 105 % ; muscle : 95 à 120 % ; sinon 90 à 110 %).
+function famFoodDay(k, p = prof()) {
+  const P = famProt(p); if (!P || !p.meals || p.meals === 'non') return null;
+  const d = famDayEat(k), kc = famKcal(p, k);
+  const protOk = d.p >= P.min;
+  let lo = 0.9, hi = 1.1; if (kc?.goal === 'gras') { lo = 0.8; hi = 1.05; } else if (kc?.goal === 'muscle') { lo = 0.95; hi = 1.2; }
+  const kcalOk = !kc || (d.k >= kc.tgt * lo && d.k <= kc.tgt * hi);
+  return {ok: d.any && protOk && kcalOk, protOk, kcalOk, d, P, kc, lo, hi};
+}
+function famFoodStreak() {
+  let k = today(), n = 0;
+  if (!famFoodDay(k)?.ok) k = dadd(k, -1);
+  while (n < 400 && famFoodDay(k)?.ok) { n++; k = dadd(k, -1); }
+  return n;
+}
+// Le sport du jour est bon : une séance, une activité ou le sport notés ; ou un jour de repos prévu.
+function famMoveDay(k) {
+  const did = famLogsOn(k).length > 0 || famSportOn(k).length > 0;
+  const planned = famPlanDays(monday(k)).includes(k) && (!famStart() || k >= famStart());
+  return {ok: did || !planned, did, planned};
+}
+// La giga flamme : le jour où les deux sont réussis.
+function famDayFlame(k) {
+  const fd = famFoodDay(k), mv = famMoveDay(k);
+  return {food: !!fd?.ok, move: mv.did, moveOk: mv.ok, giga: !!fd?.ok && mv.ok, fd, mv};
 }
 const famWeekCount = (k = today()) => { const mon = monday(k), end = dadd(mon, 6); return famLogs().filter(l => l.date >= mon && l.date <= end).length; };
 const famGoal = () => clamp(Number(prof().freq) || progOf()?.freq || 2, 1, 7);
@@ -547,33 +575,76 @@ function famReco(k = today()) {
 
 // ---------- Repas ----------
 const FAM_MOMENTS = [['pd', 'Petit-déjeuner', 'matin'], ['dej', 'Déjeuner', 'repas'], ['col', 'Collation', 'collation'], ['din', 'Dîner', 'repas']];
-function famProtTarget(p = prof()) {
+// Les protéines du jour, en grammes par kilo de poids (études solides) :
+// - minimum 1,2 g/kg : garder son muscle quand on s'entraîne (ACSM, ISSN ; PROT-AGE après 65 ans : 1,0 à 1,2) ;
+// - objectif 1,6 g/kg : au-delà, le gain de muscle n'augmente presque plus (méta-analyse Morton 2018, 49 études) ;
+// - 1,8 g/kg pour perdre du gras : en déficit, plus de protéines protège le muscle (Helms 2014, ISSN 2017).
+// En cas de surpoids, on compte sur un poids de référence (IMC 27), sinon le chiffre serait trop haut.
+function famProt(p = prof()) {
   const kg = Number(p.kg); if (!kg) return null;
-  const f = ['muscle', 'force', 'sport', 'gras'].includes(p.goal) || (p.age || 30) < 20 ? 1.6 : (p.age || 30) >= 40 ? 1.4 : 1.2;
-  return Math.round(kg * f / 5) * 5;
+  const h = Number(p.cm) / 100, ref = h ? Math.min(kg, 27 * h * h) : kg;
+  const r5 = x => Math.round(x / 5) * 5, hi = p.goal === 'gras' ? 1.8 : 1.6;
+  return {min: r5(ref * 1.2), goal: r5(ref * hi), hi};
 }
-// Un repas = une idée de plat (id) ou un plat écrit (txt), plus des aliments ajoutés (foods : recherche ou code-barres).
+const famProtTarget = (p = prof()) => famProt(p)?.goal ?? null;
+// Un repas = une idée de plat (id, avec sa portion q : ½, 1, 1½, 2) et des aliments pesés (foods).
+// Tout est calculé : calories, protéines, glucides, lipides. (txt + p : anciens repas écrits à la main.)
 const famFoods = m => Array.isArray(m?.foods) ? m.foods : [];
-const famMealProt = m => m ? Math.round((m.id && MEALF[m.id] ? MEALF[m.id].p : Number(m.p) || 0) + famFoods(m).reduce((a, f) => a + (Number(f.p) || 0), 0)) : 0;
-const famMealKcal = m => m ? Math.round((m.id && MEALF[m.id] ? MEALF[m.id].kcal || 0 : Number(m.kcal) || 0) + famFoods(m).reduce((a, f) => a + (Number(f.kcal) || 0), 0)) : 0;
-const famMealName = m => { if (!m) return ''; const b = m.id && MEALF[m.id] ? MEALF[m.id].n : m.txt || '', f = famFoods(m).map(x => x.n); return [b, ...f].filter(Boolean).join(' + '); };
+function famMealMac(m) {
+  const o = {k: 0, p: 0, c: 0, f: 0}; if (!m) return o;
+  const I = m.id && MEALF[m.id], q = Number(m.q) || 1;
+  if (I) { o.k += I.kcal * q; o.p += I.p * q; o.c += (I.c || 0) * q; o.f += (I.f || 0) * q; }
+  else if (m.txt) { o.k += Number(m.kcal) || 0; o.p += Number(m.p) || 0; }
+  for (const x of famFoods(m)) { o.k += Number(x.kcal) || 0; o.p += Number(x.p) || 0; o.c += Number(x.c) || 0; o.f += Number(x.f) || 0; }
+  for (const key in o) o[key] = Math.round(o[key]);
+  return o;
+}
+const famMealProt = m => famMealMac(m).p;
+const famMealKcal = m => famMealMac(m).k;
+const famMealName = m => { if (!m) return ''; const I = m.id && MEALF[m.id], q = Number(m.q) || 1, b = I ? (q !== 1 ? FAM_Q.find(x => x[0] === q)?.[1] + ' · ' : '') + I.n : m.txt || '', f = famFoods(m).map(x => x.n); return [b, ...f].filter(Boolean).join(' + '); };
 const famMealEmpty = m => !m || (!m.id && !m.txt && !famFoods(m).length);
+const FAM_Q = [[0.5, '½ portion'], [1, '1 portion'], [1.5, '1 portion ½'], [2, '2 portions']];
+// Ce qui est mangé dans la journée : seulement les repas cochés (ok) ; pk = tout ce qui est prévu.
+function famDayEat(k) {
+  const m = SRC.get('meals', k) || {}, o = {k: 0, p: 0, c: 0, f: 0, pk: 0, any: false};
+  for (const [s] of FAM_MOMENTS) { const x = m[s]; if (famMealEmpty(x)) continue; const a = famMealMac(x); o.pk += a.k; if (x.ok) { o.any = true; o.k += a.k; o.p += a.p; o.c += a.c; o.f += a.f; } }
+  return o;
+}
 
 // ---------- Les calories (Mifflin-St Jeor : la formule la plus juste chez l'adulte) ----------
 // Au repos = ce que le corps brûle allongé toute la journée (cœur, cerveau, chaleur).
 // Par jour = au repos × l'activité de la journée, plus les séances de la semaine.
 const FAM_ACTLV = [[1.2, 'Surtout assis(e)', 'Bureau, voiture, canapé'], [1.375, 'Un peu actif(ve)', 'Debout de temps en temps, un peu de marche'], [1.55, 'Actif(ve)', 'Souvent debout, je marche beaucoup'], [1.725, 'Très actif(ve)', 'Travail physique, toujours en mouvement']];
-function famKcal(p = prof()) {
+// Les calories brûlées par le sport d'un jour : (MET − 1) × poids × heures (le « 1 », le repos, est déjà compté).
+// Muscu ≈ 5 MET ; activités : leur MET ; sport du questionnaire : FAM_SPORT_MET.
+function famExKcal(k, p = prof()) {
+  const kg = Number(p.kg); if (!kg) return {kcal: 0, what: []};
+  let kcal = 0; const what = [];
+  for (const l of famLogsOn(k)) {
+    let met = 5, h = (Number(l.min) || 0) / 60;
+    if (l.sid === 'act') { const e = EXF[l.items?.[0]?.ex]; met = Number(e?.met) || 4; const sec = Number(l.items?.[0]?.sets?.[0]?.reps); if (sec) h = sec / 3600; }
+    const c = (met - 1) * kg * h; kcal += c; what.push([l.name, Math.round(c)]);
+  }
+  for (const sp of famSportOn(k)) { const c = ((FAM_SPORT_MET[sp.kind] || 6) - 1) * kg * (Number(sp.min) || 0) / 60; kcal += c; what.push([sportName(sp.kind), Math.round(c)]); }
+  return {kcal: Math.round(kcal / 10) * 10, what};
+}
+// k donné : les calories de CE jour (les séances et activités notées ce jour-là s'ajoutent).
+// Sans k : la moyenne d'une journée (les séances de la semaine étalées), pour le questionnaire.
+function famKcal(p = prof(), k) {
   const kg = Number(p.kg), cm = Number(p.cm), age = Number(p.age);
   if (!kg || !cm || !age) return null;
   const base = 10 * kg + 6.25 * cm - 5 * age, bmr = p.sex === 'f' ? base - 161 : p.sex === 'm' ? base + 5 : base - 78;
   const f = Number(p.actlv) || 1.375, sess = Math.min(6, Number(p.freq) || 0);
-  const day = bmr * f + sess * 250 / 7;                                 // une séance ≈ 250 kcal, étalées sur la semaine
+  const ex = k ? famExKcal(k, p) : null;
+  const day = bmr * f + (ex ? ex.kcal : sess * 250 / 7);
   const teen = age < 18, g = p.goal;
   let tgt = g === 'gras' && !teen ? day * 0.85 : g === 'muscle' ? day * 1.08 : day;
   tgt = Math.max(tgt, bmr * 1.1, p.sex === 'm' ? 1500 : 1200);       // jamais trop bas
-  const r10 = x => Math.round(x / 10) * 10;
-  return {bmr: r10(bmr), day: r10(day), tgt: r10(tgt), why: g === 'gras' && !teen ? 'un peu moins (−15 %) pour perdre du gras, sans perdre de muscle' : g === 'muscle' ? 'un peu plus (+8 %) pour construire du muscle' : 'autant que tu dépenses, pour garder ton poids'};
+  const r10 = x => Math.round(x / 10) * 10, T = r10(tgt), P = famProt(p);
+  // Lipides : 30 % des calories (au moins 0,8 g/kg) ; glucides : le reste.
+  const fat = Math.round(Math.max(T * 0.3 / 9, kg * 0.8)), carb = Math.max(0, Math.round((T - (P ? P.goal : kg * 1.4) * 4 - fat * 9) / 4));
+  return {bmr: r10(bmr), day: r10(day), tgt: T, fat, carb, ex, goal: g,
+    why: g === 'gras' && !teen ? 'un peu moins (−15 %) pour perdre du gras, sans perdre de muscle' : g === 'muscle' ? 'un peu plus (+8 %) pour construire du muscle' : 'autant que tu dépenses, pour garder ton poids'};
 }
 // Remplit les cases vides de la semaine avec des idées de repas, sans refaire le même plat dans les 3 jours.
 // n = 1 : une seule journée (le bouton « Remplir ce jour »).

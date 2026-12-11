@@ -450,6 +450,7 @@ function renderTab(anim) {
   if (UI.anim) playRings(page);
   if (anim) countUp(page);
   UI.anim = false; UI.ringAnim = false;
+  clearTimeout(UI.flT); UI.flT = setTimeout(flameCheck, 500);
 }
 ACT.tab = t => { if (UI.tab === t.dataset.tab) { window.scrollTo({top: 0, behavior: 'smooth'}); return; } UI.tab = t.dataset.tab; window.scrollTo(0, 0); renderTab(true); buzz(4); };
 // Le sélecteur Complète / Allégée / Express : la pastille glisse sous la version choisie.
@@ -536,6 +537,61 @@ function weekCard() {
       return `<div class="${cls}"><span>${DAYS_S[dow(r.k)].charAt(0)}</span><i>${inner}</i></div>`;
     }).join('')}</div></div>`;
 }
+// ---------- Les flammes : Séances (semaines), Repas (jours), et la giga flamme (les deux le même jour) ----------
+const GIGA_TXT = ['Séance et repas au top : c\'est exactement comme ça qu\'on progresse.', 'Journée parfaite. Ton corps te dit merci.', 'Tu as fait ce qu\'il fallait, de A à Z. Bravo !', 'Bouger et bien manger le même jour : la meilleure recette.', 'Une journée comme celle-là, c\'est du muscle et de la santé en plus.'];
+const FOOD_TXT = ['Tes repas collent à ton objectif. Continue comme ça !', 'Protéines et calories au bon niveau : bien joué.', 'Bien mangé aujourd\'hui : ton corps a ce qu\'il faut pour avancer.'];
+const WEEK_TXT = ['Semaine réussie : ta flamme Séances continue !', 'Objectif de la semaine atteint. Bravo !', 'Encore une semaine dans la boîte !'];
+const flameSvg = (cls = '') => `<svg class="fsvg ${cls}" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22.5a7 7 0 0 0 7-7c0-4.8-4.2-7-4.8-11.8-3.2 2.1-6.4 5.9-6.4 10.1-1.1-.6-1.7-1.7-1.9-3-1.1 1.5-1.9 3-1.9 4.7a7 7 0 0 0 8 7z"/><path class="in" d="M12 21a3.6 3.6 0 0 0 3.6-3.6c0-2.4-2-3.5-2.4-6-1.7 1.1-3.3 3-3.3 5.2-.6-.3-.9-.9-1-1.6-.6.8-1 1.6-1 2.5A3.6 3.6 0 0 0 12 21z"/></svg>`;
+function flamesCard() {
+  const p = prof(), t = today(), mon = monday(t), goal = famGoal(), need = famNeed(goal), done = famWeekDone(mon), ws = famStreak();
+  const food = !!famFoodDay(t), fs = food ? famFoodStreak() : 0, td = famDayFlame(t);
+  const days = [...Array(7)].map((_, i) => { const k = dadd(mon, i); if (k > t) return {k, f: 'fut'}; const d = famDayFlame(k); return {k, f: d.giga ? 'giga' : d.food ? 'food' : d.move ? 'move' : ''}; });
+  const nG = days.filter(d => d.f === 'giga').length;
+  // Ce qu'il manque aujourd'hui pour la giga flamme, en une phrase.
+  let miss = '';
+  if (food && !td.giga) {
+    const fd = td.fd, parts = [];
+    if (!td.moveOk) parts.push('ta séance du jour');
+    if (!fd?.ok) parts.push(!fd?.d.any ? 'cocher tes repas mangés' : !fd.protOk ? `${u(Math.max(0, fd.P.min - fd.d.p), 'g')} de protéines` : fd.kc && fd.d.k < fd.kc.tgt * fd.lo ? `${fbig(Math.round(fd.kc.tgt * fd.lo - fd.d.k))} kcal` : 'des calories dans ton objectif');
+    miss = 'Il te manque : ' + parts.join(' et ') + '.';
+  }
+  const top = food ? `<button class="giga ${td.giga ? 'on' : ''}" data-act="flames"><span class="gf">${flameSvg(td.giga ? 'g' : 'off')}</span><span class="gt"><b>${td.giga ? 'Giga flamme aujourd\'hui !' : 'Giga flamme du jour'}</b><small>${td.giga ? esc(pickDay(GIGA_TXT)) : esc(miss)}</small></span></button>` : '';
+  return `<div class="card flames">${top}
+    <div class="fl2 ${food ? '' : 'one'}">
+      <button class="ft s ${ws ? 'on' : ''}" data-act="flames">${flameSvg('s')}<span><b class="num">${ws}</b> <i>${ws > 1 ? 'semaines' : 'semaine'}</i><small>Séances · ${done}/${need} cette semaine</small></span></button>
+      ${food ? `<button class="ft r ${fs ? 'on' : ''}" data-act="flames">${flameSvg('r')}<span><b class="num">${fs}</b> <i>${fs > 1 ? 'jours' : 'jour'}</i><small>Repas dans l'objectif</small></span></button>` : ''}
+    </div>
+    ${food ? `<div class="fweek">${days.map(d => `<div class="fd ${d.f} ${d.k === t ? 'today' : ''}">${d.f === 'fut' ? '<i></i>' : flameSvg(d.f === 'giga' ? 'g' : d.f === 'food' ? 'r' : d.f === 'move' ? 's' : 'off')}<span>${DAYS_S[dow(d.k)].charAt(0)}</span></div>`).join('')}</div>
+      <p class="tiny muted" style="margin-top:6px">${nG ? `${plural(nG, 'giga flamme', 'giga flammes')} cette semaine. ` : ''}Touche une flamme pour voir les règles.</p>` : `<p class="small muted" style="margin-top:8px">${done >= need ? 'Semaine réussie : ta flamme continue !' : `Fais ${plural(need - done, 'séance', 'séances')} de plus cette semaine pour garder ta flamme.`}</p>`}
+  </div>`;
+}
+ACT.flames = () => {
+  const p = prof(), goal = famGoal(), need = famNeed(goal), P = famProt(p), kc = famKcal(p, today()), food = !!famFoodDay(today());
+  const band = !kc ? '' : kc.goal === 'gras' ? '80 et 105 %' : kc.goal === 'muscle' ? '95 et 120 %' : '90 et 110 %';
+  sheet({title: 'Mes flammes', body: `<div class="frule s">${flameSvg('s')}<div><b>Flamme Séances</b><p>Ton objectif : ${plural(goal, 'séance', 'séances')} par semaine. Ta semaine est réussie à partir de <b>${plural(need, 'séance', 'séances')}</b> (séances, activités et sport comptent). Une flamme de plus chaque semaine réussie.</p></div></div>
+    ${food ? `<div class="frule r">${flameSvg('r')}<div><b>Flamme Repas</b><p>Un jour réussi = dans tes repas cochés comme mangés, au moins <b>${P ? u(P.min, 'g') : '?'} de protéines</b>${kc ? ` et des calories entre ${band} de ton repère (${fbig(kc.tgt)} kcal aujourd'hui)` : ''}. Une flamme de plus chaque jour réussi.</p></div></div>
+    <div class="frule g">${flameSvg('g')}<div><b>Giga flamme</b><p>Le même jour : flamme Repas <b>et</b> ta séance faite. Un jour de repos prévu compte aussi : se reposer fait partie du programme.</p></div></div>` : '<p class="small muted">Active « Planifier mes repas » dans Repas pour gagner aussi la flamme Repas et la giga flamme.</p>'}`});
+};
+// Après chaque affichage : si une flamme vient d'être gagnée aujourd'hui, on fête ça (une seule fois).
+function flameCheck() {
+  if (UI.screen !== 'main' || UI.live || $('.sh.on')) return;
+  const t = today(), key = 'fam:flames:' + t, before = JSON.parse(localStorage.getItem(key) || 'null');
+  const d = famDayFlame(t), wk = famWeekDone(monday(t)) >= famNeed(), now = {food: d.food, giga: d.giga, wk};
+  localStorage.setItem(key, JSON.stringify(now));
+  if (!before) return;                                // première visite du jour : on note sans fêter
+  if (now.giga && !before.giga) return celebrate();
+  if (now.food && !before.food) { buzz([10, 40, 10]); toast('Flamme Repas gagnée ! ' + pickDay(FOOD_TXT)); return; }
+  if (now.wk && !before.wk) { buzz([10, 40, 10]); toast(pickDay(WEEK_TXT)); }
+}
+function celebrate() {
+  buzz([20, 60, 20, 60, 40]);
+  const lay = el('div', 'celeb'); lay.setAttribute('role', 'dialog'); lay.setAttribute('aria-label', 'Giga flamme');
+  lay.innerHTML = `<div class="cb">${[...Array(14)].map((_, i) => `<i style="--a:${i * 360 / 14}deg;--d:${(i % 4) * 60}ms"></i>`).join('')}<span class="cf">${flameSvg('g')}</span><h2>Giga flamme !</h2><p>${esc(pickDay(GIGA_TXT))}</p><button class="btn go">Merci !</button></div>`;
+  document.body.append(lay); requestAnimationFrame(() => lay.classList.add('on'));
+  const close = () => { lay.classList.remove('on'); setTimeout(() => lay.remove(), 350); };
+  lay.querySelector('button').onclick = close; lay.onclick = e => { if (e.target === lay) close(); };
+  setTimeout(close, 6000);
+}
 function tToday() {
   const p = prof(), t = today(), parts = [];
   const coach = FS.list('msg').filter(m => m.from === 'coach' && !m.read).sort((a, b) => (a.at || 0) - (b.at || 0));
@@ -553,8 +609,7 @@ function tToday() {
   const agT = row.ag.filter(a => !a.done);
   if (agT.length) parts.push(`<div class="card"><div class="row sb"><div class="kick r" style="margin:0">${ic('cal')} Prévu aujourd'hui</div><button class="link sm" data-act="ag-add" data-k="${t}">${ic('plus')} Ajouter</button></div><div class="dc" style="display:flex;flex-direction:column;gap:6px;margin-top:10px">${agT.map(a => agPill(a, t, t)).join('')}</div></div>`);
   parts.push(weekCard());
-  const n = famStreak();
-  parts.push(`<div class="card streak"><div class="fl">${ic('flame')}</div><div><b class="big num" data-count="${n}">${n}</b> <b>${n > 1 ? 'semaines actives' : 'semaine active'}</b><p class="small muted">${n ? 'Une séance dans la semaine suffit à garder ta série.' : 'Fais une séance cette semaine pour lancer ta série.'}</p></div></div>`);
+  parts.push(flamesCard());
   if (p.meals && p.meals !== 'non') parts.push(foodMini());
   // Pas encore installée sur ce téléphone : une petite carte, qui revient au plus tôt 2 semaines après « Plus tard ».
   const hid = Number(localStorage.getItem('fam:insthide') || 0);
@@ -818,45 +873,61 @@ ACT.mob = t => {
 };
 
 // ---------- Repas ----------
-const HAND = [['🖐', 'Protéines', '1 paume'], ['✊', 'Légumes', '1 poing'], ['🤲', 'Féculents', '1 main en coupe'], ['👍', 'Matières grasses', '1 pouce']];
+// La règle de la main, avec le poids que ça représente (à peu près, pour un adulte).
+const HAND = [['🖐', 'Protéines', '1 paume', '≈ 100 à 120 g de viande ou poisson cuit, 2 œufs ou 150 g de tofu'], ['✊', 'Légumes', '1 poing', '≈ 150 g'], ['🤲', 'Féculents', '1 main en coupe', '≈ 100 à 150 g cuits (riz, pâtes) ou 1 tranche de pain'], ['👍', 'Matières grasses', '1 pouce', '≈ 10 g : 1 c. à soupe d\'huile ou une noisette de beurre']];
+const handHtml = () => `<div class="hand">${HAND.map(([e, n, q, g]) => `<div><b>${e}</b>${n}<br><span style="color:var(--ink)">${q}</span><small class="hg">${g}</small></div>`).join('')}</div>`;
 const FOOD_TIPS = ['Des protéines à chaque repas (25 à 30' + NB + 'g) aident à garder le muscle, surtout après 40 ans.', 'Après la séance, un vrai repas dans les 2 heures suffit : pas besoin de shaker.', 'Calcium : 2 à 3 laitages par jour, ou une eau riche en calcium. Bon pour les os.', 'Un grand verre d\'eau au réveil : c\'est le plus facile à prendre.', 'Légumes au moins à 2 repas : fibres, vitamines, et ça cale.', 'Le soir, des protéines « lentes » (fromage blanc, skyr) aident la récupération de la nuit.'];
-const dayEat = m => FAM_MOMENTS.reduce((a, [s]) => { const x = m[s]; if (x?.ok) { a.p += famMealProt(x); a.k += famMealKcal(x); } a.pp += famMealProt(x); a.pk += famMealKcal(x); return a; }, {p: 0, k: 0, pp: 0, pk: 0});
+const macTxt = a => `${fbig(a.k)}${NB}kcal · P${NB}${a.p} · G${NB}${a.c} · L${NB}${a.f}`;
 function foodMini() {
-  const k = today(), m = FS.get('meals', k) || {}, tgt = famProtTarget(), kc = famKcal(), d = dayEat(m), w = m.water || 0;
+  const k = today(), P = famProt(), kc = famKcal(prof(), k), d = famDayEat(k), w = (FS.get('meals', k) || {}).water || 0;
   return `<div class="card tap" data-act="tab" data-tab="food"><div class="kick f">${ic('bowl')} Repas du jour</div>
-    <div class="row sb"><div><b class="num">${tgt ? u(d.p, 'g') + ' / ' + u(tgt, 'g') : u(d.p, 'g')}</b> <span class="small muted">de protéines</span>${kc ? `<br><b class="num">${fbig(d.k)} / ${fbig(kc.tgt)}</b> <span class="small muted">kcal</span>` : ''}</div><span class="small muted">${ic('drop')} ${w}/8</span></div>
-    ${tgt ? `<div class="bar"><i style="width:${Math.min(100, Math.round(100 * d.p / tgt))}%"></i></div>` : ''}</div>`;
+    <div class="row sb"><div><b class="num">${P ? u(d.p, 'g') + ' / ' + u(P.min, 'g') : u(d.p, 'g')}</b> <span class="small muted">de protéines</span>${kc ? `<br><b class="num">${fbig(d.k)} / ${fbig(kc.tgt)}</b> <span class="small muted">kcal</span>` : ''}</div><span class="small muted">${ic('drop')} ${w}/8</span></div>
+    ${P ? protBar(d.p, P) : ''}</div>`;
 }
-// Le poids : le dernier noté (ou celui du questionnaire). Chaque pesée met à jour les calories.
+// La barre des protéines : un trait au minimum, la barre se remplit jusqu'à l'objectif « muscle ».
+function protBar(v, P) {
+  const mx = P.goal * 1.1, pc = x => Math.min(100, Math.round(100 * x / mx));
+  return `<div class="pbar ${v >= P.goal ? 'top' : v >= P.min ? 'ok' : ''}"><i style="width:${pc(v)}%"></i><em style="left:${pc(P.min)}%"></em><em class="g" style="left:${pc(P.goal)}%"></em></div>
+    <div class="pleg"><span>Minimum ${u(P.min, 'g')}</span><span>Muscle ${u(P.goal, 'g')}</span></div>`;
+}
+const macBar = (lab, v, t, cls) => `<div class="mac ${cls}"><div class="row sb small"><span>${lab}</span><b class="num">${u(v, 'g')} <span class="muted">/ ${u(t, 'g')}</span></b></div><div class="bar"><i style="width:${t ? Math.min(100, Math.round(100 * v / t)) : 0}%"></i></div></div>`;
+// Le poids : le dernier noté (ou celui du questionnaire). Chaque pesée met à jour les calories et les protéines.
 const famWeights = () => SRC.list('weight').filter(w => Number(w.kg)).sort((a, b) => a.id.localeCompare(b.id));
-function energyCard(k, m) {
-  const kc = famKcal(), tgt = famProtTarget(), d = dayEat(m), W = famWeights(), w0 = W[0], w1 = W.at(-1);
-  const diff = w0 && w1 && w0 !== w1 ? Math.round((w1.kg - w0.kg) * 10) / 10 : null;
+function weighBtn() {
+  const W = famWeights(), w0 = W[0], w1 = W.at(-1), diff = w0 && w1 && w0 !== w1 ? Math.round((w1.kg - w0.kg) * 10) / 10 : null;
+  return `<button class="weigh" data-act="weigh">${ic('scale')}<span><b>${w1 ? u(fnum(w1.kg), 'kg') : prof().kg ? u(fnum(prof().kg), 'kg') : 'Mon poids'}</b><small>${w1 ? 'pesé ' + esc(drel(w1.id)) + (diff != null ? ` · ${diff > 0 ? '+' : ''}${fnum(diff)}${NB}kg depuis le début` : '') : 'Note ton poids : tout se met à jour'}</small></span><span class="tag f">Me peser</span></button>`;
+}
+function energyCard(k) {
+  const p = prof(), kc = famKcal(p, k), P = famProt(p), d = famDayEat(k), fd = famFoodDay(k);
   const head = `<div class="row sb"><div class="kick f" style="margin:0">${ic('flame')} ${k === today() ? 'Aujourd\'hui' : esc(drel(k)).replace(/^./, c => c.toUpperCase())}</div><button class="link sm" data-act="kcal-info">Mes calories</button></div>`;
-  if (!kc) return `<div class="card">${head}<p class="small muted" style="margin-top:6px">Ajoute ta taille et ton poids pour connaître tes calories de la journée.</p><button class="btn sm soft" data-act="kcal-info" style="margin-top:10px">Calculer mes calories</button></div>`;
-  const pk = Math.min(1, d.k / kc.tgt), over = d.k > kc.tgt * 1.08;
+  if (!kc) return `<div class="card">${head}<p class="small muted" style="margin-top:6px">Ajoute ta taille et ton poids pour connaître tes calories et tes protéines.</p><button class="btn sm soft" data-act="kcal-info" style="margin-top:10px">Calculer</button></div>`;
+  const pk = Math.min(1, d.k / kc.tgt), over = d.k > kc.tgt * (fd?.hi || 1.1);
+  const ex = kc.ex?.kcal ? `<p class="exk">${ic('bolt')} <span>+${NB}${fbig(kc.ex.kcal)} kcal grâce à ${esc(kc.ex.what.map(w => w[0].toLowerCase()).join(', '))}</span></p>` : '';
   return `<div class="card energy">${head}
     <div class="en-row">${ring(pk, {s: 92, w: 9, c: over ? 'var(--gold)' : 'var(--f)', label: fbig(d.k), sub: 'kcal'})}
-      <div class="en-txt"><b class="num">${fbig(Math.max(0, kc.tgt - d.k))}<small> kcal</small></b><span>${d.k >= kc.tgt ? (over ? 'Un peu au-dessus : pas grave, demain on équilibre.' : 'Objectif du jour atteint.') : 'restent pour atteindre ' + fbig(kc.tgt) + ' kcal'}</span>
-      ${d.pk > d.k ? `<small class="muted">Prévu dans tes repas : ${fbig(d.pk)} kcal. Coche ce que tu as mangé.</small>` : ''}</div></div>
-    ${tgt ? `<div class="en-prot"><div class="row sb small"><span>Protéines</span><b class="num">${u(d.p, 'g')} / ${u(tgt, 'g')}</b></div><div class="bar"><i style="width:${Math.min(100, Math.round(100 * d.p / tgt))}%"></i></div></div>` : ''}
-    <button class="weigh" data-act="weigh">${ic('scale')}<span><b>${w1 ? u(fnum(w1.kg), 'kg') : prof().kg ? u(fnum(prof().kg), 'kg') : 'Mon poids'}</b><small>${w1 ? 'pesé ' + esc(drel(w1.id)) + (diff != null ? ` · ${diff > 0 ? '+' : ''}${fnum(diff)}${NB}kg depuis le début` : '') : 'Note ton poids'}</small></span><span class="tag f">Me peser</span></button></div>`;
+      <div class="en-txt"><b class="num">${fbig(Math.max(0, kc.tgt - d.k))}<small> kcal</small></b><span>${d.k >= kc.tgt * (fd?.lo || 0.9) ? (over ? 'Un peu au-dessus : pas grave, demain on équilibre.' : 'Dans ton objectif du jour.') : 'restent pour atteindre ' + fbig(kc.tgt) + ' kcal'}</span>
+      ${d.pk > d.k ? `<small class="muted">Prévu dans tes repas : ${fbig(d.pk)} kcal. Touche le rond quand c'est mangé.</small>` : ''}</div></div>${ex}
+    ${P ? `<div class="en-prot"><div class="row sb small"><span><b>Protéines</b></span><b class="num">${u(d.p, 'g')}</b></div>${protBar(d.p, P)}</div>` : ''}
+    <div class="macs">${macBar('Glucides', d.c, kc.carb, 'c')}${macBar('Lipides', d.f, kc.fat, 'l')}</div>
+    ${fd ? `<p class="fdflame ${fd.ok ? 'on' : ''}">${ic('flame')} <span>${fd.ok ? 'Flamme Repas gagnée : protéines et calories dans ton objectif !' : !fd.d.any ? 'Touche le rond d\'un repas mangé : la flamme Repas se gagne avec tes protéines et tes calories.' : !fd.protOk ? `Encore ${u(Math.max(0, fd.P.min - fd.d.p), 'g')} de protéines pour la flamme Repas.` : d.k < kc.tgt * fd.lo ? `Encore ${fbig(Math.round(kc.tgt * fd.lo - d.k))} kcal pour la flamme Repas.` : 'Un peu trop de calories aujourd\'hui pour la flamme Repas.'}</span></p>` : ''}
+    ${weighBtn()}</div>`;
 }
 function tFood() {
   const pr = prof(), mode = pr.meals || 'simple', k = UI.foodDay || today(), mon = monday(k), m = FS.get('meals', k) || {}, parts = [];
   if (mode === 'plan') {
     parts.push(`<div class="daypick">${[0, 1, 2, 3, 4, 5, 6].map(i => { const d = dadd(mon, i), has = FAM_MOMENTS.some(([s]) => !famMealEmpty((FS.get('meals', d) || {})[s])); return `<button class="${d === k ? 'on' : ''} ${has ? 'has' : ''}" data-act="fday" data-k="${d}">${DAYS_S[i]}<b>${dparse(d).getDate()}</b></button>`; }).join('')}</div>`);
-    parts.push(energyCard(k, m));
+    parts.push(energyCard(k));
     const any = FAM_MOMENTS.some(([s]) => !famMealEmpty(m[s]));
-    parts.push(`<div class="card"><div class="list" id="mealList">${FAM_MOMENTS.map(([s, n]) => { const x = famMealEmpty(m[s]) ? null : m[s]; const kc = famMealKcal(x), p = famMealProt(x); return `<div class="meal" data-s="${s}"><button class="mt" data-act="meal" data-s="${s}"><small>${n}</small>${x ? `<b>${esc(famMealName(x))}</b><span>${[kc ? '≈' + NB + fbig(kc) + NB + 'kcal' : '', p ? u(p, 'g') + ' de protéines' : ''].filter(Boolean).join(' · ')}</span>` : '<b class="add">+ Choisir</b>'}</button>${x ? `<button class="mrm" data-act="meal-rm" data-s="${s}" aria-label="Retirer ce plat">${ic('close')}</button><button class="tick ${x.ok ? 'on' : ''}" data-act="meal-ok" data-s="${s}" aria-label="Mangé">${ic('check')}</button>` : ''}</div>`; }).join('')}</div>
+    parts.push(`<div class="card"><div class="list" id="mealList">${FAM_MOMENTS.map(([s, n]) => { const x = famMealEmpty(m[s]) ? null : m[s]; const a = famMealMac(x); return `<div class="meal" data-s="${s}"><button class="mt" data-act="meal" data-s="${s}"><small>${n}</small>${x ? `<b>${esc(famMealName(x))}</b><span>${macTxt(a)}</span>` : '<b class="add">+ Choisir</b>'}</button>${x ? `<button class="mrm" data-act="meal-rm" data-s="${s}" aria-label="Retirer ce plat">${ic('close')}</button><button class="tick ${x.ok ? 'on' : ''}" data-act="meal-ok" data-s="${s}" aria-label="Mangé">${ic('check')}</button>` : ''}</div>`; }).join('')}</div>
+      <p class="tiny muted" style="margin-top:6px">P = protéines, G = glucides, L = lipides (en grammes). Touche le rond quand c'est mangé.</p>
       <div class="mtools"><button class="btn sm soft" data-act="fill-day">${ic('spark')} Remplir ce jour</button><button class="btn sm soft" data-act="fill-week">${ic('cal')} Remplir la semaine</button>
       ${any ? `<button class="btn sm ghost" data-act="clear-day">${ic('trash')} Tout effacer ce jour</button>` : ''}<button class="btn sm ghost" data-act="clear-week">Vider la semaine</button></div></div>`);
   } else {
-    parts.push(`<div class="card"><div class="kick f">${ic('bowl')} À chaque repas</div><h3>La règle de la main</h3><p class="small muted">Pas besoin de peser : ta main est à ta taille.</p><div class="hand">${HAND.map(([e, n, q]) => `<div><b>${e}</b>${n}<br><span style="color:var(--ink)">${q}</span></div>`).join('')}</div><button class="btn sm soft" data-act="meal-mode" style="margin-top:14px">Planifier mes repas</button></div>`);
-    const kc = famKcal(); parts.push(kc ? `<div class="card"><div class="row sb"><div class="kick f" style="margin:0">${ic('flame')} Ton repère</div><button class="link sm" data-act="kcal-info">Détails</button></div><h3 class="num" style="margin-top:6px">≈${NB}${fbig(kc.tgt)} kcal par jour</h3><p class="small muted">${esc(kc.why.charAt(0).toUpperCase() + kc.why.slice(1))}.</p><button class="weigh" data-act="weigh">${ic('scale')}<span><b>${prof().kg ? u(fnum(prof().kg), 'kg') : 'Mon poids'}</b><small>Note ton poids : le repère se met à jour</small></span><span class="tag f">Me peser</span></button></div>` : energyCard(k, m));
+    parts.push(`<div class="card"><div class="kick f">${ic('bowl')} À chaque repas</div><h3>La règle de la main</h3><p class="small muted">Pas besoin de peser : ta main est à ta taille.</p>${handHtml()}<button class="btn sm soft" data-act="meal-mode" style="margin-top:14px">Planifier mes repas</button></div>`);
+    const kc = famKcal(pr, k), P = famProt(pr); parts.push(kc ? `<div class="card"><div class="row sb"><div class="kick f" style="margin:0">${ic('flame')} Tes repères du jour</div><button class="link sm" data-act="kcal-info">Détails</button></div><h3 class="num" style="margin-top:6px">≈${NB}${fbig(kc.tgt)} kcal</h3>${P ? `<p class="small muted">Protéines : au moins ${u(P.min, 'g')}, ${u(P.goal, 'g')} pour prendre du muscle.</p>` : ''}${kc.ex?.kcal ? `<p class="exk">${ic('bolt')} <span>+${NB}${fbig(kc.ex.kcal)} kcal grâce à ton sport du jour</span></p>` : ''}${weighBtn()}</div>` : energyCard(k));
   }
   parts.push(`<div class="card"><div class="row sb"><div><div class="kick r">${ic('drop')} Eau</div><h3>${u(fnum((m.water || 0) * 0.25, 2), 'L')} <span class="muted small" style="font-weight:600">sur 2${NB}L</span></h3></div></div><div class="glasses">${[...Array(8)].map((_, i) => `<button class="glass ${i < (m.water || 0) ? 'on' : ''}" data-act="water" data-i="${i}" aria-label="Verre ${i + 1}"></button>`).join('')}</div><p class="tiny muted" style="margin-top:8px">1 verre = 25${NB}cl</p></div>`);
-  if (mode === 'plan') parts.push(`<div class="card"><div class="kick f">${ic('bowl')} À chaque repas</div><h3>La règle de la main</h3><div class="hand">${HAND.map(([e, n, q]) => `<div><b>${e}</b>${n}<br><span style="color:var(--ink)">${q}</span></div>`).join('')}</div></div>`);
+  if (mode === 'plan') parts.push(`<div class="card"><div class="kick f">${ic('bowl')} À chaque repas</div><h3>La règle de la main</h3>${handHtml()}</div>`);
   parts.push(`<div class="card"><div class="kick g">${ic('spark')} Le bon réflexe</div><p>${esc(pickDay(FOOD_TIPS))}</p></div>`);
   return ['Repas', parts.join('')];
 }
@@ -888,54 +959,54 @@ function toastUndo(msg, undo) {
   b.onclick = () => { undo(); buzz(8); t.classList.remove('on', 'act'); };
 }
 
-// ---------- Le choix d'un repas : idées, aliments cherchés ou scannés, favoris ----------
+// ---------- Le choix d'un repas : aliments simples, idées de plats, aliments cherchés ou scannés, favoris ----------
 const OFF = 'https://world.openfoodfacts.org';
 const OFF_F = 'code,product_name,product_name_fr,generic_name_fr,brands,nutriments,serving_quantity,image_front_thumb_url';
-// Un produit Open Food Facts → un aliment simple (nom, marque, pour 100 g).
+const r1 = x => Math.round((Number(x) || 0) * 10) / 10;
+// Un produit Open Food Facts → un aliment simple (nom, marque, valeurs pour 100 g).
 function offFood(p) {
   const n = p.nutriments || {}, k = n['energy-kcal_100g'] ?? (n.energy_100g ? n.energy_100g / 4.184 : null);
   const name = (p.product_name_fr || p.product_name || p.generic_name_fr || '').trim();
   if (!name || k == null) return null;
-  return {code: String(p.code || ''), n: name.slice(0, 60), b: String(p.brands || '').split(',')[0].trim().slice(0, 30), k100: Math.round(Number(k)), p100: Math.round((Number(n.proteins_100g) || 0) * 10) / 10, sv: Number(p.serving_quantity) || 0, img: p.image_front_thumb_url || ''};
+  return {code: String(p.code || ''), n: name.slice(0, 60), b: String(p.brands || '').split(',')[0].trim().slice(0, 30), k100: Math.round(Number(k)), p100: r1(n.proteins_100g), c100: r1(n.carbohydrates_100g), f100: r1(n.fat_100g), sv: Number(p.serving_quantity) || 0, img: p.image_front_thumb_url || ''};
 }
 const favs = () => SRC.list('foodfav').sort((a, b) => (b.at || 0) - (a.at || 0));
 const favId = f => f.code ? 'c' + f.code : 'n' + fold(f.n).replace(/ /g, '-').slice(0, 40);
 const isFav = f => !!FS.get('foodfav', favId(f));
-function favToggle(f, on) { const id = favId(f); if (on ?? !isFav(f)) { const {g, kcal, p, ...keep} = f; FS.put('foodfav', id, {...keep, at: Date.now()}); } else FS.del('foodfav', id); }
-const foodRow = (f, i, src) => `<div class="li frow" style="animation-delay:${Math.min(i, 10) * 30}ms"><button class="fpick" data-fsrc="${src}" data-fi="${i}">${f.img ? `<img class="fimg" src="${esc(f.img)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'fimg'}))">` : '<span class="fimg"></span>'}<span class="lt"><b>${esc(f.n)}</b><small>${f.b ? esc(f.b) + ' · ' : ''}${f.k100}${NB}kcal · ${fnum(f.p100)}${NB}g de protéines pour 100${NB}g</small></span></button><button class="star ${isFav(f) ? 'on' : ''}" data-fav="${src}:${i}" aria-label="Favori">${ic('star')}</button></div>`;
+function favToggle(f, on) { const id = favId(f); if (on ?? !isFav(f)) { const {id: _i, kcal, p, c, f: _f, ...keep} = f; FS.put('foodfav', id, {...keep, at: Date.now()}); } else FS.del('foodfav', id); }
+const foodRow = (f, i, src) => `<div class="li frow" style="animation-delay:${Math.min(i, 10) * 30}ms"><button class="fpick" data-fsrc="${src}" data-fi="${i}">${f.img ? `<img class="fimg" src="${esc(f.img)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'fimg'}))">` : `<span class="fimg ${f.base ? 'b' : ''}"></span>`}<span class="lt"><b>${esc(f.n)}</b><small>${f.b ? esc(f.b) + ' · ' : ''}${f.k100}${NB}kcal · P${NB}${fnum(f.p100)} · G${NB}${fnum(f.c100 || 0)} · L${NB}${fnum(f.f100 || 0)} <span class="muted">pour 100${NB}g</span></small></span></button><button class="star ${isFav(f) ? 'on' : ''}" data-fav="${src}:${i}" aria-label="Favori">${ic('star')}</button></div>`;
+const ideaRow = (I, cur) => `<button class="li" data-id="${I.id}"><span class="lt"><b>${esc(I.n)}</b><small>${macTxt({k: I.kcal, p: I.p, c: I.c, f: I.f})}${I.tags.includes('rapide') ? ' · rapide' : ''}</small></span>${cur === I.id ? ic('check') : ic('plus')}</button>`;
 ACT.meal = t => {
   const k = UI.foodDay || today(), s = t.dataset.s, mo = FAM_MOMENTS.find(x => x[0] === s), veg = prof().veg;
   const cur = () => (FS.get('meals', k) || {})[s] || {};
-  const ideas = FAM_MEALS.filter(m => m[2] === mo[2] && (!veg || m[4].includes('vege')));
-  let q = '', res = [], busy = false, err = '', ctl = null, deb = 0, F = [];
+  const ideas = FAM_MEALS.filter(m => m[2] === mo[2] && (!veg || m[4].includes('vege'))).map(m => MEALF[m[0]]);
+  let q = '', res = [], loc = [], busy = false, err = '', ctl = null, deb = 0, F = [];
   const put = v => { const m = FS.get('meals', k) || {}, n = {...m}; if (v && !famMealEmpty(v)) n[s] = v; else delete n[s]; FS.put('meals', k, n); };
-  const inMeal = () => { const c = cur(), base = c.id && MEALF[c.id] ? MEALF[c.id].n : c.txt || '', L = famFoods(c);
+  const inMeal = () => { const c = cur(), I = c.id && MEALF[c.id], base = I ? famMealName({id: c.id, q: c.q}) : c.txt || '', L = famFoods(c);
     if (!base && !L.length) return '';
-    return `<div class="inmeal"><p class="kick f">Dans ce repas · ${fbig(famMealKcal(c))}${NB}kcal · ${u(famMealProt(c), 'g')} de protéines</p>
+    return `<div class="inmeal"><p class="kick f">Dans ce repas</p><p class="imtot num">${macTxt(famMealMac(c))}</p>
       ${base ? `<div class="chip-f"><span>${esc(base)}</span><button data-rmbase aria-label="Retirer">${ic('close')}</button></div>` : ''}
       ${L.map((f, i) => `<div class="chip-f"><span>${esc(f.n)} <small>${u(f.g, 'g')} · ${f.kcal}${NB}kcal</small></span><button data-rmf="${i}" aria-label="Retirer">${ic('close')}</button></div>`).join('')}</div>`; };
   const results = () => {
     if (!q.trim()) {
       F = favs();
-      return `${F.length ? `<p class="kick g">${ic('star')} Mes favoris</p><div class="list">${F.map((f, i) => foodRow(f, i, 'fav')).join('')}</div>` : `<p class="tiny muted favhint">${ic('star')} Scanne ou cherche un aliment, puis touche l'étoile : il restera ici, en haut.</p>`}
-        <p class="kick" style="margin-top:10px">Idées de ${esc(mo[1].toLowerCase())}</p><div class="list">${ideas.map(([id, n, , p, tags, kc]) => `<button class="li" data-id="${id}"><span class="lt"><b>${esc(n)}</b><small>≈${NB}${kc}${NB}kcal · ${u(p, 'g')} de protéines${tags.includes('rapide') ? ' · rapide' : ''}</small></span>${cur().id === id ? ic('check') : ic('plus')}</button>`).join('')}</div>
-        <p class="kick" style="margin-top:10px">Ou écris ton repas</p><input class="inp" id="mTxt" maxlength="60" placeholder="Ex. salade de riz au thon" value="${esc(cur().txt || '')}">
-        <p class="small muted" style="margin-top:8px">Protéines dans ce repas, environ :</p><div class="sg" id="mP">${[0, 10, 20, 30, 40].map(v => `<button class="${Number(cur().p ?? 20) === v ? 'on' : ''}" data-p="${v}">${v ? v + '<small>g</small>' : 'Aucune'}</button>`).join('')}</div>
-        <button class="btn soft" data-savetxt style="margin-top:10px">Garder ce repas écrit</button>`;
+      return `${F.length ? `<p class="kick g">${ic('star')} Mes favoris</p><div class="list">${F.map((f, i) => foodRow(f, i, 'fav')).join('')}</div>` : `<p class="tiny muted favhint">${ic('star')} Cherche ou scanne un aliment, puis touche l'étoile : il restera ici, en haut.</p>`}
+        <p class="kick" style="margin-top:10px">Idées de ${esc(mo[1].toLowerCase())}</p><div class="list">${ideas.map(I => ideaRow(I, cur().id)).join('')}</div>`;
     }
-    const W = fold(q).split(' '), loc = ideas.filter(m => W.every(w => fold(m[1]).includes(w)));
-    return `${loc.length ? `<p class="kick">Idées de plats</p><div class="list">${loc.map(([id, n, , p, , kc]) => `<button class="li" data-id="${id}"><span class="lt"><b>${esc(n)}</b><small>≈${NB}${kc}${NB}kcal · ${u(p, 'g')} de protéines</small></span>${ic('plus')}</button>`).join('')}</div>` : ''}
-      <p class="kick" style="margin-top:${loc.length ? 10 : 0}px">Aliments du commerce</p>
+    const W = fold(q).split(' ').filter(Boolean), hit = n => W.every(w => fold(n).includes(w));
+    loc = FAM_BASE.filter(f => hit(f.n)).slice(0, 8); const li = ideas.filter(I => hit(I.n));
+    return `${loc.length ? `<p class="kick">Aliments simples</p><div class="list">${loc.map((f, i) => foodRow(f, i, 'loc')).join('')}</div>` : ''}
+      ${li.length ? `<p class="kick" style="margin-top:10px">Idées de plats</p><div class="list">${li.map(I => ideaRow(I, cur().id)).join('')}</div>` : ''}
+      <p class="kick" style="margin-top:10px">Aliments du commerce</p>
       ${busy ? `<div class="list">${[0, 1, 2, 3].map(() => '<div class="li skel"><span class="fimg"></span><span class="lt"><i></i><i></i></span></div>').join('')}</div>`
         : err ? `<p class="small muted" style="padding:10px 2px">${esc(err)}</p>`
         : res.length ? `<div class="list">${res.map((f, i) => foodRow(f, i, 'res')).join('')}</div>` : q.trim().length < 2 ? '<p class="small muted" style="padding:10px 2px">Écris au moins 2 lettres.</p>' : `<p class="small muted" style="padding:10px 2px">Rien trouvé. Essaie un autre mot, ou scanne le code-barres.</p>`}
-      <p class="tiny muted" style="margin-top:8px">Données : Open Food Facts (base ouverte et gratuite).</p>`;
+      <p class="tiny muted" style="margin-top:8px">Aliments simples : table Ciqual (Anses). Commerce : Open Food Facts (base ouverte et gratuite).</p>`;
   };
-  const body = () => `<div id="mIn">${inMeal()}</div><div class="srch big">${ic('search')}<input type="search" id="fq" placeholder="Chercher un aliment ou un plat" autocomplete="off" enterkeyhint="search" aria-label="Chercher un aliment"><button class="scanbtn" data-scan aria-label="Scanner un code-barres">${ic('scan')}<span>Scanner</span></button></div><div id="fRes">${results()}</div>`;
+  const body = () => `<div id="mIn">${inMeal()}</div><div class="srch big">${ic('search')}<input type="search" id="fq" placeholder="Chercher : pomme, riz, yaourt…" autocomplete="off" enterkeyhint="search" aria-label="Chercher un aliment"><button class="scanbtn" data-scan aria-label="Scanner un code-barres">${ic('scan')}<span>Scanner</span></button></div><div id="fRes">${results()}</div>`;
   const o = sheet({title: `${mo[1]} · ${esc(drel(k))}`, cls: 'tall', body: body(), foot: '<button class="btn" data-done>Terminé</button>'});
   const reRes = () => { const r = o.sh.querySelector('#fRes'); if (r) r.innerHTML = results(); };
   const reIn = () => { const r = o.sh.querySelector('#mIn'); if (r) r.innerHTML = inMeal(); };
-  let prot = Number(cur().p ?? 20);
   const search = async () => {
     const qq = q.trim(); if (qq.length < 2) { busy = false; res = []; return reRes(); }
     ctl?.abort(); ctl = new AbortController(); busy = true; err = ''; reRes();
@@ -944,47 +1015,64 @@ ACT.meal = t => {
       if (!r.ok) throw new Error(r.status);
       const j = await r.json(); if (qq !== q.trim()) return;
       res = (j.products || []).map(offFood).filter(Boolean).slice(0, 20); busy = false;
-    } catch (e) { if (e.name === 'AbortError') return; busy = false; res = []; err = navigator.onLine === false ? 'Pas de réseau : la recherche revient dès que le réseau revient. Tes favoris marchent toujours.' : 'La base des aliments ne répond pas. Réessaie dans un moment.'; }
+    } catch (e) { if (e.name === 'AbortError') return; busy = false; res = []; err = navigator.onLine === false ? 'Pas de réseau : les aliments simples et tes favoris marchent toujours.' : 'La base du commerce ne répond pas. Réessaie dans un moment.'; }
     reRes();
   };
   const addFood = f => foodQty(f, food => { const c = cur(); put({...c, foods: [...famFoods(c), food]}); reIn(); reRes(); toast(`${food.n} ajouté`); });
   o.sh.querySelector('#fq').addEventListener('input', e => {
     const was = !!q.trim(); q = e.target.value; clearTimeout(deb);
-    if (!!q.trim() !== was || !q.trim()) { res = []; busy = !!q.trim(); err = ''; const r = o.sh.querySelector('#fRes'); r.classList.remove('swap'); void r.offsetWidth; r.classList.add('swap'); reRes(); }
-    deb = setTimeout(search, 450);
+    if (!!q.trim() !== was || !q.trim()) { res = []; busy = !!q.trim(); err = ''; const r = o.sh.querySelector('#fRes'); r.classList.remove('swap'); void r.offsetWidth; r.classList.add('swap'); }
+    reRes(); deb = setTimeout(search, 450);
   });
+  const pickList = src => src === 'fav' ? F : src === 'loc' ? loc : res;
   o.sh.addEventListener('click', e => {
     if (e.target.closest('[data-done]')) return o.close();
     if (e.target.closest('[data-scan]')) return scanner(f => { favToggle(f, true); addFood(f); });
-    const st = e.target.closest('[data-fav]'); if (st) { const [src, i] = st.dataset.fav.split(':'), f = (src === 'fav' ? F : res)[Number(i)]; if (!f) return; const on = !isFav(f); favToggle(f, on); st.classList.toggle('on', on); st.classList.remove('pop'); void st.offsetWidth; st.classList.add('pop'); buzz(on ? [8, 30, 8] : 6); toast(on ? 'Gardé dans tes favoris' : 'Retiré des favoris'); if (!q.trim() && !on) setTimeout(reRes, 300); return; }
-    const fp = e.target.closest('[data-fsrc]'); if (fp) { const f = (fp.dataset.fsrc === 'fav' ? F : res)[Number(fp.dataset.fi)]; if (f) addFood(f); return; }
-    const b = e.target.closest('[data-id]'); if (b) { const c = cur(); put({...c, id: b.dataset.id, txt: undefined, p: undefined}); buzz(8); o.close(); return; }
-    const pp = e.target.closest('#mP [data-p]'); if (pp) { prot = Number(pp.dataset.p); buzz(5); $$('#mP button', o.sh).forEach(c => c.classList.toggle('on', c === pp)); return; }
-    if (e.target.closest('[data-savetxt]')) { const v = $('#mTxt', o.sh).value.trim(); if (!v) { $('#mTxt', o.sh).focus(); return; } const c = cur(); put({...c, id: undefined, txt: v, p: prot}); buzz(8); o.close(); return; }
-    if (e.target.closest('[data-rmbase]')) { const c = cur(); put({...c, id: undefined, txt: undefined, p: undefined}); buzz(6); reIn(); reRes(); return; }
+    const st = e.target.closest('[data-fav]'); if (st) { const [src, i] = st.dataset.fav.split(':'), f = pickList(src)[Number(i)]; if (!f) return; const on = !isFav(f); favToggle(f, on); st.classList.toggle('on', on); st.classList.remove('pop'); void st.offsetWidth; st.classList.add('pop'); buzz(on ? [8, 30, 8] : 6); toast(on ? 'Gardé dans tes favoris' : 'Retiré des favoris'); if (!q.trim() && !on) setTimeout(reRes, 300); return; }
+    const fp = e.target.closest('[data-fsrc]'); if (fp) { const f = pickList(fp.dataset.fsrc)[Number(fp.dataset.fi)]; if (f) addFood(f); return; }
+    const b = e.target.closest('[data-id]'); if (b) { const I = MEALF[b.dataset.id]; ideaQty(I, cur().id === I.id ? Number(cur().q) || 1 : 1, q2 => { const c = cur(); put({...c, id: I.id, q: q2, txt: undefined, p: undefined, kcal: undefined}); reIn(); reRes(); toast(`${I.n} ajouté`); }); return; }
+    if (e.target.closest('[data-rmbase]')) { const c = cur(); put({...c, id: undefined, q: undefined, txt: undefined, p: undefined, kcal: undefined}); buzz(6); reIn(); reRes(); return; }
     const rf = e.target.closest('[data-rmf]'); if (rf) { const c = cur(), L = famFoods(c).filter((_, i) => i !== Number(rf.dataset.rmf)); put({...c, foods: L}); buzz(6); reIn(); }
   });
 };
-// La quantité d'un aliment : en grammes, avec les calories et les protéines qui suivent.
+// Une idée de plat : on choisit la portion tout de suite (½, 1, 1½, 2), les valeurs suivent.
+function ideaQty(I, q0, done) {
+  let q = q0;
+  const tot = () => ({k: Math.round(I.kcal * q), p: Math.round(I.p * q), c: Math.round((I.c || 0) * q), f: Math.round((I.f || 0) * q)});
+  const nums = () => { const t = tot(); return `<div><b class="num">${fbig(t.k)}</b><small>kcal</small></div><div><b class="num">${t.p}</b><small>protéines</small></div><div><b class="num">${t.c}</b><small>glucides</small></div><div><b class="num">${t.f}</b><small>lipides</small></div>`; };
+  const o = sheet({title: esc(I.n), body: `<div class="qty-top q4" id="iq">${nums()}</div><p class="kick" style="margin-top:12px">Quelle portion ?</p>
+    <div class="sg" id="ip">${FAM_Q.map(([v, l]) => `<button class="${v === q ? 'on' : ''}" data-q="${v}">${l}</button>`).join('')}</div><p class="tiny muted" style="margin-top:8px">1 portion = une assiette normale pour un adulte. Valeurs en grammes, à peu près.</p>`,
+    foot: '<button class="btn go" data-ok>Ajouter au repas</button>'});
+  o.sh.addEventListener('click', e => {
+    const b = e.target.closest('[data-q]'); if (b) { q = Number(b.dataset.q); buzz(5); $$('#ip button', o.sh).forEach(c => c.classList.toggle('on', c === b)); o.sh.querySelector('#iq').innerHTML = nums(); return; }
+    if (e.target.closest('[data-ok]')) { o.close(); buzz(12); done(q); }
+  });
+}
+// La quantité d'un aliment : on tape les grammes tout de suite ; calories, protéines, glucides et lipides suivent.
 function foodQty(f, done) {
   let g = f.g || f.sv || 100;
-  const tot = () => ({kcal: Math.round(f.k100 * g / 100), p: Math.round(f.p100 * g / 10) / 10});
-  const chips = [...new Set([f.sv, 30, 50, 100, 150, 200].filter(Boolean))].slice(0, 5);
+  const tot = () => ({kcal: Math.round(f.k100 * g / 100), p: r1(f.p100 * g / 100), c: r1((f.c100 || 0) * g / 100), f: r1((f.f100 || 0) * g / 100)});
+  const chips = [...new Set([f.sv, 50, 100, 150, 200].filter(Boolean))].slice(0, 5);
+  const nums = () => { const t = tot(); return `<div><b class="num">${t.kcal}</b><small>kcal</small></div><div><b class="num">${fnum(t.p)}</b><small>protéines</small></div><div><b class="num">${fnum(t.c)}</b><small>glucides</small></div><div><b class="num">${fnum(t.f)}</b><small>lipides</small></div>`; };
   const o = sheet({title: esc(f.n), body: `${f.b ? `<p class="small muted" style="margin-top:-8px">${esc(f.b)}</p>` : ''}
-    <div class="qty-top">${f.img ? `<img src="${esc(f.img)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}<div><b id="qK" class="num">${tot().kcal}</b><small>kcal</small></div><div><b id="qP" class="num">${fnum(tot().p)}</b><small>g de protéines</small></div></div>
-    <p class="kick" style="margin-top:12px">Quelle quantité ?</p>
+    <div class="qty-top q4">${f.img ? `<img src="${esc(f.img)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}<div class="qn" id="qN">${nums()}</div></div>
+    <p class="kick" style="margin-top:12px">Combien de grammes ?</p>
     <div class="stepper"><button class="iconbtn" data-d="-10" aria-label="Moins">${ic('minus')}</button><input id="qg" type="number" inputmode="numeric" min="1" max="2000" value="${g}" aria-label="Grammes"><span class="unit">g</span><button class="iconbtn" data-d="10" aria-label="Plus">${ic('plus')}</button></div>
-    <div class="sg" id="qc" style="margin-top:10px">${chips.map(v => `<button class="${v === g ? 'on' : ''}" data-g="${v}">${v === f.sv ? '1 portion<small>' + v + ' g</small>' : v + '<small>g</small>'}</button>`).join('')}</div>
-    <p class="tiny muted" style="margin-top:10px">Pour 100${NB}g : ${f.k100}${NB}kcal · ${fnum(f.p100)}${NB}g de protéines.</p>
+    <div class="sg" id="qc" style="margin-top:4px">${chips.map(v => `<button class="${v === g ? 'on' : ''}" data-g="${v}">${v === f.sv ? esc(f.svn || '1 portion') + '<small>' + v + ' g</small>' : v + '<small>g</small>'}</button>`).join('')}</div>
+    <p class="tiny muted" style="margin-top:10px">Pour 100${NB}g : ${f.k100}${NB}kcal · P${NB}${fnum(f.p100)} · G${NB}${fnum(f.c100 || 0)} · L${NB}${fnum(f.f100 || 0)}.</p>
     <button class="favbtn ${isFav(f) ? 'on' : ''}" data-favq>${ic('star')}<span>${isFav(f) ? 'Dans mes favoris' : 'Garder en favori'}</span></button>`,
     foot: '<button class="btn go" data-ok>Ajouter au repas</button>'});
-  const upd = (fromInput) => { const t = tot(); o.sh.querySelector('#qK').textContent = t.kcal; o.sh.querySelector('#qP').textContent = fnum(t.p); if (!fromInput) o.sh.querySelector('#qg').value = g; $$('#qc button', o.sh).forEach(c => c.classList.toggle('on', Number(c.dataset.g) === g)); };
-  o.sh.querySelector('#qg').addEventListener('input', e => { g = clamp(Math.round(Number(e.target.value) || 0), 0, 2000); upd(true); });
+  const inp = o.sh.querySelector('#qg');
+  setTimeout(() => { try { inp.focus({preventScroll: true}); inp.select(); } catch (e) {} }, 350);
+  const upd = fromInput => { o.sh.querySelector('#qN').innerHTML = nums(); if (!fromInput) inp.value = g; $$('#qc button', o.sh).forEach(c => c.classList.toggle('on', Number(c.dataset.g) === g)); };
+  const ok = () => { if (!(g > 0)) { inp.focus(); return toast('Écris une quantité.'); } const t = tot(); o.close(); buzz(12); done({n: f.n, b: f.b, code: f.code, base: f.base, k100: f.k100, p100: f.p100, c100: f.c100 || 0, f100: f.f100 || 0, sv: f.sv, svn: f.svn, g, kcal: t.kcal, p: t.p, c: t.c, f: t.f}); };
+  inp.addEventListener('input', e => { g = clamp(Math.round(Number(e.target.value) || 0), 0, 2000); upd(true); });
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter') ok(); });
   o.sh.addEventListener('click', e => {
     const d = e.target.closest('[data-d]'); if (d) { g = clamp(g + Number(d.dataset.d), 5, 2000); buzz(5); return upd(); }
     const c = e.target.closest('[data-g]'); if (c) { g = Number(c.dataset.g); buzz(5); return upd(); }
     const fb = e.target.closest('[data-favq]'); if (fb) { const on = !isFav(f); favToggle(f, on); fb.classList.toggle('on', on); fb.querySelector('span').textContent = on ? 'Dans mes favoris' : 'Garder en favori'; fb.classList.remove('pop'); void fb.offsetWidth; fb.classList.add('pop'); buzz(on ? [8, 30, 8] : 6); return; }
-    if (e.target.closest('[data-ok]')) { if (!(g > 0)) { o.sh.querySelector('#qg').focus(); return toast('Écris une quantité.'); } const t = tot(); o.close(); buzz(12); done({n: f.n, b: f.b, code: f.code, k100: f.k100, p100: f.p100, g, kcal: t.kcal, p: t.p}); }
+    if (e.target.closest('[data-ok]')) ok();
   });
 }
 // Le lecteur de code-barres : la caméra du téléphone. Le navigateur sait souvent lire les codes (BarcodeDetector) ;
@@ -1045,13 +1133,15 @@ ACT.weigh = () => {
 };
 // Mes calories : le calcul expliqué avec des mots simples.
 function kcalHtml(kc, p) {
+  const P = famProt(p);
   return `<div class="kc"><div class="kc-b" style="animation-delay:.05s"><small>Au repos</small><b class="num" data-count="${kc.bmr}">${fbig(kc.bmr)}</b><span>kcal par jour</span><p>Ce que ton corps brûle même allongé toute la journée : cœur, cerveau, chaleur.</p></div>
     <div class="kc-b" style="animation-delay:.2s"><small>Avec ta journée</small><b class="num" data-count="${kc.day}">${fbig(kc.day)}</b><span>kcal par jour, en moyenne</span><p>Ta façon de bouger chaque jour et tes ${plural(Number(p.freq) || 0, 'séance', 'séances')} par semaine sont comptées.</p></div>
-    <div class="kc-b go" style="animation-delay:.35s"><small>Ton repère</small><b class="num" data-count="${kc.tgt}">${fbig(kc.tgt)}</b><span>kcal par jour</span><p>${esc(kc.why.charAt(0).toUpperCase() + kc.why.slice(1))}.</p></div></div>`;
+    <div class="kc-b go" style="animation-delay:.35s"><small>Ton repère</small><b class="num" data-count="${kc.tgt}">${fbig(kc.tgt)}</b><span>kcal par jour</span><p>${esc(kc.why.charAt(0).toUpperCase() + kc.why.slice(1))}. Les jours de sport, ce chiffre monte avec ce que tu as fait.</p></div>
+    ${P ? `<div class="kc-b pr" style="animation-delay:.5s"><small>Tes protéines</small><b class="num" data-count="${P.min}">${P.min}</b><span>g par jour au minimum</span><p>Pour garder ton muscle. Pour en prendre avec tes séances : <b>${P.goal}${NB}g</b>. Au-delà, ça n'aide presque plus (49 études, près de 2 000 personnes).</p></div>` : ''}</div>`;
 }
 ACT['kcal-info'] = () => {
   const p = prof(), kc = famKcal();
-  const o = sheet({title: 'Mes calories', body: kc ? `${kcalHtml(kc, p)}<p class="tiny muted" style="margin-top:12px">Calcul : formule de Mifflin-St Jeor (poids ${u(fnum(p.kg), 'kg')}, taille ${u(p.cm, 'cm')}, ${p.age} ans). C'est une estimation : si ton poids ne bouge pas comme prévu pendant 3 semaines, ajuste de 100 à 200 kcal.</p><button class="btn soft" data-fix style="margin-top:12px">Changer ma taille ou ma journée</button>`
+  const o = sheet({title: 'Mes calories', body: kc ? `${kcalHtml(kc, p)}<p class="tiny muted" style="margin-top:12px">Calcul : formule de Mifflin-St Jeor (poids ${u(fnum(p.kg), 'kg')}, taille ${u(p.cm, 'cm')}, ${p.age} ans). C'est une estimation : si ton poids ne bouge pas comme prévu pendant 3 semaines, ajuste de 100 à 200 kcal. Protéines : 1,2 g par kilo au minimum, 1,6 pour prendre du muscle${p.goal === 'gras' ? ' (1,8 pour perdre du gras)' : ''}. Si tu as un souci aux reins, demande d'abord à ton médecin.</p><button class="btn soft" data-fix style="margin-top:12px">Changer ma taille ou ma journée</button>`
     : `<p class="muted">Pour calculer tes calories, il faut ta taille et ton poids.</p><button class="btn" data-fix style="margin-top:12px">Les ajouter</button>`});
   if (kc) { UI.anim = true; countUp(o.sh); UI.anim = false; }
   o.sh.querySelector('[data-fix]').onclick = () => { o.close(); kcalEdit(); };
@@ -1069,7 +1159,7 @@ const BADGES = [[1, '1', 'Première'], [5, '5', '5 séances'], [10, '10', '10 s�
 function tProg() {
   const L = famLogs(), n = L.length, min = L.reduce((a, l) => a + (Number(l.min) || 0), 0), ton = L.reduce((a, l) => a + famTonnage(l), 0);
   const recs = L.reduce((a, l) => a + (l.records || []).length, 0), streak = famStreak(), t = today(), parts = [];
-  parts.push(`<div class="card hero"><div class="glow"></div><div class="row sb"><div><div class="kick">${ic('flame')} Ta série</div><h2><span data-count="${streak}">${streak}</span> ${streak > 1 ? 'semaines actives' : 'semaine active'}</h2><p class="muted">${streak >= 4 ? 'Un mois sans lâcher : c\'est devenu une habitude.' : 'Une séance par semaine suffit pour la garder.'}</p></div></div></div>`);
+  parts.push(`<div class="card hero"><div class="glow"></div><div class="row sb"><div><div class="kick">${ic('flame')} Ta série</div><h2><span data-count="${streak}">${streak}</span> ${streak > 1 ? 'semaines réussies' : 'semaine réussie'}</h2><p class="muted">${streak >= 4 ? 'Un mois sans lâcher : c\'est devenu une habitude.' : `${famNeed()} séance${famNeed() > 1 ? 's' : ''} dans la semaine suffisent pour la garder.`}</p></div></div></div>`);
   parts.push(`<div class="grid2"><div class="kpi"><b data-count="${n}">${n}</b><small>séance${n > 1 ? 's' : ''}</small></div><div class="kpi"><b data-count="${min}">${fbig(min)}</b><small>minutes</small></div><div class="kpi"><b data-count="${Math.round(ton)}">${fbig(ton)}</b><small>kg soulevés</small></div><div class="kpi"><b data-count="${recs}">${recs}</b><small>record${recs > 1 ? 's' : ''}</small></div></div>`);
   const W = [...Array(12)].map((_, i) => { const mon = dadd(monday(t), -7 * (11 - i)); return {mon, c: famWeekCount(mon)}; }), mx = Math.max(famGoal(), ...W.map(w => w.c));
   parts.push(`<div class="card"><div class="kick t">Séances par semaine</div><h3>12 dernières semaines</h3><div class="bars">${W.map((w, i) => `<div><i class="${!w.c ? 'z' : i === 11 ? 'cur' : ''}" style="height:${Math.max(4, Math.round(100 * w.c / mx))}%;animation-delay:${i * 40}ms"></i><span>${dparse(w.mon).getDate()}</span></div>`).join('')}</div></div>`);

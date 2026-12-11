@@ -183,39 +183,61 @@ const FAM_MOB = [
 // Idées de repas : protéines (g) estimées pour une portion d'adulte. Pas de marque.
 // [id, nom, moment, protéines g, étiquettes, calories (kcal) estimées]
 const FAM_MEALS = [
-  ['pd1', 'Fromage blanc, flocons d\'avoine, fruits rouges', 'matin', 25, ['rapide'], 380],
-  ['pd2', 'Omelette de 3 œufs et pain complet', 'matin', 21, [], 420],
-  ['pd3', 'Skyr, muesli et une banane', 'matin', 20, ['rapide'], 400],
-  ['pd4', 'Tartines complètes, jambon et fromage', 'matin', 22, ['rapide'], 430],
-  ['pd5', 'Porridge au lait et beurre de cacahuète', 'matin', 18, [], 450],
-  ['pd6', 'Yaourt grec, noix et miel', 'matin', 15, ['rapide', 'vege'], 330],
-  ['pd7', 'Pain complet, 2 œufs durs et un fruit', 'matin', 16, ['vege'], 380],
-  ['r1', 'Poulet, riz et haricots verts', 'repas', 35, [], 600],
-  ['r2', 'Saumon, pommes de terre et brocolis', 'repas', 30, [], 580],
-  ['r3', 'Pâtes complètes à la bolognaise (bœuf 5 %)', 'repas', 35, [], 650],
-  ['r4', 'Lentilles corail au curry et riz', 'repas', 22, ['vege'], 560],
-  ['r5', 'Omelette aux légumes, salade et pain', 'repas', 20, ['vege', 'rapide'], 480],
-  ['r6', 'Wrap au thon et crudités', 'repas', 28, ['rapide'], 520],
-  ['r7', 'Steak, purée maison et salade', 'repas', 32, [], 620],
-  ['r8', 'Chili con carne et riz', 'repas', 30, [], 620],
-  ['r9', 'Dinde, quinoa et courgettes', 'repas', 32, [], 560],
-  ['r10', 'Tofu sauté, nouilles et légumes', 'repas', 22, ['vege'], 580],
-  ['r11', 'Cabillaud, riz et épinards', 'repas', 28, [], 500],
-  ['r12', 'Salade : œufs, pois chiches, feta, crudités', 'repas', 25, ['vege', 'rapide'], 540],
-  ['r13', 'Soupe de légumes et tartines au fromage', 'repas', 18, ['vege'], 450],
-  ['r14', 'Poulet rôti, pommes de terre et carottes', 'repas', 34, [], 640],
-  ['r15', 'Pizza maison : jambon, champignons, mozzarella', 'repas', 28, [], 700],
-  ['r16', 'Gratin de pâtes au thon', 'repas', 30, [], 620],
-  ['c1', 'Fromage blanc et un fruit', 'collation', 15, ['rapide', 'vege'], 180],
-  ['c2', 'Une poignée d\'amandes et une pomme', 'collation', 6, ['rapide', 'vege'], 250],
-  ['c3', 'Shaker de protéines', 'collation', 25, ['rapide'], 130],
-  ['c4', 'Yaourt et une barre de céréales', 'collation', 8, ['rapide', 'vege'], 220],
-  ['c5', 'Deux œufs durs', 'collation', 12, ['vege'], 160],
-  ['c6', 'Houmous et bâtonnets de carotte', 'collation', 6, ['vege'], 200],
-  ['c7', 'Tartine de pain complet et fromage', 'collation', 10, ['rapide', 'vege'], 230],
-  ['c8', 'Skyr nature', 'collation', 15, ['rapide', 'vege'], 130]
+  ['pd1', 'Fromage blanc, flocons d\'avoine, fruits rouges', 'matin', 25, ['rapide'], 380, 50, 8],
+  ['pd2', 'Omelette de 3 œufs et pain complet', 'matin', 21, [], 420, 34, 22],
+  ['pd3', 'Skyr, muesli et une banane', 'matin', 20, ['rapide'], 400, 62, 7],
+  ['pd4', 'Tartines complètes, jambon et fromage', 'matin', 22, ['rapide'], 430, 45, 17],
+  ['pd5', 'Porridge au lait et beurre de cacahuète', 'matin', 18, [], 450, 52, 18],
+  ['pd6', 'Yaourt grec, noix et miel', 'matin', 15, ['rapide', 'vege'], 330, 25, 19],
+  ['pd7', 'Pain complet, 2 œufs durs et un fruit', 'matin', 16, ['vege'], 380, 45, 14],
+  ['r1', 'Poulet, riz et haricots verts', 'repas', 35, [], 600, 80, 15],
+  ['r2', 'Saumon, pommes de terre et brocolis', 'repas', 30, [], 580, 55, 25],
+  ['r3', 'Pâtes complètes à la bolognaise (bœuf 5 %)', 'repas', 35, [], 650, 80, 20],
+  ['r4', 'Lentilles corail au curry et riz', 'repas', 22, ['vege'], 560, 85, 13],
+  ['r5', 'Omelette aux légumes, salade et pain', 'repas', 20, ['vege', 'rapide'], 480, 40, 26],
+  ['r6', 'Wrap au thon et crudités', 'repas', 28, ['rapide'], 520, 55, 20],
+  ['r7', 'Steak, purée maison et salade', 'repas', 32, [], 620, 50, 32],
+  ['r8', 'Chili con carne et riz', 'repas', 30, [], 620, 80, 20],
+  ['r9', 'Dinde, quinoa et courgettes', 'repas', 32, [], 560, 65, 19],
+  ['r10', 'Tofu sauté, nouilles et légumes', 'repas', 22, ['vege'], 580, 75, 20],
+  ['r11', 'Cabillaud, riz et épinards', 'repas', 28, [], 500, 70, 11],
+  ['r12', 'Salade : œufs, pois chiches, feta, crudités', 'repas', 25, ['vege', 'rapide'], 540, 40, 30],
+  ['r13', 'Soupe de légumes et tartines au fromage', 'repas', 18, ['vege'], 450, 55, 17],
+  ['r14', 'Poulet rôti, pommes de terre et carottes', 'repas', 34, [], 640, 60, 28],
+  ['r15', 'Pizza maison : jambon, champignons, mozzarella', 'repas', 28, [], 700, 80, 28],
+  ['r16', 'Gratin de pâtes au thon', 'repas', 30, [], 620, 70, 24],
+  ['c1', 'Fromage blanc et un fruit', 'collation', 15, ['rapide', 'vege'], 180, 25, 2],
+  ['c2', 'Une poignée d\'amandes et une pomme', 'collation', 6, ['rapide', 'vege'], 250, 22, 15],
+  ['c3', 'Shaker de protéines', 'collation', 25, ['rapide'], 130, 4, 2],
+  ['c4', 'Yaourt et une barre de céréales', 'collation', 8, ['rapide', 'vege'], 220, 32, 7],
+  ['c5', 'Deux œufs durs', 'collation', 12, ['vege'], 160, 1, 11],
+  ['c6', 'Houmous et bâtonnets de carotte', 'collation', 6, ['vege'], 200, 18, 11],
+  ['c7', 'Tartine de pain complet et fromage', 'collation', 10, ['rapide', 'vege'], 230, 22, 11],
+  ['c8', 'Skyr nature', 'collation', 15, ['rapide', 'vege'], 130, 8, 3]
 ];
-const MEALF = Object.fromEntries(FAM_MEALS.map(([id, n, when, p, tags, kcal]) => [id, {id, n, when, p, tags, kcal}]));
+const MEALF = Object.fromEntries(FAM_MEALS.map(([id, n, when, p, tags, kcal, c, f]) => [id, {id, n, when, p, tags, kcal, c, f}]));
+// Les aliments de base, pour 100 g (valeurs moyennes de la table Ciqual de l'Anses) : [id, nom, kcal, protéines, glucides, lipides, portion en g, la portion en mots].
+const FAM_BASE = [
+  ['pomme', 'Pomme', 54, 0.3, 11.6, 0.3, 150, '1 pomme'], ['banane', 'Banane', 90, 1.1, 20, 0.3, 120, '1 banane'], ['orange', 'Orange', 45, 0.9, 9, 0.2, 150, '1 orange'],
+  ['poire', 'Poire', 55, 0.4, 12, 0.1, 150, '1 poire'], ['kiwi', 'Kiwi', 60, 1, 11, 0.6, 75, '1 kiwi'], ['fraises', 'Fraises', 30, 0.7, 6, 0.3, 150, '1 bol'],
+  ['oeuf', 'Œuf', 140, 12.5, 0.5, 9.6, 60, '1 œuf'], ['poulet', 'Blanc de poulet cuit', 155, 30, 0, 3.5, 120, '1 filet'], ['dinde', 'Escalope de dinde cuite', 135, 29, 0, 2, 120, '1 escalope'],
+  ['steak5', 'Steak haché 5 % cuit', 150, 26, 0, 5.5, 100, '1 steak'], ['jambon', 'Jambon blanc', 115, 20, 1, 3.5, 40, '1 tranche'], ['thon', 'Thon au naturel', 115, 26, 0, 1, 100, '1 petite boîte'],
+  ['saumon', 'Saumon cuit', 200, 23, 0, 12, 120, '1 pavé'], ['cabillaud', 'Cabillaud cuit', 105, 23, 0, 1, 130, '1 filet'], ['tofu', 'Tofu nature', 120, 13, 1.5, 7, 100, '1/2 bloc'],
+  ['riz', 'Riz blanc cuit', 130, 2.7, 28, 0.3, 150, '1 assiette'], ['pates', 'Pâtes cuites', 155, 5.8, 31, 0.9, 180, '1 assiette'], ['patesc', 'Pâtes complètes cuites', 140, 5.5, 26, 1.1, 180, '1 assiette'],
+  ['pdt', 'Pommes de terre cuites', 80, 2, 17, 0.1, 200, '2 moyennes'], ['quinoa', 'Quinoa cuit', 120, 4.4, 21, 1.9, 150, '1 assiette'], ['lentilles', 'Lentilles cuites', 120, 9.6, 16, 0.6, 150, '1 assiette'],
+  ['poischiches', 'Pois chiches cuits', 140, 8, 19, 2.6, 150, '1 assiette'], ['baguette', 'Pain (baguette)', 270, 9, 55, 1.3, 50, '1/5 de baguette'], ['paincomplet', 'Pain complet', 245, 9, 42, 3.5, 40, '1 tranche'],
+  ['avoine', "Flocons d'avoine", 370, 13, 58, 7, 40, '4 c. à soupe'], ['muesli', 'Muesli', 370, 9, 62, 7, 50, '1 bol'], ['lait', 'Lait demi-écrémé', 46, 3.3, 4.8, 1.6, 250, '1 bol'],
+  ['yaourt', 'Yaourt nature', 56, 4, 5, 2, 125, '1 pot'], ['skyr', 'Skyr nature', 63, 11, 4, 0.2, 150, '1 pot'], ['fblanc', 'Fromage blanc 3 %', 75, 7, 4, 3.2, 100, '1 pot'],
+  ['emmental', 'Emmental', 380, 28, 0, 30, 30, '1 portion'], ['camembert', 'Camembert', 290, 20, 0.5, 23, 30, '1 portion'], ['amandes', 'Amandes', 600, 21, 9, 53, 30, '1 poignée'],
+  ['cacahuete', 'Beurre de cacahuète', 600, 25, 15, 50, 15, '1 c. à soupe'], ['huile', "Huile d'olive", 900, 0, 0, 100, 10, '1 c. à soupe'], ['beurre', 'Beurre', 740, 0.7, 0.6, 82, 10, '1 noisette'],
+  ['brocoli', 'Brocoli cuit', 30, 2.5, 3, 0.5, 150, '1 poing'], ['haricots', 'Haricots verts cuits', 30, 2, 4, 0.2, 150, '1 poing'], ['carottes', 'Carottes', 35, 0.8, 7, 0.3, 120, '1 poing'],
+  ['salade', 'Salade verte', 15, 1.3, 1.7, 0.2, 50, '1 bol'], ['tomate', 'Tomate', 20, 0.8, 3, 0.3, 120, '1 tomate'], ['courgette', 'Courgette cuite', 20, 1, 2.5, 0.3, 150, '1 poing'],
+  ['avocat', 'Avocat', 160, 2, 1.5, 15, 100, '1/2 avocat'], ['houmous', 'Houmous', 300, 7, 14, 24, 30, '2 c. à soupe'], ['chocolat', 'Chocolat noir 70 %', 570, 8, 33, 42, 20, '2 carrés'],
+  ['whey', 'Protéine en poudre (whey)', 380, 75, 8, 6, 30, '1 dose'], ['jusorange', "Jus d'orange", 45, 0.7, 10, 0.1, 200, '1 verre'], ['miel', 'Miel', 320, 0.4, 80, 0, 10, '1 c. à café'],
+  ['confiture', 'Confiture', 250, 0.5, 60, 0.2, 20, '1 c. à soupe'], ['frites', 'Frites', 300, 3.5, 36, 15, 150, '1 portion'], ['pizza', 'Pizza (moyenne)', 250, 11, 30, 9, 300, '1/2 pizza']
+].map(([id, n, k, p, c, f, sv, svn]) => ({id: 'b_' + id, base: true, n, k100: k, p100: p, c100: c, f100: f, sv, svn}));
+// Les sports du questionnaire : leur dépense (MET, Compendium des activités physiques).
+const FAM_SPORT_MET = {boxe: 7.8, course: 9.8, foot: 7, velo: 7.5, natation: 6, judo: 10, danse: 5, autre: 6};
 
 // Messages d'encouragement : choisis au hasard du jour, jamais culpabilisants.
 const FAM_MSG = {
