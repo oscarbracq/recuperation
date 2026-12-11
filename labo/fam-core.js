@@ -31,7 +31,8 @@ const DAYS = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dima
 const DAYS_S = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
 const MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
 const dlong = k => { const d = dparse(k); return `${DAYS[dow(k)]} ${d.getDate()}${NB}${MONTHS[d.getMonth()]}`; };
-const dshort = k => { const d = dparse(k); return `${d.getDate()}${NB}${MONTHS[d.getMonth()].slice(0, 4).replace(/\.$/, '')}${MONTHS[d.getMonth()].length > 4 ? '.' : ''}`; };
+const MONTHS_S = ['janv.', 'févr.', 'mars', 'avril', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+const dshort = k => { const d = dparse(k); return `${d.getDate()}${NB}${MONTHS_S[d.getMonth()]}`; };
 const drel = k => { const n = ddiff(today(), k); return n === 0 ? 'aujourd\'hui' : n === 1 ? 'hier' : n === -1 ? 'demain' : n > 1 && n < 7 ? DAYS[dow(k)] : dshort(k); };
 
 // ---------- Les données : sur ce téléphone d'abord (rien ne se perd sans réseau), puis chez Oscar ----------
@@ -346,22 +347,25 @@ function famWeek(prog, k = today()) {
 function famTarget(it, wk) {
   const t = {sets: it.sets, reps: [...it.reps], rir: it.rir, rest: it.rest, fail: !!it.fail};
   if (it.prog5 && wk.block >= 1) Object.assign(t, {sets: 5, reps: [5, 5], rir: 2, rest: 150});
+  if (EXF[it.ex]?.act) return t;                                         // une activité garde sa durée
   if (wk.deload) { t.sets = Math.max(2, t.sets - 1); if (t.rir != null) t.rir++; t.fail = false; }
   return t;
 }
 // Les 3 versions d'une séance. Allégée : une série de moins partout, un petit exercice en moins, 1 répétition de
 // plus en réserve (même charge : on garde la force, on baisse la fatigue). Express : les 3 gros exercices, 2 séries.
 const FAM_VER = {full: 'Complète', light: 'Allégée', express: 'Express'};
+// Une activité (vélo, marche…) raccourcie : 75 % en version allégée, 50 % en express, à la minute près.
+const famActCut = (x, f) => { const v = Math.max(60, Math.round(x.t.reps[0] * f / 60) * 60); x.t.reps = [v, v]; };
 function famVersion(sess, v, wk) {
   let items = sess.items.map(it => ({...it, t: famTarget(it, wk)}));
   if (v === 'light') {
     if (items.length > 4) { const i = items.map(x => x.role).lastIndexOf('acc'); items.splice(i >= 0 ? i : items.length - 1, 1); }
     items = items.filter(x => x.role !== 'finisher');
-    items.forEach(x => { x.t.sets = Math.max(2, x.t.sets - 1); if (x.t.rir != null) x.t.rir++; x.t.fail = false; });
+    items.forEach(x => { if (EXF[x.ex]?.act) return famActCut(x, 0.75); x.t.sets = Math.max(2, x.t.sets - 1); if (x.t.rir != null) x.t.rir++; x.t.fail = false; });
   } else if (v === 'express') {
     const big = items.filter(x => ['main', 'second'].includes(x.role));
     items = (big.length >= 3 ? big : items.filter(x => x.role !== 'finisher')).slice(0, 3);
-    items.forEach(x => { x.t.sets = 2; x.t.rest = Math.min(x.t.rest, 75); x.t.fail = false; });
+    items.forEach(x => { if (EXF[x.ex]?.act) return famActCut(x, 0.5); x.t.sets = 2; x.t.rest = Math.min(x.t.rest, 75); x.t.fail = false; });
   }
   return items;
 }
@@ -369,7 +373,7 @@ const famVerMin = (sess, v, wk) => famSessMin(famVersion(sess, v, wk).map(x => (
 
 // ---------- Mes séances (créées par la personne) ----------
 const famMine = () => SRC.list('mysess').sort((a, b) => (a.at || 0) - (b.at || 0));
-const famSess = id => progOf()?.sessions.find(x => x.id === id) || SRC.get('mysess', id) || null;
+const famSess = id => { const m = SRC.get('mysess', id); return progOf()?.sessions.find(x => x.id === id) || (m ? {...m, id} : null); };
 // Ses propres séances ne changent pas selon la semaine du programme (pas de semaine allégée imposée).
 const famWeekFor = s => s?.mine ? {w: 0, block: 0, n: 1, deload: false} : famWeek(progOf());
 // Le prénom pour dire bonjour. Un mot de famille (« Maman », « Papi »…) n'est pas un prénom : on le demande.
@@ -396,6 +400,7 @@ const e1rm = (kg, r) => kg * (1 + r / 30);
 // baisse d'un cran. Sinon même charge, une répétition de plus.
 function famSuggest(exId, t, opt = {}) {
   const e = EXF[exId], H = famHist(exId);
+  if (e?.act) return {kg: null, reps: t.reps[0], why: ''};            // une activité : la durée prévue, sans « record »
   if (!H.length) return {kg: null, reps: t.reps[1], why: '', first: true};
   const ws = H[0].sets, best = Math.max(...ws.map(s => Number(s.reps) || 0)), lastRir = ws.at(-1)?.rir;
   const allTop = ws.every(s => (Number(s.reps) || 0) >= t.reps[1]);
@@ -427,8 +432,9 @@ function famBest(exId, skipLog) {
 function famRecords(log) {
   const out = [];
   for (const x of log.items || []) {
+    const e = EXF[x.ex]; if (!e || e.act) continue;
     const prev = famBest(x.ex, log.id); if (!prev) continue;
-    const e = EXF[x.ex]; let top = null;
+    let top = null;
     for (const s of x.sets || []) if (s.done) { const v = e.unit === 'kg' && Number(s.kg) > 0 ? e1rm(Number(s.kg), Number(s.reps) || 0) : Number(s.reps) || 0; if (!top || v > top.v) top = {v, kg: Number(s.kg) || 0, reps: Number(s.reps) || 0}; }
     if (top && top.v > prev.v * 1.005) out.push({ex: x.ex, ...top, unit: e.unit === 'kg' && top.kg > 0 ? 'kg' : e.unit, prev});
   }
@@ -463,6 +469,16 @@ function famNextSess(prog = progOf(), after) {
   const i = prog.sessions.findIndex(s => s.id === last.sid);
   return prog.sessions[(i + 1) % prog.sessions.length];
 }
+// Le planning perso : des activités ajoutées une fois, ou chaque semaine (les jours choisis).
+// Enlever un seul jour = le sauter (skip) ; arrêter chaque semaine = une date de fin (until). Rien n'est effacé du passé.
+const famAgenda = () => SRC.list('agenda').filter(a => a && !a.del);
+function famAgendaOn(k) {
+  const w = dow(k);
+  return famAgenda().filter(a => a.rep ? (a.days || []).includes(w) && k >= (a.from || '') && (!a.until || k <= a.until) && !(a.skip || []).includes(k) : a.date === k)
+    .map(a => ({...a, done: famLogsOn(k).some(l => l.sid === 'act' && (a.ex ? l.items?.[0]?.ex === a.ex : l.name === a.n))}))
+    .sort((x, y) => (x.at || 0) - (y.at || 0));
+}
+const famSportSkip = k => !!SRC.get('flag', 'spskip-' + k);
 // Les séances prévues de la semaine, avec leur état : faite, manquée, aujourd'hui, à venir.
 function famWeekPlan(mon = monday(today())) {
   const prog = progOf(), t = today(), days = famPlanDays(mon), out = [], start = famStart();
@@ -470,7 +486,7 @@ function famWeekPlan(mon = monday(today())) {
   let rot = nx && prog ? prog.sessions.indexOf(nx) : 0;
   for (let i = 0; i < 7; i++) {
     const k = dadd(mon, i), logs = famLogsOn(k), planned = days.includes(k) && (!start || k >= start);
-    const row = {k, planned, logs, sport: famSportOn(k), sportPlanned: (prof().sport?.days || []).includes(i) && !!prof().sport?.kind, mob: SRC.get('mob', k)};
+    const row = {k, planned, logs, sport: famSportOn(k), sportPlanned: (prof().sport?.days || []).includes(i) && !!prof().sport?.kind && !famSportSkip(k), mob: SRC.get('mob', k), ag: famAgendaOn(k)};
     if (logs.length) row.state = 'done';
     else if (planned && k < t) row.state = 'missed';
     else if (planned && prog?.sessions?.length) { row.state = k === t ? 'today' : 'next'; row.sess = prog.sessions[rot % prog.sessions.length]; rot++; }
@@ -536,19 +552,42 @@ function famProtTarget(p = prof()) {
   const f = ['muscle', 'force', 'sport', 'gras'].includes(p.goal) || (p.age || 30) < 20 ? 1.6 : (p.age || 30) >= 40 ? 1.4 : 1.2;
   return Math.round(kg * f / 5) * 5;
 }
-const famMealProt = m => m ? (m.id && MEALF[m.id] ? MEALF[m.id].p : Number(m.p) || 0) : 0;
-const famMealName = m => m ? (m.id && MEALF[m.id] ? MEALF[m.id].n : m.txt || '') : '';
+// Un repas = une idée de plat (id) ou un plat écrit (txt), plus des aliments ajoutés (foods : recherche ou code-barres).
+const famFoods = m => Array.isArray(m?.foods) ? m.foods : [];
+const famMealProt = m => m ? Math.round((m.id && MEALF[m.id] ? MEALF[m.id].p : Number(m.p) || 0) + famFoods(m).reduce((a, f) => a + (Number(f.p) || 0), 0)) : 0;
+const famMealKcal = m => m ? Math.round((m.id && MEALF[m.id] ? MEALF[m.id].kcal || 0 : Number(m.kcal) || 0) + famFoods(m).reduce((a, f) => a + (Number(f.kcal) || 0), 0)) : 0;
+const famMealName = m => { if (!m) return ''; const b = m.id && MEALF[m.id] ? MEALF[m.id].n : m.txt || '', f = famFoods(m).map(x => x.n); return [b, ...f].filter(Boolean).join(' + '); };
+const famMealEmpty = m => !m || (!m.id && !m.txt && !famFoods(m).length);
+
+// ---------- Les calories (Mifflin-St Jeor : la formule la plus juste chez l'adulte) ----------
+// Au repos = ce que le corps brûle allongé toute la journée (cœur, cerveau, chaleur).
+// Par jour = au repos × l'activité de la journée, plus les séances de la semaine.
+const FAM_ACTLV = [[1.2, 'Surtout assis(e)', 'Bureau, voiture, canapé'], [1.375, 'Un peu actif(ve)', 'Debout de temps en temps, un peu de marche'], [1.55, 'Actif(ve)', 'Souvent debout, je marche beaucoup'], [1.725, 'Très actif(ve)', 'Travail physique, toujours en mouvement']];
+function famKcal(p = prof()) {
+  const kg = Number(p.kg), cm = Number(p.cm), age = Number(p.age);
+  if (!kg || !cm || !age) return null;
+  const base = 10 * kg + 6.25 * cm - 5 * age, bmr = p.sex === 'f' ? base - 161 : p.sex === 'm' ? base + 5 : base - 78;
+  const f = Number(p.actlv) || 1.375, sess = Math.min(6, Number(p.freq) || 0);
+  const day = bmr * f + sess * 250 / 7;                                 // une séance ≈ 250 kcal, étalées sur la semaine
+  const teen = age < 18, g = p.goal;
+  let tgt = g === 'gras' && !teen ? day * 0.85 : g === 'muscle' ? day * 1.08 : day;
+  tgt = Math.max(tgt, bmr * 1.1, p.sex === 'm' ? 1500 : 1200);       // jamais trop bas
+  const r10 = x => Math.round(x / 10) * 10;
+  return {bmr: r10(bmr), day: r10(day), tgt: r10(tgt), why: g === 'gras' && !teen ? 'un peu moins (−15 %) pour perdre du gras, sans perdre de muscle' : g === 'muscle' ? 'un peu plus (+8 %) pour construire du muscle' : 'autant que tu dépenses, pour garder ton poids'};
+}
 // Remplit les cases vides de la semaine avec des idées de repas, sans refaire le même plat dans les 3 jours.
-function famFillWeek(mon, veg) {
+// n = 1 : une seule journée (le bouton « Remplir ce jour »).
+function famFillWeek(mon, veg, n = 7) {
   const recent = [], ok = id => !recent.slice(-8).includes(id);
-  for (let i = 0; i < 7; i++) {
+  for (let j = -3; j < 0; j++) for (const [slot] of FAM_MOMENTS) { const x = (SRC.get('meals', dadd(mon, j)) || {})[slot]; if (x?.id) recent.push(x.id); }
+  for (let i = 0; i < n; i++) {
     const k = dadd(mon, i), cur = SRC.get('meals', k) || {}, next = {...cur};
     for (const [slot, , when] of FAM_MOMENTS) {
-      if (cur[slot]) { if (cur[slot].id) recent.push(cur[slot].id); continue; }
+      if (!famMealEmpty(cur[slot])) { if (cur[slot].id) recent.push(cur[slot].id); continue; }
       let L = FAM_MEALS.filter(m => m[2] === when && (!veg || m[4].includes('vege'))).map(m => m[0]);
       const free = L.filter(ok); if (free.length) L = free;
-      const id = L[(i * 7 + slot.length * 3 + recent.length) % L.length];
-      next[slot] = {id}; recent.push(id);
+      const id = L[(dow(k) * 7 + Number(k.slice(-2)) + slot.length * 3 + recent.length) % L.length];
+      next[slot] = {...(cur[slot] || {}), id, fill: true}; recent.push(id);
     }
     FS.put('meals', k, next);
   }

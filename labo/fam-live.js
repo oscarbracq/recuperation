@@ -59,24 +59,34 @@ function warmHtml() {
 }
 function setRow(it, e, s, j) {
   const t = it.t, fail = t.fail && j === it.sets.length - 1;
+  if (e.act) {                                                          // une activité : une durée en s, min ou h
+    const du = s.du || durBest(Number(s.reps) || t.reps[0]), val = s.dv ?? (Number(s.reps) ? durVal(Number(s.reps), du) : '');
+    return `<div class="set act ${s.done ? 'done' : ''}" data-j="${j}"><span class="sn">${j + 1}</span><span class="pdc">Durée</span>
+      <span class="u"><input inputmode="decimal" enterkeyhint="done" data-f="dv" value="${esc(val)}" placeholder="${esc(durVal(t.reps[0], du))}" aria-label="Durée, ${DU[du][1]}"><button type="button" class="ducy" data-act="lv-du" data-j="${j}" aria-label="Changer l'unité">${DU[du][1]}</button></span>
+      <button class="ck" data-act="lv-ck" data-j="${j}" aria-label="Fait">${ic('check')}</button></div>`;
+  }
   const ph = fail ? 'max' : it.sug?.reps && !it.sug.first ? it.sug.reps : t.reps[0] === t.reps[1] ? t.reps[0] : t.reps[0] + '-' + t.reps[1];
   return `<div class="set ${s.done ? 'done' : ''}" data-j="${j}"><span class="sn ${fail ? 'f' : ''}">${fail ? 'À<br>FOND' : j + 1}</span>
     ${e.unit === 'kg' ? `<span class="u"><input inputmode="decimal" enterkeyhint="next" data-f="kg" value="${s.kg === '' || s.kg == null ? '' : esc(String(s.kg).replace('.', ','))}" placeholder="—" aria-label="Charge, série ${j + 1}"><small>kg</small></span>` : `<span class="pdc">${e.unit === 's' ? 'Chrono' : 'Poids du corps'}</span>`}
     <span class="u"><input inputmode="numeric" enterkeyhint="done" data-f="reps" value="${esc(s.reps ?? '')}" placeholder="${esc(ph)}" aria-label="${e.unit === 's' ? 'Secondes' : 'Répétitions'}, série ${j + 1}"><small>${e.unit === 's' ? 's' : 'rép.'}</small></span>
-    <button class="ck" data-act="lv-ck" data-j="${j}" aria-label="Série ${j + 1} faite">${ic('check')}</button></div>`;
+    <button class="ck" data-act="lv-ck" data-j="${j}" aria-label="Série ${j + 1} faite">${ic('check')}</button></div>${rirRow(it, e, s, j)}`;
 }
-function rirFb(it, v) {
-  const tr = it.t.rir, e = EXF[it.ex];
-  if (it.t.fail) return v === 0 ? 'Parfait : jusqu\'au bout. C\'est là que le muscle progresse le plus.' : `Il t'en restait ${v} : la prochaine fois, va jusqu'au bout sur cette série.`;
+// Les répétitions en réserve, série par série : « combien tu aurais encore pu en faire ? »
+const rirOk = (it, e) => !e.act && e.unit !== 's' && it.role !== 'power';
+function rirFb(it, v, j) {
+  const tr = it.t.rir, e = EXF[it.ex], lastSet = j === it.sets.length - 1;
+  if (it.t.fail && lastSet) return v === 0 ? 'Parfait : jusqu\'au bout. C\'est là que le muscle progresse le plus.' : `Il t'en restait ${v} : la prochaine fois, va jusqu'au bout sur cette série.`;
   if (tr == null) return 'Noté.';
-  if (v >= tr + 2) { const kg = Math.max(0, ...it.sets.filter(s => s.done).map(s => numv(s.kg))); return kg ? `Trop facile : la prochaine fois, ${u(fkg(kg + famInc(e, kg)), 'kg')}.` : 'Trop facile : la prochaine fois, quelques répétitions de plus.'; }
-  if (v < tr - 1) return 'Un peu trop loin : garde-en une de plus la prochaine fois. Ça suffit pour progresser.';
+  if (v >= tr + 2) { const kg = Math.max(0, ...it.sets.filter(s => s.done).map(s => numv(s.kg))); return kg ? (lastSet ? `Trop facile : la prochaine fois, ${u(fkg(kg + famInc(e, kg)), 'kg')}.` : 'Trop facile : tu peux ajouter un peu de charge sur la série suivante.') : 'Trop facile : quelques répétitions de plus la prochaine fois.'; }
+  if (v < tr - 1) return 'Un peu trop loin : garde-en une de plus sur la suivante.';
   return 'Pile dans la cible. Parfait.';
 }
-function rirHtml(it, e) {
-  if (e.unit === 's' || it.role === 'power') return '';
-  const last = it.sets.filter(s => s.done).at(-1), v = last?.rir;
-  return `<div class="rir" id="rirBox"><b>Sur ta dernière série, combien de répétitions de plus tu aurais pu faire ?</b><div class="sg">${[[0, 'Aucune'], [1, '1'], [2, '2'], [3, '3'], [4, '4 et +']].map(([x, l]) => `<button class="${v === x ? 'on' : ''}" data-act="lv-rir" data-v="${x}">${l}</button>`).join('')}</div>${v != null ? `<p class="fb">${esc(rirFb(it, v))}</p>` : `<p class="tiny muted" style="margin-top:8px">${it.t.rir != null ? 'Cible : ' + (it.t.rir === 0 ? 'aucune' : it.t.rir) + '. ' : ''}Bien faites, sans tricher.</p>`}</div>`;
+function rirRow(it, e, s, j) {
+  if (!s.done || !rirOk(it, e)) return '';
+  const v = s.rir, lastDone = it.sets.map(x => x.done).lastIndexOf(true) === j;
+  return `<div class="rirrow" data-j="${j}"><span class="rl">Il t'en restait combien ?<small>${it.t.rir != null ? 'Cible : ' + (it.t.rir === 0 ? 'aucune' : it.t.rir) : 'Bien faites, sans tricher'}</small></span>
+    <span class="rirc">${[[0, '0'], [1, '1'], [2, '2'], [3, '3'], [4, '4+']].map(([x, l]) => `<button class="${v === x ? 'on' : ''}" data-act="lv-rir" data-j="${j}" data-v="${x}" aria-label="${x === 4 ? '4 ou plus' : x} en réserve">${l}</button>`).join('')}</span>
+    ${v != null && lastDone ? `<p class="fb">${esc(rirFb(it, v, j))}</p>` : ''}</div>`;
 }
 function liveRender(anim, back) {
   const L = UI.live; if (!L || L.done) return;
@@ -94,20 +104,20 @@ function liveRender(anim, back) {
       ${st.cur === 0 && !done ? warmHtml() : ''}
       <div class="kick t">Exercice ${st.cur + 1} sur ${st.items.length}</div>
       <h2>${esc(e.n)}</h2><p class="muted">${esc(e.g)}</p>
-      <div class="stats"><div><b>${t.sets}${NB}×${NB}${rr}</b><small>séries × ${e.unit === 's' ? 'secondes' : 'rép.'}</small></div>${t.rir != null ? `<div><b>${t.rir === 0 ? 'Échec' : t.rir}</b><small>${t.rir === 0 ? 'jusqu\'au bout' : 'en réserve'}</small></div>` : ''}<div><b>${t.rest >= 60 ? (t.rest % 60 ? Math.floor(t.rest / 60) + NB + 'min' + NB + (t.rest % 60) : t.rest / 60 + NB + 'min') : t.rest + NB + 's'}</b><small>de repos</small></div></div>
+      <div class="stats"><div><b>${e.act ? famDur(t.reps[0]) : t.sets + NB + '×' + NB + rr}</b><small>${e.act ? 'à faire' : 'séries × ' + (e.unit === 's' ? 'secondes' : 'rép.')}</small></div>${t.rir != null ? `<div><b>${t.rir === 0 ? 'Échec' : t.rir}</b><small>${t.rir === 0 ? 'jusqu\'au bout' : 'en réserve'}</small></div>` : ''}${t.rest ? `<div><b>${t.rest >= 60 ? (t.rest % 60 ? Math.floor(t.rest / 60) + NB + 'min' + NB + (t.rest % 60) : t.rest / 60 + NB + 'min') : t.rest + NB + 's'}</b><small>de repos</small></div>` : ''}</div>
       ${t.fail ? `<p class="hint">${ic('bolt')}<span>Dernière série : à fond, jusqu'à ne plus pouvoir en faire une de plus.</span></p>` : ''}
       <p class="hint" style="color:var(--ink)">${ic('info')}<span>${esc(e.cue)}</span></p>
       ${sg.why ? `<p class="hint">${ic('spark')}<span>${esc(sg.why)}</span></p>` : lastTxt ? `<p class="hint">${ic('chart')}<span>La dernière fois : ${esc(lastTxt)}</span></p>` : sg.first && e.unit === 'kg' ? `<p class="hint">${ic('spark')}<span>Première fois : prends une charge facile, tu ajusteras à la série suivante.</span></p>` : ''}
       ${it.note ? `<p class="hint">${ic('msg')}<span>Oscar : ${esc(it.note)}</span></p>` : ''}
       <div class="sets">${it.sets.map((s, j) => setRow(it, e, s, j)).join('')}</div>
       <button class="addset" data-act="lv-add">+ Ajouter une série</button>
-      ${ad ? rirHtml(it, e) : ''}
       <div class="lv-tools"><button class="btn soft sm" data-act="lv-swap">${ic('swap')} Remplacer</button><button class="btn soft sm" data-act="lv-skip">${last ? 'Passer' : 'Passer cet exercice'}</button></div>
     </div></div>
     <div class="lv-foot"><button class="btn ${ad ? 'go' : ''}" data-act="${last ? 'lv-finish' : 'lv-next'}">${last ? 'Terminer la séance' : 'Exercice suivant'} ${ic('arrow')}</button></div>`;
   if (!anim) $('.lv-body', L.el).scrollTop = y;
   for (const inp of $$('.set input', L.el)) inp.addEventListener('input', () => {
     const s = it.sets[Number(inp.closest('.set').dataset.j)];
+    if (inp.dataset.f === 'dv') { s.dv = inp.value.replace(/[^\d.,]/g, ''); s.du = s.du || durBest(it.t.reps[0]); s.reps = String(durSec(s.dv, s.du) || ''); liveSave(); return; }
     s[inp.dataset.f] = inp.dataset.f === 'kg' ? inp.value.replace(/[^\d.,]/g, '') : inp.value.replace(/\D/g, '');
     if (inp.dataset.f === 'kg' && s.kg !== inp.value) inp.value = s.kg;
     liveSave();
@@ -127,13 +137,18 @@ ACT['lv-ck'] = t => {
   const ad = allDone(it), lastEx = st.cur === st.items.length - 1;
   liveRender(false);
   if (!(ad && lastEx)) restStart(it.t.rest);
-  if (ad) setTimeout(() => $('#rirBox', UI.live?.el)?.scrollIntoView({behavior: RM.matches ? 'auto' : 'smooth', block: 'center'}), 120);
+  if (rirOk(it, EXF[it.ex])) setTimeout(() => $(`.rirrow[data-j="${j}"]`, UI.live?.el)?.scrollIntoView({behavior: RM.matches ? 'auto' : 'smooth', block: 'nearest'}), 120);
   tutoEv('check');
 };
 ACT['lv-rir'] = t => {
-  const it = UI.live.st.items[UI.live.st.cur], last = it.sets.filter(s => s.done).at(-1); if (!last) return;
-  last.rir = Number(t.dataset.v); buzz(8); liveSave();
-  const box = $('#rirBox', UI.live.el); if (box) box.outerHTML = rirHtml(it, EXF[it.ex]);
+  const it = UI.live.st.items[UI.live.st.cur], j = Number(t.dataset.j), s = it.sets[j]; if (!s?.done) return;
+  const v = Number(t.dataset.v); s.rir = s.rir === v ? null : v; buzz(8); liveSave();
+  const row = t.closest('.rirrow'); if (row) { row.outerHTML = rirRow(it, EXF[it.ex], s, j); $(`.rirrow[data-j="${j}"] .fb`, UI.live.el)?.classList.add('pop'); }
+};
+ACT['lv-du'] = t => {
+  const it = UI.live.st.items[UI.live.st.cur], j = Number(t.dataset.j), s = it.sets[j], K = Object.keys(DU);
+  const sec = Number(s.reps) || 0; s.du = K[(K.indexOf(s.du || durBest(sec || it.t.reps[0])) + 1) % K.length];
+  s.dv = sec ? durVal(sec, s.du) : undefined; buzz(5); liveSave(); liveRender(false);
 };
 const liveGo = i => { const st = UI.live.st, b = i < st.cur; st.cur = clamp(i, 0, st.items.length - 1); liveSave(); liveRender(true, b); $('.lv-body', UI.live.el).scrollTop = 0; const tb = $('.lv-tabs button.on', UI.live.el); tb?.scrollIntoView({inline: 'center', block: 'nearest'}); };
 ACT['lv-go'] = t => liveGo(Number(t.dataset.i));
@@ -173,7 +188,7 @@ ACT['lv-finish'] = async () => {
 };
 
 // ---------- Le repos entre les séries ----------
-function restStart(sec) { const st = UI.live.st; st.rest = {end: Date.now() + sec * 1000, dur: sec}; liveSave(); restShow(); }
+function restStart(sec) { if (!(sec > 0)) return; const st = UI.live.st; st.rest = {end: Date.now() + sec * 1000, dur: sec}; liveSave(); restShow(); }
 function restShow() {
   let b = $('.restbox'); const r = UI.live?.st.rest; if (!r) return;
   if (!b) { b = el('div', 'restbox'); b.setAttribute('role', 'timer'); document.body.append(b); }
@@ -216,7 +231,8 @@ function liveFinish() {
   const L = UI.live; if (!L || L.done) return;
   restEnd(true);
   const st = L.st, id = famId();
-  const log = {id, date: st.date, at: new Date(st.t0).toTimeString().slice(0, 5), sid: st.sid, name: st.name, v: st.v, min: Math.max(1, Math.round((Date.now() - st.t0) / 60000)),
+  const actMin = Math.round(st.items.filter(x => EXF[x.ex]?.act).reduce((a, x) => a + x.sets.filter(s => s.done).reduce((b, s) => b + (Number(s.reps) || 0), 0), 0) / 60);
+  const log = {id, date: st.date, at: new Date(st.t0).toTimeString().slice(0, 5), sid: st.sid, name: st.name, v: st.v, min: Math.max(1, actMin, Math.round((Date.now() - st.t0) / 60000)),
     items: st.items.map(x => ({ex: x.ex, t: {sets: x.t.sets, reps: x.t.reps, rir: x.t.rir}, sets: x.sets.map(s => ({kg: numv(s.kg), reps: Number(s.reps) || 0, rir: s.rir ?? null, done: !!s.done}))}))};
   const before = famLogs(), gap = before.length ? ddiff(st.date, before.at(-1).date) : null, wkBefore = famWeekCount(st.date);
   log.records = famRecords(log).map(r => ({ex: r.ex, kg: r.kg, reps: r.reps})); log.ton = Math.round(famTonnage(log));

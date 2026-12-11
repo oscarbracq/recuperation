@@ -82,6 +82,34 @@ const FAM_EX = [
 ];
 const EXF = Object.fromEntries(FAM_EX.map(([id, n, g, pat, eq, place, lvl, zones, cue, steps, unit, alt]) => [id, {id, n, g, pat, eq, place, lvl, zones, cue, steps, unit, alt}]));
 
+// Activités d'endurance libres (vélo, marche, natation…) : on les ajoute à une séance avec une durée (secondes,
+// minutes ou heures). Elles ne sont jamais mises d'office dans un programme (le moteur ne lit que FAM_EX).
+// [id, nom, mots pour la recherche, dépense en MET (1 = au repos), consigne]
+const FAM_ACT = [
+  ['a_velo', 'Vélo (dehors)', 'velo bicyclette vtt cyclisme route balade', 6, 'Selle à hauteur de hanche, une jambe presque tendue en bas.'],
+  ['a_veloapp', 'Vélo d\'appartement', 'velo appartement elliptique home trainer biking spinning', 5.5, 'Règle la selle : la jambe est presque tendue en bas du coup de pédale.'],
+  ['a_marche', 'Marche', 'marche promenade balade pied', 3.5, 'Marche d\'un bon pas, les bras bougent avec toi.'],
+  ['a_marcherap', 'Marche rapide', 'marche rapide sportive pied', 4.5, 'Le pas est rapide : tu peux parler, mais pas chanter.'],
+  ['a_nordique', 'Marche nordique', 'marche nordique batons', 5, 'Plante le bâton à côté du pied arrière et pousse derrière toi.'],
+  ['a_rando', 'Randonnée', 'randonnee rando montagne chemin', 6, 'Petits pas dans les montées, et bois souvent.'],
+  ['a_course', 'Course à pied', 'course footing jogging courir running', 8, 'Un rythme où tu peux encore dire une phrase.'],
+  ['a_tapis', 'Tapis de course', 'tapis course marche salle', 6, 'Tiens-toi droit, sans t\'accrocher aux poignées.'],
+  ['a_natation', 'Natation', 'natation nage piscine nager', 6, 'Souffle dans l\'eau, inspire quand la bouche sort.'],
+  ['a_aquagym', 'Aquagym', 'aquagym aquabike piscine eau', 4, 'L\'eau porte le corps : bouge grand, sans à-coups.'],
+  ['a_rameur', 'Rameur', 'rameur aviron rowing', 7, 'Pousse d\'abord avec les jambes, puis tire avec les bras.'],
+  ['a_ellip', 'Vélo elliptique', 'elliptique velo salle cardio', 5, 'Pousse avec les talons, tiens-toi droit.'],
+  ['a_danse', 'Danse', 'danse zumba salsa bal', 5, 'Amuse-toi : tout mouvement compte.'],
+  ['a_yoga', 'Yoga ou stretching', 'yoga stretching etirements souplesse pilates', 2.5, 'Respire lentement, ne force jamais dans une posture.'],
+  ['a_pilates', 'Pilates', 'pilates gainage tapis', 3, 'Ventre rentré, mouvements lents et précis.'],
+  ['a_tennis', 'Tennis ou padel', 'tennis padel badminton raquette ping pong', 7, 'Échauffe bien les épaules avant de taper fort.'],
+  ['a_golf', 'Golf (à pied)', 'golf parcours', 4.5, 'Marche entre les trous, échauffe le dos avant.'],
+  ['a_jardin', 'Jardinage', 'jardinage jardin bricolage tonte', 4, 'Plie les jambes pour soulever, pas le dos.'],
+  ['a_boxe', 'Boxe', 'boxe combat sac frappe', 8, 'Garde les mains hautes et souffle à chaque coup.']
+];
+for (const [id, n, kw, met, cue] of FAM_ACT) EXF[id] = {id, n, g: 'Cœur, endurance', pat: 'cardio', eq: ['pdc'], place: 'tous', lvl: 1, zones: [], cue, steps: [], unit: 's', alt: [], act: true, kw, met};
+// Une durée lisible : 45 s, 20 min, 1 h 30.
+const famDur = s => { s = Math.round(Number(s) || 0); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, r = s % 60; return h ? h + NB + 'h' + (m ? NB + String(m).padStart(2, '0') : '') : m ? m + NB + 'min' + (r ? NB + r + NB + 's' : '') : r + NB + 's'; };
+
 // La fiche de chaque exercice, en 4 lignes courtes : se placer, faire le mouvement, respirer, rester en sécurité.
 // Et un petit extrait vidéo (10 s au plus, le mouvement seul, sans son, sans pub) quand on en a un de bonne qualité.
 const FAM_SHEET = {
@@ -153,41 +181,41 @@ const FAM_MOB = [
 ];
 
 // Idées de repas : protéines (g) estimées pour une portion d'adulte. Pas de marque.
-// [id, nom, moment, protéines g, étiquettes]
+// [id, nom, moment, protéines g, étiquettes, calories (kcal) estimées]
 const FAM_MEALS = [
-  ['pd1', 'Fromage blanc, flocons d\'avoine, fruits rouges', 'matin', 25, ['rapide']],
-  ['pd2', 'Omelette de 3 œufs et pain complet', 'matin', 21, []],
-  ['pd3', 'Skyr, muesli et une banane', 'matin', 20, ['rapide']],
-  ['pd4', 'Tartines complètes, jambon et fromage', 'matin', 22, ['rapide']],
-  ['pd5', 'Porridge au lait et beurre de cacahuète', 'matin', 18, []],
-  ['pd6', 'Yaourt grec, noix et miel', 'matin', 15, ['rapide', 'vege']],
-  ['pd7', 'Pain complet, 2 œufs durs et un fruit', 'matin', 16, ['vege']],
-  ['r1', 'Poulet, riz et haricots verts', 'repas', 35, []],
-  ['r2', 'Saumon, pommes de terre et brocolis', 'repas', 30, []],
-  ['r3', 'Pâtes complètes à la bolognaise (bœuf 5 %)', 'repas', 35, []],
-  ['r4', 'Lentilles corail au curry et riz', 'repas', 22, ['vege']],
-  ['r5', 'Omelette aux légumes, salade et pain', 'repas', 20, ['vege', 'rapide']],
-  ['r6', 'Wrap au thon et crudités', 'repas', 28, ['rapide']],
-  ['r7', 'Steak, purée maison et salade', 'repas', 32, []],
-  ['r8', 'Chili con carne et riz', 'repas', 30, []],
-  ['r9', 'Dinde, quinoa et courgettes', 'repas', 32, []],
-  ['r10', 'Tofu sauté, nouilles et légumes', 'repas', 22, ['vege']],
-  ['r11', 'Cabillaud, riz et épinards', 'repas', 28, []],
-  ['r12', 'Salade : œufs, pois chiches, feta, crudités', 'repas', 25, ['vege', 'rapide']],
-  ['r13', 'Soupe de légumes et tartines au fromage', 'repas', 18, ['vege']],
-  ['r14', 'Poulet rôti, pommes de terre et carottes', 'repas', 34, []],
-  ['r15', 'Pizza maison : jambon, champignons, mozzarella', 'repas', 28, []],
-  ['r16', 'Gratin de pâtes au thon', 'repas', 30, []],
-  ['c1', 'Fromage blanc et un fruit', 'collation', 15, ['rapide', 'vege']],
-  ['c2', 'Une poignée d\'amandes et une pomme', 'collation', 6, ['rapide', 'vege']],
-  ['c3', 'Shaker de protéines', 'collation', 25, ['rapide']],
-  ['c4', 'Yaourt et une barre de céréales', 'collation', 8, ['rapide', 'vege']],
-  ['c5', 'Deux œufs durs', 'collation', 12, ['vege']],
-  ['c6', 'Houmous et bâtonnets de carotte', 'collation', 6, ['vege']],
-  ['c7', 'Tartine de pain complet et fromage', 'collation', 10, ['rapide', 'vege']],
-  ['c8', 'Skyr nature', 'collation', 15, ['rapide', 'vege']]
+  ['pd1', 'Fromage blanc, flocons d\'avoine, fruits rouges', 'matin', 25, ['rapide'], 380],
+  ['pd2', 'Omelette de 3 œufs et pain complet', 'matin', 21, [], 420],
+  ['pd3', 'Skyr, muesli et une banane', 'matin', 20, ['rapide'], 400],
+  ['pd4', 'Tartines complètes, jambon et fromage', 'matin', 22, ['rapide'], 430],
+  ['pd5', 'Porridge au lait et beurre de cacahuète', 'matin', 18, [], 450],
+  ['pd6', 'Yaourt grec, noix et miel', 'matin', 15, ['rapide', 'vege'], 330],
+  ['pd7', 'Pain complet, 2 œufs durs et un fruit', 'matin', 16, ['vege'], 380],
+  ['r1', 'Poulet, riz et haricots verts', 'repas', 35, [], 600],
+  ['r2', 'Saumon, pommes de terre et brocolis', 'repas', 30, [], 580],
+  ['r3', 'Pâtes complètes à la bolognaise (bœuf 5 %)', 'repas', 35, [], 650],
+  ['r4', 'Lentilles corail au curry et riz', 'repas', 22, ['vege'], 560],
+  ['r5', 'Omelette aux légumes, salade et pain', 'repas', 20, ['vege', 'rapide'], 480],
+  ['r6', 'Wrap au thon et crudités', 'repas', 28, ['rapide'], 520],
+  ['r7', 'Steak, purée maison et salade', 'repas', 32, [], 620],
+  ['r8', 'Chili con carne et riz', 'repas', 30, [], 620],
+  ['r9', 'Dinde, quinoa et courgettes', 'repas', 32, [], 560],
+  ['r10', 'Tofu sauté, nouilles et légumes', 'repas', 22, ['vege'], 580],
+  ['r11', 'Cabillaud, riz et épinards', 'repas', 28, [], 500],
+  ['r12', 'Salade : œufs, pois chiches, feta, crudités', 'repas', 25, ['vege', 'rapide'], 540],
+  ['r13', 'Soupe de légumes et tartines au fromage', 'repas', 18, ['vege'], 450],
+  ['r14', 'Poulet rôti, pommes de terre et carottes', 'repas', 34, [], 640],
+  ['r15', 'Pizza maison : jambon, champignons, mozzarella', 'repas', 28, [], 700],
+  ['r16', 'Gratin de pâtes au thon', 'repas', 30, [], 620],
+  ['c1', 'Fromage blanc et un fruit', 'collation', 15, ['rapide', 'vege'], 180],
+  ['c2', 'Une poignée d\'amandes et une pomme', 'collation', 6, ['rapide', 'vege'], 250],
+  ['c3', 'Shaker de protéines', 'collation', 25, ['rapide'], 130],
+  ['c4', 'Yaourt et une barre de céréales', 'collation', 8, ['rapide', 'vege'], 220],
+  ['c5', 'Deux œufs durs', 'collation', 12, ['vege'], 160],
+  ['c6', 'Houmous et bâtonnets de carotte', 'collation', 6, ['vege'], 200],
+  ['c7', 'Tartine de pain complet et fromage', 'collation', 10, ['rapide', 'vege'], 230],
+  ['c8', 'Skyr nature', 'collation', 15, ['rapide', 'vege'], 130]
 ];
-const MEALF = Object.fromEntries(FAM_MEALS.map(([id, n, when, p, tags]) => [id, {id, n, when, p, tags}]));
+const MEALF = Object.fromEntries(FAM_MEALS.map(([id, n, when, p, tags, kcal]) => [id, {id, n, when, p, tags, kcal}]));
 
 // Messages d'encouragement : choisis au hasard du jour, jamais culpabilisants.
 const FAM_MSG = {
