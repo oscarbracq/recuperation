@@ -273,34 +273,52 @@ function confetti(power = 1) {
   requestAnimationFrame(f);
 }
 
-// ---------- Le tutoriel : 5 bulles, et c'est la personne qui fait chaque geste ----------
+// ---------- Le tutoriel : le tour des 4 onglets, puis la 1re séance. C'est la personne qui fait chaque geste. ----------
+// Étape « next » : on montre et on explique, bouton Suivant. Étape « ev » : on attend le bon geste.
+// Pendant le tutoriel, rien d'autre ne répond : on ne peut toucher que ce qui est demandé (ou la bulle).
 // Chaque étape trouve sa cible à chaque image : si l'écran change (feuille, séance, repos), la bulle suit.
+const tuOn = t => UI.tab === t && !$('.sh.on') && !UI.live;
+const tuNav = t => !$('.sh.on') && !UI.live && $(`#nav [data-tab=${t}]`);
 const TUTO = [
-  {get: () => $('#todayCard[data-act=sess]'), ev: 'open-sess', text: 'Voici ta séance. Touche la carte pour voir ce qu\'il y a dedans.'},
-  {get: () => $('.sh.on .seg'), ev: 'ver', text: 'Peu de temps ou petite forme ? Choisis ta version. Pour une 1re fois, Express (15 min) suffit.'},
-  {get: () => $('.sh.on .sh-f [data-act=start]') || (!$('.sh.on') && $('#todayCard [data-act=start]')), ev: 'start', text: 'Tout est prêt. Lance la séance !'},
-  {get: () => UI.live && !UI.live.done && !$('.sh.on') && $('.live .set:not(.done)'), ev: 'check', text: 'Fais ta 1re série. Change la charge si besoin, puis touche ✓.'},
-  {get: () => $('.restbox.on [data-act=rest-skip]'), ev: 'rest-skip', text: 'Le repos démarre tout seul. Touche « Passer » quand tu es prêt(e).'},
-  {final: true, text: 'Bravo, tu sais tout ! Continue ta séance à ton rythme. Oscar verra tes progrès.'}
+  {id: 'hello', next: true, text: 'Bienvenue ! On fait le tour de l\'appli ensemble, en 1 minute. Tu fais chaque geste, la bulle te guide.'},
+  {id: 'forme', next: true, get: () => tuOn('today') && ($('[data-act=chk]') || $('[data-act=chk-edit]'))?.closest('.card'), text: 'Chaque jour, dis comment tu te sens : 3 touches. L\'appli adapte ta séance à ta forme.'},
+  {id: 'card', next: true, get: () => tuOn('today') && $('#todayCard'), text: () => $('#todayCard[data-act=sess]') ? 'Ta séance du jour. On la lance ensemble à la fin du tour.' : 'Ici : ta séance du jour, ou ton jour de repos.'},
+  {id: 'flames', next: true, get: () => tuOn('today') && $('.card.flames'), text: 'Tes flammes : ton objectif séances et ton objectif repas, semaine après semaine. Les deux le même jour : la double flamme !'},
+  {id: 'acct', next: true, get: () => tuOn('today') && $('#top .avatar'), text: 'Ton compte : ton profil, tes réglages, et ce tutoriel si tu veux le revoir.'},
+  {id: 'go-train', ev: 'tab-train', get: () => tuNav('train'), text: 'Touche « Séances », en bas.'},
+  {id: 'plan', next: true, get: () => tuOn('train') && $('[data-act=wk]')?.closest('.card'), text: 'Ta semaine. Touche + pour ajouter une activité (marche, vélo…). « Déplacer » change une séance de jour.'},
+  {id: 'go-food', ev: 'tab-food', get: () => tuNav('food'), text: 'Maintenant, touche « Repas ».'},
+  {id: 'food', next: true, get: () => tuOn('food') && ($('.card.energy') || $('.hand')?.closest('.card')), text: () => $('.card.energy') ? 'Tes calories et tes protéines du jour. Les barres se remplissent avec les repas que tu coches.' : 'La règle de la main : la bonne quantité à chaque repas, sans peser.'},
+  {id: 'meals', next: true, get: () => tuOn('food') && $('#mealList'), text: 'Touche « + Choisir » pour ajouter un plat ou un aliment. Touche le rond quand c\'est mangé.'},
+  {id: 'go-prog', ev: 'tab-prog', get: () => tuNav('prog'), text: 'Touche « Progrès ».'},
+  {id: 'prog', next: true, get: () => tuOn('prog') && $('#app .card'), text: 'Tes progrès : tes semaines réussies, tes séances, tes kilos soulevés. Tout se remplit tout seul.'},
+  {id: 'go-today', ev: 'tab-today', get: () => tuNav('today'), text: 'Revenons à l\'accueil : touche « Aujourd\'hui ».'},
+  {id: 'open', ev: 'open-sess', get: () => tuOn('today') && $('#todayCard[data-act=sess]'), lost: () => 'final', text: 'Voici ta séance. Touche la carte pour voir ce qu\'il y a dedans.'},
+  {id: 'ver', ev: 'ver', get: () => $('.sh.on .seg'), lost: () => (closeSheets(), 'open'), text: 'Peu de temps ou petite forme ? Choisis ta version. Pour une 1re fois, Express (15 min) suffit.'},
+  {id: 'start', ev: 'start', get: () => $('.sh.on .sh-f [data-act=start]') || (!$('.sh.on') && $('#todayCard [data-act=start]')), lost: () => (closeSheets(), 'open'), text: 'Tout est prêt. Lance la séance !'},
+  {id: 'check', ev: 'check', get: () => UI.live && !UI.live.done && !$('.sh.on') && $('.live .set:not(.done)'), lost: () => UI.live ? null : 'open', text: 'Fais ta 1re série. Change la charge si besoin, puis touche ✓.'},
+  {id: 'rest', ev: 'rest-skip', get: () => $('.restbox.on [data-act=rest-skip]'), lost: () => 'final', text: 'Le repos démarre tout seul. Touche « Passer » quand tu es prêt(e).'},
+  {id: 'final', final: true, text: () => UI.live ? 'Bravo, tu sais tout ! Continue ta séance à ton rythme. Oscar verra tes progrès.' : 'Tu connais l\'appli ! Ta séance t\'attend sur l\'accueil quand tu veux.'}
 ];
 let TU = null;
-const tutoTarget = () => { const s = TU && TUTO[TU.i]; return s && !s.final ? s.get() || null : null; };
+const tuIdx = id => TUTO.findIndex(s => s.id === id);
+const tutoTarget = () => { const s = TU && TUTO[TU.i]; return s && !s.final && s.get ? s.get() || null : null; };
 function tutoStart(again) {
   if (TU || UI.screen !== 'main' || UI.live) return;
-  if (UI.tab !== 'today' || !$('#todayCard[data-act=sess]')) { closeSheets(); UI.tab = 'today'; UI.force = today(); UI.ver = null; window.scrollTo(0, 0); renderTab(false); }
-  if (!$('#todayCard[data-act=sess]')) { if (again) toast('Ta séance du jour est déjà faite : refais le tutoriel demain.'); return; }
+  closeSheets(); UI.tab = 'today'; UI.force = today(); UI.ver = null; window.scrollTo(0, 0); renderTab(false);
   TU = {i: 0, miss: 0, seen: -1};
   const lay = el('div'); lay.id = 'cm';
-  lay.innerHTML = '<div class="hole"></div><div class="bub" role="dialog" aria-live="polite"><span class="arr"></span><p></p><div class="row sb"><small></small><button class="skip">Passer le tutoriel</button></div></div>';
+  lay.innerHTML = '<div class="hole"></div><div class="bub" role="dialog" aria-live="polite"><span class="arr"></span><p></p><div class="row sb"><small></small><span class="bb"><button class="skip">Passer le tutoriel</button><button class="btn sm nx">Suivant</button></span></div></div>';
   document.body.append(lay); TU.lay = lay;
   lay.querySelector('.skip').onclick = () => tutoEnd();
+  lay.querySelector('.nx').onclick = () => { if (TU) { TU.i++; TU.miss = 0; buzz(5); } };
   document.addEventListener('click', tutoGuard, true); document.addEventListener('pointerdown', tutoGuard, true);
   tutoLoop();
 }
-// Pendant le tutoriel, seule la cible répond (et la bulle). Le reste de l'écran est en pause.
+// Seule la cible d'une étape « geste » répond (et la bulle). Le reste de l'écran est en pause.
 function tutoGuard(e) {
   if (!TU || e.target.closest?.('#cm .bub')) return;
-  const tg = tutoTarget();
+  const s = TUTO[TU.i], tg = s?.ev ? tutoTarget() : null;
   if (tg && tg.contains(e.target)) return;
   e.stopPropagation(); e.preventDefault();
 }
@@ -313,24 +331,23 @@ function tutoLoop() {
   if (!TU) return;
   const s = TUTO[TU.i], lay = TU.lay, hole = lay.querySelector('.hole'), bub = lay.querySelector('.bub');
   if (TU.seen !== TU.i) {
-    TU.seen = TU.i; bub.querySelector('p').textContent = s.text;
+    TU.seen = TU.i; bub.querySelector('p').textContent = typeof s.text === 'function' ? s.text() : s.text;
     bub.querySelector('small').textContent = s.final ? '' : `${TU.i + 1} / ${TUTO.length - 1}`;
-    const sk = bub.querySelector('.skip'); sk.textContent = s.final ? 'C\'est parti !' : 'Passer le tutoriel';
+    const sk = bub.querySelector('.skip'); sk.textContent = s.final ? 'C\'est parti !' : 'Passer';
     sk.className = s.final ? 'btn sm skip' : 'skip';
+    bub.querySelector('.nx').style.display = s.next ? '' : 'none';
     bub.style.animation = 'none'; void bub.offsetWidth; bub.style.animation = '';
     TU.scrolled = false; if (s.final) buzz([20, 40, 20]);
   }
   const tg = tutoTarget();
   if (!tg) {
-    hole.style.cssText = `left:50%;top:50%;width:0;height:0;opacity:${s.final ? 1 : 0}`;
+    hole.style.cssText = `left:50%;top:50%;width:0;height:0;opacity:${s.final || s.id === 'hello' ? 1 : 0}`;
     bub.classList.remove('up', 'down'); bub.querySelector('.arr').style.display = 'none';
     bub.style.top = Math.round(innerHeight / 2 - bub.offsetHeight / 2) + 'px';
-    if (!s.final && ++TU.miss > 90) {   // la cible a disparu depuis 1,5 s : on reprend au bon endroit
+    if (!s.final && s.get && ++TU.miss > (s.next ? 40 : 90)) {   // la cible n'est pas là : on passe, ou on reprend au bon endroit
       TU.miss = 0;
-      if (TU.i === 4) TU.i = 5;                       // le repos s'est fini tout seul
-      else if (TU.i === 3 && !UI.live) TU.i = 0;      // la séance a été fermée
-      else if (TU.i === 1 || TU.i === 2) { closeSheets(); TU.i = 0; }
-      else if (TU.i === 0) return tutoEnd(true);      // plus de séance à montrer
+      if (s.next) TU.i++;
+      else if (s.lost) { const to = s.lost(); if (to) TU.i = tuIdx(to); }
     }
   } else {
     TU.miss = 0;

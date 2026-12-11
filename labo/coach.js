@@ -63,7 +63,8 @@ function fiche(uid) {
   famUse(mem(uid)); const L = famLogs().reverse(), wk = prog ? famWeek(prog) : null, streak = famStreak(); famUse();
   const msgs = list(uid, 'msg').sort((a, b) => (a.at || 0) - (b.at || 0));
   localStorage.setItem(seenKey(uid), String(Date.now()));
-  const facts = [p.age && u(p.age, 'ans'), GOAL[p.goal] || p.goal, p.place === 'maison' ? 'à la maison' : p.place === 'salle' ? 'en salle' : '', p.freq && plural(p.freq, 'séance', 'séances') + ' par semaine', p.dur && u(p.dur, 'min'), p.zones?.length && 'gêne : ' + p.zones.join(', ')].filter(Boolean);
+  const age = p.birth ? (([y, m, d]) => { const n = new Date(); return n.getFullYear() - y - ((n.getMonth() + 1) * 100 + n.getDate() < m * 100 + d ? 1 : 0); })(p.birth.split('-').map(Number)) : p.age;
+  const facts = [age && u(age, 'ans'), GOAL[p.goal] || p.goal, p.place === 'maison' ? 'à la maison' : p.place === 'salle' ? 'en salle' : '', p.freq && plural(p.freq, 'séance', 'séances') + ' par semaine', p.dur && u(p.dur, 'min'), p.zones?.length && 'gêne : ' + p.zones.join(', ')].filter(Boolean);
   const sessList = (S, by) => S.map(s => `<div class="ses"><h4><span class="badge t">${esc(s.id.length < 3 ? s.id : '·')}</span>${esc(s.name)}<small>${esc(s.sub || '')}</small></h4><ol>${s.items.map(x => { const e = EXF[x.ex]; return `<li><b>${esc(e?.n || x.ex)}</b> <span class="muted">${esc(tgt(x, e))}</span>${x.note ? `<em>${esc(x.note)}</em>` : ''}</li>`; }).join('')}</ol></div>`).join('');
   return `<header class="ph"><div><h1>${esc(p.name || 'Sans nom')}</h1><p class="muted">${esc(facts.join(' · '))}</p><p class="small muted">${esc(p.email || '')}</p></div>
       <div class="kpis"><div><b>${L.filter(l => ddiff(today(), l.date) < 7).length}</b><small>séances en 7 jours</small></div><div><b>${streak}</b><small>semaines actives</small></div><div><b>${L.length}</b><small>séances en tout</small></div></div></header>

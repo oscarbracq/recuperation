@@ -318,7 +318,7 @@ async function famLink(pw) {
 const DEF_DAYS = {1: [2], 2: [0, 3], 3: [0, 2, 4], 4: [0, 1, 3, 4], 5: [0, 1, 2, 4, 5], 6: [0, 1, 2, 3, 4, 5]};
 const QZ = [
   {id: 'sex', t: 'Tu es…', sub: 'Pour adapter tes séances et tes repères.', type: 'one', opts: [['f', 'Une femme'], ['m', 'Un homme'], ['x', 'Je préfère ne pas dire']]},
-  {id: 'age', t: 'Quel âge as-tu ?', type: 'num', min: 12, max: 95, def: 35, unit: 'ans'},
+  {id: 'birth', t: 'Ta date de naissance ?', sub: 'Ton âge avance tout seul à chaque anniversaire.', type: 'birth'},
   {id: 'goal', t: 'Ton objectif principal ?', sub: 'Un seul : celui qui compte le plus pour toi.', type: 'one', opts: FAM_GOALS},
   {id: 'level', t: 'En musculation, tu…', type: 'one', opts: [[1, 'Débutes', 'Jamais ou presque'], [2, 'En as déjà fait', 'Un peu, ou il y a longtemps'], [3, 'T\'entraînes souvent', 'Régulièrement, depuis plus d\'un an']]},
   {id: 'effort', when: a => a.level >= 2, t: 'Dans une série, tu t\'arrêtes…', sub: 'Pas de bonne ou de mauvaise réponse : l\'appli t\'aidera à doser.', type: 'one', opts: [['stop', 'Quand ça devient dur', 'Il m\'en reste souvent 4 ou plus'], ['near', 'Quand il m\'en reste 1 ou 2', 'Proche de l\'échec, sans y aller'], ['fail', 'Quand je ne peux plus', 'Jusqu\'à l\'échec, à chaque série']]},
@@ -334,7 +334,7 @@ const QZ = [
   {id: 'veg', when: a => a.meals === 'plan', t: 'Tu manges…', type: 'one', opts: [['', 'De tout'], ['vege', 'Végétarien']]},
   {id: 'kg', when: a => a.meals !== 'non', t: 'Ton poids', sub: 'Facultatif. Seulement pour calculer tes protéines. Il reste entre toi et Oscar.', type: 'num', min: 30, max: 200, def: a => a.sex === 'f' ? 65 : 75, unit: 'kg', skip: true},
   {id: 'cm', when: a => a.meals !== 'non', t: 'Ta taille', sub: 'Facultatif. Avec ton poids, elle sert à calculer tes calories.', type: 'num', min: 120, max: 220, def: a => a.sex === 'f' ? 165 : 177, unit: 'cm', skip: true},
-  {id: 'actlv', when: a => a.meals !== 'non' && a.cm && a.kg, t: 'Ta journée, en dehors du sport ?', sub: 'Ton travail, la maison, les courses… Tes séances sont comptées à part.', type: 'one', opts: FAM_ACTLV},
+  {id: 'actlv', when: a => a.meals !== 'non', t: 'Ta journée type ?', sub: 'En dehors du sport : ton travail, tes études, la maison. Tes séances sont comptées à part.', type: 'one', opts: FAM_ACTLV},
   {id: 'kcalr', when: a => a.meals !== 'non' && a.cm && a.kg && a.actlv, t: 'Tes calories', sub: 'Les calories, c\'est l\'énergie que ton corps utilise. Voici les tiennes :', type: 'kcal'}
 ];
 const qSteps = a => QZ.filter(s => !s.when || s.when(a));
@@ -351,7 +351,7 @@ function qRender(stay) {
   if (Q.i >= L.length) return qFinish();
   const s = L[Q.i], val = a[s.id], title = qv(s.t, a), sub = qv(s.sub, a);
   let body = '', foot = '';
-  if (s.type === 'one') body = `<div class="opts">${s.opts.map(([v, t, d]) => `<button class="opt ${String(val) === String(v) && val !== undefined ? 'on' : ''}" data-act="q-one" data-v="${esc(v)}"><span><b>${esc(t)}</b>${d ? `<small>${esc(d)}</small>` : ''}</span><span class="ck">${ic('check')}</span></button>`).join('')}</div>`;
+  if (s.type === 'one') body = `<div class="opts">${s.opts.map(([v, t, d, e]) => `<button class="opt ${String(val) === String(v) && val !== undefined ? 'on' : ''}" data-act="q-one" data-v="${esc(v)}">${e ? `<span class="oi">${e}</span>` : ''}<span><b>${esc(t)}</b>${d ? `<small>${esc(d)}</small>` : ''}</span><span class="ck">${ic('check')}</span></button>`).join('')}</div>`;
   else if (s.type === 'multi') {
     const cur = new Set(val || []);
     body = `<div class="opts">${s.opts.map(([v, t]) => `<button class="opt ${cur.has(v) ? 'on' : ''}" data-act="q-multi" data-v="${v}"><span><b>${esc(t)}</b></span><span class="ck">${ic('check')}</span></button>`).join('')}<button class="opt ${val && !cur.size ? 'on' : ''}" data-act="q-none"><span><b>${esc(s.none)}</b></span><span class="ck">${ic('check')}</span></button></div>`;
@@ -361,6 +361,12 @@ function qRender(stay) {
     const d = val ?? qv(s.def, a);
     body = `<div class="stepper"><button class="iconbtn" data-act="q-num" data-d="-1" aria-label="Moins">${ic('minus')}</button><input id="qn" type="number" inputmode="numeric" min="${s.min}" max="${s.max}" value="${d}" aria-label="${esc(title)}"><span class="unit">${s.unit}</span><button class="iconbtn" data-act="q-num" data-d="1" aria-label="Plus">${ic('plus')}</button></div>`;
     foot = `<button class="btn" data-act="q-next">Continuer</button>${s.skip ? '<button class="link" data-act="q-skip">Passer</button>' : ''}`;
+  } else if (s.type === 'birth') {
+    const b = qBd(a), Y = new Date().getFullYear(), st = (id, k, v, mn, mx, lab) => `<div class="stepper"><button class="iconbtn" data-act="q-bd" data-k="${k}" data-d="-1" aria-label="Moins">${ic('minus')}</button><input id="${id}" type="number" inputmode="numeric" min="${mn}" max="${mx}" value="${v}" aria-label="${lab}"><button class="iconbtn" data-act="q-bd" data-k="${k}" data-d="1" aria-label="Plus">${ic('plus')}</button></div>`;
+    body = `<div class="bday"><p class="kick">Jour</p>${st('bdD', 'd', b.d, 1, 31, 'Jour')}
+      <p class="kick">Mois</p><div class="mgrid">${MONTHS_S.map((n, i) => `<button class="${b.m === i + 1 ? 'on' : ''}" data-act="q-bm" data-v="${i + 1}">${n}</button>`).join('')}</div>
+      <p class="kick">Année</p>${st('bdY', 'y', b.y, Y - 100, Y - 10, 'Année')}<p class="bd-age" id="bdAge"></p></div>`;
+    foot = `<button class="btn" data-act="q-next">Continuer</button>`;
   } else if (s.type === 'kcal') {
     const kc = famKcal({...a, freq: a.freq});
     body = kc ? kcalHtml(kc, a) : '<p class="muted">Il manque ta taille ou ton poids : tu pourras les ajouter plus tard dans Repas.</p>';
@@ -378,8 +384,23 @@ function qRender(stay) {
     <div class="q-body ${stay ? '' : 'q-anim'}"><h1>${esc(title)}</h1>${sub ? `<p class="sub">${esc(sub)}</p>` : ''}${body}<div class="q-foot">${foot}</div></div></div>`;
   requestAnimationFrame(() => { const b = $('.q-bar i'); if (b) b.style.width = Math.round(100 * (Q.i + 1) / L.length) + '%'; });
   if (s.type === 'kcal' && !stay) { UI.anim = true; countUp(A); UI.anim = false; }
+  if (s.type === 'birth') { $('#bdD').oninput = $('#bdY').oninput = qBdSync; qBdSync(); }
 }
 const qStep = () => qSteps(UI.q.a)[UI.q.i];
+// La date de naissance : jour et année avec − et +, le mois en 12 touches (pas de liste déroulante).
+function qBd(a) {
+  if (!a.bd) { const b = a.birth ? a.birth.split('-').map(Number) : null; a.bd = b ? {y: b[0], m: b[1], d: b[2]} : {y: new Date().getFullYear() - (Number(a.age) || 35), m: 0, d: 1}; }
+  return a.bd;
+}
+const bdMax = (y, m) => m ? new Date(y, m, 0).getDate() : 31;
+function qBdSync() {
+  const b = UI.q?.a?.bd, iD = $('#bdD'), iY = $('#bdY'); if (!b || !iD) return;
+  b.y = Number(iY.value) || b.y; b.d = clamp(Number(iD.value) || 1, 1, bdMax(b.y, b.m));
+  const age = b.m ? famAgeOf(`${b.y}-${String(b.m).padStart(2, '0')}-${String(b.d).padStart(2, '0')}`) : null;
+  $('#bdAge').textContent = age != null && age >= 0 ? `Tu as ${age} ans.` : 'Touche ton mois.';
+}
+ACT['q-bd'] = t => { const k = t.dataset.k, i = $(k === 'd' ? '#bdD' : '#bdY'), Y = new Date().getFullYear(), b = UI.q.a.bd; i.value = k === 'd' ? clamp((Number(i.value) || 1) + Number(t.dataset.d), 1, bdMax(b.y, b.m)) : clamp((Number(i.value) || Y - 35) + Number(t.dataset.d), Y - 100, Y - 10); buzz(4); qBdSync(); };
+ACT['q-bm'] = t => { UI.q.a.bd.m = Number(t.dataset.v); $$('.mgrid button', A).forEach(x => x.classList.toggle('on', x === t)); buzz(6); qBdSync(); };
 const qGo = d => { UI.q.dir = d; UI.q.i = Math.max(0, UI.q.i + d); qRender(); };
 ACT['q-back'] = () => { if (UI.q.i === 0) { if (UI.q.edit) { UI.q = null; show('main'); } else if (!FamAcc.cur()) show('welcome'); return; } qGo(-1); };
 ACT['q-one'] = t => {
@@ -405,11 +426,18 @@ ACT['q-next'] = () => {
   const s = qStep(), a = UI.q.a;
   if (s.type === 'num') { const v = Number($('#qn').value); if (!(v >= s.min && v <= s.max)) { $('#qn').focus(); toast(`Entre ${s.min} et ${s.max} ${s.unit}`); return; } a[s.id] = v; }
   if (s.type === 'multi' && !a[s.id]) a[s.id] = [];
+  if (s.type === 'birth') {
+    qBdSync(); const b = a.bd;
+    if (!b.m) { toast('Touche ton mois de naissance'); return; }
+    const birth = `${b.y}-${String(b.m).padStart(2, '0')}-${String(b.d).padStart(2, '0')}`, age = famAgeOf(birth);
+    if (!(age >= 10 && age <= 100)) { toast('Vérifie ton année de naissance'); return; }
+    a.birth = birth; a.age = age;
+  }
   qGo(1);
 };
 function qFinish() {
   const a = UI.q.a, old = prof();
-  const p = {...old, name: old.name || FamAcc.cur()?.name || '', done: true, created: old.created || today(), sex: a.sex, age: a.age, goal: a.goal,
+  const p = {...old, name: old.name || FamAcc.cur()?.name || '', done: true, created: old.created || today(), sex: a.sex, age: a.age, birth: a.birth || old.birth || null, goal: a.goal,
     level: a.level, effort: a.effort || 'near', place: a.place, equip: a.place === 'salle' ? [] : a.equip || [], freq: a.freq,
     days: a.flex ? [] : a.days || [], dur: a.dur, sport: a.sport ? {kind: a.sport, days: a.sportdays || []} : null, zones: a.zones || [],
     meals: a.meals, veg: a.veg === 'vege', kg: a.kg || null, cm: a.cm || null, actlv: a.actlv ? Number(a.actlv) : null};
@@ -452,7 +480,7 @@ function renderTab(anim) {
   UI.anim = false; UI.ringAnim = false;
   clearTimeout(UI.flT); UI.flT = setTimeout(flameCheck, 500);
 }
-ACT.tab = t => { if (UI.tab === t.dataset.tab) { window.scrollTo({top: 0, behavior: 'smooth'}); return; } UI.tab = t.dataset.tab; window.scrollTo(0, 0); renderTab(true); buzz(4); };
+ACT.tab = t => { typeof tutoEv === 'function' && tutoEv('tab-' + t.dataset.tab); if (UI.tab === t.dataset.tab) { window.scrollTo({top: 0, behavior: 'smooth'}); return; } UI.tab = t.dataset.tab; window.scrollTo(0, 0); renderTab(true); buzz(4); };
 // Le sélecteur Complète / Allégée / Express : la pastille glisse sous la version choisie.
 function segInit(root) {
   for (const s of $$('.seg', root)) {
@@ -496,6 +524,8 @@ ACT.sick = async () => {
   if (!c.sick) { if (!await ask('Malade aujourd\'hui ?', 'Fièvre, poitrine prise, ventre : repos complet. Simple rhume : une séance très légère au plus. On reprend 24 h après la fin des signes.', 'Oui, je suis malade', 'Non')) return; }
   FS.put('check', k, {...c, sick: !c.sick, at: Date.now()}); UI.ver = null; UI.chkEdit = false;
 };
+// Dans combien de jours, plutôt qu'une date : « demain », « après-demain », « dans 4 jours ».
+const dIn = k => { const n = ddiff(k, today()); return n <= 0 ? 'aujourd\'hui' : n === 1 ? 'demain' : n === 2 ? 'après-demain' : `dans ${n} jours`; };
 function sessCard() {
   const p = prof(), prog = progOf(), t = today(); if (!prog?.sessions?.length) return '';
   const done = famLogsOn(t);
@@ -503,7 +533,7 @@ function sessCard() {
     const l = done.at(-1), ton = famTonnage(l);
     return `<div class="card hero" id="todayCard"><div class="glow"></div><div class="kick">${ic('check')} Séance faite</div><h2>${esc(l.name)}</h2>
       <p class="muted">${u(l.min || 0, 'min')}${l.sid === 'act' ? '' : ' · ' + plural(famSetsDone(l), 'série', 'séries')}${ton ? ' · ' + u(fbig(ton), 'kg') + ' soulevés' : ''}</p>
-      <div class="duo"><button class="btn sm wh" data-act="log" data-id="${l.id}">Voir le détail</button>${!SRC.get('mob', t) ? '<button class="btn sm gl" data-act="mob">Mobilité 10 min</button>' : ''}</div></div>`;
+      <div class="duo"><button class="btn sm wh" data-act="log" data-id="${l.id}">Voir le détail</button></div></div>`;
   }
   const wk = famWeek(prog), reco = famReco(), row = famWeekPlan()[dow(t)], flex = !(p.days || []).length;
   const sess = row.sess || famNextSess(prog);
@@ -512,8 +542,8 @@ function sessCard() {
   if (row.state !== 'today' && !flex && !force) {
     const next = famWeekPlan().find(r => r.state === 'next' && r.k > t) || famWeekPlan(dadd(monday(t), 7)).find(r => r.sess);
     return `<div class="card hero" id="todayCard"><div class="glow"></div><div class="kick">${ic('moon')} Jour de repos</div><h2>Tes muscles se reconstruisent</h2>
-      <p class="muted">${next ? `Prochaine séance : ${esc(drel(next.k))} · ${esc(next.sess?.name || '')}` : esc(pickDay(FAM_MSG.rest))}</p>
-      <div class="duo"><button class="btn sm wh" data-act="force">La faire aujourd'hui</button><button class="btn sm gl" data-act="mob">Mobilité 10 min</button></div></div>`;
+      <p class="muted">${next ? `Prochaine séance ${esc(dIn(next.k))} · ${esc(next.sess?.name || '')}` : esc(pickDay(FAM_MSG.rest))}</p>
+      <div class="duo"><button class="btn sm wh" data-act="force">Faire ma séance aujourd'hui</button></div></div>`;
   }
   if (UI.verFor !== t + sess.id || !UI.ver) { UI.ver = reco.v === 'rest' ? 'express' : reco.v; UI.verFor = t + sess.id; }
   return `<div class="card hero tap" id="todayCard" data-act="sess" data-id="${sess.id}"><div class="glow"></div>
@@ -537,60 +567,85 @@ function weekCard() {
       return `<div class="${cls}"><span>${DAYS_S[dow(r.k)].charAt(0)}</span><i>${inner}</i></div>`;
     }).join('')}</div></div>`;
 }
-// ---------- Les flammes : Séances (semaines), Repas (jours), et la giga flamme (les deux le même jour) ----------
-const GIGA_TXT = ['Séance et repas au top : c\'est exactement comme ça qu\'on progresse.', 'Journée parfaite. Ton corps te dit merci.', 'Tu as fait ce qu\'il fallait, de A à Z. Bravo !', 'Bouger et bien manger le même jour : la meilleure recette.', 'Une journée comme celle-là, c\'est du muscle et de la santé en plus.'];
-const FOOD_TXT = ['Tes repas collent à ton objectif. Continue comme ça !', 'Protéines et calories au bon niveau : bien joué.', 'Bien mangé aujourd\'hui : ton corps a ce qu\'il faut pour avancer.'];
-const WEEK_TXT = ['Semaine réussie : ta flamme Séances continue !', 'Objectif de la semaine atteint. Bravo !', 'Encore une semaine dans la boîte !'];
+// ---------- Les flammes : Objectif séances et Objectif repas (par semaine), et la double flamme (les deux le même jour) ----------
+const DBL_TXT = ['Séance et repas au top : c\'est exactement comme ça qu\'on progresse.', 'Journée parfaite. Ton corps te dit merci.', 'Tu as fait ce qu\'il fallait, de A à Z. Bravo !', 'Bouger et bien manger le même jour : la meilleure recette.', 'Une journée comme celle-là, c\'est du muscle et de la santé en plus.'];
+const DBL_WHY = 'Entraînement et repas ensemble : tes chances d\'atteindre ton objectif sont multipliées.';
+const FOOD_TXT = ['Semaine réussie pour ton objectif repas : ta flamme continue !', 'Objectif repas de la semaine atteint. Bien joué !', 'Une semaine de plus à bien manger. Bravo !'];
+const WEEK_TXT = ['Semaine réussie : ta flamme Séances continue !', 'Objectif séances de la semaine atteint. Bravo !', 'Encore une semaine dans la boîte !'];
 const flameSvg = (cls = '') => `<svg class="fsvg ${cls}" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22.5a7 7 0 0 0 7-7c0-4.8-4.2-7-4.8-11.8-3.2 2.1-6.4 5.9-6.4 10.1-1.1-.6-1.7-1.7-1.9-3-1.1 1.5-1.9 3-1.9 4.7a7 7 0 0 0 8 7z"/><path class="in" d="M12 21a3.6 3.6 0 0 0 3.6-3.6c0-2.4-2-3.5-2.4-6-1.7 1.1-3.3 3-3.3 5.2-.6-.3-.9-.9-1-1.6-.6.8-1 1.6-1 2.5A3.6 3.6 0 0 0 12 21z"/></svg>`;
-function flamesCard() {
-  const p = prof(), t = today(), mon = monday(t), goal = famGoal(), need = famNeed(goal), done = famWeekDone(mon), ws = famStreak();
-  const food = !!famFoodDay(t), fs = food ? famFoodStreak() : 0, td = famDayFlame(t);
-  const days = [...Array(7)].map((_, i) => { const k = dadd(mon, i); if (k > t) return {k, f: 'fut'}; const d = famDayFlame(k); return {k, f: d.giga ? 'giga' : d.food ? 'food' : d.move ? 'move' : ''}; });
-  const nG = days.filter(d => d.f === 'giga').length;
-  // Ce qu'il manque aujourd'hui pour la giga flamme, en une phrase.
-  let miss = '';
-  if (food && !td.giga) {
-    const fd = td.fd, parts = [];
-    if (!td.moveOk) parts.push('ta séance du jour');
-    if (!fd?.ok) parts.push(!fd?.d.any ? 'cocher tes repas mangés' : !fd.protOk ? `${u(Math.max(0, fd.P.min - fd.d.p), 'g')} de protéines` : fd.kc && fd.d.k < fd.kc.tgt * fd.lo ? `${fbig(Math.round(fd.kc.tgt * fd.lo - fd.d.k))} kcal` : 'des calories dans ton objectif');
-    miss = 'Il te manque : ' + parts.join(' et ') + '.';
+// Ce qu'il manque pour réussir la journée repas, en mots simples.
+function famMissTxt(fd) {
+  if (!fd) return '';
+  const M = fd.miss || [], out = [], more = [];
+  for (const [w, n] of M) {
+    if (w === 'tick') out.push('cocher tes repas mangés');
+    else if (w === 'p') more.push(u(n, 'g') + ' de protéines');
+    else if (w === 'k') more.push(fbig(n) + NB + 'kcal');
+    else if (w === 'c') more.push(u(n, 'g') + ' de glucides');
+    else if (w === 'f') more.push(u(n, 'g') + ' de lipides');
   }
-  const top = food ? `<button class="giga ${td.giga ? 'on' : ''}" data-act="flames"><span class="gf">${flameSvg(td.giga ? 'g' : 'off')}</span><span class="gt"><b>${td.giga ? 'Giga flamme aujourd\'hui !' : 'Giga flamme du jour'}</b><small>${td.giga ? esc(pickDay(GIGA_TXT)) : esc(miss)}</small></span></button>` : '';
+  if (more.length) out.push('encore ' + (more.length > 1 ? more.slice(0, -1).join(', ') + ' et ' + more.at(-1) : more[0]));
+  if (M.some(x => x[0] === 'over')) out.push('un peu moins de calories');
+  return out.join(', ');
+}
+const emberHtml = () => `<span class="fire" aria-hidden="true"><i></i><i></i><i></i></span><span class="emb" aria-hidden="true">${[...Array(14)].map((_, i) => `<i style="--x:${(i * 41 + 7) % 100}%;--d:${((i * 0.53) % 3).toFixed(2)}s;--t:${(2.3 + (i % 5) * 0.4).toFixed(1)}s;--s:${(0.55 + (i % 3) * 0.3).toFixed(2)};--w:${((i % 2 ? 1 : -1) * (6 + (i * 7) % 18))}px"></i>`).join('')}</span>`;
+function flamesCard() {
+  const t = today(), mon = monday(t), goal = famGoal(), need = famNeed(goal), done = famWeekDone(mon), ws = famStreak();
+  const food = !!famFoodDay(t), fw = food ? famFoodWeek(mon) : 0, fs = food ? famFoodStreak() : 0, td = famDayFlame(t);
+  const days = [...Array(7)].map((_, i) => { const k = dadd(mon, i); if (k > t) return {k, f: 'fut'}; const d = famDayFlame(k); return {k, f: d.giga ? 'giga' : d.food ? 'food' : d.move ? 'move' : ''}; });
+  const nD = days.filter(d => d.f === 'giga').length;
+  let miss = '';
+  if (food && !td.giga) { const parts = []; if (!td.moveOk) parts.push('ta séance du jour'); if (!td.food) parts.push(famMissTxt(td.fd)); miss = 'Pour l\'avoir aujourd\'hui : ' + parts.filter(Boolean).join(', ') + '.'; }
+  const top = food ? `<button class="dbl ${td.giga ? 'on' : ''}" id="dblCard" data-act="flames">${td.giga ? emberHtml() : ''}<span class="gf">${flameSvg(td.giga ? 'g' : 'off')}</span><span class="gt"><b>${td.giga ? 'Double flamme !' : 'Double flamme'}</b><small>${td.giga ? esc(pickDay(DBL_TXT)) : esc(miss)}</small>${td.giga ? `<small class="why">${esc(DBL_WHY)}</small>` : ''}</span></button>` : '';
+  const wk = n => n > 1 ? 'semaines' : 'semaine';
   return `<div class="card flames">${top}
     <div class="fl2 ${food ? '' : 'one'}">
-      <button class="ft s ${ws ? 'on' : ''}" data-act="flames">${flameSvg('s')}<span><b class="num">${ws}</b> <i>${ws > 1 ? 'semaines' : 'semaine'}</i><small>Séances · ${done}/${need} cette semaine</small></span></button>
-      ${food ? `<button class="ft r ${fs ? 'on' : ''}" data-act="flames">${flameSvg('r')}<span><b class="num">${fs}</b> <i>${fs > 1 ? 'jours' : 'jour'}</i><small>Repas dans l'objectif</small></span></button>` : ''}
+      <button class="ft s ${ws ? 'on' : ''}" data-act="flames">${flameSvg('s')}<span><small class="fk">Objectif séances</small><b class="num">${ws}</b> <i>${wk(ws)}</i><small>${done}/${need} cette semaine</small></span></button>
+      ${food ? `<button class="ft r ${fs ? 'on' : ''}" data-act="flames">${flameSvg('r')}<span><small class="fk">Objectif repas</small><b class="num">${fs}</b> <i>${wk(fs)}</i><small>${fw}/${FAM_FOOD_NEED} jours cette semaine</small></span></button>` : ''}
     </div>
     ${food ? `<div class="fweek">${days.map(d => `<div class="fd ${d.f} ${d.k === t ? 'today' : ''}">${d.f === 'fut' ? '<i></i>' : flameSvg(d.f === 'giga' ? 'g' : d.f === 'food' ? 'r' : d.f === 'move' ? 's' : 'off')}<span>${DAYS_S[dow(d.k)].charAt(0)}</span></div>`).join('')}</div>
-      <p class="tiny muted" style="margin-top:6px">${nG ? `${plural(nG, 'giga flamme', 'giga flammes')} cette semaine. ` : ''}Touche une flamme pour voir les règles.</p>` : `<p class="small muted" style="margin-top:8px">${done >= need ? 'Semaine réussie : ta flamme continue !' : `Fais ${plural(need - done, 'séance', 'séances')} de plus cette semaine pour garder ta flamme.`}</p>`}
+      <p class="tiny muted" style="margin-top:6px">${nD ? `${plural(nD, 'double flamme', 'doubles flammes')} cette semaine. ` : ''}Touche une flamme pour voir les règles.</p>` : `<p class="small muted" style="margin-top:8px">${done >= need ? 'Semaine réussie : ta flamme continue !' : `Fais ${plural(need - done, 'séance', 'séances')} de plus cette semaine pour garder ta flamme.`}</p>`}
   </div>`;
 }
 ACT.flames = () => {
-  const p = prof(), goal = famGoal(), need = famNeed(goal), P = famProt(p), kc = famKcal(p, today()), food = !!famFoodDay(today());
-  const band = !kc ? '' : kc.goal === 'gras' ? '80 et 105 %' : kc.goal === 'muscle' ? '95 et 120 %' : '90 et 110 %';
-  sheet({title: 'Mes flammes', body: `<div class="frule s">${flameSvg('s')}<div><b>Flamme Séances</b><p>Ton objectif : ${plural(goal, 'séance', 'séances')} par semaine. Ta semaine est réussie à partir de <b>${plural(need, 'séance', 'séances')}</b> (séances, activités et sport comptent). Une flamme de plus chaque semaine réussie.</p></div></div>
-    ${food ? `<div class="frule r">${flameSvg('r')}<div><b>Flamme Repas</b><p>Un jour réussi = dans tes repas cochés comme mangés, au moins <b>${P ? u(P.min, 'g') : '?'} de protéines</b>${kc ? ` et des calories entre ${band} de ton repère (${fbig(kc.tgt)} kcal aujourd'hui)` : ''}. Une flamme de plus chaque jour réussi.</p></div></div>
-    <div class="frule g">${flameSvg('g')}<div><b>Giga flamme</b><p>Le même jour : flamme Repas <b>et</b> ta séance faite. Un jour de repos prévu compte aussi : se reposer fait partie du programme.</p></div></div>` : '<p class="small muted">Active « Planifier mes repas » dans Repas pour gagner aussi la flamme Repas et la giga flamme.</p>'}`});
+  const p = prof(), goal = famGoal(), need = famNeed(goal), P = famProt(p), kc = famKcal(p, today()), food = !!famFoodDay(today()), [lo, hi] = famBand(kc?.goal);
+  const r10 = x => fbig(Math.round(x / 10) * 10);
+  sheet({title: 'Mes flammes', body: `<div class="frule s">${flameSvg('s')}<div><b>Objectif séances</b><p>Ton objectif : ${plural(goal, 'séance', 'séances')} par semaine. Ta semaine est réussie à partir de <b>${plural(need, 'séance', 'séances')}</b> (les 2/3 ; séances, activités et sport comptent). Une flamme de plus chaque semaine réussie.</p></div></div>
+    ${food ? `<div class="frule r">${flameSvg('r')}<div><b>Objectif repas</b><p>Un jour réussi, avec tes repas cochés : au moins <b>${u(P.min, 'g')} de protéines</b>${kc ? `, ${u(kc.carbMin, 'g')} de glucides, ${u(kc.fatMin, 'g')} de lipides, et entre <b>${r10(kc.tgt * lo)} et ${r10(kc.tgt * hi)} kcal</b> aujourd'hui` : ''}. Ta semaine est réussie à partir de <b>${FAM_FOOD_NEED} jours réussis</b>. Une flamme de plus chaque semaine réussie.</p></div></div>
+    <div class="frule g">${flameSvg('g')}<div><b>Double flamme</b><p>Le même jour : un jour repas réussi <b>et</b> ta séance faite. Un jour de repos prévu compte aussi, et tous les jours une fois ton objectif séances de la semaine atteint.</p><p class="why">${esc(DBL_WHY)}</p></div></div>` : '<p class="small muted">Active « Planifier mes repas » dans Repas pour gagner aussi la flamme Repas et la double flamme.</p>'}`});
 };
-// Après chaque affichage : si une flamme vient d'être gagnée aujourd'hui, on fête ça (une seule fois).
-function flameCheck() {
-  if (UI.screen !== 'main' || UI.live || $('.sh.on')) return;
-  const t = today(), key = 'fam:flames:' + t, before = JSON.parse(localStorage.getItem(key) || 'null');
-  const d = famDayFlame(t), wk = famWeekDone(monday(t)) >= famNeed(), now = {food: d.food, giga: d.giga, wk};
-  localStorage.setItem(key, JSON.stringify(now));
-  if (!before) return;                                // première visite du jour : on note sans fêter
-  if (now.giga && !before.giga) return celebrate();
-  if (now.food && !before.food) { buzz([10, 40, 10]); toast('Flamme Repas gagnée ! ' + pickDay(FOOD_TXT)); return; }
-  if (now.wk && !before.wk) { buzz([10, 40, 10]); toast(pickDay(WEEK_TXT)); }
+// La double flamme s'allume : la carte prend feu, des étincelles partent de la flamme.
+function dblIgnite(c, big) {
+  if (!c || RM.matches) return;
+  c.classList.remove('ign'); void c.offsetWidth; c.classList.add('ign');
+  if (big) buzz([20, 60, 30, 60, 60]);
+  const n = big ? 22 : 12;
+  for (let i = 0; i < n; i++) { const s = el('i', 'spk'); s.style.cssText = `--a:${Math.round(i * 360 / n + (i % 3) * 7)}deg;--r:${big ? 60 + (i % 4) * 22 : 40 + (i % 3) * 14}px;--dl:${(i % 5) * 40}ms`; c.append(s); }
+  setTimeout(() => { c.classList.remove('ign'); c.querySelectorAll('.spk').forEach(x => x.remove()); }, 2600);
 }
-function celebrate() {
-  buzz([20, 60, 20, 60, 40]);
-  const lay = el('div', 'celeb'); lay.setAttribute('role', 'dialog'); lay.setAttribute('aria-label', 'Giga flamme');
-  lay.innerHTML = `<div class="cb">${[...Array(14)].map((_, i) => `<i style="--a:${i * 360 / 14}deg;--d:${(i % 4) * 60}ms"></i>`).join('')}<span class="cf">${flameSvg('g')}</span><h2>Giga flamme !</h2><p>${esc(pickDay(GIGA_TXT))}</p><button class="btn go">Merci !</button></div>`;
-  document.body.append(lay); requestAnimationFrame(() => lay.classList.add('on'));
-  const close = () => { lay.classList.remove('on'); setTimeout(() => lay.remove(), 350); };
-  lay.querySelector('button').onclick = close; lay.onclick = e => { if (e.target === lay) close(); };
-  setTimeout(close, 6000);
+// Gagnée à l'instant : on revient à l'accueil, la carte se centre, et elle s'allume.
+function dblShow() {
+  closeSheets(); UI.dblSeen = true;
+  const go = () => { const c = $('#dblCard'); if (!c) return; c.scrollIntoView({block: 'center', behavior: RM.matches ? 'auto' : 'smooth'}); setTimeout(() => dblIgnite($('#dblCard'), true), RM.matches ? 0 : 550); };
+  if (UI.tab !== 'today') { UI.tab = 'today'; window.scrollTo(0, 0); renderTab(true); setTimeout(go, 450); } else go();
+}
+// Après chaque affichage : une flamme vient d'être gagnée aujourd'hui ? On fête ça (une seule fois).
+function flameCheck() {
+  if (UI.screen !== 'main' || UI.live || $('.sh.on') || typeof TU !== 'undefined' && TU) return;
+  const t = today(), mon = monday(t), key = 'fam:flames:' + t, before = JSON.parse(localStorage.getItem(key) || 'null');
+  const d = famDayFlame(t), fdOn = !!famFoodDay(t), now = {giga: d.giga, food: d.food, wk: famWeekDone(mon) >= famNeed(), fwk: fdOn && famFoodWeek(mon) >= FAM_FOOD_NEED};
+  localStorage.setItem(key, JSON.stringify(now));
+  if (before && now.giga && !before.giga) return dblShow();
+  // En ouvrant l'appli un jour de double flamme : la carte s'allume quand on la voit.
+  if (now.giga && !UI.dblSeen && UI.tab === 'today' && $('#dblCard')) {
+    UI.dblSeen = true;
+    const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { io.disconnect(); setTimeout(() => dblIgnite($('#dblCard')), 150); } }, {threshold: 0.6});
+    io.observe($('#dblCard'));
+  }
+  if (!before) return;
+  if (now.fwk && !before.fwk) { buzz([10, 40, 10]); toast(pickDay(FOOD_TXT)); return; }
+  if (now.food && !before.food) { buzz([10, 40, 10]); toast(`Journée repas réussie : ${famFoodWeek(mon)}/${FAM_FOOD_NEED} cette semaine.`); return; }
+  if (now.wk && !before.wk) { buzz([10, 40, 10]); toast(pickDay(WEEK_TXT)); }
 }
 function tToday() {
   const p = prof(), t = today(), parts = [];
@@ -884,13 +939,14 @@ function foodMini() {
     <div class="row sb"><div><b class="num">${P ? u(d.p, 'g') + ' / ' + u(P.min, 'g') : u(d.p, 'g')}</b> <span class="small muted">de protéines</span>${kc ? `<br><b class="num">${fbig(d.k)} / ${fbig(kc.tgt)}</b> <span class="small muted">kcal</span>` : ''}</div><span class="small muted">${ic('drop')} ${w}/8</span></div>
     ${P ? protBar(d.p, P) : ''}</div>`;
 }
-// La barre des protéines : un trait au minimum, la barre se remplit jusqu'à l'objectif « muscle ».
-function protBar(v, P) {
-  const mx = P.goal * 1.1, pc = x => Math.min(100, Math.round(100 * x / mx));
-  return `<div class="pbar ${v >= P.goal ? 'top' : v >= P.min ? 'ok' : ''}"><i style="width:${pc(v)}%"></i><em style="left:${pc(P.min)}%"></em><em class="g" style="left:${pc(P.goal)}%"></em></div>
-    <div class="pleg"><span>Minimum ${u(P.min, 'g')}</span><span>Muscle ${u(P.goal, 'g')}</span></div>`;
+// Une barre avec 2 repères : le minimum (son chiffre juste sous le trait) et l'optimal (à droite).
+function rangeBar(v, min, opt, optLab, cls = '') {
+  const mx = opt * 1.1 || 1, pc = x => Math.min(100, Math.round(100 * x / mx)), m = pc(min), L = m < 42;
+  return `<div class="pbar ${cls} ${v >= opt ? 'top' : v >= min ? 'ok' : ''}"><i style="width:${pc(v)}%"></i><em style="left:${m}%"></em><em class="g" style="left:${pc(opt)}%"></em></div>
+    <div class="pleg"><span class="pmin ${L ? 'l' : ''}" style="left:${m}%">Minimum ${u(min, 'g')}</span><span class="popt">${optLab} ${u(opt, 'g')}</span></div>`;
 }
-const macBar = (lab, v, t, cls) => `<div class="mac ${cls}"><div class="row sb small"><span>${lab}</span><b class="num">${u(v, 'g')} <span class="muted">/ ${u(t, 'g')}</span></b></div><div class="bar"><i style="width:${t ? Math.min(100, Math.round(100 * v / t)) : 0}%"></i></div></div>`;
+const protBar = (v, P) => rangeBar(v, P.min, P.goal, P.hi > 1.6 ? 'Optimal' : 'Muscle');
+const macBar = (lab, v, min, opt, cls) => `<div class="mac ${cls}"><div class="row sb small"><span><b>${lab}</b></span><b class="num">${u(v, 'g')}</b></div>${rangeBar(v, min, opt, 'Optimal', cls)}</div>`;
 // Le poids : le dernier noté (ou celui du questionnaire). Chaque pesée met à jour les calories et les protéines.
 const famWeights = () => SRC.list('weight').filter(w => Number(w.kg)).sort((a, b) => a.id.localeCompare(b.id));
 function weighBtn() {
@@ -908,8 +964,8 @@ function energyCard(k) {
       <div class="en-txt"><b class="num">${fbig(Math.max(0, kc.tgt - d.k))}<small> kcal</small></b><span>${d.k >= kc.tgt * (fd?.lo || 0.9) ? (over ? 'Un peu au-dessus : pas grave, demain on équilibre.' : 'Dans ton objectif du jour.') : 'restent pour atteindre ' + fbig(kc.tgt) + ' kcal'}</span>
       ${d.pk > d.k ? `<small class="muted">Prévu dans tes repas : ${fbig(d.pk)} kcal. Touche le rond quand c'est mangé.</small>` : ''}</div></div>${ex}
     ${P ? `<div class="en-prot"><div class="row sb small"><span><b>Protéines</b></span><b class="num">${u(d.p, 'g')}</b></div>${protBar(d.p, P)}</div>` : ''}
-    <div class="macs">${macBar('Glucides', d.c, kc.carb, 'c')}${macBar('Lipides', d.f, kc.fat, 'l')}</div>
-    ${fd ? `<p class="fdflame ${fd.ok ? 'on' : ''}">${ic('flame')} <span>${fd.ok ? 'Flamme Repas gagnée : protéines et calories dans ton objectif !' : !fd.d.any ? 'Touche le rond d\'un repas mangé : la flamme Repas se gagne avec tes protéines et tes calories.' : !fd.protOk ? `Encore ${u(Math.max(0, fd.P.min - fd.d.p), 'g')} de protéines pour la flamme Repas.` : d.k < kc.tgt * fd.lo ? `Encore ${fbig(Math.round(kc.tgt * fd.lo - d.k))} kcal pour la flamme Repas.` : 'Un peu trop de calories aujourd\'hui pour la flamme Repas.'}</span></p>` : ''}
+    <div class="macs">${macBar('Glucides', d.c, kc.carbMin, kc.carb, 'c')}${macBar('Lipides', d.f, kc.fatMin, kc.fat, 'l')}</div>
+    ${fd ? `<p class="fdflame ${fd.ok ? 'on' : ''}">${ic('flame')} <span>${fd.ok ? 'Journée réussie pour ton objectif repas !' : !fd.d.any ? 'Touche le rond d\'un repas mangé : les barres se remplissent.' : 'Pour réussir ta journée repas : ' + esc(famMissTxt(fd)) + '.'}</span></p>` : ''}
     ${weighBtn()}</div>`;
 }
 function tFood() {

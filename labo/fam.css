@@ -692,3 +692,65 @@ span.fimg.b{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3
 .macs{grid-template-columns:1fr;gap:10px}
 .fsvg.s{color:#ff6a2b}
 .kc-b p b{font-size:inherit;margin:0;letter-spacing:0;color:var(--ink);font-weight:750}
+/* v214 : barres avec minimum et optimal */
+.pleg{position:relative;display:block;height:15px;margin-top:5px}
+.pleg span{position:absolute;top:0;white-space:nowrap;line-height:15px}
+.pleg .pmin{transform:translateX(calc(-100% + 1px));border-right:2px solid var(--ink2);padding-right:5px}
+.pleg .pmin.l{transform:translateX(-1px);border-right:0;border-left:2px solid var(--ink2);padding:0 0 0 5px}
+.pleg .popt{right:0;color:var(--f)}
+.pbar.c i,.pbar.c.ok i,.pbar.c.top i{background:#5b8def}
+.pbar.l i,.pbar.l.ok i,.pbar.l.top i{background:var(--gold)}
+.pbar.c:not(.ok):not(.top) i,.pbar.l:not(.ok):not(.top) i{opacity:.55}
+.pbar.c em.g{background:#5b8def}.pbar.l em.g{background:var(--gold)}
+.mac .pbar{margin-top:6px}
+.pleg .popt{font-weight:700}.mac.c .popt{color:#5b8def}.mac.l .popt{color:var(--gold)}
+/* v214 : tuiles des flammes */
+.ft small.fk{display:block;margin:0 0 2px;font-size:.66rem;text-transform:uppercase;letter-spacing:.05em;color:var(--ink3);font-weight:780}
+.frule .why{margin-top:6px;font-weight:700;color:#a855f7}
+/* v214 : la double flamme */
+.dbl{position:relative;overflow:hidden;isolation:isolate;display:flex;align-items:center;gap:14px;width:100%;text-align:left;padding:14px;border-radius:20px;background:var(--card2);transition:transform .15s var(--out)}
+.dbl:active{transform:scale(.98)}
+.dbl .gf{position:relative;z-index:2;width:58px;height:58px;border-radius:18px;display:grid;place-items:center;background:var(--card);flex:none}
+.dbl .gf .fsvg{width:38px;height:38px}
+.dbl .gt{position:relative;z-index:2;min-width:0}
+.dbl b{display:block;font-weight:780;font-size:1.08rem}
+.dbl small{display:block;color:var(--ink2);font-size:.85rem;margin-top:2px;line-height:1.3}
+.dbl small.why{margin-top:6px;font-size:.78rem;font-weight:680}
+.dbl.on{color:#fff;background:linear-gradient(160deg,#1a0a3a 0%,#4c1d95 48%,#9d174d 100%);box-shadow:0 12px 34px rgba(157,23,77,.35),inset 0 0 0 1px rgba(255,170,80,.28)}
+.dbl.on small{color:rgba(255,255,255,.9)}.dbl.on small.why{color:#ffd9a8}
+.dbl.on .gf{background:rgba(255,255,255,.12);box-shadow:0 0 26px rgba(255,150,40,.5)}
+.dbl.on .fsvg{color:#ffd54a;filter:drop-shadow(0 0 10px rgba(255,190,60,.9));transform-origin:50% 90%;animation:flick 1.4s ease-in-out infinite}
+.dbl.on .fsvg path:first-child{fill:#ff9a1f}
+.dbl .fire{position:absolute;left:-12%;right:-12%;bottom:-32%;height:78%;z-index:0;pointer-events:none;filter:blur(14px);opacity:.7}
+.dbl .fire i{position:absolute;bottom:0;width:46%;height:100%;border-radius:50% 50% 40% 40%;background:radial-gradient(ellipse at 50% 88%,#ffd54a 0%,#ff7a1a 34%,rgba(225,29,72,.75) 58%,transparent 74%);transform-origin:50% 100%;animation:tongue 2.6s ease-in-out infinite;will-change:transform}
+.dbl .fire i:nth-child(1){left:0;animation-delay:-.4s}
+.dbl .fire i:nth-child(2){left:28%;height:118%;animation-duration:2.1s;animation-delay:-1.1s}
+.dbl .fire i:nth-child(3){left:56%;animation-duration:2.9s;animation-delay:-1.7s}
+@keyframes tongue{0%,100%{transform:scale(1,.82) translateY(4%)}35%{transform:scale(.9,1.06) skewX(4deg)}70%{transform:scale(1.06,.92) translateY(2%) skewX(-3deg)}}
+.dbl .emb{position:absolute;inset:0;z-index:1;pointer-events:none}
+.dbl .emb i{position:absolute;bottom:-6px;left:var(--x);width:5px;height:5px;border-radius:50%;background:#ffd27a;box-shadow:0 0 6px 2px rgba(255,140,40,.85);opacity:0;animation:ember var(--t) linear var(--d) infinite;will-change:transform,opacity}
+@keyframes ember{0%{opacity:0;transform:translate(0,0) scale(var(--s))}12%{opacity:1}65%{opacity:.85}100%{opacity:0;transform:translate(var(--w),-125px) scale(.15)}}
+.dbl.ign{animation:dblPop 1s var(--out)}
+@keyframes dblPop{0%{transform:scale(.95)}35%{transform:scale(1.035)}100%{transform:none}}
+.dbl.ign .fire{animation:fireUp 1.7s var(--out)}
+@keyframes fireUp{0%{transform:translateY(75%) scaleY(.4);opacity:0}35%{transform:translateY(-18%) scaleY(1.6);opacity:1}100%{transform:none;opacity:.7}}
+.dbl.ign .gf .fsvg{animation:fsBoom 1.1s var(--out),flick 1.4s ease-in-out 1.1s infinite}
+@keyframes fsBoom{0%{transform:scale(.2) rotate(-14deg);opacity:0}45%{transform:scale(1.5) rotate(5deg);opacity:1}70%{transform:scale(.9)}100%{transform:none}}
+.dbl.ign::after{content:"";position:absolute;inset:0;z-index:3;border-radius:inherit;background:radial-gradient(circle at 43px 50%,rgba(255,236,170,.95),rgba(255,140,40,.5) 28%,transparent 62%);opacity:0;animation:dblFlash 1.3s ease-out;pointer-events:none}
+@keyframes dblFlash{0%{opacity:0}14%{opacity:1}100%{opacity:0}}
+.dbl.ign .gt{animation:gtIn .8s var(--out) .3s both}
+@keyframes gtIn{from{opacity:0;transform:translateX(-12px)}to{opacity:1;transform:none}}
+.dbl .spk{position:absolute;left:43px;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:#ffe08a;box-shadow:0 0 8px 2px rgba(255,150,40,.9);z-index:4;pointer-events:none;opacity:0;animation:spark 1.2s cubic-bezier(.15,.7,.3,1) var(--dl) forwards}
+@keyframes spark{0%{opacity:1;transform:rotate(var(--a)) translateX(0) scale(1.3)}100%{opacity:0;transform:rotate(var(--a)) translateX(var(--r)) scale(.3)}}
+@media (prefers-reduced-motion:reduce){.dbl .fire i,.dbl .emb i,.dbl.on .fsvg,.dbl.ign,.dbl.ign *,.dbl.ign::after{animation:none!important}.dbl .emb{display:none}}
+/* v214 : date de naissance */
+.bday .kick{margin:16px 0 8px}.bday .kick:first-child{margin-top:0}
+.mgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.mgrid button{padding:12px 4px;border-radius:14px;background:var(--card);box-shadow:inset 0 0 0 1.5px var(--line);font-weight:680;transition:transform .15s var(--out)}
+.mgrid button:active{transform:scale(.95)}
+.mgrid button.on{background:var(--btn);color:var(--btnInk);box-shadow:none}
+.bd-age{margin-top:16px;text-align:center;font-weight:750;font-size:1.1rem;color:var(--ink)}
+/* v214 : bulle du tutoriel */
+#cm .bub .bb{display:flex;align-items:center;gap:10px}
+#cm .bub .nx{padding:0 18px;font-size:.95rem}
+.bday .stepper{margin:0;gap:12px}.bday .stepper input{width:160px;font-size:2.6rem;padding:0}
