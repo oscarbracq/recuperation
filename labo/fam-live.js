@@ -21,7 +21,7 @@ ACT.start = t => {
   const v = UI.ver || 'full', wk = famWeekFor(s), reco = famReco();
   const items = famVersion(s, v, wk).map(x => {
     const sg = famSuggest(x.ex, x.t, {comeback: reco.comeback});
-    return {ex: x.ex, role: x.role, t: x.t, note: x.note || '', sug: sg, sets: [...Array(x.t.sets)].map(() => ({kg: sg.kg ?? '', reps: '', done: false}))};
+    return {ex: x.ex, role: x.role, t: x.t, note: x.note || '', sug: sg, sets: [...Array(x.t.sets)].map(() => ({kg: '', reps: '', done: false}))};
   });
   closeSheets();
   liveOpen({sid: s.id, name: s.name, v, date: today(), t0: Date.now(), cur: 0, items, rest: null});
@@ -54,6 +54,9 @@ function liveClose() {
   UI.tab = 'today'; window.scrollTo(0, 0); renderTab(true);
 }
 const allDone = it => it.sets.length > 0 && it.sets.every(s => s.done);
+// La charge en gris : celle de la série d'avant, sinon la charge conseillée. Si on ne touche à rien, c'est elle qui compte.
+const kgPh = (it, j) => { for (let k = j - 1; k >= 0; k--) { const v = numv(it.sets[k].kg); if (it.sets[k].done && v > 0) return v; } return it.sug?.kg ?? null; };
+const repPh = (it, fail) => fail ? 'max' : it.sug?.reps && !it.sug.first ? it.sug.reps : it.t.reps[0] === it.t.reps[1] ? it.t.reps[0] : it.t.reps[0] + '-' + it.t.reps[1];
 function warmHtml(items) {
   return `<details class="card wuc" style="padding:14px 16px;margin-bottom:14px" open><summary style="font-weight:650;cursor:pointer">D'abord l'échauffement · 5${NB}min <small class="muted">· touche un mouvement pour le voir</small></summary>${warmList(items || [], 6)}</details>`;
 }
@@ -65,9 +68,9 @@ function setRow(it, e, s, j) {
       <span class="u"><input inputmode="decimal" enterkeyhint="done" data-f="dv" value="${esc(val)}" placeholder="${esc(durVal(t.reps[0], du))}" aria-label="Durée, ${DU[du][1]}"><button type="button" class="ducy" data-act="lv-du" data-j="${j}" aria-label="Changer l'unité">${DU[du][1]}</button></span>
       <button class="ck" data-act="lv-ck" data-j="${j}" aria-label="Fait">${ic('check')}</button></div>`;
   }
-  const ph = fail ? 'max' : it.sug?.reps && !it.sug.first ? it.sug.reps : t.reps[0] === t.reps[1] ? t.reps[0] : t.reps[0] + '-' + t.reps[1];
+  const ph = repPh(it, fail), kp = kgPh(it, j);
   return `<div class="set ${s.done ? 'done' : ''}" data-j="${j}"><span class="sn ${fail ? 'f' : ''}">${fail ? 'À<br>FOND' : j + 1}</span>
-    ${e.unit === 'kg' ? `<span class="u"><input inputmode="decimal" enterkeyhint="next" data-f="kg" value="${s.kg === '' || s.kg == null ? '' : esc(String(s.kg).replace('.', ','))}" placeholder="—" aria-label="Charge, série ${j + 1}"><small>kg</small></span>` : `<span class="pdc">${e.unit === 's' ? 'Chrono' : 'Poids du corps'}</span>`}
+    ${e.unit === 'kg' ? `<span class="u"><input inputmode="decimal" enterkeyhint="next" data-f="kg" value="${s.kg === '' || s.kg == null ? '' : esc(String(s.kg).replace('.', ','))}" placeholder="${kp != null ? esc(fkg(kp)) : '—'}" aria-label="Charge, série ${j + 1}"><small>kg</small></span>` : `<span class="pdc">${e.unit === 's' ? 'Chrono' : 'Poids du corps'}</span>`}
     <span class="u"><input inputmode="numeric" enterkeyhint="done" data-f="reps" value="${esc(s.reps ?? '')}" placeholder="${esc(ph)}" aria-label="${e.unit === 's' ? 'Secondes' : 'Répétitions'}, série ${j + 1}"><small>${e.unit === 's' ? 's' : 'rép.'}</small></span>
     <button class="ck" data-act="lv-ck" data-j="${j}" aria-label="Série ${j + 1} faite">${ic('check')}</button></div>${rirRow(it, e, s, j)}`;
 }
@@ -97,17 +100,18 @@ function liveRender(anim, back) {
   const sg = it.sug || {};
   const lastTxt = sg.last ? sg.last.sets.map(s => (numv(s.kg) ? fkg(s.kg) + NB + 'kg×' : '') + s.reps).join(' · ') : '';
   const y = $('.lv-body', L.el)?.scrollTop || 0;
-  L.el.innerHTML = `<div class="lv-top"><button class="iconbtn" data-act="lv-quit" aria-label="Quitter la séance">${ic('close')}</button><div class="lt"><b>${esc(st.name)}${st.v !== 'full' ? ' · ' + FAM_VER[st.v] : ''}</b><small id="lvClock">${clock(Date.now() - st.t0)}</small></div><button class="iconbtn" data-act="lv-info" aria-label="Comment faire">${ic('info')}</button></div>
+  L.el.innerHTML = `<div class="lv-top"><button class="iconbtn" data-act="lv-quit" aria-label="Quitter la séance">${ic('close')}</button><div class="lt"><b>${esc(st.name)}${st.v !== 'full' ? ' · ' + FAM_VER[st.v] : ''}</b><small id="lvClock">${clock(Date.now() - st.t0)}</small></div><span class="iconbtn ghostsp" aria-hidden="true"></span></div>
     <div class="lv-prog"><i style="width:${Math.round(100 * done / Math.max(1, total))}%"></i></div>
     <div class="lv-tabs">${st.items.map((x, i) => `<button class="${i === st.cur ? 'on' : allDone(x) ? 'done' : ''}" data-act="lv-go" data-i="${i}" aria-label="Exercice ${i + 1}">${allDone(x) && i !== st.cur ? ic('check') : i + 1}</button>`).join('')}</div>
     <div class="lv-body"><div class="lv-ex ${back ? 'back' : ''}" ${anim && !RM.matches ? '' : 'style="animation:none"'}>
       ${st.cur === 0 && !done ? warmHtml(st.items) : ''}
       <div class="kick t">Exercice ${st.cur + 1} sur ${st.items.length}</div>
-      <h2>${esc(e.n)}</h2><p class="muted">${esc(e.g)}</p>
-      <div class="stats"><div><b>${e.act ? famDur(t.reps[0]) : t.sets + NB + '×' + NB + rr}</b><small>${e.act ? 'à faire' : 'séries × ' + (e.unit === 's' ? 'secondes' : 'rép.')}</small></div>${t.rir != null ? `<div><b>${t.rir === 0 ? 'Échec' : t.rir}</b><small>${t.rir === 0 ? 'jusqu\'au bout' : 'en réserve'}</small></div>` : ''}${t.rest ? `<div><b>${t.rest >= 60 ? (t.rest % 60 ? Math.floor(t.rest / 60) + NB + 'min' + NB + (t.rest % 60) : t.rest / 60 + NB + 'min') : t.rest + NB + 's'}</b><small>de repos</small></div>` : ''}</div>
+      <h2><button class="exn" data-act="lv-info" aria-label="Comment faire : ${esc(e.n)}">${esc(e.n)}${ic('info')}</button></h2><p class="muted">${esc(e.g)}</p>
+      <div class="stats">${e.act ? `<div><b>${famDur(t.reps[0])}</b><small>à faire</small></div>` : `<button data-act="lv-adj" aria-label="Changer les séries et les répétitions"><b>${t.sets + NB + '×' + NB + (e.unit === 's' ? famDur(t.reps[0]) : rr)}</b><small>séries × ${e.unit === 's' ? 'durée' : 'rép.'} ${ic('edit')}</small></button>`}${t.rir != null ? `<div><b>${t.rir === 0 ? 'Échec' : t.rir}</b><small>${t.rir === 0 ? 'jusqu\'au bout' : 'en réserve'}</small></div>` : ''}${e.act ? '' : `<button data-act="lv-adj" aria-label="Changer le repos"><b>${t.rest ? restTxt(t.rest) : 'Aucun'}</b><small>de repos ${ic('edit')}</small></button>`}</div>
       ${t.fail ? `<p class="hint">${ic('bolt')}<span>Dernière série : à fond, jusqu'à ne plus pouvoir en faire une de plus.</span></p>` : ''}
       <p class="hint" style="color:var(--ink)">${ic('info')}<span>${esc(e.cue)}</span></p>
       ${sg.why ? `<p class="hint">${ic('spark')}<span>${esc(sg.why)}</span></p>` : lastTxt ? `<p class="hint">${ic('chart')}<span>La dernière fois : ${esc(lastTxt)}</span></p>` : sg.first && e.unit === 'kg' ? `<p class="hint">${ic('spark')}<span>Première fois : prends une charge facile, tu ajusteras à la série suivante.</span></p>` : ''}
+      ${e.unit === 'kg' && !e.act ? '<p class="tiny muted" style="margin:2px 0 0">En gris : ce qui est conseillé. Écris autre chose seulement si tu as changé.</p>' : ''}
       ${it.note ? `<p class="hint">${ic('msg')}<span>Oscar : ${esc(it.note)}</span></p>` : ''}
       <div class="sets">${it.sets.map((s, j) => setRow(it, e, s, j)).join('')}</div>
       <button class="addset" data-act="lv-add">+ Ajouter une série</button>
@@ -131,8 +135,8 @@ ACT['lv-ck'] = t => {
     if (fail) { const i = $(`.set[data-j="${j}"] input[data-f=reps]`, UI.live.el); i?.focus(); toast('Jusqu\'au bout : combien de répétitions ?'); return; }
     s.reps = String(it.sug?.reps && !it.sug.first ? it.sug.reps : it.t.reps[0]);   // case vide = le bas de la fourchette : la progression reste honnête
   }
+  if (EXF[it.ex].unit === 'kg' && !(numv(s.kg) > 0)) { const kp = kgPh(it, j); if (kp != null) s.kg = String(kp); }   // charge en gris = charge validée
   s.done = true; s.at = Date.now();
-  for (let k = j + 1; k < it.sets.length; k++) if (it.sets[k].kg === '' || it.sets[k].kg == null) it.sets[k].kg = s.kg;
   buzz(14); liveSave();
   const ad = allDone(it), lastEx = st.cur === st.items.length - 1;
   liveRender(false);
@@ -154,7 +158,7 @@ const liveGo = i => { const st = UI.live.st, b = i < st.cur; st.cur = clamp(i, 0
 ACT['lv-go'] = t => liveGo(Number(t.dataset.i));
 ACT['lv-next'] = () => liveGo(UI.live.st.cur + 1);
 ACT['lv-skip'] = () => { const st = UI.live.st; if (st.cur === st.items.length - 1) ACT['lv-finish'](); else liveGo(st.cur + 1); };
-ACT['lv-add'] = () => { const it = UI.live.st.items[UI.live.st.cur], l = it.sets.at(-1); if (it.sets.length >= 10) return; it.sets.push({kg: l?.kg ?? '', reps: '', done: false}); liveSave(); liveRender(false); buzz(6); };
+ACT['lv-add'] = () => { const it = UI.live.st.items[UI.live.st.cur], l = it.sets.at(-1); if (it.sets.length >= 10) return; it.sets.push({kg: '', reps: '', done: false}); it.t.sets = it.sets.length; liveSave(); liveRender(false); buzz(6); };
 ACT['lv-info'] = () => ACT.exinfo({dataset: {ex: UI.live.st.items[UI.live.st.cur].ex}});
 ACT['lv-swap'] = () => {
   const it = UI.live.st.items[UI.live.st.cur], e = EXF[it.ex], p = prof(), eq = famEquip(p);
@@ -164,7 +168,7 @@ ACT['lv-swap'] = () => {
 };
 ACT['lv-swapto'] = t => {
   const st = UI.live.st, it = st.items[st.cur], ex = t.dataset.ex, sg = famSuggest(ex, it.t), nd = it.sets.filter(s => s.done).length;
-  const fresh = n => [...Array(Math.max(1, n))].map(() => ({kg: sg.kg ?? '', reps: '', done: false}));
+  const fresh = n => [...Array(Math.max(1, n))].map(() => ({kg: '', reps: '', done: false}));
   if (nd) { const rest = it.sets.length - nd; it.sets = it.sets.filter(s => s.done); st.items.splice(st.cur + 1, 0, {...it, ex, sug: sg, sets: fresh(rest)}); st.cur++; }
   else { it.ex = ex; it.sug = sg; it.sets = fresh(it.sets.length); }
   closeSheets(); liveSave(); liveRender(true); toast('Exercice remplacé'); buzz(8);
@@ -193,7 +197,7 @@ function restShow() {
   let b = $('.restbox'); const r = UI.live?.st.rest; if (!r) return;
   if (!b) { b = el('div', 'restbox'); b.setAttribute('role', 'timer'); document.body.append(b); }
   const was = UI.anim; UI.anim = false;
-  b.innerHTML = `${ring(1, {s: 76, w: 6, c: '#fff', label: ''})}<div class="rt"><b>Repos</b><small>Respire, bois une gorgée d'eau.</small></div><div class="rbtns"><button class="btn" data-act="rest-skip">Passer</button><button class="btn ghost" data-act="rest-add">+15${NB}s</button></div>`;
+  b.innerHTML = `${ring(1, {s: 76, w: 6, c: '#fff', label: ''})}<div class="rt"><b>Repos</b><small>Respire, bois une gorgée d'eau.</small></div><div class="rbtns"><button class="btn" data-act="rest-skip">Passer</button><span class="rpm"><button class="btn ghost" data-act="rest-add" data-d="-15" aria-label="15 secondes de moins">−15</button><button class="btn ghost" data-act="rest-add" data-d="15" aria-label="15 secondes de plus">+15</button></span></div>`;
   UI.anim = was; b.classList.remove('end'); requestAnimationFrame(() => b.classList.add('on'));
   restLoop();
 }
@@ -224,9 +228,38 @@ function restEnd(skipped) {
   setTimeout(() => { if (!b.classList.contains('on')) b.remove(); }, 1900);
 }
 ACT['rest-skip'] = () => { restEnd(true); tutoEv('rest-skip'); };
-ACT['rest-add'] = () => { const r = UI.live?.st.rest; if (r) { r.end += 15000; r.dur += 15; liveSave(); buzz(6); } };
+// Plus ou moins de repos pendant le repos : on change aussi le repos prévu de cet exercice (pour les séries suivantes).
+ACT['rest-add'] = t => {
+  const r = UI.live?.st.rest; if (!r) return; const d = Number(t?.dataset?.d) || 15, left = (r.end - Date.now()) / 1000;
+  if (d < 0 && left <= 5) return restEnd(true);
+  r.end += d * 1000; r.dur = Math.max(5, r.dur + d); liveSave(); buzz(6);
+  const it = UI.live.st.items[UI.live.st.cur]; if (it?.t) { it.t.rest = clamp((it.t.rest || 0) + d, 0, 600); liveSave(); liveRender(false); }
+};
+// Adapter l'exercice en direct : séries, répétitions (ou durée), repos. La réserve visée, elle, reste réglée par l'appli.
+ACT['lv-adj'] = () => {
+  const L0 = UI.live; if (!L0) return; const it = L0.st.items[L0.st.cur], e = EXF[it.ex], sx = e.unit === 's';
+  const RL = [0, 15, 30, 45, 60, 75, 90, 120, 150, 180, 240, 300];
+  const body = () => { const t = it.t, rr = sx ? famDur(t.reps[0]) : t.reps[0] === t.reps[1] ? String(t.reps[0]) : t.reps[0] + '-' + t.reps[1];
+    return `<div class="adj"><div><span>Séries</span><span class="stp"><button data-a="s" data-d="-1" aria-label="Une série de moins">${ic('minus')}</button><i>${it.sets.length}</i><button data-a="s" data-d="1" aria-label="Une série de plus">${ic('plus')}</button></span></div>
+      <div><span>${sx ? 'Durée' : 'Répétitions'}</span><span class="stp"><button data-a="r" data-d="-1" aria-label="Moins">${ic('minus')}</button><i>${rr}</i><button data-a="r" data-d="1" aria-label="Plus">${ic('plus')}</button></span></div>
+      <div><span>Repos</span><span class="stp"><button data-a="p" data-d="-1" aria-label="Moins de repos">${ic('minus')}</button><i>${t.rest ? restTxt(t.rest) : 'Aucun'}</i><button data-a="p" data-d="1" aria-label="Plus de repos">${ic('plus')}</button></span></div></div>
+      <p class="tiny muted">Trop dur ou trop facile aujourd'hui ? Adapte ici. La réserve visée, elle, est réglée par l'appli selon tes séances.</p>`; };
+  const o = sheet({title: esc(e.n), body: body()});
+  o.sh.addEventListener('click', ev => {
+    const b = ev.target.closest('[data-a]'); if (!b) return; const d = Number(b.dataset.d), t = it.t;
+    if (b.dataset.a === 's') {
+      if (d > 0 && it.sets.length < 10) it.sets.push({kg: '', reps: '', done: false});
+      if (d < 0 && it.sets.length > 1) { const k = it.sets.map(x => x.done).lastIndexOf(false); if (k >= 0 && it.sets.filter(x => !x.done).length) it.sets.splice(k, 1); else return toast('Les séries faites restent.'); }
+      t.sets = it.sets.length;
+    } else if (b.dataset.a === 'r') {
+      const st = sx ? (t.reps[0] >= 120 ? 15 : 5) : 1, lo = clamp(t.reps[0] + d * st, sx ? 5 : 1, sx ? 3600 : 50), w = t.reps[1] - t.reps[0];
+      t.reps = [lo, lo + w]; if (it.sug) it.sug = {...it.sug, reps: null};
+    } else { t.rest = RL[clamp(RL.indexOf(RL.reduce((a, x) => Math.abs(x - t.rest) < Math.abs(a - t.rest) ? x : a, 90)) + d, 0, RL.length - 1)]; }
+    buzz(5); liveSave(); liveRender(false); o.sh.querySelector('.sh-b').innerHTML = body();
+  });
+};
 
-// ---------- La fin : enregistrement, records, confettis ----------
+// ---------- La fin : enregistrement, records, la flamme qui se remplit ----------
 function liveFinish() {
   const L = UI.live; if (!L || L.done) return;
   restEnd(true);
@@ -234,41 +267,100 @@ function liveFinish() {
   const actMin = Math.round(st.items.filter(x => EXF[x.ex]?.act).reduce((a, x) => a + x.sets.filter(s => s.done).reduce((b, s) => b + (Number(s.reps) || 0), 0), 0) / 60);
   const log = {id, date: st.date, at: new Date(st.t0).toTimeString().slice(0, 5), sid: st.sid, name: st.name, v: st.v, min: Math.max(1, actMin, Math.round((Date.now() - st.t0) / 60000)),
     items: st.items.map(x => ({ex: x.ex, t: {sets: x.t.sets, reps: x.t.reps, rir: x.t.rir}, sets: x.sets.map(s => ({kg: numv(s.kg), reps: Number(s.reps) || 0, rir: s.rir ?? null, done: !!s.done}))}))};
-  const before = famLogs(), gap = before.length ? ddiff(st.date, before.at(-1).date) : null, wkBefore = famWeekCount(st.date);
+  const before = famLogs(), gap = before.length ? ddiff(st.date, before.at(-1).date) : null, mon = monday(st.date), need = famNeed(famGoal()), wkBefore = famWeekDone(mon);
   log.records = famRecords(log).map(r => ({ex: r.ex, kg: r.kg, reps: r.reps})); log.ton = Math.round(famTonnage(log));
   const {id: _, ...data} = log; FS.put('log', id, data);
   liveDrop(); L.done = id; wake(false); clearInterval(L.tick);
-  const n = before.length + 1, recs = log.records, goal = famGoal(), weekNow = wkBefore + 1 >= goal && wkBefore < goal;
+  const n = before.length + 1, recs = log.records, wkAfter = famWeekDone(mon), weekNow = wkBefore < need && wkAfter >= need;
   const msg = n === 1 ? pickR(FAM_MSG.first) : gap != null && gap > 10 ? pickR(FAM_MSG.comeback) : recs.length ? pickR(FAM_MSG.record) : st.v !== 'full' ? pickR(FAM_MSG.light) : pickR(FAM_MSG.done);
   const mile = FAM_MSG.milestone[n], sets = famSetsDone(log);
-  L.el.innerHTML = `<div class="fin" style="overflow-y:auto;height:100%"><div class="bigck">${ic('check')}</div>
+  const left = Math.max(0, need - wkAfter);
+  L.el.innerHTML = `<div class="fin" style="overflow-y:auto;height:100%"><div class="ffill" id="ffill"><i class="fglow"></i><canvas aria-hidden="true"></canvas></div>
+    <p class="ffl" id="ffl"><b>Objectif séances</b><span><b class="num" id="ffn">${Math.min(wkBefore, need)}</b>/${need} cette semaine</span></p>
     <h1>${n === 1 ? 'Première séance !' : 'Séance faite !'}</h1><p class="muted" style="max-width:32ch">${esc(msg)}</p>
     <div class="grid3"><div><b data-count="${log.min}">${log.min}</b><small>minutes</small></div><div><b data-count="${sets}">${sets}</b><small>séries</small></div><div><b data-count="${log.ton}">${fbig(log.ton)}</b><small>kg soulevés</small></div></div>
     ${recs.length ? `<div class="recs">${recs.map((r, i) => `<div class="rec" style="animation-delay:${0.5 + i * 0.12}s">${ic('trophy')}<span><b>${esc(EXF[r.ex]?.n || r.ex)}</b><br><small>${r.kg ? u(fkg(r.kg), 'kg') + ' × ' + r.reps : u(r.reps, EXF[r.ex]?.unit === 's' ? 's' : 'rép.')} · nouveau record</small></span></div>`).join('')}</div>` : ''}
-    ${weekNow ? `<p class="fin-note t">${esc(pickR(FAM_MSG.week))}</p>` : ''}
+    ${weekNow ? `<p class="fin-note t">${esc(pickR(FAM_MSG.week))}</p>` : left ? `<p class="fin-note">Encore ${plural(left, 'séance', 'séances')} cette semaine pour ta flamme.</p>` : ''}
     ${mile ? `<p class="fin-note g">${esc(mile)}</p>` : ''}
     <div class="rpe"><b>C'était dur comment ?</b><div class="sg">${[[3, 'Facile'], [5, 'Correct'], [7, 'Dur'], [9, 'Très dur']].map(([v, l]) => `<button data-act="lv-rpe" data-v="${v}">${l}</button>`).join('')}</div></div>
     <button class="btn" data-act="lv-close" style="margin-top:auto;max-width:420px">Terminer</button></div>`;
   UI.anim = true; countUp(L.el); UI.anim = false;
   buzz(recs.length ? [30, 50, 30, 50, 60] : [25, 50, 25]);
-  setTimeout(() => confetti(recs.length || n === 1 || weekNow ? 1.5 : 1), 250);
+  flameFill($('#ffill', L.el), Math.min(1, wkBefore / need), Math.min(1, wkAfter / need), weekNow, () => { const f = $('#ffn', L.el); if (f) f.textContent = Math.min(wkAfter, need); });
   if (TU) tutoEnd(true);
 }
 ACT['lv-rpe'] = t => { const id = UI.live?.done, l = id && FS.get('log', id); if (l) FS.put('log', id, {...l, rpe: Number(t.dataset.v)}); $$('.rpe button').forEach(c => c.classList.toggle('on', c === t)); buzz(6); };
 ACT['lv-close'] = () => liveClose();
-function confetti(power = 1) {
-  if (RM.matches) return;
-  const c = el('canvas'); c.id = 'confetti'; document.body.append(c);
-  const dpr = Math.min(2, devicePixelRatio || 1), W = innerWidth, H = innerHeight;
-  c.width = W * dpr; c.height = H * dpr; c.style.width = W + 'px'; c.style.height = H + 'px';
-  const x = c.getContext('2d'); x.scale(dpr, dpr);
-  const COL = ['#F0453A', '#2F74F5', '#13A869', '#E89B12', '#0B1733', '#FFD66B'];
-  const P = [...Array(Math.round(130 * power))].map((_, i) => ({x: W / 2 + (Math.random() - 0.5) * 80, y: H * 0.3, vx: (Math.random() - 0.5) * 14, vy: -Math.random() * 14 - 5, r: Math.random() * 6.3, vr: (Math.random() - 0.5) * 0.35, w: 6 + Math.random() * 6, h: 5 + Math.random() * 7, c: COL[i % COL.length]}));
+// La flamme de la fin de séance : vide au départ, elle se remplit de feu jusqu'à la part de l'objectif de la semaine
+// (2 séances sur 3 : aux 2/3). Des braises montent de la surface. Si cette séance donne la flamme de la semaine, la
+// flamme se remplit jusqu'en haut puis s'embrase : éclair de lumière, onde, gerbe d'étincelles, et elle reste en feu.
+const FLAME_D = 'M12 22.5a7 7 0 0 0 7-7c0-4.8-4.2-7-4.8-11.8-3.2 2.1-6.4 5.9-6.4 10.1-1.1-.6-1.7-1.7-1.9-3-1.1 1.5-1.9 3-1.9 4.7a7 7 0 0 0 8 7z';
+function flameFill(box, from, to, big, onFull) {
+  if (!box) return;
+  const cv = box.querySelector('canvas'), W = 200, H = 250, dpr = Math.min(2, devicePixelRatio || 1);
+  cv.width = W * dpr; cv.height = H * dpr; cv.style.width = W + 'px'; cv.style.height = H + 'px';
+  const x = cv.getContext('2d'), P = new Path2D(FLAME_D), k = 8.4, ox = (W - 24 * k) / 2, oy = H - 10 - 22.5 * k;
+  const TOP = 3.6, BOT = 22.5, ink = getComputedStyle(box).color, glow = box.querySelector('.fglow');
+  const E = [], t0 = performance.now(), D0 = 450, DUR = 600 + 2200 * Math.max(0.25, to - from);
+  let lv = from, fire = 0, won = false, last = t0;
+  const ease = q => q < 0.5 ? 4 * q * q * q : 1 - Math.pow(-2 * q + 2, 3) / 2;
+  const spawn = (n, yS, hot) => { for (let i = 0; i < n; i++) E.push({x: 6.5 + Math.random() * 11, y: yS, vx: (Math.random() - 0.5) * 0.02, vy: -(0.012 + Math.random() * 0.03) * (hot ? 1.7 : 1), r: 0.1 + Math.random() * (hot ? 0.26 : 0.18), l: 1, d: 0.006 + Math.random() * 0.012, out: Math.random() < (hot ? 0.45 : 0.18)}); };
+  const draw = (now) => {
+    const dt = Math.min(48, now - last) / 16.7; last = now;
+    x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, W, H);
+    x.save(); x.translate(ox, oy); x.scale(k, k);
+    const y = BOT - lv * (BOT - TOP + 0.6);
+    if (lv > 0.002) {
+      x.save(); x.clip(P);
+      const g = x.createLinearGradient(0, BOT, 0, y - 1); g.addColorStop(0, '#C9241B'); g.addColorStop(0.55, '#F0612A'); g.addColorStop(1, '#FFC23D');
+      x.fillStyle = g; x.beginPath(); x.moveTo(0, 30);
+      for (let i = 0; i <= 24; i += 0.5) x.lineTo(i, y + Math.sin(i * 1.3 + now / 260) * 0.28 + Math.sin(i * 0.7 - now / 410) * 0.18);
+      x.lineTo(24, 30); x.closePath(); x.fill();
+      x.globalCompositeOperation = 'lighter';                      // la lueur chaude à la surface
+      const h = x.createLinearGradient(0, y - 1.2, 0, y + 2.5); h.addColorStop(0, 'rgba(255,210,90,0)'); h.addColorStop(0.4, 'rgba(255,214,120,.55)'); h.addColorStop(1, 'rgba(255,140,40,0)');
+      x.fillStyle = h; x.fillRect(0, y - 1.2, 24, 3.7);
+      x.restore();
+    }
+    // Les braises : elles montent de la surface ; certaines sortent de la flamme et s'éteignent dans l'air.
+    if (lv > 0.02 && !RM.matches && E.length < 120 && Math.random() < (fire ? 0.9 : 0.45)) spawn(fire ? 2 : 1, y + 0.3, fire);
+    x.globalCompositeOperation = 'lighter';
+    for (let i = E.length - 1; i >= 0; i--) {
+      const p = E[i]; p.x += (p.vx + Math.sin(now / 300 + i) * 0.006) * dt * 6; p.y += p.vy * dt * 6; p.l -= p.d * dt;
+      if (p.l <= 0 || (!p.out && p.y < y - 2.5)) { E.splice(i, 1); continue; }
+      const a = Math.max(0, p.l), c = a > 0.7 ? '255,214,120' : a > 0.35 ? '255,140,45' : '220,70,25';
+      x.fillStyle = `rgba(${c},${(a * 0.9).toFixed(2)})`; x.beginPath(); x.arc(p.x, p.y, p.r * (0.5 + a * 0.5), 0, 6.283); x.fill();
+    }
+    x.globalCompositeOperation = 'source-over';
+    x.lineWidth = 0.55; x.lineJoin = 'round'; x.strokeStyle = lv >= 0.999 ? '#F0612A' : ink; x.globalAlpha = lv >= 0.999 ? 0.9 : 0.55; x.stroke(P); x.globalAlpha = 1;
+    x.restore();
+    if (glow) glow.style.opacity = (0.15 + lv * 0.6 + fire * 0.25).toFixed(2);
+  };
+  if (RM.matches) { lv = to; fire = big || to >= 1 ? 1 : 0; draw(t0); onFull?.(); if (big) box.classList.add('won'); return; }
+  const loop = now => {
+    if (!box.isConnected) return;
+    const q = Math.min(1, Math.max(0, (now - t0 - D0) / DUR)); lv = from + (to - from) * ease(q);
+    if (q >= 1 && !won) {
+      won = true; onFull?.();
+      if (big) { fire = 0.01; box.classList.add('won'); buzz([30, 40, 30, 40, 80]); flameBurst(box); spawn(60, TOP + 6, true); }
+      else if (to >= 1) fire = 1;
+    }
+    if (big && fire > 0 && fire < 1) fire = Math.min(1, fire + 0.03);
+    draw(now); requestAnimationFrame(loop);
+  };
+  requestAnimationFrame(loop);
+}
+// La grande gerbe : un éclair, une onde qui part de la flamme, des centaines d'étincelles qui retombent doucement.
+function flameBurst(box) {
+  const r = box.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height * 0.55, c = el('canvas'); c.className = 'fburst'; document.body.append(c);
+  const dpr = Math.min(2, devicePixelRatio || 1), W = innerWidth, H = innerHeight; c.width = W * dpr; c.height = H * dpr; c.style.width = W + 'px'; c.style.height = H + 'px';
+  const x = c.getContext('2d'), P = [...Array(220)].map(() => { const a = Math.random() * 6.283, v = 2 + Math.random() * 9; return {x: cx, y: cy, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 3, r: 1 + Math.random() * 2.6, l: 1, d: 0.006 + Math.random() * 0.01}; });
   const t0 = performance.now();
-  const f = t => {
-    const k = (t - t0) / 1000; x.clearRect(0, 0, W, H);
-    for (const p of P) { p.vy += 0.34; p.vx *= 0.985; p.x += p.vx; p.y += p.vy; p.r += p.vr; x.save(); x.translate(p.x, p.y); x.rotate(p.r); x.globalAlpha = Math.max(0, 1 - k / 2.6); x.fillStyle = p.c; x.fillRect(-p.w / 2, -p.h / 2, p.w, p.h * Math.abs(Math.cos(p.r * 2))); x.restore(); }
-    if (k < 2.6) requestAnimationFrame(f); else c.remove();
+  const f = now => {
+    const T = (now - t0) / 1000; x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, W, H); x.globalCompositeOperation = 'lighter';
+    if (T < 0.5) { const g = x.createRadialGradient(cx, cy, 0, cx, cy, 60 + T * 700); g.addColorStop(0, `rgba(255,220,140,${(0.55 * (1 - T / 0.5)).toFixed(2)})`); g.addColorStop(1, 'rgba(255,120,40,0)'); x.fillStyle = g; x.fillRect(0, 0, W, H); }
+    if (T < 1.1) { x.strokeStyle = `rgba(255,170,70,${(0.7 * (1 - T / 1.1)).toFixed(2)})`; x.lineWidth = 6 * (1 - T / 1.1) + 1; x.beginPath(); x.arc(cx, cy, 30 + T * 420, 0, 6.283); x.stroke(); }
+    for (const p of P) { p.vx *= 0.985; p.vy = p.vy * 0.985 + 0.09; p.x += p.vx; p.y += p.vy; p.l -= p.d; if (p.l <= 0) continue; const c2 = p.l > 0.6 ? '255,236,170' : p.l > 0.3 ? '255,160,60' : '230,80,30'; x.fillStyle = `rgba(${c2},${p.l.toFixed(2)})`; x.beginPath(); x.arc(p.x, p.y, p.r, 0, 6.283); x.fill(); }
+    if (T < 3.2 && c.isConnected) requestAnimationFrame(f); else c.remove();
   };
   requestAnimationFrame(f);
 }
@@ -290,7 +382,7 @@ const TUTO = [
   {id: 'plan', next: true, get: () => tuOn('train') && $('[data-act=wk]')?.closest('.card'), text: 'Ta semaine. Touche + sur un jour pour noter quelque chose de rapide : vélo, marche, un exercice.'},
   {id: 'mynew', next: true, get: () => tuOn('train') && $('#app [data-act=my-new]'), text: 'Ici, tu crées ta propre séance. Elle se range dans ton programme, avec son échauffement.'},
   {id: 'go-food', ev: 'tab-food', get: () => tuNav('food'), text: 'Maintenant, touche « Repas ».'},
-  {id: 'food', next: true, get: () => tuOn('food') && ($('.card.energy') || $('.hand')?.closest('.card')), text: () => $('.card.energy') ? 'Tes calories et tes protéines du jour. Les barres se remplissent avec les repas que tu coches.' : 'La règle de la main : la bonne quantité à chaque repas, sans peser.'},
+  {id: 'food', next: true, get: () => tuOn('food') && ($('.card.energy') || $('#app .card')), text: 'Tes calories et tes protéines du jour. Les barres se remplissent avec les repas que tu coches.'},
   {id: 'meals', next: true, get: () => tuOn('food') && $('#mealList'), text: 'Touche « + Choisir » pour ajouter un plat ou un aliment. Touche le rond quand c\'est mangé.'},
   {id: 'go-prog', ev: 'tab-prog', get: () => tuNav('prog'), text: 'Touche « Progrès ».'},
   {id: 'prog', next: true, get: () => tuOn('prog') && $('#app .card'), text: 'Tes progrès : tes semaines réussies, tes séances, tes kilos soulevés. Tout se remplit tout seul.'},
@@ -298,7 +390,7 @@ const TUTO = [
   {id: 'open', ev: 'open-sess', get: () => tuOn('today') && $('#todayCard[data-act=sess]'), lost: () => 'final', text: 'Voici ta séance. Touche la carte pour voir ce qu\'il y a dedans.'},
   {id: 'ver', ev: 'ver', get: () => $('.sh.on .seg'), lost: () => (closeSheets(), 'open'), text: 'Peu de temps ou petite forme ? Choisis ta version. Pour une 1re fois, Express (15 min) suffit.'},
   {id: 'start', ev: 'start', get: () => $('.sh.on .sh-f [data-act=start]') || (!$('.sh.on') && $('#todayCard [data-act=start]')), lost: () => (closeSheets(), 'open'), text: 'Tout est prêt. Lance la séance !'},
-  {id: 'check', ev: 'check', get: () => UI.live && !UI.live.done && !$('.sh.on') && $('.live .set:not(.done)'), lost: () => UI.live ? null : 'open', text: 'Fais ta 1re série. Change la charge si besoin, puis touche ✓.'},
+  {id: 'check', ev: 'check', get: () => UI.live && !UI.live.done && !$('.sh.on') && $('.live .set:not(.done)'), lost: () => UI.live ? null : 'open', text: 'Fais ta 1re série. En gris : ce qui est conseillé. Change-le si besoin, puis touche la coche.'},
   {id: 'rest', ev: 'rest-skip', get: () => $('.restbox.on [data-act=rest-skip]'), lost: () => 'final', text: 'Le repos démarre tout seul. Touche « Passer » quand tu es prêt(e).'},
   {id: 'final', final: true, text: () => UI.live ? 'Bravo, tu sais tout ! Continue ta séance à ton rythme. Oscar verra tes progrès.' : 'Tu connais l\'appli ! Ta séance t\'attend sur l\'accueil quand tu veux.'}
 ];

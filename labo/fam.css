@@ -822,3 +822,53 @@ body.dragging .dayrow.dz{background:color-mix(in srgb,var(--t2) 45%,transparent)
 .dbl.ign::after{background:radial-gradient(ellipse at 50% 110%,rgba(255,170,70,.55),transparent 70%);animation:dblFlash 1.6s ease-out}
 @media (prefers-reduced-motion:reduce){.arow,.warmup .wu,.sh-b.slin,.sh-b.slback,.astar.pop .ic{animation:none}.dbl.on{background:radial-gradient(120% 90% at 30% 120%,#b8460f 0%,#5a1a08 45%,#1c0a08 100%)}}
 .sh .sh-f:has(#afoot:empty){display:none}
+/* ---------- v216 ---------- */
+/* Repas : la règle de la main sur une ligne, puis le bon réflexe, en bas de page */
+.handc{margin:14px 2px 0}
+.hand1{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.hand1 div{background:var(--card2);border-radius:12px;padding:7px 4px;text-align:center;line-height:1.2;min-width:0}
+.hand1 small{display:block;font-size:.68rem;color:var(--ink3);font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hand1 b{display:block;font-size:.78rem;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.handc .tiny{margin:6px 2px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ftip{display:flex;gap:8px;align-items:flex-start;margin:12px 2px 4px;font-size:.84rem;color:var(--ink2);line-height:1.4}
+.ftip .ic{width:16px;height:16px;flex:none;margin-top:2px;color:var(--gold)}
+/* Badges : une icône dessinée */
+.bdg i .ic{width:26px;height:26px;stroke-width:2}
+/* Bouton + : liste sans image ; Créer une séance en grand */
+.arow.out{animation:none;opacity:0;max-height:0;overflow:hidden;transition:opacity .2s,max-height .25s var(--out)}
+.apick{min-height:52px;padding-left:8px}
+.mknew{width:100%}
+/* Nom d'exercice qui ouvre sa fiche */
+.exn{display:inline-flex;align-items:center;gap:8px;text-align:left;font:inherit;color:inherit;padding:0;border-radius:10px}
+.exn .ic{width:.8em;height:.8em;color:var(--t);flex:none}
+.exn:active{opacity:.6}
+.pickd .exn{flex:1}.pickd .exn .ic{width:20px;height:20px}
+.ghostsp{visibility:hidden}
+/* Séance : séries, répétitions et repos se touchent pour s'adapter */
+.stats>button{padding:10px 4px;text-align:center;display:flex;flex-direction:column;gap:2px;align-items:center;color:inherit;font:inherit;transition:background .15s}
+.stats>button:active{background:var(--card2)}
+.stats>*+*{border-left:1px solid var(--line)}
+.stats small .ic{width:11px;height:11px;vertical-align:-1px;margin-left:2px}
+.adj{display:flex;flex-direction:column;gap:10px}
+.adj>div{display:flex;align-items:center;justify-content:space-between;gap:12px;font-weight:650}
+.adj .stp{width:190px}.adj .stp button{width:46px;height:46px}.adj .stp i{font-size:1rem}
+.restbox .rpm{display:flex;gap:6px}.restbox .rpm .btn{flex:1;padding:0 10px;min-width:52px}
+/* Planning : les jours passés en retrait, aujourd'hui surligné */
+.dayrow.past .dn,.dayrow.past .rest-day{opacity:.45}
+.dayrow.past .dc>*{opacity:.72}
+.dayrow.today{background:color-mix(in srgb,var(--t) 6%,transparent);border-radius:14px;margin:4px -10px;padding:12px 10px;border-bottom-color:transparent;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--t) 22%,transparent)}
+.dayrow.today .dn small{color:var(--t)}
+.dghost{box-sizing:border-box;will-change:transform}
+/* Fin de séance : la flamme qui se remplit */
+.ffill{position:relative;width:200px;height:250px;margin:-14px auto -8px;color:var(--ink3);flex:none}
+.ffill canvas{position:relative;display:block}
+.fglow{position:absolute;left:50%;top:58%;width:240px;height:240px;margin:-120px 0 0 -120px;border-radius:50%;background:radial-gradient(circle,rgba(255,150,60,.55),rgba(255,110,40,.18) 45%,transparent 70%);opacity:.15;pointer-events:none;transition:opacity .3s}
+.ffill.won{animation:fwon 1.1s var(--out)}
+@keyframes fwon{0%{transform:scale(1)}18%{transform:scale(1.2)}40%{transform:scale(.96)}62%{transform:scale(1.05)}100%{transform:scale(1)}}
+.ffill.won+.ffl{animation:pop .6s var(--out)}
+.ffl{display:flex;flex-direction:column;align-items:center;gap:2px;margin:0;font-size:.9rem;color:var(--ink2)}
+.ffl>b{font-size:.74rem;text-transform:uppercase;letter-spacing:.04em;color:var(--f)}
+.ffl .num{font-size:1.1rem;color:var(--ink)}
+.fin-note:not(.t):not(.g){background:var(--card2);color:var(--ink2)}
+.fburst{position:fixed;inset:0;z-index:95;pointer-events:none}
+@media (prefers-reduced-motion:reduce){.ffill.won,.ffill.won+.ffl{animation:none}}

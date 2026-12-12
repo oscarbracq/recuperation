@@ -210,16 +210,16 @@ const sportName = k => (FAM_SPORTS.find(x => x[0] === k) || [0, 'Sport'])[1];
 // 2 min pour chauffer, 2 à 4 mouvements pour les parties qui vont travailler, puis 1 série légère du 1er exercice.
 // ex : la fiche (et la vidéo) d'un exercice proche, pour voir le geste.
 const FAM_WU = {
-  cardio: {n: 'Marche rapide, vélo ou rameur', d: '2 min', ic: '🚶', steps: ['Un rythme où tu peux encore parler.', 'Le cœur monte doucement, le corps chauffe.']},
-  squat: {n: 'Squats lents au poids du corps', d: '10 fois', ic: '🦵', ex: 'squatpdc', steps: ['Pieds largeur d\'épaules, bras devant toi.', 'Descends lentement comme pour t\'asseoir, talons au sol.', 'Remonte en poussant le sol. Va un peu plus bas à chaque fois.']},
-  fente: {n: 'Fentes arrière', d: '5 par jambe', ic: '🦵', ex: 'fente', steps: ['Debout, fais un grand pas en arrière.', 'Descends le genou arrière vers le sol, sans le poser.', 'Reviens et change de jambe.']},
-  hinge: {n: 'Bascules du buste (« bonjour »)', d: '10 fois', ic: '🙇', steps: ['Debout, mains sur les hanches, genoux un peu pliés.', 'Penche le buste en avant en poussant les fesses en arrière, dos bien plat.', 'Tu sens l\'arrière des cuisses s\'étirer : remonte en serrant les fesses.']},
-  cheville: {n: 'Montées sur la pointe des pieds', d: '15 fois', ic: '🦶', steps: ['Debout, une main sur un mur si besoin.', 'Monte sur la pointe des pieds, lentement.', 'Redescends les talons jusqu\'au sol.']},
-  bras: {n: 'Grands cercles de bras', d: '10 par sens', ic: '🙆', steps: ['Debout, bras tendus sur les côtés.', 'Fais de grands cercles lents, vers l\'avant.', 'Puis 10 vers l\'arrière.']},
-  mur: {n: 'Pompes contre un mur', d: '10 fois', ic: '🧱', ex: 'pompes', steps: ['Mains sur un mur à hauteur d\'épaules, un grand pas en arrière.', 'Corps droit de la tête aux talons.', 'Plie les coudes vers le mur, puis pousse.']},
-  omo: {n: 'Serrer les omoplates', d: '12 fois', ic: '🤸', steps: ['Debout, bras tendus devant toi.', 'Tire les épaules en arrière : les omoplates se rapprochent.', 'Relâche, sans plier les coudes.']},
-  chat: {n: 'Dos rond, dos creux', d: '8 fois', ic: '🐈', steps: ['À quatre pattes, mains sous les épaules.', 'Arrondis le dos en soufflant, la tête rentre.', 'Creuse le dos en inspirant, le regard devant.']},
-  light: {n: '1 série légère', d: '10 rép.', ic: '🏋️', steps: ['Le 1er exercice de ta séance, avec la moitié de ta charge.', 'Lentement, pour bien sentir le geste.']}
+  cardio: {n: 'Marche rapide, vélo ou rameur', d: '2 min', steps: ['Un rythme où tu peux encore parler.', 'Le cœur monte doucement, le corps chauffe.']},
+  squat: {n: 'Squats lents au poids du corps', d: '10 fois', ex: 'squatpdc', steps: ['Pieds largeur d\'épaules, bras devant toi.', 'Descends lentement comme pour t\'asseoir, talons au sol.', 'Remonte en poussant le sol. Va un peu plus bas à chaque fois.']},
+  fente: {n: 'Fentes arrière', d: '5 par jambe', ex: 'fente', steps: ['Debout, fais un grand pas en arrière.', 'Descends le genou arrière vers le sol, sans le poser.', 'Reviens et change de jambe.']},
+  hinge: {n: 'Bascules du buste (« bonjour »)', d: '10 fois', steps: ['Debout, mains sur les hanches, genoux un peu pliés.', 'Penche le buste en avant en poussant les fesses en arrière, dos bien plat.', 'Tu sens l\'arrière des cuisses s\'étirer : remonte en serrant les fesses.']},
+  cheville: {n: 'Montées sur la pointe des pieds', d: '15 fois', steps: ['Debout, une main sur un mur si besoin.', 'Monte sur la pointe des pieds, lentement.', 'Redescends les talons jusqu\'au sol.']},
+  bras: {n: 'Grands cercles de bras', d: '10 par sens', steps: ['Debout, bras tendus sur les côtés.', 'Fais de grands cercles lents, vers l\'avant.', 'Puis 10 vers l\'arrière.']},
+  mur: {n: 'Pompes contre un mur', d: '10 fois', ex: 'pompes', steps: ['Mains sur un mur à hauteur d\'épaules, un grand pas en arrière.', 'Corps droit de la tête aux talons.', 'Plie les coudes vers le mur, puis pousse.']},
+  omo: {n: 'Serrer les omoplates', d: '12 fois', steps: ['Debout, bras tendus devant toi.', 'Tire les épaules en arrière : les omoplates se rapprochent.', 'Relâche, sans plier les coudes.']},
+  chat: {n: 'Dos rond, dos creux', d: '8 fois', steps: ['À quatre pattes, mains sous les épaules.', 'Arrondis le dos en soufflant, la tête rentre.', 'Creuse le dos en inspirant, le regard devant.']},
+  light: {n: '1 série légère', d: '10 rép.', steps: ['Le 1er exercice de ta séance, avec la moitié de ta charge.', 'Lentement, pour bien sentir le geste.']}
 };
 function famWarm(items, n = 6) {
   const P = new Set((items || []).map(x => EXF[x.ex]?.pat).filter(Boolean)), L = ['cardio'];
@@ -378,7 +378,7 @@ function famWeek(prog, k = today()) {
   return {w, block: Math.floor(w / 4), n: (w % 4) + 1, deload: w % 4 === 3};
 }
 function famTarget(it, wk) {
-  const t = {sets: it.sets, reps: [...it.reps], rir: it.rir, rest: it.rest, fail: !!it.fail};
+  const t = {sets: it.sets, reps: [...it.reps], rir: it.rirAuto ? famRirAuto(it.ex) : it.rir, rest: it.rest, fail: !!it.fail};
   if (it.prog5 && wk.block >= 1) Object.assign(t, {sets: 5, reps: [5, 5], rir: 2, rest: 150});
   if (EXF[it.ex]?.act) return t;                                         // une activité garde sa durée
   if (wk.deload) { t.sets = Math.max(2, t.sets - 1); if (t.rir != null) t.rir++; t.fail = false; }
@@ -428,13 +428,63 @@ function famHist(exId) {
 }
 const famInc = (e, kg) => e.eq[0] === 'kb' ? 4 : e.eq.includes('halteres') ? (kg < 10 ? 1 : 2) : 2.5;
 const e1rm = (kg, r) => kg * (1 + r / 30);
+// La charge de départ, sans IA : une charge de travail moyenne (10 répétitions) en part du poids du corps, pour chaque
+// type d'exercice et de matériel, ajustée au sexe, à l'âge, au niveau, puis aux répétitions et à la réserve visées.
+// Si la personne a déjà fait un exercice proche (même mouvement), on part de sa vraie force sur celui-là.
+const KG_ID = {squat: 0.75, sqfront: 0.6, presse: 1.5, sdt: 1, rdl: 0.6, thrust: 0.9, dcbarre: 0.6, dchalt: 0.22, dmhalt: 0.15, dmbarre: 0.4, rowbarre: 0.5, rowhalt: 0.25,
+  tirvert: 0.55, tirhoriz: 0.5, chestpress: 0.5, legcurl: 0.35, legext: 0.45, curl: 0.1, curlmarteau: 0.11, tripoulie: 0.2, elevlat: 0.06, gobelet: 0.25, swing: 0.2,
+  landmine: 0.25, lombaire: 0.1, facepull: 0.15, fermier: 0.35, mollets: 0.5, abduction: 0.4, x_sqhack: 0.9, x_presse1: 0.7, x_sdttrap: 1, x_sdtsumo: 0.95,
+  x_goodmorning: 0.35, x_thrustmach: 0.8, x_pontbarre: 0.7, x_dcinc: 0.5, x_dcinchalt: 0.2, x_dcserre: 0.5, x_peckdeck: 0.35, x_dips: 0.15, x_arnold: 0.12,
+  x_curlbarre: 0.25, x_curlez: 0.25, x_barrefront: 0.25, x_tricorde: 0.18, x_hauss: 0.3, x_haussbarre: 0.6, x_mollassis: 0.4, x_adductmach: 0.4};
+const KG_PAT = {squat: 0.7, hinge: 0.75, lunge: 0.45, glute: 0.8, calf: 0.6, adduct: 0.4, hpush: 0.55, vpush: 0.38, hpull: 0.5, vpull: 0.55, delts: 0.12, arms: 0.22, core: 0.2, carry: 0.35, power: 0.35, cardio: 0.2};
+const KG_EQ = {barre: 1, machine: 1, poulie: 0.85, halteres: 0.4, kb: 0.45};
+const UP = new Set(['hpush', 'vpush', 'hpull', 'vpull', 'delts', 'arms']);
+const famKgRatio = e => KG_ID[e.id] ?? (KG_PAT[e.pat] || 0.3) * (KG_EQ[e.eq.find(q => KG_EQ[q])] || 0.4);
+const KB_SIZES = [4, 6, 8, 10, 12, 14, 16, 20, 24, 28, 32, 40];
+function famKgRound(e, kg) {
+  const q = e.eq.find(x => KG_EQ[x]) || e.eq[0];
+  if (q === 'kb') return KB_SIZES.reduce((a, b) => Math.abs(b - kg) < Math.abs(a - kg) ? b : a, 4);
+  if (q === 'halteres') return Math.max(1, kg < 10 ? Math.round(kg) : Math.round(kg / 2) * 2);
+  const r = Math.max(q === 'barre' ? 20 : 2.5, Math.round(kg / 2.5) * 2.5);
+  return r;
+}
+function famEstKg(exId, t) {
+  const e = EXF[exId]; if (!e || e.act || e.unit !== 'kg' || !e.eq.some(q => KG_EQ[q])) return null;
+  const p = prof(), reps = (t?.reps?.[0] || 10) + (t?.rir ?? 2);
+  // 1) Un exercice proche déjà fait : sa force estimée (1 répétition max), convertie avec les rapports des deux exercices.
+  let rm = null;
+  for (const l of famLogs().slice(-40)) for (const x of l.items || []) {
+    const o = EXF[x.ex]; if (!o || o.id === e.id || o.pat !== e.pat || o.unit !== 'kg') continue;
+    for (const s of x.sets || []) if (s.done && Number(s.kg) > 0) { const v = e1rm(Number(s.kg), Number(s.reps) || 1) * famKgRatio(e) / famKgRatio(o); if (!rm || v > rm) rm = v; }
+  }
+  // 2) Sinon : le poids du corps, le sexe, l'âge et le niveau.
+  if (!rm) {
+    const bw = Number(p.kg) || (p.sex === 'f' ? 65 : 75), age = Number(p.age) || 35, lvl = Number(p.level) || 1;
+    const sexF = p.sex === 'f' ? (UP.has(e.pat) ? 0.55 : 0.7) : 1;
+    const ageF = age < 18 ? 0.7 : age <= 40 ? 1 : Math.max(0.55, 1 - (age - 40) * 0.011);
+    const lvF = ({1: 0.5, 2: 0.75, 3: 1})[lvl] || 0.5;
+    rm = bw * famKgRatio(e) * sexF * ageF * lvF * (1 + 10 / 30);
+  }
+  const kg = rm / (1 + reps / 30);
+  return kg > 0 ? famKgRound(e, kg) : null;
+}
+// La réserve visée (répétitions qu'il reste en fin de série) dans ses propres séances : réglée par l'appli, jamais par la
+// personne (sinon tout devient trop facile). Selon l'objectif et le niveau ; plus de marge les 2 premières fois.
+function famRirAuto(exId) {
+  const p = prof(), e = EXF[exId]; if (!e || e.act || e.unit === 's') return null;
+  let r = ({force: 2, muscle: 2, sport: 2, gras: 2, os: 3, sante: 3})[p.goal] ?? 2;
+  if ((p.level || 1) === 1) r++;
+  if (famHist(exId).length < 2) r = Math.max(r, 3);
+  if ((p.age || 30) < 18) r = Math.max(r, 2);
+  return Math.min(4, r);
+}
 // La charge proposée : progression double. Toutes les séries en haut de la fourchette (sans aller plus loin que
 // prévu) → on ajoute un cran. Bien trop facile (2 en réserve de plus que prévu) → un cran aussi. Loin du bas → on
 // baisse d'un cran. Sinon même charge, une répétition de plus.
 function famSuggest(exId, t, opt = {}) {
   const e = EXF[exId], H = famHist(exId);
   if (e?.act) return {kg: null, reps: t.reps[0], why: ''};            // une activité : la durée prévue, sans « record »
-  if (!H.length) return {kg: null, reps: t.reps[1], why: '', first: true};
+  if (!H.length) { const kg = famEstKg(exId, t); return {kg, reps: t.reps[1], why: kg ? 'Charge conseillée pour commencer, d\'après ton profil : ajuste-la si besoin.' : '', first: true, est: !!kg}; }
   const ws = H[0].sets, best = Math.max(...ws.map(s => Number(s.reps) || 0)), lastRir = ws.at(-1)?.rir;
   const allTop = ws.every(s => (Number(s.reps) || 0) >= t.reps[1]);
   if (e.unit !== 'kg' || !ws.some(s => Number(s.kg) > 0)) {
@@ -683,7 +733,7 @@ function famDayEat(k) {
 // ---------- Les calories (Mifflin-St Jeor : la formule la plus juste chez l'adulte) ----------
 // Au repos = ce que le corps brûle allongé toute la journée (cœur, cerveau, chaleur).
 // Par jour = au repos × l'activité de la journée, plus les séances de la semaine.
-const FAM_ACTLV = [[1.2, 'Surtout assis(e)', 'Bureau, études, voiture, canapé', '🪑'], [1.375, 'Un peu debout', 'Debout de temps en temps, un peu de marche', '🚶'], [1.55, 'Souvent debout', 'Commerce, enseignement, soins : je marche beaucoup', '🛒'], [1.725, 'Travail physique', 'Chantier, manutention : toujours en mouvement', '🏗️']];
+const FAM_ACTLV = [[1.2, 'Surtout assis(e)', 'Bureau, études, voiture, canapé'], [1.375, 'Un peu debout', 'Debout de temps en temps, un peu de marche'], [1.55, 'Souvent debout', 'Commerce, enseignement, soins : je marche beaucoup'], [1.725, 'Travail physique', 'Chantier, manutention : toujours en mouvement']];
 // Les calories brûlées par le sport d'un jour : (MET − 1) × poids × heures (le « 1 », le repos, est déjà compté).
 // Muscu ≈ 5 MET ; activités : leur MET ; sport du questionnaire : FAM_SPORT_MET.
 function famExKcal(k, p = prof()) {

@@ -15,17 +15,18 @@
 <link rel="manifest" href="fam.webmanifest">
 <link rel="icon" href="fam-192.png">
 <link rel="apple-touch-icon" href="fam-180.png">
-<link rel="stylesheet" href="fam.css?v=7">
+<link rel="stylesheet" href="fam.css?v=8">
 <script>/* Le thème et la grande écriture avant le premier affichage (pas d'éclair blanc). */
 try { const p = JSON.parse(localStorage.getItem('fam:prefs') || '{}'); if (p.theme && p.theme !== 'auto') document.documentElement.dataset.theme = p.theme; if (p.big) document.documentElement.setAttribute('data-big', ''); } catch (e) {}
 /* Android : on garde la proposition d'installation pour notre propre bouton « Installer l'application ». */
 window.FAM_BIP = null; addEventListener('beforeinstallprompt', e => { e.preventDefault(); window.FAM_BIP = e; document.dispatchEvent(new Event('fam-bip')); });</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" defer></script>
-<script src="fam-data.js?v=7" defer></script>
-<script src="fam-core.js?v=7" defer></script>
-<script src="fam.js?v=7" defer></script>
-<script src="fam-live.js?v=7" defer></script>
-<script src="fam-tips.js?v=7" defer></script>
+<script src="fam-data.js?v=8" defer></script>
+<script src="fam-lib.js?v=8" defer></script>
+<script src="fam-core.js?v=8" defer></script>
+<script src="fam.js?v=8" defer></script>
+<script src="fam-live.js?v=8" defer></script>
+<script src="fam-tips.js?v=8" defer></script>
 </head>
 <body>
 <div id="splash" aria-hidden="true"><div class="sp"><div class="sp-t"><span>T</span><span>N</span><span>R</span></div><div class="sp-f">FAMILLE</div><i class="sp-l"></i></div></div>

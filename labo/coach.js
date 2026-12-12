@@ -148,7 +148,7 @@ function planner(uid, prog, mine) {
   famUse();
   const nm = id => S.find(s => s.id === id)?.name || 'Séance';
   return `<section class="card cplan"><div class="row sb"><h3>Planning</h3><span class="small muted">Fais glisser une séance sur un jour</span></div>
-    <div class="cpal">${S.map(s => `<span class="cchip ${s.mine ? 'mine' : ''}" draggable="true" data-sid="${esc(s.id)}"><i>${esc(s.mine ? '★' : s.id)}</i>${esc(s.name)}</span>`).join('')}</div>
+    <div class="cpal">${S.map(s => `<span class="cchip ${s.mine ? 'mine' : ''}" draggable="true" data-sid="${esc(s.id)}"><i>${s.mine ? '<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.9l-5.2 2.8 1-5.9L3.5 9.7l5.9-.8z"/></svg>' : esc(s.id)}</i>${esc(s.name)}</span>`).join('')}</div>
     ${weeks.map((w, wi) => `<p class="kick">${wi ? 'Semaine prochaine' : 'Cette semaine'} · du ${dparse(w.mon).getDate()}/${dparse(w.mon).getMonth() + 1}</p><div class="cweek">${w.rows.map((r, i) => {
       const k = r.k, on = w.days.includes(k), past = k < t, sid = w.pin[k];
       return `<div class="cday ${on ? 'on' : ''} ${past ? 'past' : ''} ${k === t ? 'today' : ''}" data-k="${k}"><small>${DN[i]} ${dparse(k).getDate()}</small>${on ? `<b class="${sid ? 'pin' : ''}">${esc(sid ? nm(sid) : r.sess ? r.sess.name : 'Séance')}</b>${past ? '' : `<button class="cx" data-c="pdel" data-k="${k}" title="Enlever">×</button>`}` : past ? '' : '<em>Repos</em>'}</div>`;

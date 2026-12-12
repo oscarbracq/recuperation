@@ -82,38 +82,78 @@ const FAM_EX = [
 ];
 const EXF = Object.fromEntries(FAM_EX.map(([id, n, g, pat, eq, place, lvl, zones, cue, steps, unit, alt]) => [id, {id, n, g, pat, eq, place, lvl, zones, cue, steps, unit, alt}]));
 
-// Activités d'endurance libres (vélo, marche, natation…) : on les ajoute à une séance avec une durée (secondes,
-// minutes ou heures). Elles ne sont jamais mises d'office dans un programme (le moteur ne lit que FAM_EX).
-// [id, nom, mots pour la recherche, dépense en MET (1 = au repos), consigne]
+// Les activités (vélo, marche, natation, foot…) : on les ajoute au planning avec une durée (secondes, minutes ou heures).
+// Elles ne sont jamais mises d'office dans un programme (le moteur ne lit que FAM_EX).
+// [id, nom, mots pour la recherche, dépense en MET (1 = au repos), consigne, famille] · rangées des plus pratiquées aux moins pratiquées.
+// Familles (les bulles du bouton +) : cardio, renfo (renforcement), coll (sport collectif), doux (détente), autre (tout le reste).
 const FAM_ACT = [
-  ['a_velo', 'Vélo (dehors)', 'velo bicyclette vtt cyclisme route balade', 6, 'Selle à hauteur de hanche, une jambe presque tendue en bas.'],
-  ['a_veloapp', 'Vélo d\'appartement', 'velo appartement elliptique home trainer biking spinning', 5.5, 'Règle la selle : la jambe est presque tendue en bas du coup de pédale.'],
-  ['a_marche', 'Marche', 'marche promenade balade pied', 3.5, 'Marche d\'un bon pas, les bras bougent avec toi.'],
-  ['a_marcherap', 'Marche rapide', 'marche rapide sportive pied', 4.5, 'Le pas est rapide : tu peux parler, mais pas chanter.'],
-  ['a_nordique', 'Marche nordique', 'marche nordique batons', 5, 'Plante le bâton à côté du pied arrière et pousse derrière toi.'],
-  ['a_rando', 'Randonnée', 'randonnee rando montagne chemin', 6, 'Petits pas dans les montées, et bois souvent.'],
-  ['a_course', 'Course à pied', 'course footing jogging courir running', 8, 'Un rythme où tu peux encore dire une phrase.'],
-  ['a_tapis', 'Tapis de course', 'tapis course marche salle', 6, 'Tiens-toi droit, sans t\'accrocher aux poignées.'],
-  ['a_natation', 'Natation', 'natation nage piscine nager', 6, 'Souffle dans l\'eau, inspire quand la bouche sort.'],
-  ['a_aquagym', 'Aquagym', 'aquagym aquabike piscine eau', 4, 'L\'eau porte le corps : bouge grand, sans à-coups.'],
-  ['a_rameur', 'Rameur', 'rameur aviron rowing', 7, 'Pousse d\'abord avec les jambes, puis tire avec les bras.'],
-  ['a_ellip', 'Vélo elliptique', 'elliptique velo salle cardio', 5, 'Pousse avec les talons, tiens-toi droit.'],
-  ['a_danse', 'Danse', 'danse zumba salsa bal', 5, 'Amuse-toi : tout mouvement compte.'],
-  ['a_yoga', 'Yoga ou stretching', 'yoga stretching etirements souplesse pilates', 2.5, 'Respire lentement, ne force jamais dans une posture.'],
-  ['a_pilates', 'Pilates', 'pilates gainage tapis', 3, 'Ventre rentré, mouvements lents et précis.'],
-  ['a_tennis', 'Tennis ou padel', 'tennis padel badminton raquette ping pong', 7, 'Échauffe bien les épaules avant de taper fort.'],
-  ['a_golf', 'Golf (à pied)', 'golf parcours', 4.5, 'Marche entre les trous, échauffe le dos avant.'],
-  ['a_jardin', 'Jardinage', 'jardinage jardin bricolage tonte', 4, 'Plie les jambes pour soulever, pas le dos.'],
-  ['a_boxe', 'Boxe', 'boxe combat sac frappe', 8, 'Garde les mains hautes et souffle à chaque coup.']
+  ['a_marche', 'Marche', 'marche promenade balade pied', 3.5, 'Marche d\'un bon pas, les bras bougent avec toi.', 'cardio'],
+  ['a_course', 'Course à pied', 'course footing jogging courir running', 8, 'Un rythme où tu peux encore dire une phrase.', 'cardio'],
+  ['a_velo', 'Vélo extérieur', 'velo exterieur bicyclette cyclisme route balade dehors', 6, 'Selle à hauteur de hanche, une jambe presque tendue en bas.', 'cardio'],
+  ['a_natation', 'Natation', 'natation nage piscine nager', 6, 'Souffle dans l\'eau, inspire quand la bouche sort.', 'cardio'],
+  ['a_rando', 'Randonnée', 'randonnee rando montagne chemin', 6, 'Petits pas dans les montées, et bois souvent.', 'cardio'],
+  ['a_veloapp', 'Vélo intérieur', 'velo interieur appartement home trainer biking spinning salle', 5.5, 'Règle la selle : la jambe est presque tendue en bas du coup de pédale.', 'cardio'],
+  ['a_yoga', 'Yoga', 'yoga souplesse respiration', 2.5, 'Respire lentement, ne force jamais dans une posture.', 'doux'],
+  ['a_foot', 'Football', 'football foot futsal ballon soccer', 7, 'Échauffe bien les cuisses et les adducteurs avant de frapper fort.', 'coll'],
+  ['a_tennis', 'Tennis', 'tennis raquette', 7, 'Échauffe bien les épaules avant de taper fort.', 'autre'],
+  ['a_nordique', 'Marche nordique', 'marche nordique batons', 5, 'Plante le bâton à côté du pied arrière et pousse derrière toi : les bras travaillent aussi.', 'cardio'],
+  ['a_danse', 'Danse', 'danse zumba salsa bal hip hop', 5, 'Amuse-toi : tout mouvement compte.', 'autre'],
+  ['a_pilates', 'Pilates', 'pilates gainage tapis', 3, 'Ventre rentré, mouvements lents et précis.', 'renfo'],
+  ['a_crosstrain', 'Cross-training', 'cross training crossfit hiit fonctionnel', 8, 'La technique avant la vitesse : ralentis dès que le geste se dégrade.', 'renfo'],
+  ['a_circuit', 'Circuit training', 'circuit training renforcement cours collectif bodypump', 7, 'Garde un rythme régulier d\'un atelier à l\'autre.', 'renfo'],
+  ['a_basket', 'Basket-ball', 'basket basketball ballon panier', 6.5, 'Atterris genoux souples après chaque saut.', 'coll'],
+  ['a_padel', 'Padel', 'padel raquette', 6, 'Échauffe les épaules et les mollets avant le match.', 'autre'],
+  ['a_badminton', 'Badminton', 'badminton volant raquette', 5.5, 'Petits pas rapides, genoux souples.', 'autre'],
+  ['a_ski', 'Ski', 'ski alpin descente piste', 5.3, 'Échauffe les cuisses avant la première descente.', 'autre'],
+  ['a_hand', 'Handball', 'handball hand ballon', 8, 'Échauffe bien les épaules avant de tirer.', 'coll'],
+  ['a_volley', 'Volley-ball', 'volley volleyball beach ballon', 4, 'Atterris genoux souples après chaque saut.', 'coll'],
+  ['a_rugby', 'Rugby', 'rugby ballon ovale', 8.3, 'Échauffe le cou et les épaules avant les contacts.', 'coll'],
+  ['a_boxe', 'Boxe', 'boxe combat sac frappe kick thai', 8, 'Garde les mains hautes et souffle à chaque coup.', 'autre'],
+  ['a_judo', 'Judo, lutte', 'judo lutte jujitsu grappling', 10, 'Échauffe bien le cou et les épaules avant les chutes.', 'autre'],
+  ['a_karate', 'Karaté, arts martiaux', 'karate taekwondo kung fu mma arts martiaux aikido', 10, 'Échauffe les hanches avant les coups de pied.', 'autre'],
+  ['a_equit', 'Équitation', 'equitation cheval poney', 5.5, 'Dos droit, talons bas, regard devant.', 'autre'],
+  ['a_golf', 'Golf', 'golf parcours', 4.5, 'Marche entre les trous, échauffe le dos avant.', 'autre'],
+  ['a_escalade', 'Escalade', 'escalade bloc grimpe mur', 8, 'Pousse avec les jambes, les bras servent surtout à tenir.', 'autre'],
+  ['a_petanque', 'Pétanque', 'petanque boules', 2.5, 'Plie les jambes pour ramasser les boules.', 'autre'],
+  ['a_tapis', 'Tapis de course', 'tapis course marche salle', 6, 'Tiens-toi droit, sans t\'accrocher aux poignées.', 'cardio'],
+  ['a_ellip', 'Vélo elliptique', 'elliptique velo salle cardio', 5, 'Pousse avec les talons, tiens-toi droit.', 'cardio'],
+  ['a_rameur', 'Rameur', 'rameur aviron rowing', 7, 'Pousse d\'abord avec les jambes, puis tire avec les bras.', 'cardio'],
+  ['a_vtt', 'VTT', 'vtt velo tout terrain montagne', 8.5, 'Debout sur les pédales dans les descentes, genoux souples.', 'cardio'],
+  ['a_aquagym', 'Aquagym', 'aquagym aquabike piscine eau', 4, 'L\'eau porte le corps : bouge grand, sans à-coups.', 'cardio'],
+  ['a_trail', 'Trail', 'trail course nature montagne', 9, 'Raccourcis tes pas dans les montées et dans les descentes.', 'cardio'],
+  ['a_corde', 'Corde à sauter', 'corde sauter', 11, 'Petits sauts sur l\'avant des pieds, poignets qui tournent.', 'cardio'],
+  ['a_stretch', 'Étirements', 'etirements stretching souplesse', 2.3, 'Respire lentement, ne force jamais.', 'doux'],
+  ['a_taichi', 'Tai-chi, qi gong', 'tai chi qi gong qigong', 3, 'Des gestes lents, la respiration guide le mouvement.', 'doux'],
+  ['a_pingpong', 'Tennis de table', 'tennis de table ping pong', 4, 'Genoux souples, petits pas.', 'autre'],
+  ['a_squash', 'Squash', 'squash raquette', 7.3, 'Échauffe-toi bien : les changements de direction sont brusques.', 'autre'],
+  ['a_hockey', 'Hockey', 'hockey glace gazon crosse', 8, 'Échauffe le dos et les hanches avant le match.', 'coll'],
+  ['a_waterpolo', 'Water-polo', 'water polo piscine ballon', 10, 'Bois souvent : on transpire aussi dans l\'eau.', 'coll'],
+  ['a_ultimate', 'Ultimate (frisbee)', 'ultimate frisbee disque', 8, 'Échauffe les cuisses avant les sprints.', 'coll'],
+  ['a_roller', 'Roller', 'roller patins rollers', 7, 'Genoux fléchis, poids du corps vers l\'avant.', 'cardio'],
+  ['a_skifond', 'Ski de fond', 'ski de fond nordique', 9, 'Pousse sur les bâtons, glisse sur une jambe.', 'cardio'],
+  ['a_stepper', 'Escaliers ou stepper', 'escaliers stepper marches', 8, 'Tout le pied sur la marche, le dos droit.', 'cardio'],
+  ['a_snow', 'Snowboard', 'snowboard surf des neiges', 5.3, 'Genoux fléchis, regard dans la direction où tu vas.', 'autre'],
+  ['a_surf', 'Surf, bodyboard', 'surf bodyboard vagues', 3, 'Échauffe bien les épaules avant de ramer.', 'autre'],
+  ['a_kayak', 'Kayak, canoë', 'kayak canoe pagaie', 5, 'La force vient du buste qui tourne, pas seulement des bras.', 'autre'],
+  ['a_paddle', 'Paddle', 'paddle stand up planche', 4, 'Genoux souples, regard au loin pour l\'équilibre.', 'autre'],
+  ['a_voile', 'Voile', 'voile bateau planche a voile', 3, 'Plie les jambes pour tirer sur les cordes.', 'autre'],
+  ['a_patin', 'Patinage', 'patinage patin glace', 7, 'Genoux fléchis, petits pas au début.', 'autre'],
+  ['a_skate', 'Skateboard, trottinette', 'skate skateboard trottinette', 5, 'Genoux fléchis, et un casque.', 'autre'],
+  ['a_escrime', 'Escrime', 'escrime epee fleuret sabre', 6, 'Échauffe bien les cuisses avant les fentes.', 'autre'],
+  ['a_athle', 'Athlétisme', 'athletisme piste sprint saut lancer', 8, 'Échauffe-toi longtemps avant de courir vite.', 'autre'],
+  ['a_gym', 'Gymnastique', 'gymnastique gym agres trampoline', 4, 'Échauffe les poignets et les épaules avant les appuis.', 'autre'],
+  ['a_jardin', 'Jardinage', 'jardinage jardin tonte', 4, 'Plie les jambes pour soulever, pas le dos.', 'autre'],
+  ['a_bricolage', 'Ménage, bricolage', 'menage bricolage travaux maison', 3.5, 'Plie les jambes pour soulever, pas le dos.', 'autre'],
+  // Anciennes activités et intensités de la marche : gardées pour les séances déjà notées, pas dans la liste.
+  ['a_marchelente', 'Marche tranquille', 'marche lente promenade', 2.8, 'Un pas tranquille, les épaules relâchées.', 'cardio', 1],
+  ['a_marcherap', 'Marche rapide', 'marche rapide sportive pied', 4.5, 'Le pas est rapide : tu peux parler, mais pas chanter.', 'cardio', 1]
 ];
-// Le bouton + du planning : chaque activité a sa famille (les onglets) et son image.
-// muscu et abdos ne sont pas des activités à durée : ils ouvrent les exercices (ou une séance du programme).
-const FAM_CATS = [['all', 'Tout'], ['cardio', 'Cardio'], ['renfo', 'Renforcement'], ['sport', 'Sports'], ['doux', 'Détente']];
-const FAM_ACT_UI = {muscu: ['renfo', '🏋️', 'Musculation', 'Une séance ou un exercice'], abdos: ['renfo', '🧱', 'Abdos et gainage', 'Un exercice rapide'],
-  a_velo: ['cardio', '🚴'], a_veloapp: ['cardio', '🚴'], a_marche: ['cardio', '🚶'], a_marcherap: ['cardio', '🚶'], a_nordique: ['cardio', '🥾'], a_rando: ['cardio', '🥾'],
-  a_course: ['cardio', '🏃'], a_tapis: ['cardio', '🏃'], a_natation: ['cardio', '🏊'], a_aquagym: ['cardio', '🏊'], a_rameur: ['cardio', '🚣'], a_ellip: ['cardio', '🚴'],
-  a_pilates: ['renfo', '🤸'], a_danse: ['sport', '💃'], a_tennis: ['sport', '🎾'], a_golf: ['sport', '⛳'], a_boxe: ['sport', '🥊'], a_yoga: ['doux', '🧘'], a_jardin: ['doux', '🌱']};
-for (const [id, n, kw, met, cue] of FAM_ACT) EXF[id] = {id, n, g: 'Cœur, endurance', pat: 'cardio', eq: ['pdc'], place: 'tous', lvl: 1, zones: [], cue, steps: [], unit: 's', alt: [], act: true, kw, met};
+// Les bulles du bouton + (Favoris d'abord, toujours à gauche) ; les 5 favoris de départ : les activités les plus pratiquées.
+const FAM_CATS = [['fav', 'Favoris'], ['all', 'Tout'], ['cardio', 'Cardio'], ['renfo', 'Renforcement'], ['coll', 'Sport collectif'], ['doux', 'Détente'], ['autre', 'Autre activité']];
+const FAM_FAV0 = ['muscu', 'a_marche', 'a_course', 'a_velo', 'a_natation'];
+// La marche : l'intensité se choisit si on veut (elle change seulement la dépense en calories).
+const FAM_WALK = [['a_marchelente', 'Tranquille'], ['a_marche', 'Normale'], ['a_marcherap', 'Rapide']];
+for (const [id, n, kw, met, cue, cat, hide] of FAM_ACT) EXF[id] = {id, n, g: 'Cœur, endurance', pat: 'cardio', eq: ['pdc'], place: 'tous', lvl: 1, zones: [], cue, steps: [], unit: 's', alt: [], act: true, kw, met, cat, hide: !!hide};
 // Une durée lisible : 45 s, 20 min, 1 h 30.
 const famDur = s => { s = Math.round(Number(s) || 0); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, r = s % 60; return h ? h + NB + 'h' + (m ? NB + String(m).padStart(2, '0') : '') : m ? m + NB + 'min' + (r ? NB + r + NB + 's' : '') : r + NB + 's'; };
 
