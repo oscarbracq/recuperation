@@ -558,7 +558,7 @@ const pickDay = L => L[(Number(today().replace(/-/g, '')) % L.length)];
 ACT.force = () => { UI.force = today(); UI.ver = null; renderTab(false); };
 ACT.ver = t => { UI.ver = t.dataset.v; segMove(t); buzz(5); typeof tutoEv === 'function' && tutoEv('ver'); };
 function weekCard() {
-  const plan = famWeekPlan(), done = famWeekCount(), goal = famGoal(), t = today(), mon = monday(t), food = !!famFoodDay(t);
+  const plan = famWeekPlan(), t = today(), mon = monday(t), done = famWeekDone(mon), goal = famGoal(), food = !!famFoodDay(t);
   const fw = food ? famFoodWeek(mon) : 0;
   const sRow = plan.map(r => {
     let cls = 'wd', inner = String(dparse(r.k).getDate());
@@ -642,12 +642,12 @@ function fireRun(card, boost) {
     const loop = t => {
       st.raf = 0; if (!cv.isConnected || !st.vis) { last = 0; return; }
       const dt = Math.min(2.5, last ? (t - last) / 16.7 : 1); last = t;
-      const W = cv.clientWidth, H = cv.clientHeight, dpr = Math.min(2, devicePixelRatio || 1);
+      const W = cv.clientWidth, H = cv.clientHeight, dpr = Math.min(1.5, devicePixelRatio || 1);
       if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.globalCompositeOperation = 'source-over'; ctx.clearRect(0, 0, W, H);
       const b = st.boost ? Math.max(0, 1 - (t - st.boost) / 2200) : 0, heat = 0.55 + 1.5 * b * b;
       // Les flammes naissent au pied de la carte, un peu plus fort sous la flamme (à gauche).
-      for (let n = Math.round(W / 16 * heat * dt); n > 0; n--) {
+      for (let n = st.P.length > 480 ? 0 : Math.round(W / 16 * heat * dt); n > 0; n--) {
         const x = Math.random() < 0.35 ? 20 + Math.random() * 60 : Math.random() * W;
         st.P.push({x, y: H + 8, vx: (Math.random() - 0.5) * 0.5, vy: -(0.7 + Math.random() * 1.1) * (1 + b * 1.4), l: 0, m: 38 + Math.random() * 34 * (1 + b), s: (16 + Math.random() * 18) * (1 + b * 0.5), w: Math.random() * 6.28});
       }
@@ -907,7 +907,8 @@ document.addEventListener('pointermove', e => {
 }, {passive: false});
 document.addEventListener('pointerup', e => { if (DRG.g && e.pointerId === DRG.pid) dragEnd(true); });
 document.addEventListener('pointercancel', () => { if (DRG.g) dragEnd(false); });
-document.addEventListener('click', e => { if (e.target.closest?.('.grip')) { e.stopPropagation(); e.preventDefault(); if (!DRG.moved) toast('Garde le doigt sur ⠿ et fais glisser sur un jour.'); DRG.moved = false; } }, true);
+// Toucher la poignée sans glisser : dans le planning, on choisit le jour dans une liste ; dans le programme, un rappel du geste.
+document.addEventListener('click', e => { const g = e.target.closest?.('.grip'); if (!g) return; e.stopPropagation(); e.preventDefault(); if (!DRG.moved && !(typeof TU !== 'undefined' && TU)) { if (g.dataset.from) ACT.move({dataset: {k: g.dataset.from}}, e); else toast('Garde le doigt sur ⠿ et fais glisser sur un jour.'); } DRG.moved = false; }, true);
 function dragStart() {
   DRG.on = true; DRG.moved = true; buzz(10);
   const src = DRG.g.closest('.prow, .pill'), r = src.getBoundingClientRect(), S = famSess(DRG.id);
@@ -951,7 +952,7 @@ function tTrain() {
       const items = [];
       for (const l of r.logs) items.push(`<button class="pill done" data-act="log" data-id="${l.id}"><span class="badge t" style="width:32px;height:32px;border-radius:10px;display:grid;place-items:center;background:var(--t);color:#fff">${ic('check')}</span><span class="lt"><b>${esc(l.name)}</b><small>${u(l.min || 0, 'min')}${l.sid === 'act' ? '' : ' · ' + plural(famSetsDone(l), 'série', 'séries')}${l.v && l.v !== 'full' ? ' · ' + FAM_VER[l.v].toLowerCase() : ''}</small></span>${ic('chevR')}</button>`);
       if (r.state === 'missed') items.push(`<div class="pill miss"><span class="lt"><b>Séance pas faite</b><small>Pas grave : la suivante t'attend.</small></span>${r.k >= dadd(t, -3) ? `<button class="btn sm soft" data-act="move" data-k="${r.k}">Déplacer</button>` : ''}</div>`);
-      if (r.state === 'today' || r.state === 'next') items.push(`<div class="pill ${r.sess.mine ? 'mine' : ''}" data-act="sess" data-id="${r.sess.id}" role="button" tabindex="0"><span class="lt"><b>${esc(r.sess.name)}</b><small>${esc(r.sess.mine ? 'Ma séance' : r.sess.sub || '')}</small></span><button class="btn sm soft" data-act="move" data-k="${r.k}">Déplacer</button>${r.k >= t ? `<span class="grip" data-drag="${r.sess.id}" data-from="${r.k}" aria-label="Glisser sur un autre jour">⠿</span>` : ''}</div>`);
+      if (r.state === 'today' || r.state === 'next') items.push(`<div class="pill ${r.sess.mine ? 'mine' : ''}" data-act="sess" data-id="${r.sess.id}" role="button" tabindex="0"><span class="lt"><b>${esc(r.sess.name)}</b><small>${esc(r.sess.mine ? 'Ma séance' : r.sess.sub || '')}</small></span>${r.k >= t ? `<span class="grip" data-drag="${r.sess.id}" data-from="${r.k}" role="button" aria-label="Changer de jour">⠿</span>` : `<button class="btn sm soft" data-act="move" data-k="${r.k}">Déplacer</button>`}</div>`);
       if (sp && (r.sportPlanned || r.sport.length)) items.push(r.sport.length ? `<div class="pill sp"><span class="lt"><b>${esc(sportName(sp))}</b><small>Faite · ${u(r.sport[0].min, 'min')}</small></span></div>`
         : `<button class="pill sp" data-act="sp-day" data-k="${r.k}"><span class="lt"><b>${esc(sportName(sp))}</b><small>${r.k < t ? 'Pas notée' : 'Prévue'}</small></span>${ic('chevR')}</button>`);
       for (const a of r.ag) if (!a.done) items.push(agPill(a, r.k, t));
