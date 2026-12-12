@@ -693,10 +693,15 @@ function dblShow() {
 }
 // Après chaque affichage : une flamme vient d'être gagnée aujourd'hui ? On fête ça (une seule fois).
 function flameCheck() {
-  if (UI.screen !== 'main' || UI.live || $('.sh.on') || typeof TU !== 'undefined' && TU) return;
+  if (UI.screen !== 'main' || UI.live || $('.sh.on') || $('.fmom') || typeof TU !== 'undefined' && TU) return;
   const t = today(), mon = monday(t), key = 'fam:flames:' + t, before = JSON.parse(localStorage.getItem(key) || 'null');
   const d = famDayFlame(t), fdOn = !!famFoodDay(t), now = {giga: d.giga, food: d.food, wk: famWeekDone(mon) >= famNeed(), fwk: fdOn && famFoodWeek(mon) >= FAM_FOOD_NEED};
   localStorage.setItem(key, JSON.stringify(now));
+  // Une journée repas réussie : la flamme repas se remplit. Si c'est aussi la journée parfaite, elle s'allume ensuite.
+  if (before && now.food && !before.food) {
+    const fw = famFoodWeek(mon), big = now.fwk && !before.fwk, gg = now.giga && !before.giga;
+    return flameMoment({kind: 'r', title: big ? 'Objectif repas atteint !' : 'Journée repas réussie !', text: big ? 'Tes repas de la semaine sont réussis : ta flamme brille.' : 'Tes repas du jour sont cochés : bien joué.', n: fw, need: FAM_FOOD_NEED, big, onClose: gg ? dblShow : null});
+  }
   if (before && now.giga && !before.giga) return dblShow();
   // En ouvrant l'appli un jour de double flamme : la carte s'allume quand on la voit.
   if (now.giga && !UI.dblSeen && UI.tab === 'today' && $('#dblCard')) {

@@ -349,6 +349,24 @@ function flameFill(box, from, to, big, onFull) {
   };
   requestAnimationFrame(loop);
 }
+// Un moment « flamme » plein écran (pour les repas) : la flamme se remplit jusqu'à la part de l'objectif de la semaine,
+// et s'embrase si l'objectif est atteint. On ferme avec « Continuer » (ou en touchant le fond).
+function flameMoment({kind = 'r', label = 'Objectif repas', unit = 'journée', units = 'journées', title = '', text = '', n = 1, need = 4, big = false, onClose} = {}) {
+  $('.fmom')?.remove();
+  const w = el('div', 'fmom ' + kind), from = Math.min(1, Math.max(0, n - 1) / need), to = Math.min(1, n / need);
+  w.setAttribute('role', 'dialog'); w.setAttribute('aria-modal', 'true');
+  w.innerHTML = `<div class="fin"><div class="ffill"><i class="fglow"></i><canvas aria-hidden="true"></canvas></div>
+    <p class="ffl ${kind}"><b>${esc(label)}</b><span><b class="num">${Math.min(Math.max(0, n - 1), need)}</b>/${need} cette semaine</span></p>
+    <h1>${esc(title)}</h1>${text ? `<p class="muted" style="max-width:32ch">${esc(text)}</p>` : ''}
+    ${!big && n < need ? `<p class="fin-note">Encore ${plural(need - n, unit, units)} cette semaine pour ta flamme.</p>` : ''}
+    <button class="btn" data-fx style="margin-top:auto;max-width:420px">Continuer</button></div>`;
+  document.body.append(w); requestAnimationFrame(() => w.classList.add('on'));
+  const close = () => { if (w.classList.contains('off')) return; w.classList.add('off'); w.classList.remove('on'); setTimeout(() => { w.remove(); onClose?.(); }, 320); };
+  w.querySelector('[data-fx]').onclick = close;
+  buzz([20, 40, 20]);
+  flameFill(w.querySelector('.ffill'), from, to, big, () => { const f = w.querySelector('.ffl .num'); if (f) f.textContent = Math.min(n, need); });
+  return close;
+}
 // La grande gerbe : un éclair, une onde qui part de la flamme, des centaines d'étincelles qui retombent doucement.
 function flameBurst(box) {
   const r = box.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height * 0.55, c = el('canvas'); c.className = 'fburst'; document.body.append(c);
