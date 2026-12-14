@@ -384,6 +384,8 @@ svg.chev{width:14px;height:14px;flex:none;color:var(--fg3)}
 .seg{display:flex;background:var(--card2);border-radius:10px;padding:2px;gap:2px}
 .seg button{flex:1;padding:7px 10px;border-radius:8px;font-size:.8125rem;font-weight:600;color:var(--fg2);transition:background .2s,color .2s}
 .seg button[aria-pressed="true"]{background:var(--card);color:var(--fg);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.sver{margin:12px 0 0}.sver button{display:flex;flex-direction:column;align-items:center;gap:1px;line-height:1.2;white-space:nowrap;padding:7px 4px}.sver button>span{display:inline-flex;align-items:center;gap:5px}.sver small{font-size:.6875rem;font-weight:500;opacity:.75}
+.sver .rdot{width:6px;height:6px;border-radius:50%;background:var(--accent);display:inline-block}.sverw{margin:6px 2px 0}.sverb{margin:6px 2px 0;color:var(--warn,#c77700)}
 
 /* Detail */
 .dhead{text-align:center;padding:18px 0 6px}
@@ -8511,6 +8513,62 @@ const logsOn = k => logs().filter(l => l.date === k);
 // The rest of each set: the one written for that set (rests: [90, 90, 180], the last one repeats), else the exercise's.
 const restSum = it => { const n = +(it.sets || it.reps || 0) || 0, R = Array.isArray(it.rests) && it.rests.length ? it.rests : null; return R ? [...Array(n)].reduce((a, _, k) => a + (+R[Math.min(k, R.length - 1)] || +it.rest || 60), 0) : n * (+it.rest || 60); };
 function estMin(p) { return Math.round(((p.warm ? warmMin(p.warm) : 0) + (p.cool?.min || 0) + (p.tech ? 15 : 0) + p.items.reduce((s, it) => s + (it.min || 0) + (restSum(it) + (+(it.sets || it.reps || 0) || 0) * (it.dist ? it.dist / 6 : 40)) / 60 + (it.seq?.length > 1 && it.brest ? (it.brest - (it.rest || 60)) * ((it.blocks || 1) - 1) / 60 : 0), 0)) / 5) * 5; }
+/* ---------- 3 versions d'une séance : Complète, Allégée, Flash (choisie sur l'accueil, conseillée selon la forme) ---------- */
+const SVER = [['full', 'Complète'], ['light', 'Allégée'], ['flash', 'Flash']];
+// La version d'une séance. L'exercice principal (le 1er vrai exercice) reste toujours.
+// Allégée : environ un tiers de volume en moins, la charge du principal gardée. Flash : le principal, le suivant et le dernier (point faible), 2 séries.
+// Douleur sur la zone : l'exercice qui la charge est remplacé (ou retiré) dès 3/10 en Allégée, dès 2/10 en Flash.
+function sessVer(p, v) {
+  if (!p) return p;
+  if (!v || v === 'full') return {...p, ban: [], ver: 'full'};
+  const own = p.vers?.[v]?.items ? {...p, ...p.vers[v]} : null;  // version écrite par le coach : seul le tri des douleurs s'applique
+  if (own) p = own;
+  const isTrack = it => exOf(it.ex).t === 'track', mi = p.items.findIndex(x => exOf(x.ex).t !== 'test'), lim = v === 'flash' ? 2 : 3, ban = [];
+  let L = p.items.map((it, i) => ({...it, _i: i})).filter(it => exOf(it.ex).t !== 'test' || v !== 'flash');
+  L = L.flatMap(it => {
+    const pn = exOf(it.ex).t === 'test' || typeof painFor !== 'function' ? null : painFor(it.ex);
+    if (!pn || pn.v < lim) return [it];
+    const why = pn.l + ' ' + pn.v + '/10';
+    // Sur la piste : on garde la course, mais à 80 % au plus et départ debout (pas de blocs).
+    if (isTrack(it)) { ban.push({ex: it.ex, cap: true, why}); return [{...it, pct: Math.min(+it.pct || 100, 80), ...(it.start === 'blocks' || /bloc/i.test(exOf(it.ex).n) ? {start: 'stand'} : {})}]; }
+    const sub = subFor(it.ex, pn.hit);
+    if (sub) { ban.push({ex: it.ex, to: sub.id, why}); return [{...it, ex: sub.id, pct: undefined, note: 'Remplace ' + exOf(it.ex).n.toLowerCase() + ' : ' + why}]; }
+    ban.push({ex: it.ex, why}); return [];
+  });
+  if (own) return {...p, items: L.map(({_i, ...x}) => x), ban, ver: v};
+  if (v === 'flash' && L.length > 3) { const last = L.at(-1); L = [...L.slice(0, 2), last]; }
+  L = L.map(it => {
+    const x = {...it}, main = it._i === mi; delete x._i;
+    if (isTrack(it)) {
+      const k = v === 'flash' ? .5 : 2 / 3;
+      if (x.seq) x.blocks = Math.max(1, Math.ceil((+x.blocks || 1) * k)); else if (+x.reps) x.reps = Math.max(1, Math.ceil(+x.reps * k));
+      x.pct = Math.min(+x.pct || 100, v === 'flash' ? 85 : 90); return x;
+    }
+    const s = +x.sets || 1;
+    x.sets = v === 'flash' ? Math.min(s, main ? 3 : 2) : main || s <= 2 ? s : Math.round(s * 2 / 3);
+    if (v === 'light' && !main && s <= 2 && +x.reps >= 6 && x.u !== 's') x.reps = Math.round(+x.reps * .75);
+    if (Array.isArray(x.rests)) x.rests = x.rests.slice(0, x.sets);
+    if (Array.isArray(x.rpe)) x.rpe = x.rpe.slice(0, x.sets);
+    return x;
+  });
+  let warm = p.warm;
+  if (v === 'flash' && warm?.sel?.length) { let m = 0; warm = {...warm, sel: warm.sel.filter(id => (m += WX[id]?.min || 0) <= 9 || m === (WX[id]?.min || 0))}; }
+  return {...p, items: L, warm, ban, ver: v};
+}
+// La version conseillée ce matin : récupération (VFC, FC repos et sommeil contre SA normale), douleurs du questionnaire, grosse journée la veille, semaine allégée.
+function verReco() {
+  const kG = lastKey('hrv'), s = kG === TODAY || kG === addDays(TODAY, -1) ? recovery(kG)?.score : null, z = zoneOf(s);
+  const pm = Math.max(0, ...painNow().map(x => x.v)), y = logsOn(addDays(TODAY, -1)).reduce((a, l) => a + (+l.rpe || 0) * (+l.min || 0), 0), W = [];
+  let v = 'full';
+  if (z === 'bad') v = 'flash'; else if (z === 'warn') v = 'light';
+  if (s != null) W.push('récup ' + Math.round(s) + ' %');
+  if (pm >= 5) v = 'flash'; else if (pm >= 3 && v === 'full') v = 'light';
+  if (pm >= 2) W.push('douleur ' + pm + '/10');
+  if (y >= 900 && v === 'full') { v = 'light'; W.push('grosse journée hier'); }
+  if (lightOn() && v === 'full') { v = 'light'; W.push('semaine allégée'); }
+  return {v, why: W.join(' · ') || 'pas de signe de fatigue'};
+}
+const verOf = kd => S.app?.sver?.[TODAY + '|' + kd] || verReco().v;
 // An isometric exercise is counted in seconds, even when the plan forgot to say so (« leg curl une jambe, isométrie : 5 » = 5 s).
 const isoEx = id => /isométri/i.test(exOf(id).n || '') || /^iso|_iso/.test(id || '');
 const unitOf = it => it.ct === 'iso' || (!it.u && isoEx(it.ex)) ? 's' : it.u || (exOf(it.ex).u === 's' ? 's' : /traîneau|prowler/i.test(exOf(it.ex).n) ? 'm' : 'reps');
@@ -9377,6 +9435,13 @@ document.addEventListener('click', async e => {
   renderMod(true); render(); toast(S.app.light ? 'Semaine allégée jusqu\'au ' + fmtShort(S.app.light) : 'Retour au plan normal');
   await dbSet('settings/app', {...S.app, updatedAt: new Date().toISOString()});
 });
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-sver]'); if (!b) return;
+  const [kd, v] = b.dataset.sver.split('|'), sv = {...(S.app?.sver || {})};
+  for (const k of Object.keys(sv)) if (k.slice(0, 10) < TODAY) delete sv[k];
+  sv[TODAY + '|' + kd] = v; S.app = {...(S.app || {}), sver: sv}; render();
+  await dbSet('settings/app', {...S.app, updatedAt: new Date().toISOString()});
+});
 function coachCard() {
   const L = [], gw = weekKind(monday(TODAY), 'gym'), tw = weekKind(monday(TODAY), 'track'), n = gw.n + tw.n, d = gw.done + tw.done;
   const left = [...gw.days, ...tw.days].filter(x => x.planned && !x.done && x.k >= TODAY).length;
@@ -9443,9 +9508,13 @@ function tToday() {
         return `<button type="button" class="linkcard nxl" data-tplanv="${nx.p.id}"${nx.p.n ? ` data-tn="${nx.p.n}"` : ''}><small class="nxd">${esc(cap(fmtShort(nx.k)))}${nb ? ' · ' + tfr(nb.a) : ''}</small><div class="bigname">${esc(nx.p.name)}</div><p class="small muted">${nx.p.title || nx.p.desc ? esc(nx.p.title || nx.p.desc) + ' · ' : ''}${estMin(nx.p)} min</p></button>`; }).join('')}</article>`; }
     if (kindSkip(TODAY, kd)) return `<article class="card skipc"><span class="chiptag miss"><svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg> ${lab} · pas faite aujourd'hui</span><div class="bigname">${esc(q.name)}</div>${q.title || q.desc ? `<p style="margin:2px 0 0;font-weight:600">${esc(q.title || q.desc)}</p>` : ''}
         <p class="small muted" style="margin-top:8px">Tu as choisi de ne pas la faire. Tu peux changer d'avis jusqu'à ce soir.</p><div style="margin-top:14px"><button class="btn" data-tunskip="${kd}">Finalement, je la fais</button></div></article>`;
-    return `<article class="card"><span class="chiptag">Aujourd'hui · ${lab}${b ? ' · ' + tfr(b.a) : ''} · ${estMin(q)} min</span><button type="button" class="linkcard" data-tplanv="${q.id}"${q.n ? ` data-tn="${q.n}"` : ''}><div class="bigname">${esc(q.name)}</div>${q.title || q.desc ? `<p style="margin:2px 0 0;font-weight:600">${esc(q.title || q.desc)}</p>` : ''}
-        <ul class="exl">${q.items.map(it => `<li><span>${esc(exOf(it.ex).n)}</span><span>${itemText({...it, note: ''})}</span></li>`).join('')}</ul></button>
-        <div class="btnrow three" style="margin-top:14px"><button class="btn ghost" data-tplanv="${q.id}"${q.n ? ` data-tn="${q.n}"` : ''}>Visualiser</button><button class="btn" data-tstart="${q.id}"${q.n ? ` data-tn="${q.n}"` : ''}>Commencer</button><button class="btn ghost" data-tskip="${kd}">Ne pas la faire</button></div></article>`; };
+    const rc = verReco(), cv = verOf(kd), qv = sessVer(q, cv), vl = v => SVER.find(x => x[0] === v)[1];
+    return `<article class="card"><span class="chiptag">Aujourd'hui · ${lab}${b ? ' · ' + tfr(b.a) : ''} · ${estMin(qv)} min</span><button type="button" class="linkcard" data-tplanv="${q.id}"${q.n ? ` data-tn="${q.n}"` : ''}><div class="bigname">${esc(q.name)}</div>${q.title || q.desc ? `<p style="margin:2px 0 0;font-weight:600">${esc(q.title || q.desc)}</p>` : ''}</button>
+        <div class="seg sver" role="group" aria-label="Version de la séance">${SVER.map(([v, l]) => `<button type="button" data-sver="${kd}|${v}" aria-pressed="${v === cv}"><span>${l}${v === rc.v ? '<i class="rdot" aria-label="conseillée"></i>' : ''}</span><small>${estMin(sessVer(q, v))} min</small></button>`).join('')}</div>
+        <p class="small muted sverw">Conseillé : <b>${vl(rc.v)}</b> · ${esc(rc.why)}</p>
+        ${qv.ban.length ? `<p class="small sverb">${[...new Set(qv.ban.map(x => x.to ? `${exOf(x.ex).n} remplacé par ${exOf(x.to).n}` : x.cap ? `${exOf(x.ex).n} à 80 % au plus` : `${exOf(x.ex).n} retiré`))].map(esc).join(' · ')} (${esc(qv.ban[0].why)})</p>` : ''}
+        <button type="button" class="linkcard" data-tplanv="${q.id}"${q.n ? ` data-tn="${q.n}"` : ''}><ul class="exl">${qv.items.map(it => `<li><span>${esc(exOf(it.ex).n)}</span><span>${itemText({...it, note: ''})}</span></li>`).join('')}</ul></button>
+        <div class="btnrow three" style="margin-top:14px"><button class="btn ghost" data-tplanv="${q.id}"${q.n ? ` data-tn="${q.n}"` : ''}>Visualiser</button><button class="btn" data-tstart="${q.id}" data-tv="${cv}"${q.n ? ` data-tn="${q.n}"` : ''}>Commencer</button><button class="btn ghost" data-tskip="${kd}">Ne pas la faire</button></div></article>`; };
   // Muscu and sprint done show under their week; only the other sessions of the day are listed here.
   const oth = done.filter(l => l.kind !== 'gym' && l.kind !== 'track' && l.kind !== 'extra');
   const main = oth.length ? `<article class="card"><span class="chiptag">${TICK.replace('<svg', '<svg width="12" height="12"')} Fait</span>${oth.map(l => `<div class="bigname">${esc(l.name)}</div><p class="small muted">${l.min} min · RPE ${l.rpe}/10</p>`).join('')}</article>` : '';
@@ -11003,11 +11072,12 @@ function weekPlanner() {
 }
 
 /* ---------- live session ---------- */
-function startSession(id, n) {
+function startSession(id, n, ver) {
   if (S.live) { toast('Une séance est déjà en cours : termine-la d\'abord'); openLive(); return; }
-  const p = (n ? tdvNum(+n) : null) || planById(id); if (!p) return;
+  const p0 = (n ? tdvNum(+n) : null) || planById(id); if (!p0) return;
+  const p = ver && ver !== 'full' ? sessVer(p0, ver) : p0;
   const gym = S.tset?.gymPlan?.[p.id] || null; GYM_CTX = gym;
-  S.live = {id: uid(), plan: p.id, name: p.name, kind: p.kind, date: TODAY, start: new Date().toISOString(), gym, items: p.items.map(it => liveItem(p.kind === 'gym' ? gymItem(it, gym) : it)), warm: p.warm || (p.kind === 'track' ? jbmWarm() : null), cool: p.cool || null, place: p.place || null};
+  S.live = {id: uid(), plan: p.id, name: p.name, kind: p.kind, date: TODAY, start: new Date().toISOString(), gym, items: p.items.map(it => liveItem(p.kind === 'gym' ? gymItem(it, gym) : it)), warm: p.warm || (p.kind === 'track' ? jbmWarm() : null), cool: p.cool || null, place: p.place || null, ...(ver && ver !== 'full' ? {ver} : {})};
   saveLive(); closeAllPanes(); openLive();
 }
 // Un exercice qui se fait d'un côté puis de l'autre (une jambe, par côté) : une ligne par côté et par série.
@@ -12901,7 +12971,7 @@ document.addEventListener('click', e => {
   if ((b = at('[data-tplanv]'))) { planView(b.dataset.tplanv, b.dataset.tn); return; }
   if (at('[data-tnew]')) { editPlan(null); return; }
   if (at('[data-tplan]') || at('[data-tsplan]')) { planningPane({pf: 'T', title: 'Planning de séance'}); return; }
-  if ((b = at('[data-tstart]'))) { startSession(b.dataset.tstart, b.dataset.tn); return; }
+  if ((b = at('[data-tstart]'))) { startSession(b.dataset.tstart, b.dataset.tn, b.dataset.tv); return; }
   if ((b = at('[data-tedit]'))) { editPlan(b.dataset.tedit); return; }
   if ((b = at('[data-tdup]'))) { editPlan(b.dataset.tdup, null, true); toast('Choisis le jour de la copie'); return; }
   if ((b = at('[data-tdel]'))) { const p = S.plans[b.dataset.tdel]; if (p) { p.deleted = true; dbSet('plans/' + p.id, p); closeAllPanes(); toast('Séance supprimée'); } return; }
@@ -15185,7 +15255,7 @@ async function ctSend() {
   const dated = {...(S.tset.dated || {})}, now = new Date().toISOString();
   for (const s of ses) {
     const id = 'coach-' + s.date + '-' + Math.random().toString(36).slice(2, 6);
-    const p = {id, kind: 'gym', name: String(s.name || 'Séance').slice(0, 40), title: s.title || '', desc: s.desc || '', items: s.items.filter(it => EXI[it.ex]), warm: s.warm || null, cool: s.cool || null, updatedAt: now, coach: true};
+    const p = {id, kind: 'gym', name: String(s.name || 'Séance').slice(0, 40), title: s.title || '', desc: s.desc || '', items: s.items.filter(it => EXI[it.ex]), warm: s.warm || null, cool: s.cool || null, ...(s.vers ? {vers: Object.fromEntries(['light', 'flash'].filter(v => Array.isArray(s.vers[v]?.items)).map(v => [v, {items: s.vers[v].items.filter(it => EXI[it.ex]), ...(s.vers[v].warm ? {warm: s.vers[v].warm} : {})}]))} : {}), updatedAt: now, coach: true};
     S.plans = {...(S.plans || {}), [id]: p}; await dbSet('plans/' + id, p); dated[s.date] = id;
   }
   const gp = {...(S.tset.gymPlan || {})}; for (const s of ses) if (s.gym) gp[dated[s.date]] = s.gym;

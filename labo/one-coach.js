@@ -89,7 +89,7 @@ async function ctSend() {
   const dated = {...(S.tset.dated || {})}, now = new Date().toISOString();
   for (const s of ses) {
     const id = 'coach-' + s.date + '-' + Math.random().toString(36).slice(2, 6);
-    const p = {id, kind: 'gym', name: String(s.name || 'Séance').slice(0, 40), title: s.title || '', desc: s.desc || '', items: s.items.filter(it => EXI[it.ex]), warm: s.warm || null, cool: s.cool || null, updatedAt: now, coach: true};
+    const p = {id, kind: 'gym', name: String(s.name || 'Séance').slice(0, 40), title: s.title || '', desc: s.desc || '', items: s.items.filter(it => EXI[it.ex]), warm: s.warm || null, cool: s.cool || null, ...(s.vers ? {vers: Object.fromEntries(['light', 'flash'].filter(v => Array.isArray(s.vers[v]?.items)).map(v => [v, {items: s.vers[v].items.filter(it => EXI[it.ex]), ...(s.vers[v].warm ? {warm: s.vers[v].warm} : {})}]))} : {}), updatedAt: now, coach: true};
     S.plans = {...(S.plans || {}), [id]: p}; await dbSet('plans/' + id, p); dated[s.date] = id;
   }
   const gp = {...(S.tset.gymPlan || {})}; for (const s of ses) if (s.gym) gp[dated[s.date]] = s.gym;
