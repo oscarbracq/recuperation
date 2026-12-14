@@ -384,6 +384,8 @@ svg.chev{width:14px;height:14px;flex:none;color:var(--fg3)}
 .seg{display:flex;background:var(--card2);border-radius:10px;padding:2px;gap:2px}
 .seg button{flex:1;padding:7px 10px;border-radius:8px;font-size:.8125rem;font-weight:600;color:var(--fg2);transition:background .2s,color .2s}
 .seg button[aria-pressed="true"]{background:var(--card);color:var(--fg);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.frow{display:flex;align-items:stretch}.frow .rowbtn{flex:1;min-width:0}.fstar{flex:none;width:46px;display:grid;place-items:center;color:var(--fg2)}.fstar[aria-pressed="true"]{color:#FFD60A}
+.fqh{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}.fqfav{width:auto;display:inline-flex;gap:6px;align-items:center;padding:6px 10px;border-radius:999px;background:var(--card2);font-size:.8125rem;font-weight:600;white-space:nowrap}
 .sver{margin:12px 0 0}.sver button{display:flex;flex-direction:column;align-items:center;gap:1px;line-height:1.2;white-space:nowrap;padding:7px 4px}.sver button>span{display:inline-flex;align-items:center;gap:5px}.sver small{font-size:.6875rem;font-weight:500;opacity:.75}
 .sver .rdot{width:6px;height:6px;border-radius:50%;background:var(--accent);display:inline-block}.sverw{margin:6px 2px 0}.sverb{margin:6px 2px 0;color:var(--warn,#c77700)}
 
@@ -2692,6 +2694,34 @@ html.one #sheet.one-qs .qh small{flex-basis:100%;padding-left:14px}
 :root:not(.pc) .bcell .bchip.done.ghost .bic{width:16px;height:16px}:root:not(.pc) .bcell .bchip.done.ghost .bic svg{width:10px;height:10px}
 /* Repas du jour : les noms des repas alignés, quelle que soit l'heure (« 16 h » ou « 08 h 30 ») */
 .mtl-h .mtl-t{min-width:3.5em}
+
+/* v219 · Questionnaire page par page */
+.qpg{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:14px 2px 6px}
+.qpg-n{font-size:.8125rem;font-weight:600;color:var(--fg2);font-variant-numeric:tabular-nums}
+.qpg-dots{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.qpg-dots button{width:9px;height:9px;padding:0;border-radius:50%;background:color-mix(in srgb,var(--fg) 22%,transparent);transition:transform .2s,background .2s,width .25s}
+.qpg-dots button.done{background:color-mix(in srgb,var(--fg) 55%,transparent)}
+.qpg-dots button[aria-selected="true"]{width:22px;border-radius:5px;background:var(--fg)}
+.qpg-dots button::before{content:'';position:absolute;inset:-8px}.qpg-dots button{position:relative}
+.qstep[hidden]{display:none}
+.qstep.qone .wq{padding:18px 16px}.qstep.qone .wq label{font-size:1.375rem;font-weight:700;letter-spacing:-.01em}
+.qstep.qone .wseg button{padding:14px 0;font-size:1.0625rem}
+.qin-r{animation:qinR .32s cubic-bezier(.2,.8,.2,1)}.qin-l{animation:qinL .32s cubic-bezier(.2,.8,.2,1)}
+@keyframes qinR{from{opacity:0;transform:translateX(28px)}to{opacity:1;transform:none}}
+@keyframes qinL{from{opacity:0;transform:translateX(-28px)}to{opacity:1;transform:none}}
+.qpg-nav{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
+.qpg-nav [hidden]{display:none}
+body.qpg-mid #sh-foot{display:none}
+.wends{display:flex;justify-content:space-between;gap:10px;margin-top:6px;font-size:.75rem;font-weight:600}
+.wends .neg{color:var(--bad)}.wends .pos{color:var(--good);text-align:right}
+.wseg button:first-child[aria-pressed="true"],.wseg button:nth-child(2)[aria-pressed="true"]{background:color-mix(in srgb,var(--bad) 22%,var(--card));color:var(--fg)}
+.wseg button:nth-child(4)[aria-pressed="true"],.wseg button:last-child[aria-pressed="true"]{background:color-mix(in srgb,var(--good) 22%,var(--card));color:var(--fg)}
+@media (prefers-reduced-motion:reduce){.qin-r,.qin-l{animation:none}}
+/* v219 · Le bilan qui s'écrit */
+.wkb.wk-think .wk-t::after{content:'';display:inline-block;width:34px;height:10px;margin-left:2px;background:radial-gradient(circle,currentColor 3px,transparent 3.5px) 0 50%/11px 10px repeat-x;opacity:.7;animation:wkdots 1s steps(4) infinite;vertical-align:middle}
+@keyframes wkdots{0%{width:0}100%{width:34px}}
+.wkb.wk-typing .wk-p:not(:empty)::after,.wkb.wk-typing .wk-t:not(:empty)::after{content:'';display:inline-block;width:2px;height:1em;margin-left:2px;background:currentColor;vertical-align:-2px;animation:wkcar .8s steps(2) infinite}
+@keyframes wkcar{50%{opacity:0}}
 </style>
 
 <div class="aura" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
@@ -7054,14 +7084,14 @@ noteBody = k => {
 };
 // La notification du matin (ou l'appli ouverte le matin sans avoir répondu) ouvre directement le questionnaire du matin.
 function qmAuto(force) {
-  const t = setInterval(() => { if (!S.manual || window.TNR_SPLASH_ON || document.getElementById('splash')) return; clearInterval(t);
+  const t = setInterval(() => { if (!S.manual || !S.rd?.manualFresh || window.TNR_SPLASH_ON || document.getElementById('splash')) return; clearInterval(t);
     if (S.sheet || M(TODAY, 'mornAt')) return; let seen = ''; try { seen = localStorage.getItem('tnr-qm') || ''; } catch (e) {}
     const h = new Date().getHours(); if (!force && (seen === TODAY || h < 6 || h >= 11)) return;
     try { localStorage.setItem('tnr-qm', TODAY); } catch (e) {} draft = {}; S.qmForce = 'matin'; openSheet('note', TODAY); }, 250);
 }
 // La notification du soir (./?q=soir) ouvre directement le questionnaire du soir, même si la journée est déjà enregistrée.
 function qmSoir() {
-  const t = setInterval(() => { if (!S.manual || window.TNR_SPLASH_ON || document.getElementById('splash')) return; clearInterval(t);
+  const t = setInterval(() => { if (!S.manual || !S.rd?.manualFresh || window.TNR_SPLASH_ON || document.getElementById('splash')) return; clearInterval(t);
     if (S.sheet?.kind === 'note' && S.qm === 'soir') return; draft = {}; S.qmForce = 'soir'; if (M(TODAY, 'closed')) S.noteEdit = true; openSheet('note', TODAY); }, 250);
 }
 
@@ -7119,7 +7149,7 @@ function noteBody(k) {
     <p class="small muted" id="e-saved" style="margin:8px 4px 0">${esc(saved)}</p>
     <h2 class="qh">Le matin<small>comment ton corps a récupéré de la nuit</small></h2>
     <div class="sec-label">Comment tu te sens <small>le corps, puis la tête · 1 = très mal, 5 = très bien</small></div>
-    <div class="list" id="e-well">${WELL.map(([id, n, lo, hi]) => `<div class="row col"><div class="row" style="padding:0;min-height:0;background:none"><label>${n}</label><span class="small muted">${lo} → ${hi}</span></div><div class="seg segsm" role="group" aria-label="${n}">${[1, 2, 3, 4, 5].map(v => `<button type="button" data-well="${id}|${v}" aria-pressed="${(draft.well || {})[id] === v}">${v}</button>`).join('')}</div></div>`).join('')}</div>
+    <div class="list" id="e-well">${WELL.map(([id, n, lo, hi]) => `<div class="row col wq"><div class="row" style="padding:0;min-height:0;background:none"><label>${n}</label></div><div class="seg segsm wseg" role="group" aria-label="${n} : 1 = ${lo}, 5 = ${hi}">${[1, 2, 3, 4, 5].map(v => `<button type="button" data-well="${id}|${v}" aria-pressed="${(draft.well || {})[id] === v}">${v}</button>`).join('')}</div><div class="wends"><span class="neg">${lo}</span><span class="pos">${hi}</span></div></div>`).join('')}</div>
     <div class="sec-label">Douleur ou gêne</div>
     <div class="list" id="e-pains">${painSection()}</div>
     <h2 class="qh">La journée<small>ce que tu as fait, avec ton effort ressenti</small></h2>
@@ -12828,6 +12858,12 @@ document.addEventListener('click', e => {
   if (x) { const [k, i] = x.dataset.ftagx.split('.'); const L = [...(S.fset[k] || [])]; L.splice(+i, 1); saveFset({[k]: L}); return; }
   if (pp) { const PT = planTotals(), w = energyWeek(TODAY).w || avgN('weight', 7) || bodyKg(); if (PT && w) { saveFset({protein: +(PT.p / w).toFixed(1)}); toast(`Protéines : ${fx(PT.p / w, 1)} g/kg, comme ton plan`); } }
 });
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-ffav], [data-fqfav]'); if (!b) return; e.stopPropagation();
+  const f = b.dataset.fqfav != null ? P.stack.at(-1)?.fav?.() : FAVSRC.get(b.dataset.ffav) || favList().find(x => x.n === b.dataset.ffav); if (!f) return;
+  const on = !isFav(f.n); if (PREFS.haptic) navigator.vibrate?.(8); await favSet(f, on); toast(on ? 'Mis en favori' : 'Retiré des favoris');
+  if (b.dataset.fqfav != null) paneRender(); else { const r = $('#ff-res'); if (r) r.innerHTML = foodResults($('#ff-q')?.value || ''); }
+}, true);
 async function saveFset(patch) { Object.assign(S.fset, patch); renderMod(); await dbSet('settings/fuel', {...S.fset, updatedAt: new Date().toISOString()}); }
 async function saveDay(k, d) { delete d.fromPlan; S.fuel[k] = d; renderMod(); await dbSet('fuel/' + k, {...d, date: k, updatedAt: new Date().toISOString()}); }
 
@@ -12836,13 +12872,13 @@ let OFF = {q: '', res: [], t: null};
 function addFood(meal, q0) {
   let q = q0 || '';
   const onCode = async code => {
-    const mine = myFoods().find(f => f.code === code); if (mine) { qtyPane(mine, meal); return; }
+    const mine = myFoods().find(f => f.code === code); if (mine) { if (!isFav(mine.n)) favSet(mine, true); qtyPane(mine, meal); return; }
     toast('Recherche du produit…');
     let o = null; try { o = await offProduct(code); } catch (e) { toast('Pas de réseau : remplis l\'étiquette à la main'); newFood('', null, {code}); return; }
     if (!o || !o.kcal) { toast('Produit inconnu : remplis l\'étiquette à la main'); newFood(o?.n || '', null, {code}); return; }
     const f = {id: uid(), n: ((o.n || 'Produit') + (o.brand && !(o.n || '').includes(o.brand) ? ' ' + o.brand : '')).trim(), code, kcal: o.kcal, p: o.p, c: o.c, f: o.f, g: o.serving || (o.pack && o.pack <= 250 ? o.pack : 100), pack: o.pack}; cookInit(f);
     S.foods[f.id] = f; dbSet('foods/' + f.id, {...f, updatedAt: new Date().toISOString()});
-    toast('Trouvé et rangé dans Mes aliments'); qtyPane(f, meal);
+    favSet(f, true); toast('Trouvé et mis dans tes favoris'); qtyPane(f, meal);
   };
   openPane({title: 'Ajouter un aliment', focus: '#ff-q', onClose: scanStop, scan: () => scanStart(onCode), render: () => `
     <div style="margin-top:14px;display:flex;gap:8px"><input class="search" id="ff-q" type="search" placeholder="Rechercher : poulet, skyr, riz…" value="${esc(q)}" data-faddq aria-label="Rechercher un aliment" style="flex:1"><button type="button" class="chip" data-nfscan aria-label="Scanner un code-barres" style="flex:none">${SCANIC.replace('<svg', '<svg width="22" height="18"')}</button></div><div id="scan-box"></div>
@@ -12855,10 +12891,18 @@ function recents() {
   for (const k of Object.keys(S.fuel).sort().reverse()) for (const it of S.fuel[k].items || []) if (!seen.has(it.n)) seen.set(it.n, it);
   return [...seen.values()].slice(0, 12);
 }
+// v219 · Favoris (l'étoile) : en premier quand on ajoute un aliment, puis les récents. Tout ce qu'on scanne y va d'office ; on peut l'enlever.
+const favList = () => Array.isArray(S.fset?.favs) ? S.fset.favs : [];
+const isFav = n => favList().some(x => x.n === n);
+const favOf = f => ({n: f.n, ...(f.id ? {id: f.id} : {}), kcal: +f.kcal || 0, p: +f.p || 0, c: +f.c || 0, f: +f.f || 0, g: +f.g || 100});
+async function favSet(f, on) { if (!f?.n) return; const L = favList().filter(x => x.n !== f.n); if (on) L.unshift(favOf(f)); await saveFset({favs: L}); }
+const STAR = on => `<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z" fill="${on ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>`;
+const FAVSRC = new Map();
+const per100 = it => ({n: it.n, kcal: it.kcal / it.g * 100, p: it.p / it.g * 100, c: it.c / it.g * 100, f: it.f / it.g * 100, g: it.g});
 function foodResults(q) {
   const s = q.trim().toLowerCase();
-  const row = (f, src) => `<button class="rowbtn" data-fpick="${esc(src)}"><span><b>${esc(f.n)}</b><span class="meta">${f.g ? fx(f.g) + ' g' + (f.unit ? ' (' + esc(f.unit) + ')' : '') + ' · ' : ''}${fx(f.kcal * (f.g || 100) / 100)} kcal</span></span><span class="kc">+</span></button>`;
-  if (!s) { const r = recents(); return (r.length ? `<div class="sec-label">Récents</div><div class="list">${r.map(it => row({n: it.n, kcal: it.kcal / it.g * 100, g: it.g}, 'r:' + it.n)).join('')}</div>` : '') + (myFoods().length ? `<div class="sec-label">Mes aliments</div><div class="list">${myFoods().map(f => row(f, 'f:' + f.id)).join('')}</div>` : '') + `<p class="note">Tape le nom d'un aliment. La recherche couvre ${FOODS.length + CIQ.length} aliments bruts et plats (table officielle Ciqual de l'Anses)${navigator.onLine ? ' et des millions de produits du commerce (Open Food Facts)' : ''}.</p>`; }
+  const row = (f, src) => { FAVSRC.set(f.n, f); const on = isFav(f.n); return `<div class="frow"><button class="rowbtn" data-fpick="${esc(src)}"><span><b>${esc(f.n)}</b><span class="meta">${f.g ? fx(f.g) + ' g' + (f.unit ? ' (' + esc(f.unit) + ')' : '') + ' · ' : ''}${fx(f.kcal * (f.g || 100) / 100)} kcal</span></span><span class="kc">+</span></button><button type="button" class="fstar" data-ffav="${esc(f.n)}" aria-pressed="${on}" aria-label="${on ? 'Retirer des favoris' : 'Mettre en favori'}">${STAR(on)}</button></div>`; };
+  if (!s) { const r = recents(), fv = favList(); return (fv.length ? `<div class="sec-label">Favoris</div><div class="list">${fv.map(x => row(x, 'v:' + x.n)).join('')}</div>` : '') + (r.length ? `<div class="sec-label">Récents</div><div class="list">${r.map(it => row(per100(it), 'r:' + it.n)).join('')}</div>` : '') + (myFoods().length ? `<div class="sec-label">Mes aliments</div><div class="list">${myFoods().map(f => row(f, 'f:' + f.id)).join('')}</div>` : '') + `<p class="note">Tape le nom d'un aliment. La recherche couvre ${FOODS.length + CIQ.length} aliments bruts et plats (table officielle Ciqual de l'Anses)${navigator.onLine ? ' et des millions de produits du commerce (Open Food Facts)' : ''}.</p>`; }
   const a = foodSeek(myFoods(), q, 20), b = foodSeek(FOODS, q, 12), c = foodSeek(CIQ, q, 40);
   return (a.length ? `<div class="sec-label">Mes aliments</div><div class="list">${a.map(f => row(f, 'f:' + f.id)).join('')}</div>` : '')
     + (b.length ? `<div class="sec-label">Aliments courants</div><div class="list">${b.map(f => row(f, 'f:' + f.id)).join('')}</div>` : '')
@@ -12893,7 +12937,8 @@ function pickFood(src, meal) {
   let f;
   if (src.startsWith('f:')) f = foodById(src.slice(2));
   else if (src.startsWith('o:')) f = OFF.res[+src.slice(2)];
-  else { const it = recents().find(x => x.n === src.slice(2)); if (it) f = {n: it.n, kcal: it.kcal / it.g * 100, p: it.p / it.g * 100, c: it.c / it.g * 100, f: it.f / it.g * 100, g: it.g}; }
+  else if (src.startsWith('v:')) { const x = favList().find(y => y.n === src.slice(2)); f = x && (x.id && foodById(x.id)) || x; }
+  else { const it = recents().find(x => x.n === src.slice(2)); if (it) f = per100(it); }
   if (!f) return;
   qtyPane(f, meal);
 }
@@ -12901,7 +12946,7 @@ function qtyPane(f, meal, editIndex) {
   let g = editIndex != null ? fday(S.fday).items[editIndex].g : f.g || 100;
   const tot = () => { const r = g / 100; return {kcal: f.kcal * r, p: f.p * r, c: f.c * r, f: f.f * r}; };
   openPane({title: editIndex != null ? 'Modifier' : 'Quantité', render: () => { const t = tot(); return `
-    <div class="dhead"><div class="bigname">${esc(f.n)}</div><p class="small muted">${f.raw ? (f.cuit ? 'Pesé cuit · ' : 'Pesé cru · ') : ''}Pour 100 g : ${fx(f.kcal)} kcal · P ${fx(f.p, 1)} · G ${fx(f.c, 1)} · L ${fx(f.f, 1)}</p></div>
+    <div class="dhead"><div class="fqh"><div class="bigname">${esc(f.n)}</div><button type="button" class="fstar fqfav" data-fqfav aria-pressed="${isFav(f.n)}">${STAR(isFav(f.n))}<span>${isFav(f.n) ? 'En favori' : 'Favori'}</span></button></div><p class="small muted">${f.raw ? (f.cuit ? 'Pesé cuit · ' : 'Pesé cru · ') : ''}Pour 100 g : ${fx(f.kcal)} kcal · P ${fx(f.p, 1)} · G ${fx(f.c, 1)} · L ${fx(f.f, 1)}</p></div>
     <div class="qty"><input inputmode="decimal" id="fq-g" value="${g}" data-fqty aria-label="Quantité en grammes"><span>g</span></div>
     <div class="chipsx" style="justify-content:center">${[...new Set([f.g && f.g !== 100 ? f.g : null, 50, 100, 150, 200].filter(Boolean))].map(v => `<button class="chip" data-fqv="${v}">${v} g${v === f.g && f.unit ? ' · ' + esc(f.unit) : ''}</button>`).join('')}</div>
     <div class="stats mac" id="fq-tot"><div><b>${fx(t.kcal)}</b><span>kcal</span></div><div><b>${fx(t.p, 1)} g</b><span>protéines</span></div><div><b>${fx(t.c, 1)} g</b><span>glucides</span></div><div><b>${fx(t.f, 1)} g</b><span>lipides</span></div></div>
@@ -12913,7 +12958,7 @@ function qtyPane(f, meal, editIndex) {
     if (editIndex != null) d.items[editIndex] = it; else d.items.push(it);
     closeAllPanes(); await saveDay(S.fday, d); toast(editIndex != null ? 'Modifié' : `${f.n} ajouté`);
   },
-  del: async () => { const d = structuredClone(fday(S.fday)); d.items.splice(editIndex, 1); closeAllPanes(); await saveDay(S.fday, d); toast('Retiré du journal'); }});
+  del: async () => { const d = structuredClone(fday(S.fday)); d.items.splice(editIndex, 1); closeAllPanes(); await saveDay(S.fday, d); toast('Retiré du journal'); }, fav: () => f});
 }
 function newFood(name, id, opt = {}) {
   const f = id ? {...S.foods[id]} : {id: uid(), n: name || '', kcal: '', p: '', c: '', f: '', g: 100, ...(opt.code ? {code: opt.code} : {})};
@@ -13175,7 +13220,9 @@ go('home', false);
   S.db = db;
   let fresh = false;
   const timer = setTimeout(() => { if (!fresh) { S.status = 'slow'; render(); window.TNR_SPLASH?.ready('data'); } }, 10000);
-  const ok = snap => { if (!snap.metadata.fromCache && !fresh) { fresh = true; clearTimeout(timer); S.status = 'ready'; setTimeout(() => window.TNR_SPLASH?.ready('data'), 60); } };
+  // v219 : l'appli s'ouvre tout de suite avec les données gardées sur l'appareil (ou au plus tard après 2,5 s) ; les fraîches arrivent derrière.
+  setTimeout(() => window.TNR_SPLASH?.ready('data'), 2500);
+  const ok = snap => { if (snap.metadata.fromCache && snap.docs?.length) window.TNR_SPLASH?.ready('data'); if (!snap.metadata.fromCache && !fresh) { fresh = true; clearTimeout(timer); S.status = 'ready'; setTimeout(() => window.TNR_SPLASH?.ready('data'), 60); } };
   const fail = () => { clearTimeout(timer); S.status = 'slow'; render(); window.TNR_SPLASH?.ready('data'); };
   const months = (col, target) => db.collection(col).onSnapshot(snap => {
     const o = {}; let synced = S.syncedAt;
@@ -13185,7 +13232,7 @@ go('home', false);
     S[target] = o; S.syncedAt = synced; (S.sync ||= {})[col] = own; REST = null; ok(snap); render();
   }, fail);
   months('garmin', 'g'); months('withings', 'w');
-  db.collection('manual').onSnapshot(snap => { const o = {}; snap.docs.forEach(d => o[d.id] = d.data()); S.manual = o; (S.rd ||= {}).manual = true; render(); autoClose(); }, fail);
+  db.collection('manual').onSnapshot(snap => { const o = {}; snap.docs.forEach(d => o[d.id] = d.data()); S.manual = o; (S.rd ||= {}).manual = true; render(); if (!snap.metadata?.fromCache) { S.rd.manualFresh = true; autoClose(); } }, fail);
   db.collection('reports').onSnapshot(snap => { S.reports = snap.docs.map(d => ({id: d.id, ...d.data()})); render(); }, fail);
   db.doc('analysis/latest').onSnapshot(snap => { S.analysis = snap.exists ? snap.data() : null; render(); }, fail);
   db.doc('analysis/coach').onSnapshot(snap => { S.coachAI = snap.exists ? snap.data() : null; render(); }, () => {});
@@ -13204,7 +13251,7 @@ go('home', false);
   if (new URLSearchParams(location.search).get('rpe')) { history.replaceState(history.state, '', location.pathname); const t = setInterval(() => { if (!S.manual) return; clearInterval(t); go('home', false); draft = {}; openSheet('note', TODAY); const i = SES_K.find(([kind]) => sesInfo(TODAY, kind)); if (i) { draft._ses = i[0]; $('#e-ses').innerHTML = noteSessions(TODAY); } }, 200); }
   // Back from the Withings sign-in page: say how it went, show the settings, then fetch the data.
   if (window.RECUP_WITHINGS_DONE) window.RECUP_WITHINGS_DONE.then(m => { homeSettings(); toast(m); if (/connecté/.test(m)) refreshAll(); });
-  else if (PREFS.autoSync && window.RECUP_SYNC) refreshAll().finally(() => window.TNR_SPLASH?.ready('sync'));
+  else if (PREFS.autoSync && window.RECUP_SYNC) { window.TNR_SPLASH?.ready('sync'); refreshAll(); }  // v219 : la synchro montre / balance se fait derrière, sans bloquer l'ouverture
   else window.TNR_SPLASH?.ready('sync');
 })();
 
@@ -18034,7 +18081,10 @@ tBody = function () { return tBody195().replace('<h1>Mon corps</h1>', '<div clas
 
 // 3) Le petit point bleu sur « + » tant que le questionnaire du moment n'est pas rempli (matin, puis soir à partir de 18 h).
 function qDot() { const b = document.querySelector('#one-top [data-hday]'); if (!b || !S.manual) return; const h = new Date().getHours();
-  const due = !M(TODAY, 'mornAt') && h >= 5 || h >= 18 && !M(TODAY, 'closed'); b.classList.toggle('due', !!due); }
+  // v219 : le soir, seul le questionnaire du soir compte ; une journée enregistrée éteint tout. La pastille part dès l'enregistrement.
+  const closed = !!M(TODAY, 'closed'), due = !closed && (h >= 18 || h >= 5 && !M(TODAY, 'mornAt')); b.classList.toggle('due', due); }
+for (const f of ['saveMorning', 'saveNote']) { const o = window[f] || (f === 'saveMorning' ? saveMorning : saveNote); if (typeof o !== 'function') continue;
+  const w = async function (...a) { const r = await o.apply(this, a); qDot(); return r; }; if (f === 'saveMorning') saveMorning = w; else saveNote = w; }
 setInterval(qDot, 30e3); new MutationObserver(() => { clearTimeout(qDot.t); qDot.t = setTimeout(qDot, 300); }).observe(document.body, {childList: true});
 document.addEventListener('visibilitychange', () => { if (!document.hidden) qDot(); });
 
@@ -18516,6 +18566,117 @@ vToday = function () {
   const h = vToday210.apply(this, arguments), s = sick210(); if (!s) return h;
   return h.replace(/(<p class="small muted" style="width:100%;text-align:center">)[^<]*(<\/p>)/, `$1${s === 'high' ? 'Ton corps se défend contre un rhume' : 'Ton corps lutte contre une maladie'}$2`);
 };
+
+// v219 (14 décembre 2026, demandes d'Oscar)
+// 1) Le questionnaire du matin et du soir : une question (ou une partie) à la fois, comme TNR Famille.
+//    Des points en haut à droite (combien il y en a, où on en est, on touche un point pour y aller), « Suivant »,
+//    et une réponse touchée passe toute seule à la suivante. « Enregistrer » arrive à la dernière.
+// 2) Le bilan de la semaine s'écrit petit à petit (l'appli « réfléchit ») : à l'ouverture et quand il change.
+
+/* ---------- 1) Questionnaire page par page ---------- */
+const QPG = {sheet: null, mode: '', i: 0, n: 0};
+// Ces parties vont avec la précédente (même écran).
+const QPG_JOIN = /^(Autres activités|Reçu de ta montre)/;
+function qpgBuild() {
+  const body = document.getElementById('sheet-body');
+  if (!body || S.sheet?.kind !== 'note' || body.querySelector('.recap') || body.dataset.qpg === '1') return;
+  const kids = [...body.children], start = kids.findIndex(x => x.matches?.('h2.qh')); if (start < 0) return;
+  body.dataset.qpg = '1';
+  const steps = []; let cur = null;
+  const open = (title) => { cur = document.createElement('div'); cur.className = 'qstep'; cur.dataset.t = title || ''; steps.push(cur); return cur; };
+  for (const el of kids.slice(start)) {
+    if (el.matches('h2.qh')) { el.classList.add('qpg-h'); el.remove(); continue; }
+    if (el.matches('.sec-label')) {
+      const t = (el.firstChild?.textContent || el.textContent || '').trim();
+      if (cur && QPG_JOIN.test(t)) { cur.appendChild(el); continue; }
+      // L'information pour l'appli va avec la note.
+      if (/^Information pour l'appli/.test(t)) { const nt = steps.find(s => /^Note/.test(s.dataset.t)); if (nt) { cur = nt; nt.appendChild(el); continue; } }
+      // Le matin : chaque ressenti devient sa propre question.
+      if (/^Comment tu te sens/.test(t)) { cur = null; el.remove(); continue; }
+      open(t).appendChild(el); continue;
+    }
+    if (el.id === 'e-well') {
+      for (const r of [...el.querySelectorAll('.wq')]) { const s = open(r.querySelector('label')?.textContent || ''); const L = document.createElement('div'); L.className = 'list'; L.appendChild(r); s.appendChild(L); s.classList.add('qone'); }
+      el.remove(); cur = null; continue;
+    }
+    (cur || open('')).appendChild(el);
+  }
+  if (!steps.length) return;
+  // Le stress de la journée juste après l'alimentation, la note à la fin.
+  const iS = steps.findIndex(s => /^Stress/.test(s.dataset.t)), iA = steps.findIndex(s => /^Alimentation/.test(s.dataset.t));
+  if (iS > -1 && iA > -1 && iS !== iA + 1) { const [s] = steps.splice(iS, 1); steps.splice(steps.findIndex(x => /^Alimentation/.test(x.dataset.t)) + 1, 0, s); }
+  // Même écran qu'avant si on revient sur le même questionnaire (une mise à jour de l'écran ne fait pas repartir au début).
+  if (QPG.sheet !== S.sheet || QPG.mode !== S.qm) { QPG.sheet = S.sheet; QPG.mode = S.qm; QPG.i = 0; }
+  QPG.n = steps.length; QPG.i = Math.min(QPG.i, steps.length - 1);
+  const bar = document.createElement('div'); bar.className = 'qpg';
+  bar.innerHTML = `<span class="qpg-n"></span><div class="qpg-dots" role="tablist" aria-label="Questions">${steps.map((s, i) => `<button type="button" role="tab" data-qgo="${i}" aria-label="${esc(s.dataset.t || 'Question ' + (i + 1))}"></button>`).join('')}</div>`;
+  const nav = document.createElement('div'); nav.className = 'qpg-nav';
+  nav.innerHTML = '<button type="button" class="btn ghost" data-qprev>Précédent</button><button type="button" class="btn" data-qnext>Suivant</button>';
+  body.append(bar, ...steps, nav);
+  qpgShow(QPG.i, 0);
+}
+function qpgShow(i, dir) {
+  const body = document.getElementById('sheet-body'), steps = body ? [...body.querySelectorAll('.qstep')] : []; if (!steps.length) return;
+  i = Math.max(0, Math.min(steps.length - 1, i)); QPG.i = i;
+  steps.forEach((s, k) => { s.hidden = k !== i; s.classList.remove('qin-r', 'qin-l'); });
+  if (dir && !matchMedia('(prefers-reduced-motion: reduce)').matches) { void steps[i].offsetWidth; steps[i].classList.add(dir > 0 ? 'qin-r' : 'qin-l'); }
+  body.querySelectorAll('[data-qgo]').forEach((b, k) => { b.setAttribute('aria-selected', k === i); b.classList.toggle('done', k < i); });
+  const n = body.querySelector('.qpg-n'); if (n) n.textContent = `${i + 1} sur ${steps.length}`;
+  const last = i === steps.length - 1, pv = body.querySelector('[data-qprev]'), nx = body.querySelector('[data-qnext]');
+  if (pv) pv.style.visibility = i ? '' : 'hidden'; if (nx) nx.hidden = last;
+  document.body.classList.toggle('qpg-mid', !last);
+  if (dir) { const sc = document.getElementById('sheet-scroll'); if (sc) sc.scrollTop = 0; }
+}
+// Quand le contenu du questionnaire est (re)dessiné, on le remet en pages.
+(() => { const t = setInterval(() => { const body = document.getElementById('sheet-body'); if (!body) return; clearInterval(t);
+  new MutationObserver(() => { if (body.dataset.qpg === '1' && body.querySelector('.qstep')) return; body.dataset.qpg = ''; document.body.classList.remove('qpg-mid'); qpgBuild(); }).observe(body, {childList: true});
+  qpgBuild(); }, 300); })();
+document.addEventListener('click', e => {
+  if (S.sheet?.kind !== 'note' || !document.querySelector('#sheet-body .qstep')) return; let b;
+  if ((b = e.target.closest('[data-qgo]'))) { const k = +b.dataset.qgo; qpgShow(k, k > QPG.i ? 1 : -1); return; }
+  if (e.target.closest('[data-qnext]')) { qpgShow(QPG.i + 1, 1); return; }
+  if (e.target.closest('[data-qprev]')) { qpgShow(QPG.i - 1, -1); return; }
+  // Une réponse à choix unique touchée : la question suivante arrive toute seule.
+  if ((b = e.target.closest('[data-well], [data-qeve], [data-nut]'))) {
+    const st = b.closest('.qstep'); if (!st || st.hidden) return; const at = QPG.i;
+    setTimeout(() => { if (QPG.i === at && b.getAttribute('aria-pressed') === 'true' && QPG.i < QPG.n - 1) qpgShow(QPG.i + 1, 1); }, 380);
+  }
+});
+// La feuille fermée : le bouton « Enregistrer » redevient normal.
+setInterval(() => { if (!S.sheet || S.sheet.kind !== 'note' || !document.querySelector('#sheet-body .qstep')) document.body.classList.remove('qpg-mid'); }, 1000);
+
+/* ---------- 2) Le bilan de la semaine s'écrit ---------- */
+const WKT = {sig: '', n: 0, total: 0, raf: 0, t0: 0, think: 0, opened: false};
+const wkParts = el => [...el.querySelectorAll('.wk-t, .wk-p, .wk-n')];
+function wkNodes(el) {
+  const out = []; for (const p of wkParts(el)) { const w = document.createTreeWalker(p, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) { if (n._full == null) n._full = n.data; out.push(n); } }
+  return out;
+}
+function wkReveal(el, k) {
+  let left = k; for (const n of wkNodes(el)) { const f = n._full; if (left >= f.length) { if (n.data !== f) n.data = f; left -= f.length; } else { const v = f.slice(0, Math.max(0, left)); if (n.data !== v) n.data = v; left = 0; } }
+  el.classList.toggle('wk-typing', k < WKT.total);
+}
+function wkTick() {
+  const el = document.querySelector('#hm .wkb'); if (!el) { WKT.raf = 0; return; }
+  const now = performance.now();
+  if (now < WKT.think) { el.classList.add('wk-think'); wkReveal(el, 0); WKT.raf = requestAnimationFrame(wkTick); return; }
+  el.classList.remove('wk-think');
+  // Environ 2 secondes pour tout écrire, jamais plus de 2,6 s, même pour un long bilan.
+  const speed = Math.max(140, WKT.total / 2.2), k = Math.min(WKT.total, Math.floor((now - WKT.think) / 1000 * speed));
+  WKT.n = k; wkReveal(el, k);
+  WKT.raf = k < WKT.total ? requestAnimationFrame(wkTick) : 0;
+}
+function wkWatch() {
+  const el = document.querySelector('#hm .wkb'); if (!el || el.dataset.wkt === '1') return; el.dataset.wkt = '1';
+  if (document.getElementById('splash') || window.TNR_SPLASH_ON) { el.dataset.wkt = ''; return; }
+  const sig = wkParts(el).map(p => p.textContent).join('|');
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { WKT.sig = sig; return; }
+  if (sig === WKT.sig) { if (WKT.raf || WKT.n < WKT.total) { wkReveal(el, WKT.n); if (!WKT.raf) WKT.raf = requestAnimationFrame(wkTick); } return; }
+  // Nouveau texte (ouverture de l'appli, ou nouvelles données) : 0,7 s de « réflexion », puis l'écriture.
+  WKT.sig = sig; WKT.total = sig.replace(/\|/g, '').length; WKT.n = 0; WKT.think = performance.now() + 700; wkReveal(el, 0);
+  if (!WKT.raf) WKT.raf = requestAnimationFrame(wkTick);
+}
+new MutationObserver(() => wkWatch()).observe(document.body, {childList: true, subtree: true});
 
 /* TNR · English table, French → English (used by labo/one-i18n.js). One entry per text the app can show.
    {} = a hole (a number, a name…); the English side may reorder holes as {1} {2}.

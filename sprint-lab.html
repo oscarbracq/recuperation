@@ -205,6 +205,8 @@ svg.chev{width:14px;height:14px;flex:none;color:var(--fg3)}
 .seg{display:flex;background:var(--card2);border-radius:10px;padding:2px;gap:2px}
 .seg button{flex:1;padding:7px 10px;border-radius:8px;font-size:.8125rem;font-weight:600;color:var(--fg2);transition:background .2s,color .2s}
 .seg button[aria-pressed="true"]{background:var(--card);color:var(--fg);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.frow{display:flex;align-items:stretch}.frow .rowbtn{flex:1;min-width:0}.fstar{flex:none;width:46px;display:grid;place-items:center;color:var(--fg2)}.fstar[aria-pressed="true"]{color:#FFD60A}
+.fqh{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}.fqfav{width:auto;display:inline-flex;gap:6px;align-items:center;padding:6px 10px;border-radius:999px;background:var(--card2);font-size:.8125rem;font-weight:600;white-space:nowrap}
 .sver{margin:12px 0 0}.sver button{display:flex;flex-direction:column;align-items:center;gap:1px;line-height:1.2;white-space:nowrap;padding:7px 4px}.sver button>span{display:inline-flex;align-items:center;gap:5px}.sver small{font-size:.6875rem;font-weight:500;opacity:.75}
 .sver .rdot{width:6px;height:6px;border-radius:50%;background:var(--accent);display:inline-block}.sverw{margin:6px 2px 0}.sverb{margin:6px 2px 0;color:var(--warn,#c77700)}
 
@@ -5729,14 +5731,14 @@ noteBody = k => {
 };
 // La notification du matin (ou l'appli ouverte le matin sans avoir répondu) ouvre directement le questionnaire du matin.
 function qmAuto(force) {
-  const t = setInterval(() => { if (!S.manual || window.TNR_SPLASH_ON || document.getElementById('splash')) return; clearInterval(t);
+  const t = setInterval(() => { if (!S.manual || !S.rd?.manualFresh || window.TNR_SPLASH_ON || document.getElementById('splash')) return; clearInterval(t);
     if (S.sheet || M(TODAY, 'mornAt')) return; let seen = ''; try { seen = localStorage.getItem('tnr-qm') || ''; } catch (e) {}
     const h = new Date().getHours(); if (!force && (seen === TODAY || h < 6 || h >= 11)) return;
     try { localStorage.setItem('tnr-qm', TODAY); } catch (e) {} draft = {}; S.qmForce = 'matin'; openSheet('note', TODAY); }, 250);
 }
 // La notification du soir (./?q=soir) ouvre directement le questionnaire du soir, même si la journée est déjà enregistrée.
 function qmSoir() {
-  const t = setInterval(() => { if (!S.manual || window.TNR_SPLASH_ON || document.getElementById('splash')) return; clearInterval(t);
+  const t = setInterval(() => { if (!S.manual || !S.rd?.manualFresh || window.TNR_SPLASH_ON || document.getElementById('splash')) return; clearInterval(t);
     if (S.sheet?.kind === 'note' && S.qm === 'soir') return; draft = {}; S.qmForce = 'soir'; if (M(TODAY, 'closed')) S.noteEdit = true; openSheet('note', TODAY); }, 250);
 }
 
@@ -5794,7 +5796,7 @@ function noteBody(k) {
     <p class="small muted" id="e-saved" style="margin:8px 4px 0">${esc(saved)}</p>
     <h2 class="qh">Le matin<small>comment ton corps a récupéré de la nuit</small></h2>
     <div class="sec-label">Comment tu te sens <small>le corps, puis la tête · 1 = très mal, 5 = très bien</small></div>
-    <div class="list" id="e-well">${WELL.map(([id, n, lo, hi]) => `<div class="row col"><div class="row" style="padding:0;min-height:0;background:none"><label>${n}</label><span class="small muted">${lo} → ${hi}</span></div><div class="seg segsm" role="group" aria-label="${n}">${[1, 2, 3, 4, 5].map(v => `<button type="button" data-well="${id}|${v}" aria-pressed="${(draft.well || {})[id] === v}">${v}</button>`).join('')}</div></div>`).join('')}</div>
+    <div class="list" id="e-well">${WELL.map(([id, n, lo, hi]) => `<div class="row col wq"><div class="row" style="padding:0;min-height:0;background:none"><label>${n}</label></div><div class="seg segsm wseg" role="group" aria-label="${n} : 1 = ${lo}, 5 = ${hi}">${[1, 2, 3, 4, 5].map(v => `<button type="button" data-well="${id}|${v}" aria-pressed="${(draft.well || {})[id] === v}">${v}</button>`).join('')}</div><div class="wends"><span class="neg">${lo}</span><span class="pos">${hi}</span></div></div>`).join('')}</div>
     <div class="sec-label">Douleur ou gêne</div>
     <div class="list" id="e-pains">${painSection()}</div>
     <h2 class="qh">La journée<small>ce que tu as fait, avec ton effort ressenti</small></h2>
@@ -11503,6 +11505,12 @@ document.addEventListener('click', e => {
   if (x) { const [k, i] = x.dataset.ftagx.split('.'); const L = [...(S.fset[k] || [])]; L.splice(+i, 1); saveFset({[k]: L}); return; }
   if (pp) { const PT = planTotals(), w = energyWeek(TODAY).w || avgN('weight', 7) || bodyKg(); if (PT && w) { saveFset({protein: +(PT.p / w).toFixed(1)}); toast(`Protéines : ${fx(PT.p / w, 1)} g/kg, comme ton plan`); } }
 });
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-ffav], [data-fqfav]'); if (!b) return; e.stopPropagation();
+  const f = b.dataset.fqfav != null ? P.stack.at(-1)?.fav?.() : FAVSRC.get(b.dataset.ffav) || favList().find(x => x.n === b.dataset.ffav); if (!f) return;
+  const on = !isFav(f.n); if (PREFS.haptic) navigator.vibrate?.(8); await favSet(f, on); toast(on ? 'Mis en favori' : 'Retiré des favoris');
+  if (b.dataset.fqfav != null) paneRender(); else { const r = $('#ff-res'); if (r) r.innerHTML = foodResults($('#ff-q')?.value || ''); }
+}, true);
 async function saveFset(patch) { Object.assign(S.fset, patch); renderMod(); await dbSet('settings/fuel', {...S.fset, updatedAt: new Date().toISOString()}); }
 async function saveDay(k, d) { delete d.fromPlan; S.fuel[k] = d; renderMod(); await dbSet('fuel/' + k, {...d, date: k, updatedAt: new Date().toISOString()}); }
 
@@ -11511,13 +11519,13 @@ let OFF = {q: '', res: [], t: null};
 function addFood(meal, q0) {
   let q = q0 || '';
   const onCode = async code => {
-    const mine = myFoods().find(f => f.code === code); if (mine) { qtyPane(mine, meal); return; }
+    const mine = myFoods().find(f => f.code === code); if (mine) { if (!isFav(mine.n)) favSet(mine, true); qtyPane(mine, meal); return; }
     toast('Recherche du produit…');
     let o = null; try { o = await offProduct(code); } catch (e) { toast('Pas de réseau : remplis l\'étiquette à la main'); newFood('', null, {code}); return; }
     if (!o || !o.kcal) { toast('Produit inconnu : remplis l\'étiquette à la main'); newFood(o?.n || '', null, {code}); return; }
     const f = {id: uid(), n: ((o.n || 'Produit') + (o.brand && !(o.n || '').includes(o.brand) ? ' ' + o.brand : '')).trim(), code, kcal: o.kcal, p: o.p, c: o.c, f: o.f, g: o.serving || (o.pack && o.pack <= 250 ? o.pack : 100), pack: o.pack}; cookInit(f);
     S.foods[f.id] = f; dbSet('foods/' + f.id, {...f, updatedAt: new Date().toISOString()});
-    toast('Trouvé et rangé dans Mes aliments'); qtyPane(f, meal);
+    favSet(f, true); toast('Trouvé et mis dans tes favoris'); qtyPane(f, meal);
   };
   openPane({title: 'Ajouter un aliment', focus: '#ff-q', onClose: scanStop, scan: () => scanStart(onCode), render: () => `
     <div style="margin-top:14px;display:flex;gap:8px"><input class="search" id="ff-q" type="search" placeholder="Rechercher : poulet, skyr, riz…" value="${esc(q)}" data-faddq aria-label="Rechercher un aliment" style="flex:1"><button type="button" class="chip" data-nfscan aria-label="Scanner un code-barres" style="flex:none">${SCANIC.replace('<svg', '<svg width="22" height="18"')}</button></div><div id="scan-box"></div>
@@ -11530,10 +11538,18 @@ function recents() {
   for (const k of Object.keys(S.fuel).sort().reverse()) for (const it of S.fuel[k].items || []) if (!seen.has(it.n)) seen.set(it.n, it);
   return [...seen.values()].slice(0, 12);
 }
+// v219 · Favoris (l'étoile) : en premier quand on ajoute un aliment, puis les récents. Tout ce qu'on scanne y va d'office ; on peut l'enlever.
+const favList = () => Array.isArray(S.fset?.favs) ? S.fset.favs : [];
+const isFav = n => favList().some(x => x.n === n);
+const favOf = f => ({n: f.n, ...(f.id ? {id: f.id} : {}), kcal: +f.kcal || 0, p: +f.p || 0, c: +f.c || 0, f: +f.f || 0, g: +f.g || 100});
+async function favSet(f, on) { if (!f?.n) return; const L = favList().filter(x => x.n !== f.n); if (on) L.unshift(favOf(f)); await saveFset({favs: L}); }
+const STAR = on => `<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z" fill="${on ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>`;
+const FAVSRC = new Map();
+const per100 = it => ({n: it.n, kcal: it.kcal / it.g * 100, p: it.p / it.g * 100, c: it.c / it.g * 100, f: it.f / it.g * 100, g: it.g});
 function foodResults(q) {
   const s = q.trim().toLowerCase();
-  const row = (f, src) => `<button class="rowbtn" data-fpick="${esc(src)}"><span><b>${esc(f.n)}</b><span class="meta">${f.g ? fx(f.g) + ' g' + (f.unit ? ' (' + esc(f.unit) + ')' : '') + ' · ' : ''}${fx(f.kcal * (f.g || 100) / 100)} kcal</span></span><span class="kc">+</span></button>`;
-  if (!s) { const r = recents(); return (r.length ? `<div class="sec-label">Récents</div><div class="list">${r.map(it => row({n: it.n, kcal: it.kcal / it.g * 100, g: it.g}, 'r:' + it.n)).join('')}</div>` : '') + (myFoods().length ? `<div class="sec-label">Mes aliments</div><div class="list">${myFoods().map(f => row(f, 'f:' + f.id)).join('')}</div>` : '') + `<p class="note">Tape le nom d'un aliment. La recherche couvre ${FOODS.length + CIQ.length} aliments bruts et plats (table officielle Ciqual de l'Anses)${navigator.onLine ? ' et des millions de produits du commerce (Open Food Facts)' : ''}.</p>`; }
+  const row = (f, src) => { FAVSRC.set(f.n, f); const on = isFav(f.n); return `<div class="frow"><button class="rowbtn" data-fpick="${esc(src)}"><span><b>${esc(f.n)}</b><span class="meta">${f.g ? fx(f.g) + ' g' + (f.unit ? ' (' + esc(f.unit) + ')' : '') + ' · ' : ''}${fx(f.kcal * (f.g || 100) / 100)} kcal</span></span><span class="kc">+</span></button><button type="button" class="fstar" data-ffav="${esc(f.n)}" aria-pressed="${on}" aria-label="${on ? 'Retirer des favoris' : 'Mettre en favori'}">${STAR(on)}</button></div>`; };
+  if (!s) { const r = recents(), fv = favList(); return (fv.length ? `<div class="sec-label">Favoris</div><div class="list">${fv.map(x => row(x, 'v:' + x.n)).join('')}</div>` : '') + (r.length ? `<div class="sec-label">Récents</div><div class="list">${r.map(it => row(per100(it), 'r:' + it.n)).join('')}</div>` : '') + (myFoods().length ? `<div class="sec-label">Mes aliments</div><div class="list">${myFoods().map(f => row(f, 'f:' + f.id)).join('')}</div>` : '') + `<p class="note">Tape le nom d'un aliment. La recherche couvre ${FOODS.length + CIQ.length} aliments bruts et plats (table officielle Ciqual de l'Anses)${navigator.onLine ? ' et des millions de produits du commerce (Open Food Facts)' : ''}.</p>`; }
   const a = foodSeek(myFoods(), q, 20), b = foodSeek(FOODS, q, 12), c = foodSeek(CIQ, q, 40);
   return (a.length ? `<div class="sec-label">Mes aliments</div><div class="list">${a.map(f => row(f, 'f:' + f.id)).join('')}</div>` : '')
     + (b.length ? `<div class="sec-label">Aliments courants</div><div class="list">${b.map(f => row(f, 'f:' + f.id)).join('')}</div>` : '')
@@ -11568,7 +11584,8 @@ function pickFood(src, meal) {
   let f;
   if (src.startsWith('f:')) f = foodById(src.slice(2));
   else if (src.startsWith('o:')) f = OFF.res[+src.slice(2)];
-  else { const it = recents().find(x => x.n === src.slice(2)); if (it) f = {n: it.n, kcal: it.kcal / it.g * 100, p: it.p / it.g * 100, c: it.c / it.g * 100, f: it.f / it.g * 100, g: it.g}; }
+  else if (src.startsWith('v:')) { const x = favList().find(y => y.n === src.slice(2)); f = x && (x.id && foodById(x.id)) || x; }
+  else { const it = recents().find(x => x.n === src.slice(2)); if (it) f = per100(it); }
   if (!f) return;
   qtyPane(f, meal);
 }
@@ -11576,7 +11593,7 @@ function qtyPane(f, meal, editIndex) {
   let g = editIndex != null ? fday(S.fday).items[editIndex].g : f.g || 100;
   const tot = () => { const r = g / 100; return {kcal: f.kcal * r, p: f.p * r, c: f.c * r, f: f.f * r}; };
   openPane({title: editIndex != null ? 'Modifier' : 'Quantité', render: () => { const t = tot(); return `
-    <div class="dhead"><div class="bigname">${esc(f.n)}</div><p class="small muted">${f.raw ? (f.cuit ? 'Pesé cuit · ' : 'Pesé cru · ') : ''}Pour 100 g : ${fx(f.kcal)} kcal · P ${fx(f.p, 1)} · G ${fx(f.c, 1)} · L ${fx(f.f, 1)}</p></div>
+    <div class="dhead"><div class="fqh"><div class="bigname">${esc(f.n)}</div><button type="button" class="fstar fqfav" data-fqfav aria-pressed="${isFav(f.n)}">${STAR(isFav(f.n))}<span>${isFav(f.n) ? 'En favori' : 'Favori'}</span></button></div><p class="small muted">${f.raw ? (f.cuit ? 'Pesé cuit · ' : 'Pesé cru · ') : ''}Pour 100 g : ${fx(f.kcal)} kcal · P ${fx(f.p, 1)} · G ${fx(f.c, 1)} · L ${fx(f.f, 1)}</p></div>
     <div class="qty"><input inputmode="decimal" id="fq-g" value="${g}" data-fqty aria-label="Quantité en grammes"><span>g</span></div>
     <div class="chipsx" style="justify-content:center">${[...new Set([f.g && f.g !== 100 ? f.g : null, 50, 100, 150, 200].filter(Boolean))].map(v => `<button class="chip" data-fqv="${v}">${v} g${v === f.g && f.unit ? ' · ' + esc(f.unit) : ''}</button>`).join('')}</div>
     <div class="stats mac" id="fq-tot"><div><b>${fx(t.kcal)}</b><span>kcal</span></div><div><b>${fx(t.p, 1)} g</b><span>protéines</span></div><div><b>${fx(t.c, 1)} g</b><span>glucides</span></div><div><b>${fx(t.f, 1)} g</b><span>lipides</span></div></div>
@@ -11588,7 +11605,7 @@ function qtyPane(f, meal, editIndex) {
     if (editIndex != null) d.items[editIndex] = it; else d.items.push(it);
     closeAllPanes(); await saveDay(S.fday, d); toast(editIndex != null ? 'Modifié' : `${f.n} ajouté`);
   },
-  del: async () => { const d = structuredClone(fday(S.fday)); d.items.splice(editIndex, 1); closeAllPanes(); await saveDay(S.fday, d); toast('Retiré du journal'); }});
+  del: async () => { const d = structuredClone(fday(S.fday)); d.items.splice(editIndex, 1); closeAllPanes(); await saveDay(S.fday, d); toast('Retiré du journal'); }, fav: () => f});
 }
 function newFood(name, id, opt = {}) {
   const f = id ? {...S.foods[id]} : {id: uid(), n: name || '', kcal: '', p: '', c: '', f: '', g: 100, ...(opt.code ? {code: opt.code} : {})};
@@ -11850,7 +11867,9 @@ go('home', false);
   S.db = db;
   let fresh = false;
   const timer = setTimeout(() => { if (!fresh) { S.status = 'slow'; render(); window.TNR_SPLASH?.ready('data'); } }, 10000);
-  const ok = snap => { if (!snap.metadata.fromCache && !fresh) { fresh = true; clearTimeout(timer); S.status = 'ready'; setTimeout(() => window.TNR_SPLASH?.ready('data'), 60); } };
+  // v219 : l'appli s'ouvre tout de suite avec les données gardées sur l'appareil (ou au plus tard après 2,5 s) ; les fraîches arrivent derrière.
+  setTimeout(() => window.TNR_SPLASH?.ready('data'), 2500);
+  const ok = snap => { if (snap.metadata.fromCache && snap.docs?.length) window.TNR_SPLASH?.ready('data'); if (!snap.metadata.fromCache && !fresh) { fresh = true; clearTimeout(timer); S.status = 'ready'; setTimeout(() => window.TNR_SPLASH?.ready('data'), 60); } };
   const fail = () => { clearTimeout(timer); S.status = 'slow'; render(); window.TNR_SPLASH?.ready('data'); };
   const months = (col, target) => db.collection(col).onSnapshot(snap => {
     const o = {}; let synced = S.syncedAt;
@@ -11860,7 +11879,7 @@ go('home', false);
     S[target] = o; S.syncedAt = synced; (S.sync ||= {})[col] = own; REST = null; ok(snap); render();
   }, fail);
   months('garmin', 'g'); months('withings', 'w');
-  db.collection('manual').onSnapshot(snap => { const o = {}; snap.docs.forEach(d => o[d.id] = d.data()); S.manual = o; (S.rd ||= {}).manual = true; render(); autoClose(); }, fail);
+  db.collection('manual').onSnapshot(snap => { const o = {}; snap.docs.forEach(d => o[d.id] = d.data()); S.manual = o; (S.rd ||= {}).manual = true; render(); if (!snap.metadata?.fromCache) { S.rd.manualFresh = true; autoClose(); } }, fail);
   db.collection('reports').onSnapshot(snap => { S.reports = snap.docs.map(d => ({id: d.id, ...d.data()})); render(); }, fail);
   db.doc('analysis/latest').onSnapshot(snap => { S.analysis = snap.exists ? snap.data() : null; render(); }, fail);
   db.doc('analysis/coach').onSnapshot(snap => { S.coachAI = snap.exists ? snap.data() : null; render(); }, () => {});
@@ -11879,7 +11898,7 @@ go('home', false);
   if (new URLSearchParams(location.search).get('rpe')) { history.replaceState(history.state, '', location.pathname); const t = setInterval(() => { if (!S.manual) return; clearInterval(t); go('home', false); draft = {}; openSheet('note', TODAY); const i = SES_K.find(([kind]) => sesInfo(TODAY, kind)); if (i) { draft._ses = i[0]; $('#e-ses').innerHTML = noteSessions(TODAY); } }, 200); }
   // Back from the Withings sign-in page: say how it went, show the settings, then fetch the data.
   if (window.RECUP_WITHINGS_DONE) window.RECUP_WITHINGS_DONE.then(m => { homeSettings(); toast(m); if (/connecté/.test(m)) refreshAll(); });
-  else if (PREFS.autoSync && window.RECUP_SYNC) refreshAll().finally(() => window.TNR_SPLASH?.ready('sync'));
+  else if (PREFS.autoSync && window.RECUP_SYNC) { window.TNR_SPLASH?.ready('sync'); refreshAll(); }  // v219 : la synchro montre / balance se fait derrière, sans bloquer l'ouverture
   else window.TNR_SPLASH?.ready('sync');
 })();
 </script>

@@ -9,8 +9,18 @@ window.RECUP_SUPABASE = {
 // Must match, letter for letter, the address entered in the Withings developer dashboard.
 const WITHINGS_REDIRECT = 'https://oscarbracq.github.io/recuperation/';
 
+// v219 · A copy of the last data on this device (IndexedDB), shown at once when the app opens; the server's fresh
+// data replaces it a moment later. Only for showing: nothing is written from it, and writes still merge with the server.
+const TNR_IDB = (() => {
+  let p = null; const open = () => p || (p = new Promise((res, rej) => { const r = indexedDB.open('tnr-cache', 1); r.onupgradeneeded = () => r.result.createObjectStore('c'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }));
+  return {
+    get: k => open().then(db => new Promise(res => { const q = db.transaction('c').objectStore('c').get(k); q.onsuccess = () => res(q.result || null); q.onerror = () => res(null); })).catch(() => null),
+    put: (k, v) => open().then(db => { db.transaction('c', 'readwrite').objectStore('c').put(v, k); }).catch(() => {})
+  };
+})();
 function makeSupabaseDb(SB) {
   const cache = {};
+  const saveT = {}, keep = col => { clearTimeout(saveT[col]); saveT[col] = setTimeout(() => { if (cache[col]) TNR_IDB.put('v1/' + col, {at: Date.now(), d: Object.fromEntries(cache[col])}); }, 1500); };
   const listeners = new Set();
   const loading = {};
   // What this phone wrote last, per document. A reload or a live event that left the server before
@@ -50,7 +60,7 @@ function makeSupabaseDb(SB) {
       rows.forEach(r => remember(col, r.id, r.data, r.updated_at));
       const m = new Map(rows.map(r => { const w = fresher(col, r.id, r.updated_at); return [r.id, w ? w.data : r.data]; }));
       for (const [key, w] of Object.entries(mine)) { const i = key.lastIndexOf('/'); if (key.slice(0, i) === col && !m.has(key.slice(i + 1))) m.set(key.slice(i + 1), w.data); }
-      cache[col] = m;
+      cache[col] = m; keep(col);
     })();
     try { await loading[col]; } finally { delete loading[col]; }
   }
@@ -60,7 +70,11 @@ function makeSupabaseDb(SB) {
     const docs = [...(cache[col] || new Map()).keys()].sort().map(id => docSnap(col, id));
     return {docs, size: docs.length, empty: !docs.length, metadata: meta, docChanges: () => []};
   };
-  const notify = col => listeners.forEach(l => { if (l.col === col) l.fn(l.id ? docSnap(col, l.id) : colSnap(col)); });
+  const notify = col => { keep(col); listeners.forEach(l => { if (l.col === col) l.fn(l.id ? docSnap(col, l.id) : colSnap(col)); }); };
+  // The copy kept on the device, as snapshots marked fromCache (the app opens with them, then gets the fresh ones).
+  const metaC = {fromCache: true, hasPendingWrites: false};
+  const savedSnap = (col, id, d) => { const one = k => ({id: k, exists: d[k] !== undefined, data: () => d[k], metadata: metaC});
+    if (id) return one(id); const docs = Object.keys(d).sort().map(one); return {docs, size: docs.length, empty: !docs.length, metadata: metaC, docChanges: () => []}; };
 
   // Live updates: the cloud sync writes, the open app redraws.
   let subOnce = false;
@@ -101,7 +115,9 @@ function makeSupabaseDb(SB) {
   function listen(col, id, fn, err) {
     const l = {col, id, fn};
     listeners.add(l);
-    (cache[col] ? Promise.resolve() : load(col)).then(() => fn(id ? docSnap(col, id) : colSnap(col))).catch(e => err && err(e));
+    let fresh = false;
+    if (!cache[col]) TNR_IDB.get('v1/' + col).then(s => { if (s?.d && !fresh && !cache[col]) try { fn(savedSnap(col, id, s.d)); } catch (e) { /* the fresh data follows */ } });
+    (cache[col] ? Promise.resolve() : load(col)).then(() => { fresh = true; fn(id ? docSnap(col, id) : colSnap(col)); }).catch(e => err && err(e));
     return () => listeners.delete(l);
   }
   function docRef(col, id) {
@@ -208,7 +224,12 @@ async function recupGetDb() {
     state: async () => {
       if (!('Notification' in window) || !(await pushReady())) return 'unsupported';
       if (Notification.permission === 'denied') return 'denied';
-      const sub = await (await pushReady()).pushManager.getSubscription();
+      let sub = await (await pushReady()).pushManager.getSubscription();
+      // v219 · Le téléphone perd parfois son abonnement (mise à jour du navigateur, économie de batterie) : le serveur
+      // n'a alors plus personne à prévenir. Si Oscar a déjà dit oui aux notifications, on se réabonne en silence.
+      if (!sub && Notification.permission === 'granted') { try { const {key} = await notify({key: true});
+        const raw = Uint8Array.from(atob(key.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((key.length + 3) % 4)), c => c.charCodeAt(0));
+        sub = await (await pushReady()).pushManager.subscribe({userVisibleOnly: true, applicationServerKey: raw}); } catch (e) { sub = null; } }
       if (!sub || Notification.permission !== 'granted') return 'off';
       // The phone re-sends its subscription each time, so the server list heals itself if it was lost.
       notify({subscribe: sub.toJSON()}).catch(() => {});

@@ -19,7 +19,10 @@ tBody = function () { return tBody195().replace('<h1>Mon corps</h1>', '<div clas
 
 // 3) Le petit point bleu sur « + » tant que le questionnaire du moment n'est pas rempli (matin, puis soir à partir de 18 h).
 function qDot() { const b = document.querySelector('#one-top [data-hday]'); if (!b || !S.manual) return; const h = new Date().getHours();
-  const due = !M(TODAY, 'mornAt') && h >= 5 || h >= 18 && !M(TODAY, 'closed'); b.classList.toggle('due', !!due); }
+  // v219 : le soir, seul le questionnaire du soir compte ; une journée enregistrée éteint tout. La pastille part dès l'enregistrement.
+  const closed = !!M(TODAY, 'closed'), due = !closed && (h >= 18 || h >= 5 && !M(TODAY, 'mornAt')); b.classList.toggle('due', due); }
+for (const f of ['saveMorning', 'saveNote']) { const o = window[f] || (f === 'saveMorning' ? saveMorning : saveNote); if (typeof o !== 'function') continue;
+  const w = async function (...a) { const r = await o.apply(this, a); qDot(); return r; }; if (f === 'saveMorning') saveMorning = w; else saveNote = w; }
 setInterval(qDot, 30e3); new MutationObserver(() => { clearTimeout(qDot.t); qDot.t = setTimeout(qDot, 300); }).observe(document.body, {childList: true});
 document.addEventListener('visibilitychange', () => { if (!document.hidden) qDot(); });
 

@@ -1141,3 +1141,31 @@ html.one #sheet.one-qs .qh small{flex-basis:100%;padding-left:14px}
 :root:not(.pc) .bcell .bchip.done.ghost .bic{width:16px;height:16px}:root:not(.pc) .bcell .bchip.done.ghost .bic svg{width:10px;height:10px}
 /* Repas du jour : les noms des repas alignés, quelle que soit l'heure (« 16 h » ou « 08 h 30 ») */
 .mtl-h .mtl-t{min-width:3.5em}
+
+/* v219 · Questionnaire page par page */
+.qpg{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:14px 2px 6px}
+.qpg-n{font-size:.8125rem;font-weight:600;color:var(--fg2);font-variant-numeric:tabular-nums}
+.qpg-dots{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.qpg-dots button{width:9px;height:9px;padding:0;border-radius:50%;background:color-mix(in srgb,var(--fg) 22%,transparent);transition:transform .2s,background .2s,width .25s}
+.qpg-dots button.done{background:color-mix(in srgb,var(--fg) 55%,transparent)}
+.qpg-dots button[aria-selected="true"]{width:22px;border-radius:5px;background:var(--fg)}
+.qpg-dots button::before{content:'';position:absolute;inset:-8px}.qpg-dots button{position:relative}
+.qstep[hidden]{display:none}
+.qstep.qone .wq{padding:18px 16px}.qstep.qone .wq label{font-size:1.375rem;font-weight:700;letter-spacing:-.01em}
+.qstep.qone .wseg button{padding:14px 0;font-size:1.0625rem}
+.qin-r{animation:qinR .32s cubic-bezier(.2,.8,.2,1)}.qin-l{animation:qinL .32s cubic-bezier(.2,.8,.2,1)}
+@keyframes qinR{from{opacity:0;transform:translateX(28px)}to{opacity:1;transform:none}}
+@keyframes qinL{from{opacity:0;transform:translateX(-28px)}to{opacity:1;transform:none}}
+.qpg-nav{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
+.qpg-nav [hidden]{display:none}
+body.qpg-mid #sh-foot{display:none}
+.wends{display:flex;justify-content:space-between;gap:10px;margin-top:6px;font-size:.75rem;font-weight:600}
+.wends .neg{color:var(--bad)}.wends .pos{color:var(--good);text-align:right}
+.wseg button:first-child[aria-pressed="true"],.wseg button:nth-child(2)[aria-pressed="true"]{background:color-mix(in srgb,var(--bad) 22%,var(--card));color:var(--fg)}
+.wseg button:nth-child(4)[aria-pressed="true"],.wseg button:last-child[aria-pressed="true"]{background:color-mix(in srgb,var(--good) 22%,var(--card));color:var(--fg)}
+@media (prefers-reduced-motion:reduce){.qin-r,.qin-l{animation:none}}
+/* v219 · Le bilan qui s'écrit */
+.wkb.wk-think .wk-t::after{content:'';display:inline-block;width:34px;height:10px;margin-left:2px;background:radial-gradient(circle,currentColor 3px,transparent 3.5px) 0 50%/11px 10px repeat-x;opacity:.7;animation:wkdots 1s steps(4) infinite;vertical-align:middle}
+@keyframes wkdots{0%{width:0}100%{width:34px}}
+.wkb.wk-typing .wk-p:not(:empty)::after,.wkb.wk-typing .wk-t:not(:empty)::after{content:'';display:inline-block;width:2px;height:1em;margin-left:2px;background:currentColor;vertical-align:-2px;animation:wkcar .8s steps(2) infinite}
+@keyframes wkcar{50%{opacity:0}}
