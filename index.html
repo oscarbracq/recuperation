@@ -2647,6 +2647,10 @@ body.qpg-mid #sh-foot{display:none}
 @keyframes wkdots{0%{width:0}100%{width:34px}}
 .wkb.wk-typing .wk-p:not(:empty)::after,.wkb.wk-typing .wk-t:not(:empty)::after{content:'';display:inline-block;width:2px;height:1em;margin-left:2px;background:currentColor;vertical-align:-2px;animation:wkcar .8s steps(2) infinite}
 @keyframes wkcar{50%{opacity:0}}
+/* v219.1 · Alerte temps d'écran du téléphone */
+.phwarn{margin:0 0 14px;padding:14px 16px;border-radius:18px;background:color-mix(in srgb,var(--bad) 14%,var(--card));border:1px solid color-mix(in srgb,var(--bad) 40%,transparent)}
+.phwarn-t{display:flex;flex-direction:column;gap:2px}.phwarn-t b{font-size:1rem}.phwarn-t span{font-size:.8125rem;color:var(--fg2)}
+.phwarn p{margin:8px 0 12px;font-size:.9375rem}.phwarn .btn{display:block;text-align:center;text-decoration:none}
 </style>
 
 <div class="aura" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
@@ -18608,6 +18612,31 @@ function wkWatch() {
   if (!WKT.raf) WKT.raf = requestAnimationFrame(wkTick);
 }
 new MutationObserver(() => wkWatch()).observe(document.body, {childList: true, subtree: true});
+
+/* ---------- 3) Temps d'écran du téléphone : l'alerte en haut de l'accueil (v219.1) ----------
+   Automate (« TNR écran ») s'arrête parfois : redémarrage du téléphone, mise à jour, économie de batterie, coupure
+   de réseau. Avant, l'alerte était cachée dans le bloc écran. Maintenant : une carte en haut de l'accueil, avec un
+   bouton qui ouvre Automate, dès 3 h sans envoi (sauf la nuit, de 0 h à 9 h). */
+function phLate() {
+  const L = Object.values(S.screenph || {}).map(x => +x.at > 0 ? +x.at * (+x.at < 1e12 ? 1000 : 1) : 0).filter(Boolean); if (!L.length) return null;
+  const last = Math.max(...L), h = (Date.now() - last) / 36e5; if (h < 3 || new Date().getHours() < 9) return null;
+  return last;
+}
+const AUTOMATE = 'intent:#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package=com.llamalab.automate;end';
+function phWarnPut() {
+  const hm = document.getElementById('hm'); if (!hm) return;
+  const last = phLate(), old = hm.querySelector('.phwarn');
+  if (!last) { old?.remove(); return; }
+  const d = new Date(last), when = d.toLocaleDateString('fr-FR', {weekday: 'long', day: 'numeric', month: 'long'}) + ' à ' + d.toTimeString().slice(0, 5).replace(':', ' h ');
+  const html = `<div class="phwarn-t"><b>Temps d'écran du téléphone arrêté</b><span>Dernier envoi : ${esc(when)}</span></div>
+    <p>Ouvre Automate, touche « TNR écran », puis « Démarrer ».</p>
+    <a class="btn" href="${AUTOMATE}">Ouvrir Automate</a>`;
+  if (old) { if (old.dataset.at !== String(last)) { old.innerHTML = html; old.dataset.at = String(last); } return; }
+  const s = document.createElement('section'); s.className = 'phwarn'; s.dataset.at = String(last); s.setAttribute('role', 'alert'); s.innerHTML = html;
+  const first = hm.querySelector('.wkb') || hm.firstElementChild?.nextElementSibling; (first?.parentNode || hm).insertBefore(s, first || null);
+}
+new MutationObserver(() => phWarnPut()).observe(document.body, {childList: true, subtree: true});
+setInterval(phWarnPut, 60000);
 
 /* TNR · English table, French → English (used by labo/one-i18n.js). One entry per text the app can show.
    {} = a hole (a number, a name…); the English side may reorder holes as {1} {2}.
