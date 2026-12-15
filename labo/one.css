@@ -1169,7 +1169,5 @@ body.qpg-mid #sh-foot{display:none}
 @keyframes wkdots{0%{width:0}100%{width:34px}}
 .wkb.wk-typing .wk-p:not(:empty)::after,.wkb.wk-typing .wk-t:not(:empty)::after{content:'';display:inline-block;width:2px;height:1em;margin-left:2px;background:currentColor;vertical-align:-2px;animation:wkcar .8s steps(2) infinite}
 @keyframes wkcar{50%{opacity:0}}
-/* v219.1 · Alerte temps d'écran du téléphone */
-.phwarn{margin:0 0 14px;padding:14px 16px;border-radius:18px;background:color-mix(in srgb,var(--bad) 14%,var(--card));border:1px solid color-mix(in srgb,var(--bad) 40%,transparent)}
-.phwarn-t{display:flex;flex-direction:column;gap:2px}.phwarn-t b{font-size:1rem}.phwarn-t span{font-size:.8125rem;color:var(--fg2)}
-.phwarn p{margin:8px 0 12px;font-size:.9375rem}.phwarn .btn{display:block;text-align:center;text-decoration:none}
+/* v219.2 · Le texte du bilan reste caché tant que l'écriture n'a pas commencé (sinon on le voit en entier, puis il se réécrit) */
+.wkb:not(.wk-go) :is(.wk-t,.wk-p,.wk-n){visibility:hidden}
