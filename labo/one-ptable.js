@@ -8,6 +8,8 @@ function planTable(p) {
   // In the gym chosen for this session, an exercise shows as he does it there (guided hip thrust at Decathlon Marcq),
   // with the load from that variant's own max. planFix catches the slips of a plan (isometric reps, 1 m of sled).
   const gy = !trk ? GYM_CTX : null;
+  // Sa propre séance (pas une séance de l'appli) : une poignée en bas à droite de chaque carte pour la déplacer.
+  const own = S.plans?.[p.id] === p && !BUILTIN.includes(p) && !p.ver && typeof GRIP_BTN === 'string';
   const box = (it0, i) => {
     const it = planFix(gy ? gymItem(it0, gy) : it0), e = exOf(it.ex), lab = L[i] ? `<span class="exlbl">${L[i]}</span>` : '';
     const rAt = j => { const R = Array.isArray(it.rests) && it.rests.length ? it.rests : null; return R ? R[Math.min(j, R.length - 1)] : it.rest; };
@@ -33,11 +35,11 @@ function planTable(p) {
       const nx = p.items[i + 1]?.link; // enchaîné avec le suivant : « X » = tout de suite, pas de récup
       rows = Array.from({length: +it.sets || 1}, (_, j) => `<div class="ptbr"><span class="n">${j + 1}</span>${cell(reps)}${cell(kg)}${nx ? '<span class="supx" title="Enchaîne tout de suite">X</span>' : cell(rAt(j) ? fmtRest(rAt(j)) : '')}</div>`).join('');
     }
-    const sub = [it.from ? 'à ' + gymName(gy) + ', à la place de ' + exOf(it.from).n.toLowerCase() : '', it.rpct ? 'retenu à ' + it.rpct + ' %' : '', it.pct && !(e.t === 'track' || trk) ? it.pct + ' % du max' : '', it.ct && it.ct !== 'iso' ? ctName(it.ct) : it.ct === 'iso' ? 'isométrique' : '', it.link ? 'enchaîné avec le précédent' : ''].filter(Boolean).join(' · ');
+    const sub = [it.from ? 'à ' + gymName(gy) + ', à la place de ' + exOf(it.from).n.toLowerCase() : '', it.rpct ? 'retenu à ' + it.rpct + ' %' : '', it.pct && !(e.t === 'track' || trk) ? it.pct + ' % du max' : '', it.ct && it.ct !== 'iso' ? ctName(it.ct) : it.ct === 'iso' ? 'isométrique' : '', it.link ? 'enchaîné avec le précédent' : '', it.shoe && typeof shoeTxt === 'function' ? shoeTxt(it.shoe) : ''].filter(Boolean).join(' · ');
     return `<div class="ptab${it.link ? ' plink' : ''}"><button type="button" class="ptab-h" data-tex="${it.ex}">${lab}<b>${esc(e.n)}</b><span class="ptab-go" aria-hidden="true">›</span></button>
-      ${sub ? `<p class="ptab-s">${esc(sub)}</p>` : ''}
+      ${sub ? `<p class="ptab-s">${esc(sub)}</p>` : ''}${typeof planAim === 'function' ? planAim(it, trk) : ''}
       <div class="ptbr hd${head.split('<span').length - 1 === 2 ? ' p2' : ''}">${head}</div>${rows}
-      ${it.note ? `<details class="ptab-why"><summary>Consigne</summary><p>${esc(it.note)}</p></details>` : ''}</div>`;
+      ${it.note ? `<details class="ptab-why"><summary>Consigne</summary><p>${esc(it.note)}</p></details>` : ''}${own ? GRIP_BTN : ''}</div>`;
   };
-  return `<div class="ptabs">${p.items.map(box).join('')}</div>`;
+  return `<div class="ptabs"${own ? ` data-ptid="${esc(p.id)}"` : ''}>${p.items.map(box).join('')}</div>`;
 }

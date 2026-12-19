@@ -120,10 +120,13 @@ silBase = function (view, u = '') {
 
 /* ---------- Nutrition · Mon corps : masse musculaire à gauche, masse grasse à droite ---------- */
 // Chaque segment : la moyenne de la période choisie (ou la pesée du jour), et l'écart avec la moyenne de la période d'avant
-// (semaine → semaine d'avant, mois → mois d'avant…). Plus = vert, moins = rouge.
+// (7 jours → les 7 jours d'avant, 30 jours → les 30 jours d'avant…). Plus = vert, moins = rouge. Le total suit bodyPer,
+// la même règle que Tendances.
 // Kilos ou pourcentage du poids du corps (bouton en haut, sous la période, à la place d'un vide : le corps reste au même niveau
 // que dans Training et Recovery).
-const nUnit = () => { try { return localStorage.getItem('tnr-nunit') === 'pct' ? 'pct' : 'kg'; } catch (e) { return 'kg'; } };
+// Une seule unité pour Tendances et Mon corps : S.nunit, gardée aussi dans le téléphone.
+const nUnit = () => { if (S.nunit === 'pct' || S.nunit === 'kg') return S.nunit; try { return localStorage.getItem('tnr-nunit') === 'pct' ? 'pct' : 'kg'; } catch (e) { return 'kg'; } };
+try { if (!S.nunit) S.nunit = nUnit(); } catch (e) {}
 document.addEventListener('click', e => { const b = e.target.closest('[data-nunit]'); if (!b) return; try { localStorage.setItem('tnr-nunit', b.dataset.nunit); } catch (err) {} renderMod(true); });
 fBody = function () {
   const P = periodOf(S.gran, S.off), day = S.gran === 'day', U = nUnit();
@@ -135,6 +138,12 @@ fBody = function () {
     return span(periodOf(S.gran, S.off + 1), m); };
   const D = {mm: span(P, 'mm'), fm: span(P, 'fm')};
   if (!D.mm.length && !D.fm.length) { const any = Object.values(S.w || {}).some(d => d?.seg);
+    // Une pesée sans segments (la Body Scan ne les donne pas à chaque fois) : les totaux restent visibles, les mêmes que dans Tendances.
+    const pu = U === 'pct', tm = bodyPer(pu ? VAL.musPct : VAL.muscle, P), tf = bodyPer(pu ? VAL.fat : VAL.fatKgV, P), uu = pu ? ' %' : ' kg';
+    const sg1 = d => d == null ? '' : ` <small class="${d >= 0 ? 'up' : 'down'}">${d >= 0 ? '+' : '−'}${fx(Math.abs(d), 1)}</small>`;
+    if (tm.v != null || tf.v != null) return head + `<div class="card" style="margin-top:12px"><span class="eyebrow">${day ? 'Pesée du jour' : 'Composition · ' + esc(P.title.toLowerCase())}</span>
+      <div class="stats" style="margin-top:10px"><div><b>${tm.v == null ? '–' : fx(tm.v, 1) + uu}${sg1(tm.d)}</b><span>masse musculaire</span></div><div><b>${tf.v == null ? '–' : fx(tf.v, 1) + uu}${sg1(tf.d)}</b><span>masse grasse</span></div></div>
+      <p class="small muted" style="margin:8px 2px 0">Pas de segments sur cette pesée, seulement les totaux.</p><p class="small muted" style="margin:2px 2px 0">${bodyRule()}</p></div>`;
     return head + `<div class="card empty" style="margin-top:12px"><b>${any ? 'Pas de pesée sur cette période' : 'Tes segments arrivent avec la prochaine pesée'}</b>${any ? 'Change de période, ou monte sur ta balance demain matin.' : 'Ta Body Scan mesure la masse grasse et la masse musculaire de chaque bras, de chaque jambe et du tronc.'}</div>`; }
   // Une valeur : en kilos, ou en % du poids du corps de la même pesée (moyenne de la période).
   const pick = (d, id) => { const v = d.sg[id]; if (v == null) return null; if (U !== 'pct') return v; return d.w ? v / d.w * 100 : null; };
@@ -142,25 +151,27 @@ fBody = function () {
   const u = U === 'pct' ? ' %' : ' kg', dec = U === 'pct' ? 1 : 2;
   const sign = d => d == null ? '' : Math.abs(d) < .005 ? '±0' : (d > 0 ? '+' : '−') + fx(Math.abs(d), dec);
   const tone = d => d == null || Math.abs(d) < .005 ? '#8e8e93' : d > 0 ? '#30D158' : '#FF453A';
+  // Le total s'écrit comme dans Tendances (une décimale), pour lire exactement les mêmes chiffres.
+  const sign1 = d => d == null ? '' : (d >= 0 ? '+' : '−') + fx(Math.abs(d), 1);
   const one = m => { const days = D[m], [lab, col] = SEGM[m]; if (!days.length) return null;
     const prev = before(m), last = days.at(-1);
-    const V = Object.fromEntries(SEGS.map(([id]) => [id, avg(days, id)])), tot = Object.values(V).reduce((a, x) => a + (x || 0), 0);
+    const V = Object.fromEntries(SEGS.map(([id]) => [id, avg(days, id)])), sgTot = Object.values(V).reduce((a, x) => a + (x || 0), 0);
     const delta = id => { const a = avg(prev, id); return a != null && V[id] != null ? V[id] - a : null; };
-    const pt = prev.length ? SEGS.reduce((a, [id]) => a + (avg(prev, id) || 0), 0) : null, dTot = pt ? tot - pt : null;
+    // Le total : la même règle et les mêmes pesées que Tendances (bodyPer), y compris les pesées sans segments.
+    const T = bodyPer(m === 'mm' ? (U === 'pct' ? VAL.musPct : VAL.muscle) : (U === 'pct' ? VAL.fat : VAL.fatKgV), P), tot = T.v ?? sgTot, dTot = T.v != null ? T.d : null;
     // Densité : la part du segment dans le total, comparée à sa part habituelle. Pâle en dessous, pleine couleur au-dessus.
-    const dens = id => V[id] == null || !tot ? null : V[id] / tot / SEG_REF[id];
+    const dens = id => V[id] == null || !sgTot ? null : V[id] / sgTot / SEG_REF[id];
     const ell = SEGS.map(([id, n, cx, cy, rx, ry]) => { const d = dens(id); if (d == null) return ''; const t = clamp((d - .86) / .28, 0, 1);
       return `<ellipse cx="${cx}" cy="${cy}" rx="${rx + 4 + t * 3}" ry="${ry + t * 4}" fill="${col}" opacity="${(.05 + Math.pow(t, 1.25) * .95).toFixed(2)}" filter="url(#soft${m}n)"/>`; }).join('');
-    return {m, lab, col, tot, V, delta, days, last, prev, dTot,
+    return {m, lab, col, tot, V, delta, days, last, prev, dTot, n: T.n || days.length,
       fig: `<div><div class="lab" style="color:${col}">${m === 'mm' ? 'MASSE MUSCULAIRE' : 'MASSE GRASSE'}</div><svg viewBox="0 0 200 392" role="img" aria-label="${lab}"><defs><filter id="soft${m}n" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="4.5"/></filter><mask id="mk${m}n"><g fill="#fff" stroke="#fff" stroke-width="2" stroke-linejoin="round">${b3Clip('front')}</g></mask></defs>${b3In200('front', 'sil')}<g mask="url(#mk${m}n)" pointer-events="none">${ell}</g></svg>
-        <b class="num" style="display:block;margin-top:4px">${fx(tot, 1)}${u}${dTot != null ? ` <small style="color:${tone(dTot)};font-weight:600">${sign(dTot)}</small>` : ''}</b></div>`};
+        <b class="num" style="display:block;margin-top:4px">${fx(tot, 1)}${u}${dTot != null ? ` <small style="color:${tone(dTot)};font-weight:600">${sign1(dTot)}</small>` : ''}</b></div>`};
   };
   const A = one('mm'), B = one('fm');
-  const vs = {day: 'la pesée d\'avant', week: 'la moyenne de la semaine d\'avant', month: 'la moyenne du mois d\'avant', year: 'la moyenne de l\'année d\'avant'}[S.gran];
-  const block = X => X ? `<div class="card pc6"><div class="chead" style="margin-bottom:6px"><span class="eyebrow" style="color:${X.col}">${X.lab} · ${day ? esc(cap(fmtShort(X.last.k))) : 'moyenne de ' + X.days.length + ' pesée' + (X.days.length > 1 ? 's' : '')}</span><b class="num nowrap">${fx(X.tot, 1)}${u}</b></div>
+  const block = X => X ? `<div class="card pc6"><div class="chead" style="margin-bottom:6px"><span class="eyebrow" style="color:${X.col}">${X.lab} · ${day ? esc(cap(fmtShort(X.last.k))) : 'moyenne de ' + X.n + ' pesée' + (X.n > 1 ? 's' : '')}</span><b class="num nowrap">${fx(X.tot, 1)}${u}</b></div>
     <div class="segl3">${SEGS.map(([id, n]) => { if (X.V[id] == null) return ''; const d = X.delta(id);
       return `<button type="button" class="row" data-segjump="${id}" data-segm="${X.m}"><span class="l">${n}</span><b class="num">${fx(X.V[id], dec)}${u}${d != null ? ` <small style="color:${tone(d)}">${sign(d)}</small>` : ''}</b>${ICON.chev}</button>`; }).join('')}</div>
-    ${vs && X.prev.length ? `<p class="small muted" style="margin:8px 2px 0">Écart avec ${vs}. Touche un segment pour sa courbe.</p>` : ''}</div>` : '';
+    <p class="small muted" style="margin:8px 2px 0">${bodyRule()}</p></div>` : '';
   const leg = X => X ? `<div class="segleg"><span>moins dense</span><i style="background:linear-gradient(90deg,${X.col}14,${X.col})"></i><span>plus dense</span></div>` : '';
   const sym = (a, b) => a && b ? Math.abs(a - b) / ((a + b) / 2) * 100 : null;
   const sA = A && sym(A.V.ra, A.V.la), sL = A && sym(A.V.rl, A.V.ll);

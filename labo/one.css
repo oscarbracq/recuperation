@@ -1206,3 +1206,25 @@ body.qpg-on #sh-foot{position:sticky;bottom:0;margin-top:auto;z-index:3}
 .qstep .rbtl.wglass .rq .bsvg{height:24px!important}.qstep .rbtl.wglass .rq{padding:6px 4px}
 #sh-foot.qpgf .qpg-saved{grid-column:1/-1;margin:2px 0 0;text-align:center;font-size:.8125rem;color:var(--fg2,#c7c7cc)}
 .bar.plyo2{display:flex}.bar.plyo2 i{display:block;height:100%}
+/* v220 · séances : objectif en gris, poignée pour déplacer une carte, chaussures */
+p.aim{margin:6px 2px 0;font-size:.8125rem;line-height:1.35;color:var(--fg2,#c7c7cc);font-variant-numeric:tabular-nums}
+.ptab p.aim{margin:2px 0 6px}
+.lvblk{position:relative}.ptab{position:relative}
+.grip2{position:absolute;right:4px;bottom:4px;width:44px;height:44px;display:grid;place-items:center;border:0;border-radius:12px;background:transparent;color:var(--fg3,#8e8e93);touch-action:none;cursor:grab;-webkit-tap-highlight-color:transparent;z-index:2}
+.grip2:active,.glift .grip2{color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent);cursor:grabbing}
+.lvblk .exfin{margin-right:46px}.edx .tools{padding-right:46px;min-height:40px;align-items:center}
+.ptabs[data-ptid] .ptab{padding-bottom:40px}
+.glift{position:relative;z-index:6;transition:none!important;will-change:transform}
+.exbox.glift,.ptab.glift,.lvblk.glift>.exbox,.lvblk.glift>.supg{box-shadow:0 18px 40px rgba(0,0,0,.4)}
+.gdrop-b{box-shadow:0 -3px 0 var(--accent)}.gdrop-a{box-shadow:0 3px 0 var(--accent)}
+.exbox.gdrop-b,.ptab.gdrop-b{box-shadow:0 -3px 0 var(--accent),var(--shadow,0 0 0 transparent)}.exbox.gdrop-a,.ptab.gdrop-a{box-shadow:0 3px 0 var(--accent),var(--shadow,0 0 0 transparent)}
+body.gdragging{-webkit-user-select:none;user-select:none}body.gdragging *{cursor:grabbing!important}
+@media (prefers-reduced-motion:reduce){.glift{box-shadow:none!important;outline:2px solid var(--accent)}}
+.shoerow .seg button{flex:1 1 0;min-width:0;padding-left:6px;padding-right:6px}
+/* Pendant le glisser : chaque carte devient une barre (son nom), la séance tient sur un écran. */
+body.gdragging .lvblk,body.gdragging #ed-list>.edx,body.gdragging .ptabs[data-ptid]>.ptab{max-height:58px;overflow:hidden;margin-top:10px}
+body.gdragging .lvblk{border-radius:18px;background:var(--card)}
+body.gdragging .lvblk>.exbox,body.gdragging .lvblk>.supg{margin-top:0;box-shadow:none}
+body.gdragging .lvblk.glift,body.gdragging .edx.glift,body.gdragging .ptab.glift{box-shadow:0 14px 34px rgba(0,0,0,.45);outline:1.5px solid color-mix(in srgb,var(--accent) 55%,transparent)}
+body.gdragging .lvblk .sec-label,body.gdragging .lvblk .supg{border-left:0;padding-left:0}
+body.gdragging :is(.lvblk,.edx,.ptab):not(.glift) .grip2{opacity:0}
