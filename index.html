@@ -19673,6 +19673,12 @@ document.addEventListener('click', e => {
   if (e.target.closest('[data-binopen]')) { try { oneHap(6); } catch (err) {} openPane({title: 'Corbeille', render: binHtml}); return; }
   const x = e.target.closest('[data-binx]'); if (x) { binSet(x.dataset.binx, !binBack(x.dataset.binx)); }
 });
+/* Liens directs (19/12/2026, demande d'Oscar) : chaque outil a son lien, comme ?q=bilan.
+   ?q=corbeille : la corbeille · ?q=sprint : « Ma dynamique de course » (chrono) · ?q=muscu : « Mes mouvements · musculation » (vitesse de barre). */
+const V222_Q = {corbeille: () => openPane({title: 'Corbeille', render: binHtml}), sprint: () => vidPane('', 'run'), muscu: () => vidPane('', 'lift')};
+function v222Auto(q) { const t = setInterval(() => { if (!S.app || window.TNR_SPLASH_ON || document.getElementById('splash')) return; clearInterval(t); try { V222_Q[q](); } catch (e) {} }, 250); }
+navigator.serviceWorker?.addEventListener('message', e => { const m = /[?&]q=(corbeille|sprint|muscu)\b/.exec(e.data?.open || ''); if (m) v222Auto(m[1]); });
+{ const q = new URLSearchParams(location.search).get('q'); if (q && Object.hasOwn(V222_Q, q)) { history.replaceState(history.state, '', location.pathname); v222Auto(q); } }
 
 /* ---------- 5) L'IA : des questions prêtes ----------
    Le bouton IA reste à sa place. Il ouvre une petite feuille : 4 questions prêtes. Un toucher copie la question et ouvre
