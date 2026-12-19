@@ -469,6 +469,7 @@ paneShow = function (...a) { const r = onePaneShow0.apply(this, a); const v = P.
       // Dans les plannings : l'aide est juste cachée, sans « Détail » qui prend de la place.
       if (el.closest('.sboard')) { el.hidden = true; return; }
       el.hidden = true; el.classList.add('one-tipx');
+      return;   // v220 : plus de bouton « Détail » nulle part ; l'interaction doit se comprendre sans explication
       // Un bloc qui a déjà son propre « Détail » (il ouvre la fiche complète) : pas de deuxième bouton, l'explication y est.
       const card = el.closest('.card, .tcard');
       if (card && card.querySelector(':scope button.more, :scope [data-metric]') && !card.closest('.pane, .sheet')) return;

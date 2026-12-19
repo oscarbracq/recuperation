@@ -1151,23 +1151,58 @@ html.one #sheet.one-qs .qh small{flex-basis:100%;padding-left:14px}
 .qpg-dots button[aria-selected="true"]{width:22px;border-radius:5px;background:var(--fg)}
 .qpg-dots button::before{content:'';position:absolute;inset:-8px}.qpg-dots button{position:relative}
 .qstep[hidden]{display:none}
-.qstep.qone .wq{padding:18px 16px}.qstep.qone .wq label{font-size:1.375rem;font-weight:700;letter-spacing:-.01em}
+.qstep.qone .wq{padding:14px 16px}.qstep.qone .wq label{font-size:1.1875rem;font-weight:700;letter-spacing:-.01em}
 .qstep.qone .wseg button{padding:14px 0;font-size:1.0625rem}
 .qin-r{animation:qinR .32s cubic-bezier(.2,.8,.2,1)}.qin-l{animation:qinL .32s cubic-bezier(.2,.8,.2,1)}
 @keyframes qinR{from{opacity:0;transform:translateX(28px)}to{opacity:1;transform:none}}
 @keyframes qinL{from{opacity:0;transform:translateX(-28px)}to{opacity:1;transform:none}}
-.qpg-nav{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
-.qpg-nav [hidden]{display:none}
-body.qpg-mid #sh-foot{display:none}
 .wends{display:flex;justify-content:space-between;gap:10px;margin-top:6px;font-size:.75rem;font-weight:600}
 .wends .neg{color:var(--bad)}.wends .pos{color:var(--good);text-align:right}
 .wseg button:first-child[aria-pressed="true"],.wseg button:nth-child(2)[aria-pressed="true"]{background:color-mix(in srgb,var(--bad) 22%,var(--card));color:var(--fg)}
 .wseg button:nth-child(4)[aria-pressed="true"],.wseg button:last-child[aria-pressed="true"]{background:color-mix(in srgb,var(--good) 22%,var(--card));color:var(--fg)}
 @media (prefers-reduced-motion:reduce){.qin-r,.qin-l{animation:none}}
-/* v219 · Le bilan qui s'écrit */
-.wkb.wk-think .wk-t::after{content:'';display:inline-block;width:34px;height:10px;margin-left:2px;background:radial-gradient(circle,currentColor 3px,transparent 3.5px) 0 50%/11px 10px repeat-x;opacity:.7;animation:wkdots 1s steps(4) infinite;vertical-align:middle}
-@keyframes wkdots{0%{width:0}100%{width:34px}}
-.wkb.wk-typing .wk-p:not(:empty)::after,.wkb.wk-typing .wk-t:not(:empty)::after{content:'';display:inline-block;width:2px;height:1em;margin-left:2px;background:currentColor;vertical-align:-2px;animation:wkcar .8s steps(2) infinite}
-@keyframes wkcar{50%{opacity:0}}
-/* v219.2 · Le texte du bilan reste caché tant que l'écriture n'a pas commencé (sinon on le voit en entier, puis il se réécrit) */
-.wkb:not(.wk-go) :is(.wk-t,.wk-p,.wk-n){visibility:hidden}
+.wkb:not(.wk-go) :is(.wk-up,.wk-t,.wk-p,.wk-n){display:none}
+/* v220 · Le bilan qui s'écrit et grandit */
+.wkb:not(.wk-go) :is(.wk-up,.wk-t,.wk-p,.wk-n){display:none}
+html.one .wkb{position:relative}
+html.one .wkb .wk-h{padding-right:32px}html.one .wkb .wk-h .eyebrow{white-space:nowrap}html.one .wkb .wk-h small{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wkb.wk-grow{overflow:hidden;transition:height .3s cubic-bezier(.2,.8,.2,1)}
+.wkb .wk-e{display:none!important}
+.wk-sp{flex:none;pointer-events:none}
+.wkb.wk-think .wk-h::after{content:'';display:inline-block;width:22px;height:8px;margin-left:6px;background:radial-gradient(circle,currentColor 2.5px,transparent 3px) 0 50%/7px 8px repeat-x;opacity:.6;animation:wkdots 1s steps(4) infinite;vertical-align:middle}
+@keyframes wkdots{0%{width:0}100%{width:22px}}
+/* Haut-parleur : un rond concentrique au coin arrondi de la bulle (rayon 22 px : centre à 22 px du coin) */
+.wk-say{position:absolute;top:7px;right:7px;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;padding:0;color:var(--fg2,#c7c7cc);background:rgba(142,155,181,.16);opacity:0;transform:scale(.6);pointer-events:none;transition:opacity .25s,transform .35s cubic-bezier(.3,1.4,.5,1),background .2s}
+.wkb.wk-fin .wk-say{opacity:1;transform:none;pointer-events:auto}
+.wk-say:active{transform:scale(.9)}
+.wk-say.on{color:#fff;background:rgba(10,132,255,.9)}
+.wk-say::before{content:'';position:absolute;inset:-8px}
+/* Déconnecté, sous la bulle : apparaît quand l'écriture est finie, à une place réservée dès le départ */
+.wk-off{display:grid;gap:6px;margin:8px 0 0;opacity:0;transform:translateY(-4px);transition:opacity .3s .1s,transform .3s .1s;pointer-events:none}
+.wkb.wk-fin ~ .wk-off{opacity:1;transform:none;pointer-events:auto}
+.wk-off-i{display:flex;align-items:center;gap:8px;padding:9px 12px;border-radius:14px;background:rgba(255,159,10,.1);color:var(--fg,#fff);text-decoration:none;font-size:.78rem;line-height:1.25}
+.wk-off-i i{width:7px;height:7px;border-radius:50%;background:#ff9f0a;flex:none}
+.wk-off-i b{font-weight:650}.wk-off-i span{color:var(--fg2,#c7c7cc);flex:1;min-width:0}.wk-off-i em{font-style:normal;color:var(--fg3,#8e8e93)}
+@media (prefers-reduced-motion:reduce){.wkb.wk-grow{transition:none}.wk-say,.wk-off{transition:none}}
+/* v220 · Questionnaire : le bouton du bas toujours au même endroit, rien à faire défiler */
+body.qpg-mid #sh-foot #sh-save{display:none!important}
+#sh-foot.qpgf{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#sh-foot.qpgf .qpg-nav{display:contents}
+#sh-foot.qpgf .qpg-nav [hidden]{display:none}
+#sh-foot.qpgf #sh-save{grid-column:2}
+body.qpg-on .sheet-card{min-height:100%;display:flex;flex-direction:column}
+body.qpg-on #sheet-body{flex:1 0 auto}
+body.qpg-on #sh-foot{position:sticky;bottom:0;margin-top:auto;z-index:3}
+#sheet-body[data-qpg="1"] :is(.hint,.one-tipb,.one-tipx){display:none!important}
+.qstep #e-pains .row.col{gap:8px}
+.qstep #e-pains svg{max-height:44vh;width:auto;max-width:100%;margin:0 auto;display:block}
+.qstep.qone .list{display:grid;gap:10px;background:none}
+.qstep.qone .list > .wq{border-radius:16px;background:var(--card)}
+#sh-foot.qpgf .btn{height:54px;min-height:54px;padding:0 12px;white-space:nowrap;display:flex;align-items:center;justify-content:center}
+/* v220 · Eau : mêmes gourdes, même animation, juste plus petites et bien centrées */
+#e-water .bottles4,.qstep .bottles4{gap:8px}
+.qstep .btl2{min-height:0;padding:8px 6px}.qstep .btl2 .bsvg{height:46px!important;width:auto}
+.qstep .rbtl{gap:8px}.qstep .rbtl .rq{min-height:0;padding:7px 4px;font-size:.75rem}.qstep .rbtl .rq .bsvg{height:40px!important;width:auto}
+.qstep .rbtl.wglass .rq .bsvg{height:24px!important}.qstep .rbtl.wglass .rq{padding:6px 4px}
+#sh-foot.qpgf .qpg-saved{grid-column:1/-1;margin:2px 0 0;text-align:center;font-size:.8125rem;color:var(--fg2,#c7c7cc)}
+.bar.plyo2{display:flex}.bar.plyo2 i{display:block;height:100%}

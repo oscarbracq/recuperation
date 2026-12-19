@@ -5671,6 +5671,13 @@ const SICK = [['gorge', 'Mal de gorge', 'haut'], ['nez', 'Nez qui coule', 'haut'
   ['courb', 'Courbatures sans avoir forcé', 'gen'], ['fatg', 'Grande fatigue inhabituelle', 'gen'], ['sueurs', 'Sueurs la nuit', 'gen'], ['ggl', 'Ganglions gonflés (cou)', 'gen'], ['vertige', 'Vertiges, malaise', 'gen'], ['coeur', "Cœur qui s'emballe au repos", 'gen'],
   ['nausee', 'Nausées', 'dig'], ['vomi', 'Vomissements', 'dig'], ['diar', 'Diarrhée', 'dig'], ['appetit', "Plus d'appétit", 'dig'],
   ['urine', 'Brûlures en urinant', 'autre'], ['peau', 'Plaie ou peau infectée', 'autre'], ['allergie', 'Allergie (yeux, nez, peau)', 'autre']];
+// v220 : plus de signes, et les 10 plus courants en premier (bulles du haut).
+SICK.push(['gratte', 'Gorge qui gratte', 'haut'], ['dent', 'Mal de dents', 'haut'], ['saign', 'Saignement de nez', 'haut'], ['toussn', 'Toux la nuit', 'poit'],
+  ['frisson', 'Frissons sans fièvre', 'gen'], ['nuque', 'Nuque raide', 'gen'], ['symnuit', 'Réveillé par les symptômes', 'gen'], ['soif', 'Soif inhabituelle', 'gen'],
+  ['brulest', "Brûlures d'estomac", 'dig'], ['crampv', 'Crampes au ventre', 'dig'], ['constip', 'Constipation', 'dig'], ['ballon', 'Ventre gonflé', 'dig'],
+  ['eruption', 'Plaques ou boutons sur la peau', 'autre'], ['oeil', 'Œil rouge ou collé', 'autre'], ['articul', 'Articulations gonflées sans choc', 'autre']);
+const SICK_TOP = ['nez', 'nezb', 'gorge', 'toux', 'tete', 'eternu', 'fatg', 'courb', 'fievre', 'ventre'];
+SICK.sort((a, b) => { const ia = SICK_TOP.indexOf(a[0]), ib = SICK_TOP.indexOf(b[0]); return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib); });
 const SICK_Z = [['haut', 'Au-dessus du cou'], ['poit', 'Poitrine'], ['gen', 'Tout le corps'], ['dig', 'Ventre'], ['autre', 'Autres']];
 const qmPick = k => { const f = S.qmForce; S.qmForce = null; if (f) return f; if (M(k, 'mornAt')) return 'soir'; return k === TODAY && new Date().getHours() < 14 ? 'matin' : 'soir'; };
 // Les synthèses enregistrées, chacune suivie de son bouton « Modifier » (les questions répondues disparaissent).
@@ -5678,9 +5685,9 @@ const qmPick = k => { const f = S.qmForce; S.qmForce = null; if (f) return f; if
 const qmEveLocked = () => false, qmEveSoon = k => k === TODAY && new Date().getHours() < 18 && !S.manual[k]?.closed;
 const qmMornPart = k => M(k, 'mornAt') ? mornSyn(k) + '<button type="button" class="btn ghost qmod" data-qm="matin">Modifier le matin</button>' : '<button type="button" class="btn ghost qmod" data-qm="matin">Remplir le questionnaire du matin</button>';
 const qmSeg = () => `<div class="seg qmseg" role="group" aria-label="Moment du questionnaire">${[['matin', 'Le matin'], ['soir', 'Le soir']].map(([v, l]) => `<button type="button" data-qm="${v}" aria-pressed="${S.qm === v}">${l}</button>`).join('')}</div>`;
-const sickHtml = () => { const on = draft.sick || [], ch = ([id, l]) => `<button type="button" class="chip" data-qsick="${id}" aria-pressed="${on.includes(id)}">${l}</button>`, more = SICK.slice(6), nOn = more.filter(x => on.includes(x[0])).length;
-  return `<div class="sec-label">Signes de maladie <small>rien de coché = tu vas bien</small></div><div class="chipsx" id="e-sick">${SICK.slice(0, 6).map(ch).join('')}</div>
-  <details class="sickmore"${nOn ? ' open' : ''}><summary>Plus de signes <b data-sickn>${nOn ? nOn + ' coché' + (nOn > 1 ? 's' : '') : SICK.length - 6}</b></summary>
+const sickHtml = () => { const on = draft.sick || [], ch = ([id, l]) => `<button type="button" class="chip" data-qsick="${id}" aria-pressed="${on.includes(id)}">${l}</button>`, more = SICK.slice(10), nOn = more.filter(x => on.includes(x[0])).length;
+  return `<div class="sec-label">Signes de maladie</div><div class="chipsx" id="e-sick">${SICK.slice(0, 10).map(ch).join('')}</div>
+  <details class="sickmore"${nOn ? ' open' : ''}><summary>Plus de signes <b data-sickn>${nOn ? nOn + ' coché' + (nOn > 1 ? 's' : '') : SICK.length - 10}</b></summary>
     <input type="search" class="mini-in sicksearch" data-sicksearch placeholder="Chercher : toux, oreille, diarrhée…" aria-label="Chercher un signe">
     ${SICK_Z.map(([z, zl]) => { const L = more.filter(x => x[2] === z); return L.length ? `<div class="sickz" data-sickz><span>${zl}</span><div class="sickw">${L.map(ch).join('')}</div></div>` : ''; }).join('')}</details>`; };
 function eveHtml() {
@@ -5726,7 +5733,7 @@ const noteBody0 = noteBody;
 noteBody = k => {
   const h = noteBody0(k), i1 = h.indexOf('<h2 class="qh">Le matin'), i2 = h.indexOf('<h2 class="qh">La journée'); if (i1 < 0 || i2 < 0) return h;
   const head = h.slice(0, i1), mor = h.slice(i1, i2), eve = h.slice(i2);
-  return head + (S.qm === 'matin' ? mor + sickHtml() + '<p class="small muted" style="margin:14px 4px 0">« Enregistrer le matin » garde tes réponses et te donne la synthèse. Le soir, tu complètes ta journée.</p>'
+  return head + (S.qm === 'matin' ? mor + sickHtml()
     : qmMornPart(k) + (qmEveSoon(k) ? `<p class="small muted" style="margin:14px 4px 0">Le soir reste le meilleur moment pour ta journée, mais tu peux remplir maintenant.</p>` : '') + ((eve.includes('<div class="sec-label">Information pour l\'appli') ? eve.replace('<div class="sec-label">Information pour l\'appli', eveHtml() + '<div class="sec-label">Information pour l\'appli') : eve.replace('<div class="sec-label">Eau</div>', eveHtml() + '<div class="sec-label">Eau</div>'))));
 };
 // La notification du matin (ou l'appli ouverte le matin sans avoir répondu) ouvre directement le questionnaire du matin.
