@@ -4425,6 +4425,10 @@ document.addEventListener('click', e => {
   if (b.dataset.scrsync != null) { awSync(true); paneRender(); }
 });
 document.addEventListener('change', async e => { const f = e.target.closest?.('[data-scrfile]'); if (!f || !f.files?.[0]) return; await awPhoneImport(await f.files[0].text()); f.value = ''; });
+// Une alerte Garmin ou Withings ne s'affiche que si la source ne répond vraiment plus (plus de 36 h sans synchro).
+// Garmin refuse parfois la clé un court moment : la synchro passe quand même avec le pass de secours, ce n'est pas une déconnexion.
+const syncFresh = w => { const c = /^Garmin/i.test(w) ? 'garmin' : /^Withings/i.test(w) ? 'withings' : null; if (!c) return false;
+  const l = [S.checked?.[c], S.sync?.[c]].filter(Boolean).sort().pop(); return !!l && (Date.now() - new Date(l)) / 36e5 <= 36; };
 function vToday() {
   const A = AN(), kG = lastKey('hrv');
   const rec = kG ? recovery(kG) : null, z = zoneOf(rec?.score);
@@ -4433,7 +4437,7 @@ function vToday() {
   const sp = kG ? VAL.sleepPerf(kG) : null;
   const banner = S.status === 'offline' ? `<div class="banner">Ouvre cette page connecté à ton compte Claude pour voir tes données.</div>`
     : S.status === 'slow' ? `<div class="banner">Tes données ne répondent pas encore. Vérifie ta connexion, la page se mettra à jour toute seule.</div>`
-    : A?.syncWarning ? `<div class="banner">${esc(A.syncWarning)}</div>` : '';
+    : A?.syncWarning && !syncFresh(A.syncWarning) ? `<div class="banner">${esc(A.syncWarning)}</div>` : '';
   const ms = METRICS(), sec = id => ms.filter(m => m.sec === id).map(tile).join('');
   return `
     <header class="top"><div class="sub">${fmtDay(TODAY)} · semaine ${seasonWeek(TODAY)}</div><p class="pmsg">${esc(recMsg(rec, kG))}</p></header>
