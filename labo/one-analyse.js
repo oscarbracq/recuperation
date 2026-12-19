@@ -111,6 +111,9 @@ function anaRun(v, P) {
   const pt = (i, j) => L[i][j], hipC = i => anMid(pt(i, 23), pt(i, 24)), shC = i => anMid(pt(i, 11), pt(i, 12));
   const idx = [...Array(n).keys()].filter(i => ok[i]); if (idx.length < 8) return {err: 'Le corps n\'est pas assez visible sur la vidéo.'};
   const leg = anMed(idx.flatMap(i => [anDist(pt(i, 23), pt(i, 27)), anDist(pt(i, 24), pt(i, 28))]));
+  // v222 : la longueur de jambe des repères (pied devant la hanche « en % de la jambe ») est celle de la jambe TENDUE ;
+  // la médiane (genou plié la plupart du temps) la sous-estimait d'environ 30 % et gonflait le pourcentage.
+  const legT = (() => { const a = idx.flatMap(i => [anDist(pt(i, 23), pt(i, 27)), anDist(pt(i, 24), pt(i, 28))]).sort((x, y) => x - y); return a[Math.floor(a.length * .9)] || leg; })();
   const hxs = idx.map(i => hipC(i)[0]).sort((a, b) => a - b), moving = hxs[Math.floor(hxs.length * .85)] - hxs[Math.floor(hxs.length * .15)] > leg;
   const vmed = anMed(idx.slice(1).map((i, k) => (hipC(i)[0] - hipC(idx[k])[0]) / (i - idx[k])));
   const toeh = anMean(idx.flatMap(i => [pt(i, 31)[0] - pt(i, 29)[0], pt(i, 32)[0] - pt(i, 30)[0]]));
@@ -142,16 +145,19 @@ function anaRun(v, P) {
   const M = v.m || {}, near = t => { let bi = 0, bd = 1e9; L.forEach((p, i) => { const d = Math.abs(P.F[i].t - t); if (d < bd) { bd = d; bi = i; } }); return bi; };
   let manual = false;
   if ((M.poses || []).length >= 2) { const O = (M.offs || []).slice().sort((a, b) => a - b), Cm = [];
-    for (const t of M.poses.slice().sort((a, b) => a - b)) { const o = O.find(x => x > t && (x - t) / slow < .5); if (o == null) continue; const a = near(t), b = Math.max(a, near(o) - 1); if (!ok[a]) continue;
-      Cm.push({s: foot(a, 'G')[1] > foot(a, 'D')[1] ? 'G' : 'D', a, b, tm: (o - t) / slow}); }
+    // v222 : avec la position du pied au sol (M.sx, trouvée sur la silhouette), la jambe d'appui est celle dont le pied
+    // est le plus près de ce point (MediaPipe inverse parfois gauche et droite de côté) ; sinon, le pied le plus bas.
+    // Appuis de la silhouette : chaque pose a son propre décollage (au traîneau, les deux pieds sont parfois au sol ensemble).
+    for (const [t, sx, of] of M.poses.map((t, k) => [t, M.sx?.[k], M.sx ? M.offs?.[k] : null]).sort((a, b) => a[0] - b[0])) { const o = of > t && (of - t) / slow < .7 ? of : O.find(x => x > t && (x - t) / slow < .5); if (o == null) continue; const a = near(t), b = Math.max(a, near(o) - 1); if (!ok[a]) continue;
+      const hasX = Number.isFinite(sx); Cm.push({s: hasX ? (Math.abs(foot(a, 'G')[0] - sx) <= Math.abs(foot(a, 'D')[0] - sx) ? 'G' : 'D') : foot(a, 'G')[1] > foot(a, 'D')[1] ? 'G' : 'D', a, b, tm: (o - t) / slow, sx: hasX ? sx : null}); }
     if (Cm.length >= 2) { C.length = 0; C.push(...Cm); manual = true; } }
   C.sort((p, q) => p.a - q.a);
-  { const keep = C.filter(c => (c.tm ?? (c.b - c.a + 1) * dtr) <= .45); C.length = 0; C.push(...keep); }
+  { const keep = C.filter(c => (c.tm ?? (c.b - c.a + 1) * dtr) <= (c.sx != null ? .65 : .45)); C.length = 0; C.push(...keep); }
   const real = i => P.F[i].t / slow, prec = Math.round(dtr * 1000);
   const S = C.map((c, k) => { const o = c.s === 'G' ? 'D' : 'G', nx = C[k + 1], i = c.a, end = nx ? nx.a : Math.min(n - 1, c.b + win);
     let tl = -90, hk = 180, rk = 180, amx = -180, amn = 180, el = []; for (let j = c.a; j <= end; j++) if (ok[j]) { tl = Math.max(tl, thigh(j, o)); if (j <= c.b && thigh(j, o) < 10) hk = Math.min(hk, knee(j, o)); rk = Math.min(rk, knee(j, o));
       for (const sd of ['G', 'D']) { const a = armA(j, sd); amx = Math.max(amx, a); amn = Math.min(amn, a); el.push(elbA(j, sd)); } }
-    return {n: k + 1, s: c.s, t: real(i), ct: c.tm ?? (c.b - c.a + 1) * dtr, td: (foot(i, c.s)[0] - hipC(i)[0]) * dir / leg, shin: shin(i, c.s), knee: knee(i, c.s),
+    return {n: k + 1, s: c.s, t: real(i), ct: c.tm ?? (c.b - c.a + 1) * dtr, td: ((c.sx ?? foot(i, c.s)[0]) - hipC(i)[0]) * dir / legT, shin: shin(i, c.s), knee: knee(i, c.s),
       sep: Math.abs(thigh(i, c.s) - thigh(i, o)), trunk: trunk(i), head: head(i), tl, hk, rk, ank: ankA(i, c.s), hipx: ok[c.b] ? -thigh(c.b, c.s) : NaN, arm: amx - amn, elb: anMed(el)}; });
   // La position « prêt » : mains au sol, corps immobile, au début de la vidéo.
   let set = null; for (const i of idx.slice(0, Math.ceil(idx.length / 3))) { const w = anMid(pt(i, 15), pt(i, 16)), kn = anMid(pt(i, 25), pt(i, 26));
@@ -161,12 +167,12 @@ function anaRun(v, P) {
   const w2 = Math.max(2, Math.ceil(.5 / dtr)), legPx = L.map((p, i) => p ? Math.max(anDist(pt(i, 23), pt(i, 27)), anDist(pt(i, 24), pt(i, 28))) : NaN);
   const ppm = i => { let m = 0; for (let j = Math.max(0, i - w2); j <= Math.min(n - 1, i + w2); j++) if (Number.isFinite(legPx[j])) m = Math.max(m, legPx[j]); return m / (.49 * anH()); };
   const lens = []; for (let k = 0; k + 1 < S.length; k++) { const a = C[k], b = C[k + 1], dt = S[k + 1].t - S[k].t; if (!moving || dt < .15 || dt > .7) continue;
-    const s = (ppm(a.a) + ppm(b.a)) / 2; if (s > 0) lens.push((foot(b.a, b.s)[0] - foot(a.a, a.s)[0]) * dir / s); }
+    const s = (ppm(a.a) + ppm(b.a)) / 2; if (s > 0) lens.push(((b.sx ?? foot(b.a, b.s)[0]) - (a.sx ?? foot(a.a, a.s)[0])) * dir / s); }
   const dts = S.slice(1).map((x, k) => x.t - S[k].t).filter(d => d >= .15 && d <= .7), len = anMed(lens.filter(x => x > .3 && x < 3.2));
   const drift = S.length >= 2 && ppm(C[0].a) ? Math.abs(ppm(C.at(-1).a) / ppm(C[0].a) - 1) : 0;
   const shR = anMed(idx.map(i => Math.abs(pt(i, 11)[0] - pt(i, 12)[0]) / (anDist(shC(i), hipC(i)) || 1)));
   // Les appuis tout au bord de l'image sont vus de biais par l'objectif : on les écarte des moyennes s'il en reste assez.
-  const Sc = S.filter((x, k) => { const fx0 = foot(C[k].a, C[k].s)[0]; return fx0 > .08 * P.W && fx0 < .92 * P.W; }), SS = Sc.length >= 3 ? Sc : S;
+  const Sc = S.filter((x, k) => { const fx0 = C[k].sx ?? foot(C[k].a, C[k].s)[0]; return fx0 > .08 * P.W && fx0 < .92 * P.W; }), SS = Sc.length >= 3 ? Sc : S;
   const view = {q: shR > .45 || drift > .15 ? 'biais' : shR > .3 || drift > .08 ? 'moyenne' : 'bonne', sh: +shR.toFixed(2), drift: +drift.toFixed(2), edge: S.length - SS.length};
   const tr = anMed(SS.map(x => x.trunk)), ph = v.phase && v.phase !== 'auto' ? v.phase : set ? 'depart' : tr > 22 ? 'acc' : 'vmax', acc = ph === 'depart' || ph === 'acc';
   const R = [], T = L => L.filter(Boolean), cts = S.map(x => x.ct), fq = dts.length >= 2 ? 1 / anMed(dts) : NaN;

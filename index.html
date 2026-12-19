@@ -2706,6 +2706,242 @@ body.gdragging .lvblk>.exbox,body.gdragging .lvblk>.supg{margin-top:0;box-shadow
 body.gdragging .lvblk.glift,body.gdragging .edx.glift,body.gdragging .ptab.glift{box-shadow:0 14px 34px rgba(0,0,0,.45);outline:1.5px solid color-mix(in srgb,var(--accent) 55%,transparent)}
 body.gdragging .lvblk .sec-label,body.gdragging .lvblk .supg{border-left:0;padding-left:0}
 body.gdragging :is(.lvblk,.edx,.ptab):not(.glift) .grip2{opacity:0}
+
+/* ================= v222 · Style Apple : ressorts, toucher, matières, typographie =================
+   Ajouté après one.css (build-labo.py). Les courbes de ressort (--ap-*) sont calculées par one-v222.js
+   (amortissement et réponse comme chez Apple) ; ici, des valeurs de secours si le script n'a pas encore tourné. */
+:root{--ap-snap-e:cubic-bezier(.2,.9,.25,1.08);--ap-snap-d:420ms;--ap-soft-e:cubic-bezier(.25,1,.5,1);--ap-soft-d:480ms;
+  --ap-green:#30d158;--ap-yellow:#ffd60a;--ap-orange:#ff9f0a;--ap-red:#ff453a;--ap-blue:#0a84ff;--ap-grey:#8e8e93;
+  --ap-mat:rgba(28,28,30,.72);--ap-mat-thick:rgba(22,22,24,.86);--ap-hair:rgba(255,255,255,.09);--ap-fill:rgba(120,120,128,.16)}
+
+/* ---------- Typographie : approche négative sur les grands titres, chiffres alignés ---------- */
+html.one{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;font-kerning:normal}
+html.one h1,html.one .hello{letter-spacing:-.026em}
+html.one h2{letter-spacing:-.018em}
+html.one :is(.wkv,.bln-t b,.ap-v b,.ap-num,.ring b,.big,.kcal){font-variant-numeric:tabular-nums}
+
+/* ---------- Toucher : la pression se voit tout de suite (le ressort est joué par one-v222.js) ---------- */
+html.one .wk.wkb:active{transform:none}
+html.one .wk.wkb{transition:none}
+
+/* ---------- Accueil : la date, le grand titre ---------- */
+html.one #hm .hm-head .sub{font-size:.8125rem;font-weight:600;letter-spacing:.02em;color:var(--fg3,#8e8e93)}
+html.one #hm .hm-head .hello{font-size:clamp(1.75rem,8.6vw,2.25rem);font-weight:800;line-height:1.08;letter-spacing:-.03em}
+
+/* ---------- Le bilan de la semaine : une matière épaisse, une pastille qui dit la couleur de la semaine ---------- */
+html.one #hm .wk.wkb{border-radius:26px;padding:16px 16px 14px;
+  background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.015) 38%),var(--ap-mat-thick)!important;
+  -webkit-backdrop-filter:blur(28px) saturate(170%);backdrop-filter:blur(28px) saturate(170%);
+  box-shadow:inset 0 .5px 0 rgba(255,255,255,.16),inset 0 0 0 .5px rgba(255,255,255,.07),0 18px 50px -18px rgba(0,0,0,.7)}
+html.one #hm .wk-h{align-items:center}
+html.one #hm .wk-h .eyebrow{display:inline-flex;align-items:center;gap:7px;margin:0;font-size:.75rem;font-weight:650;letter-spacing:.045em;color:var(--fg2,#c7c7cc)}
+.ap-tone{width:8px;height:8px;border-radius:50%;flex:none;background:var(--ap-grey);box-shadow:0 0 0 3px color-mix(in srgb,currentColor 0%,transparent)}
+.ap-tone.t-g{background:var(--ap-green);box-shadow:0 0 10px rgba(48,209,88,.55)}
+.ap-tone.t-y{background:var(--ap-yellow);box-shadow:0 0 10px rgba(255,214,10,.45)}
+.ap-tone.t-o{background:var(--ap-orange);box-shadow:0 0 10px rgba(255,159,10,.5)}
+.ap-tone.t-r{background:var(--ap-red);box-shadow:0 0 10px rgba(255,69,58,.55)}
+html.one #hm .wk-t{margin:10px 0 6px;font-size:1.375rem;line-height:1.18;font-weight:750;letter-spacing:-.022em}
+html.one #hm .wk-p{font-size:1rem;line-height:1.42;color:rgba(235,235,245,.78);letter-spacing:-.005em}
+html.one #hm .wk-n{margin-top:14px;padding-top:12px;border-top:.5px solid var(--ap-hair)}
+html.one #hm .wk-n .eyebrow{font-size:.75rem;font-weight:650;letter-spacing:.045em;color:var(--fg2,#c7c7cc)}
+html.one #hm .wk-n ol{gap:10px;margin-top:10px}
+html.one #hm .wk-n li{grid-template-columns:24px 1fr;gap:10px;font-size:.9375rem;line-height:1.36;color:rgba(235,235,245,.92)}
+html.one #hm .wk-n li::before{width:24px;height:24px;font-size:.75rem;font-weight:750;background:var(--ap-fill);color:#fff}
+/* Les chiffres qui s'ouvrent : la couleur d'un lien Apple, pas de soulignement */
+html.one .wkv[data-metric]{text-decoration:none;color:#64d2ff}
+html.one .wk-say{top:10px;right:10px;width:32px;height:32px;background:var(--ap-fill)}
+/* Sur ordinateur : une largeur qui se lit (comme une page de l'app Santé) */
+html.one.pc #hm .wk.wkb,html.one.pc #hm .wk-off{max-width:680px;margin-left:auto!important;margin-right:auto!important;width:100%;box-sizing:border-box}
+html.one.pc #hm .hm-head{max-width:680px;margin-left:auto;margin-right:auto}
+
+/* ---------- La page Bilan : grand titre, listes groupées, mini-courbes ---------- */
+.apb{padding:2px 0 36px}
+.apb .bln-nav{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:2px 0 14px;padding:4px;border-radius:14px;background:var(--ap-fill)}
+.apb .bln-nav span{font-size:.875rem;font-weight:650;color:var(--fg,#fff)}
+.apb .bln-nav .chip{width:34px;height:30px;border-radius:10px;padding:0;display:grid;place-items:center;background:rgba(255,255,255,.08);border:0;color:var(--fg,#fff);font-size:1.05rem}
+.apb .bln-nav .chip:disabled{opacity:.3}
+.apb-hero{display:grid;gap:8px;margin:6px 2px 18px}
+.apb-pill{justify-self:start;display:inline-flex;align-items:center;gap:7px;padding:5px 11px 5px 9px;border-radius:999px;background:var(--ap-fill);font-size:.75rem;font-weight:650;letter-spacing:.02em;color:var(--fg2,#c7c7cc)}
+.apb-h{margin:0;font-size:1.75rem;line-height:1.12;font-weight:800;letter-spacing:-.028em}
+.apb-p{margin:0;font-size:1.0625rem;line-height:1.45;color:rgba(235,235,245,.8)}
+.apb-sec{margin:22px 4px 8px;font-size:1.125rem;font-weight:750;letter-spacing:-.015em;color:var(--fg,#fff)}
+.apb-sec small{display:block;margin-top:2px;font-size:.8125rem;font-weight:500;letter-spacing:0;color:var(--fg3,#8e8e93)}
+.apb-todo{list-style:none;margin:0;padding:0;border-radius:18px;background:rgba(255,255,255,.055);overflow:hidden;counter-reset:ap}
+.apb-todo li{counter-increment:ap;display:grid;grid-template-columns:28px 1fr;gap:12px;align-items:start;padding:13px 14px;font-size:1rem;line-height:1.4}
+.apb-todo li+li{box-shadow:inset 54px .5px 0 -53.5px transparent,inset 0 .5px 0 var(--ap-hair)}
+.apb-todo li::before{content:counter(ap);width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:.8125rem;font-weight:800;color:#fff;background:var(--ap-blue)}
+.apb-todo li:nth-child(2)::before{background:rgba(10,132,255,.55)}
+.apb-todo li:nth-child(3)::before{background:rgba(10,132,255,.32)}
+.apb-g{border-radius:18px;background:rgba(255,255,255,.055);overflow:hidden}
+.apb-gh{margin:18px 6px 7px;font-size:.8125rem;font-weight:650;letter-spacing:.04em;text-transform:uppercase;color:var(--fg3,#8e8e93)}
+.ap-row{display:grid;grid-template-columns:minmax(0,1fr) 68px minmax(74px,auto);align-items:center;gap:12px;min-height:54px;padding:9px 14px;box-sizing:border-box;color:inherit;text-decoration:none}
+.ap-row+.ap-row{border-top:.5px solid var(--ap-hair)}
+.ap-row[data-metric]{cursor:pointer}
+.ap-l{min-width:0}
+.ap-l span{display:block;font-size:1rem;line-height:1.2;color:var(--fg,#fff)}
+.ap-l small{display:block;margin-top:2px;font-size:.75rem;line-height:1.2;color:var(--fg3,#8e8e93);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ap-spk{width:68px;height:24px;overflow:visible}
+.ap-spk polyline{fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ap-v{display:grid;justify-items:end;gap:3px}
+.ap-v b{font-size:1.0625rem;font-weight:700;letter-spacing:-.01em;white-space:nowrap}
+.ap-v em{font-style:normal;font-size:.6875rem;font-weight:700;padding:2px 7px;border-radius:999px;white-space:nowrap;background:var(--ap-fill);color:var(--fg3,#8e8e93)}
+.ap-v em.up{color:var(--ap-green);background:rgba(48,209,88,.14)}
+.ap-v em.dn{color:var(--ap-red);background:rgba(255,69,58,.14)}
+.apb .bln-mo,.apb #blnmo{margin-top:6px}
+html.one.pc .apb{max-width:680px;margin:0 auto}
+
+/* ---------- Les fenêtres : en-tête en matière quand la page défile dessous ---------- */
+html.one #pane .sheet-card>header,html.one #sheet .sheet-card>header{-webkit-backdrop-filter:blur(24px) saturate(160%);backdrop-filter:blur(24px) saturate(160%)}
+/* La page Bilan naît de la carte touchée (one-v222.js) : pas de montée par le bas cette fois-là */
+#pane.ap-zoom{transition:none!important;transform:none!important}
+
+@media (prefers-reduced-motion:reduce){#pane.ap-zoom{transition:none!important}}
+@media (prefers-reduced-transparency:reduce){html.one #hm .wk.wkb{-webkit-backdrop-filter:none;backdrop-filter:none;background:#1c1c1e!important}
+  html.one #pane .sheet-card>header,html.one #sheet .sheet-card>header{-webkit-backdrop-filter:none;backdrop-filter:none}}
+@media (prefers-contrast:more){html.one #hm .wk.wkb{box-shadow:inset 0 0 0 1px rgba(255,255,255,.45)!important}.ap-row+.ap-row{border-top-color:rgba(255,255,255,.35)}}
+
+/* ---------- La corbeille (Paramètres › Corbeille) : une carte par élément, sa miniature en direct, « Remettre » ---------- */
+.bin{padding:0 0 32px}
+.bin-hero{display:grid;grid-template-columns:auto 1fr;align-items:baseline;column-gap:10px;margin:4px 4px 6px}
+.bin-hero b{font-size:2.75rem;line-height:1;font-weight:800;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.bin-hero span{font-size:1.0625rem;font-weight:650;color:var(--fg,#fff)}
+.bin-sub{grid-column:1/-1;margin-top:8px;font-size:.9375rem;line-height:1.35;color:rgba(235,235,245,.7)}
+.bin-g{display:grid;gap:12px}
+.bin-c{border-radius:22px;overflow:hidden;background:rgba(255,255,255,.055);box-shadow:inset 0 .5px 0 rgba(255,255,255,.08)}
+.bin-c.on{box-shadow:inset 0 0 0 1px rgba(48,209,88,.45)}
+.bin-mini{position:relative;height:150px;overflow:hidden;background:#000;border-bottom:.5px solid var(--ap-hair)}
+.bin-sc{position:absolute;left:12px;top:12px;width:calc((100% - 24px) / .6);transform:scale(.6);transform-origin:0 0;pointer-events:none}
+.bin-sc>*{margin-top:0!important}
+.bin-mini::after{content:"";position:absolute;left:0;right:0;bottom:0;height:46px;background:linear-gradient(rgba(0,0,0,0),#000);pointer-events:none}
+.bin-b{display:grid;gap:6px;padding:12px 14px 14px}
+.bin-t b{display:block;font-size:1.0625rem;line-height:1.25;font-weight:700;letter-spacing:-.01em}
+.bin-t small{display:block;margin-top:2px;font-size:.8125rem;color:var(--fg3,#8e8e93)}
+.bin-why{font-size:.9375rem;line-height:1.35;color:rgba(235,235,245,.78)}
+.bin-act{display:flex;align-items:center;justify-content:flex-end;gap:10px;margin-top:4px}
+.bin-btn{min-height:38px;padding:0 18px;border:0;border-radius:999px;font:inherit;font-size:.9375rem;font-weight:700;color:#fff;background:var(--ap-blue);cursor:pointer}
+.bin-btn.on{background:var(--ap-fill);color:var(--fg,#fff)}
+.bin-ok{margin-right:auto;display:inline-flex;align-items:center;gap:6px;font-size:.8125rem;font-weight:700;color:var(--ap-green)}
+.bin-ok::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--ap-green)}
+.bin-tip{margin:0 0 8px;font-size:.9375rem;line-height:1.4;color:var(--fg2,#c7c7cc)}
+.bin-sqs{display:flex;gap:14px;padding:26px 0 0 28px}.bin-sqs .one-sq{position:static;opacity:1;transform:none;width:64px;height:64px;border-radius:22px}
+.bin-ex{display:flex;justify-content:space-between;gap:10px;padding:10px 2px;border-top:.5px solid var(--ap-hair);font-size:.9375rem}
+html.one.pc .bin{max-width:760px;margin:0 auto}
+html.one.pc .bin-g{grid-template-columns:1fr 1fr}
+/* Ce qui est dans la corbeille ne s'affiche plus (les miniatures, elles, sont dans la fenêtre) */
+html.binx-rcal #v-rsess .rboard>:is(.chead,.bgrid){display:none!important}
+html.binx-food1 #mod-N .card.wfood{display:none!important}
+html.bin-cap .one-hmen,html.bin-cap .one-hcap{display:grid!important}
+/* L'alerte du téléphone (v219.1), si elle est remise */
+.phwarn{margin:0 0 14px;padding:14px 16px;border-radius:18px;background:color-mix(in srgb,var(--bad) 14%,var(--card));border:1px solid color-mix(in srgb,var(--bad) 40%,transparent)}
+.phwarn-t{display:flex;flex-direction:column;gap:2px}.phwarn-t b{font-size:1rem}.phwarn-t span{font-size:.8125rem;color:var(--fg2)}
+.phwarn p{margin:8px 0 12px;font-size:.9375rem}.phwarn .btn{display:block;text-align:center;text-decoration:none}
+
+/* ---------- Bouton IA : la feuille « Demander à Claude » (feuille d'actions, comme sur iPhone) ---------- */
+.ap-ask{position:fixed;inset:0;z-index:300}
+.ap-ask[hidden]{display:none}
+.ap-ask-scrim{position:absolute;inset:0;background:rgba(0,0,0,.45)}
+.ap-ask-card{position:absolute;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px));display:grid;gap:8px;max-width:460px;margin:0 auto}
+.ap-ask-g{border-radius:20px;overflow:hidden;background:rgba(44,44,46,.82);-webkit-backdrop-filter:blur(30px) saturate(180%);backdrop-filter:blur(30px) saturate(180%);box-shadow:inset 0 .5px 0 rgba(255,255,255,.12)}
+.ap-ask-h{display:grid;gap:2px;justify-items:center;padding:14px 16px 12px;text-align:center;border-bottom:.5px solid rgba(255,255,255,.12)}
+.ap-ask-h b{font-size:.9375rem;font-weight:700}.ap-ask-h span{font-size:.8125rem;color:rgba(235,235,245,.6)}
+.ap-ask-l button,.ap-ask-go,.ap-ask-x{display:flex;align-items:center;gap:14px;width:100%;min-height:58px;padding:10px 16px;border:0;background:none;font:inherit;color:var(--fg,#fff);text-align:left;cursor:pointer}
+.ap-ask-l button+button{border-top:.5px solid rgba(255,255,255,.12)}
+.ap-ask-l i{flex:none;width:36px;height:36px;border-radius:11px;display:grid;place-items:center;background:rgba(10,132,255,.2);color:#64d2ff}
+.ap-ask-l span{display:grid;gap:1px}.ap-ask-l b{font-size:1.0625rem;font-weight:650}.ap-ask-l small{font-size:.8125rem;color:rgba(235,235,245,.6)}
+.ap-ask-go{justify-content:center;font-size:1.0625rem;color:#64d2ff}
+.ap-ask-x{justify-content:center;font-size:1.0625rem;font-weight:700;color:#64d2ff}
+@media (prefers-reduced-transparency:reduce){.ap-ask-g{-webkit-backdrop-filter:none;backdrop-filter:none;background:#2c2c2e}}
+
+/* ---------- Chrono vidéo du sprint (one-speed.js) : frise des appuis, Résumé · Appuis · Corps ---------- */
+.spd{margin:12px 0 6px}
+.spd-tl{margin:0 0 12px}
+.spd-tr{position:relative;height:34px;border-radius:12px;background:rgba(255,255,255,.07);touch-action:none;cursor:ew-resize;overflow:hidden}
+.spd-tr::before{content:"";position:absolute;left:10px;right:10px;top:50%;height:1px;background:rgba(255,255,255,.18)}
+.spd-c{position:absolute;top:9px;height:16px;min-width:5px;border-radius:6px}
+.spd-c.l,.spd-d.l,.spd-lg i.l{background:#64D2FF}.spd-c.r,.spd-d.r,.spd-lg i.r{background:#FF9F0A}
+.spd-cur{position:absolute;top:3px;bottom:3px;width:3px;margin-left:-1.5px;border-radius:2px;background:#fff;box-shadow:0 0 0 2px rgba(0,0,0,.35)}
+.spd-tt{display:flex;align-items:baseline;gap:10px;margin:6px 4px 0;font-variant-numeric:tabular-nums}
+.spd-tt b{font-size:.9375rem;font-weight:700}.spd-tt span{font-size:.8125rem;color:var(--fg2,#c7c7cc)}
+.spd-lg{margin-left:auto;display:inline-flex;align-items:center;gap:5px;font-size:.75rem!important;color:var(--fg3,#8e8e93)!important}
+.spd-lg i,.spd-d{display:inline-block;width:8px;height:8px;border-radius:50%}.spd-lg i.r{margin-left:6px}.spd-d{margin-right:6px}
+.spd-seg{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;padding:2px;border-radius:10px;background:var(--ap-fill)}
+.spd-seg button{min-height:32px;border:0;border-radius:8px;background:none;font:inherit;font-size:.875rem;font-weight:600;color:var(--fg,#fff);cursor:pointer}
+.spd-seg button[aria-selected=true]{background:rgba(255,255,255,.16);box-shadow:0 2px 8px rgba(0,0,0,.25)}
+.spd-p{padding-top:12px}
+.spd-hero{display:grid;gap:2px;padding:14px 16px;border-radius:18px;background:linear-gradient(160deg,rgba(10,132,255,.24),rgba(10,132,255,.06))}
+.spd-hero span{font-size:.8125rem;font-weight:650;letter-spacing:.03em;color:rgba(235,235,245,.75)}
+.spd-hero b{font-size:2.75rem;line-height:1.05;font-weight:800;letter-spacing:-.035em;font-variant-numeric:tabular-nums}
+.spd-hero b small,.spd-k b small{font-size:.45em;font-weight:650;letter-spacing:0;color:rgba(235,235,245,.7)}
+.spd-hero em{font-style:normal;font-size:.875rem;color:rgba(235,235,245,.75)}
+.spd-g{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.spd-k{display:grid;gap:1px;padding:12px 14px;border-radius:16px;background:rgba(255,255,255,.055)}
+.spd-k span{font-size:.75rem;font-weight:650;letter-spacing:.03em;color:var(--fg3,#8e8e93)}
+.spd-k b{font-size:1.5rem;line-height:1.15;font-weight:750;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.spd-k em{font-style:normal;font-size:.75rem;color:var(--fg2,#c7c7cc)}
+.spd-split{margin-top:8px;border-radius:16px;background:rgba(255,255,255,.055);overflow:hidden}
+.spd-sh{display:flex;align-items:baseline;justify-content:space-between;padding:12px 14px}.spd-sh span{font-size:.9375rem;font-weight:650}.spd-sh b{font-size:1.5rem;font-weight:800;font-variant-numeric:tabular-nums}
+.spd-st div{display:grid;grid-template-columns:1fr auto auto;gap:12px;align-items:baseline;padding:9px 14px;border-top:.5px solid var(--ap-hair);font-variant-numeric:tabular-nums}
+.spd-st span{font-size:.875rem;color:var(--fg2,#c7c7cc)}.spd-st b{font-size:1rem}.spd-st small{font-size:.75rem;color:var(--fg3,#8e8e93)}
+.spd-cal{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:10px;padding:10px 12px;border-radius:14px;background:rgba(255,214,10,.08)}
+.spd-cal span{flex:1 1 180px;font-size:.875rem;line-height:1.3;color:var(--fg2,#c7c7cc)}
+.spd-cal button,.spd-calrow button{min-height:34px;padding:0 14px;border:0;border-radius:999px;font:inherit;font-size:.875rem;font-weight:700;color:#000;background:#FFD60A;cursor:pointer}
+.spd-cal button+button{background:var(--ap-fill);color:var(--fg,#fff)}
+.spd-calrow{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:8px;padding:10px 12px;border-radius:14px;background:rgba(255,214,10,.16)}
+.spd-calrow span{flex:1 1 100%;font-size:.9375rem;font-weight:650}.spd-calrow label{display:inline-flex;align-items:center;gap:6px;font-size:.9375rem}
+.spd-calrow input{width:76px;min-height:34px;border-radius:10px;border:0;padding:0 10px;font:inherit;font-size:1rem;background:rgba(0,0,0,.35);color:#fff}
+.spd-calrow [data-spdcalq]{background:var(--ap-fill);color:var(--fg,#fff)}
+.vbox.spd-calon{cursor:crosshair;box-shadow:0 0 0 2px #FFD60A}
+.spd-note{margin:8px 4px 0;font-size:.8125rem;line-height:1.35;color:var(--fg3,#8e8e93)}
+.spd-t{width:100%;border-collapse:collapse;font-size:.875rem;font-variant-numeric:tabular-nums}
+.spd-t th{padding:6px 4px;text-align:left;font-size:.75rem;font-weight:650;color:var(--fg3,#8e8e93)}
+.spd-t td{padding:9px 4px;border-top:.5px solid var(--ap-hair);white-space:nowrap}.spd-t tr[data-spdgo]{cursor:pointer}
+.spd-b{border-radius:16px;background:rgba(255,255,255,.055);overflow:hidden}
+.spd-br{display:grid;grid-template-columns:10px minmax(0,1fr) auto;column-gap:10px;row-gap:2px;align-items:baseline;padding:11px 14px}.spd-br+.spd-br{border-top:.5px solid var(--ap-hair)}
+.spd-br .anad{align-self:center}.spd-br b{font-size:.9375rem;font-weight:650;line-height:1.25}
+.spd-br em{font-style:normal;font-size:.9375rem;font-weight:650;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.spd-br small{grid-column:2/4;font-size:.75rem;line-height:1.35;color:var(--fg3,#8e8e93)}.spd-br small .w{color:#FFD60A}
+.spd-pro{display:grid;gap:2px;width:100%;text-align:left;margin-bottom:10px;background:linear-gradient(160deg,rgba(10,132,255,.22),rgba(10,132,255,.05))!important}
+.spd-pv{font-size:1.75rem;line-height:1.1;font-weight:800;letter-spacing:-.03em}.spd-pv small{font-size:.5em;font-weight:650;color:rgba(235,235,245,.7)}
+html.one.pc .spd-g{grid-template-columns:repeat(3,1fr)}
+
+/* v222 · Chrono : le bloc du haut (vidéo + frise des appuis) reste visible quand on fait défiler les chiffres */
+.spd-dock{position:relative}
+.spd-dock .spd-tl{margin:10px 0 2px}
+.spd-dock.land{position:sticky;top:0;z-index:4;padding-bottom:8px;background:color-mix(in srgb,var(--bg,#000) 84%,transparent);-webkit-backdrop-filter:blur(20px) saturate(170%);backdrop-filter:blur(20px) saturate(170%)}
+.spd-dock.land .vbox{margin-top:0}
+@media (prefers-reduced-transparency:reduce){.spd-dock.land{background:var(--bg,#000);-webkit-backdrop-filter:none;backdrop-filter:none}}
+
+/* v222 · Muscu : la vitesse de chaque répétition (barres vert, jaune, rouge ; ligne des 80 %) */
+.l2-bars{position:relative;display:flex;align-items:flex-end;gap:8px;height:150px;margin:12px 0 4px;padding:20px 2px 0;box-sizing:border-box}
+.l2-b{flex:1;min-width:0;max-width:64px;height:100%;display:flex;flex-direction:column;justify-content:flex-end;gap:4px;background:none;border:0;padding:0;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.l2-b i{display:block;position:relative;border-radius:9px 9px 4px 4px;background:#30D158;transform-origin:bottom;transition:transform .35s var(--ap-snap-e,cubic-bezier(.2,.8,.2,1))}
+.l2-b.y i{background:#FFD60A}.l2-b.r i{background:#FF453A}
+.l2-b:active i{transform:scaleY(.96)}
+.l2-b i em{position:absolute;top:-17px;left:-6px;right:-6px;text-align:center;font-style:normal;font-size:.6875rem;font-weight:650;font-variant-numeric:tabular-nums;color:var(--fg2,#c7c7cc)}
+.l2-b span{height:18px;font-size:.6875rem;text-align:center;color:var(--fg3,#8e8e93)}
+.l2-80{position:absolute;left:0;right:0;border-top:1.5px dashed rgba(255,255,255,.32);pointer-events:none}
+.l2-80 small{position:absolute;right:0;top:-15px;font-size:.625rem;color:var(--fg3,#8e8e93)}
+@media (prefers-reduced-motion:reduce){.l2-b i{transition:none}}
+.spd-pros{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:10px}
+.spd-pros .spd-pro{margin:0;min-width:0}
+.spd-pros .spd-pro small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* ---------- Contrôles segmentés (Jour · Semaine · Mois…) : la pastille claire d'iOS, qui glisse en ressort ---------- */
+html.one .seg{background:rgba(118,118,128,.24);padding:2px;border-radius:9px}
+html.one .seg button{position:relative;isolation:isolate;border-radius:7px;color:var(--fg,#f5f5f7);font-weight:500;background:transparent;box-shadow:none}
+html.one .seg button[aria-pressed="true"],html.one .seg button.on{font-weight:600;background:transparent;box-shadow:none}
+html.one .seg button[aria-pressed="true"]::before,html.one .seg button.on::before{content:'';position:absolute;inset:0;z-index:-1;border-radius:inherit;background:#636366;box-shadow:0 3px 8px rgba(0,0,0,.12),0 3px 1px rgba(0,0,0,.04)}
+html.one #sheet.one-qs .seg button::before{display:none}
+@media (prefers-contrast:more){html.one .seg button[aria-pressed="true"]::before,html.one .seg button.on::before{background:#8e8e93}}
+
+/* v222 · Sur ordinateur, la page d'une vidéo en deux colonnes : vidéo et commandes à gauche (fixes), chiffres à droite */
+@media (min-width:1000px){
+  html.pc #pane-body:has(> .vp-col){display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);column-gap:28px;align-items:start}
+  html.pc #pane-body:has(> .vp-col) > *{grid-column:2;min-width:0}
+  html.pc #pane-body > .vp-col{grid-column:1;grid-row:1 / span 80;position:sticky;top:var(--vp-top,12px);align-self:start}
+  html.pc .vp-col .spd-dock.land{position:static;background:none;-webkit-backdrop-filter:none;backdrop-filter:none;padding-bottom:0}
+  html.pc .vp-col > * + *{margin-top:10px}
+}
 </style>
 
 <div class="aura" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
@@ -16084,13 +16320,14 @@ async function vidMeta(f) {
           if (name === 'com.android.capture.fps') kids(moov, c3, e3, (t4, c4) => { if (t4 === 'data') { const typ = moov.getUint32(c4) & 0xffffff, val = typ === 23 ? moov.getFloat32(c4 + 8) : typ === 24 ? moov.getFloat64(c4 + 8) : NaN; if (val > 0) out.capFps = Math.round(val); } }); }); }); };
     kids(moov, 0, moov.byteLength, (ty, a, b) => {
       if (ty === 'mvhd') { const v = moov.getUint8(a), ct = v ? Number(moov.getBigUint64(a + 4)) : moov.getUint32(a + 4), ms = (ct - 2082844800) * 1000; if (ct && ms > Date.UTC(2005, 0, 1) && ms < Date.now() + 864e5) out.taken = ms; }
-      if (ty === 'trak') { let vide = false, ts = 0, du = 0, n = 0;
+      if (ty === 'trak') { let vide = false, ts = 0, du = 0, n = 0, sd = 0;
         const walk = (a2, b2) => kids(moov, a2, b2, (t2, c, e) => {
           if (['mdia', 'minf', 'stbl'].includes(t2)) walk(c, e);
           else if (t2 === 'hdlr') vide = s4(moov, c + 8) === 'vide';
           else if (t2 === 'mdhd') { const v = moov.getUint8(c); ts = moov.getUint32(c + (v ? 20 : 12)); du = v ? Number(moov.getBigUint64(c + 24)) : moov.getUint32(c + 16); }
-          else if (t2 === 'stts') { const k = moov.getUint32(c + 4); for (let i = 0; i < k; i++) n += moov.getUint32(c + 8 + i * 8); } });
-        walk(a, b); if (vide && ts && du && n) out.fps = Math.round(n / (du / ts)); }
+          else if (t2 === 'stts') { const k = moov.getUint32(c + 4); for (let i = 0; i < k; i++) { const q = moov.getUint32(c + 8 + i * 8); n += q; sd += q * moov.getUint32(c + 12 + i * 8); } } });
+        // v222 : la durée des images elles-mêmes (stts), pas celle de la piste (mdhd, qui compte aussi un décalage de début) : 30 et non 29.
+        walk(a, b); if (vide && ts && (sd || du) && n) out.fps = Math.round(n / ((sd || du) / ts)); }
       if (ty === 'meta') meta(a, b);
       if (ty === 'udta') kids(moov, a, b, (t2, c, e) => { if (t2 === 'meta') meta(c, e); });
     });
@@ -16293,6 +16530,9 @@ function anaRun(v, P) {
   const pt = (i, j) => L[i][j], hipC = i => anMid(pt(i, 23), pt(i, 24)), shC = i => anMid(pt(i, 11), pt(i, 12));
   const idx = [...Array(n).keys()].filter(i => ok[i]); if (idx.length < 8) return {err: 'Le corps n\'est pas assez visible sur la vidéo.'};
   const leg = anMed(idx.flatMap(i => [anDist(pt(i, 23), pt(i, 27)), anDist(pt(i, 24), pt(i, 28))]));
+  // v222 : la longueur de jambe des repères (pied devant la hanche « en % de la jambe ») est celle de la jambe TENDUE ;
+  // la médiane (genou plié la plupart du temps) la sous-estimait d'environ 30 % et gonflait le pourcentage.
+  const legT = (() => { const a = idx.flatMap(i => [anDist(pt(i, 23), pt(i, 27)), anDist(pt(i, 24), pt(i, 28))]).sort((x, y) => x - y); return a[Math.floor(a.length * .9)] || leg; })();
   const hxs = idx.map(i => hipC(i)[0]).sort((a, b) => a - b), moving = hxs[Math.floor(hxs.length * .85)] - hxs[Math.floor(hxs.length * .15)] > leg;
   const vmed = anMed(idx.slice(1).map((i, k) => (hipC(i)[0] - hipC(idx[k])[0]) / (i - idx[k])));
   const toeh = anMean(idx.flatMap(i => [pt(i, 31)[0] - pt(i, 29)[0], pt(i, 32)[0] - pt(i, 30)[0]]));
@@ -16324,16 +16564,19 @@ function anaRun(v, P) {
   const M = v.m || {}, near = t => { let bi = 0, bd = 1e9; L.forEach((p, i) => { const d = Math.abs(P.F[i].t - t); if (d < bd) { bd = d; bi = i; } }); return bi; };
   let manual = false;
   if ((M.poses || []).length >= 2) { const O = (M.offs || []).slice().sort((a, b) => a - b), Cm = [];
-    for (const t of M.poses.slice().sort((a, b) => a - b)) { const o = O.find(x => x > t && (x - t) / slow < .5); if (o == null) continue; const a = near(t), b = Math.max(a, near(o) - 1); if (!ok[a]) continue;
-      Cm.push({s: foot(a, 'G')[1] > foot(a, 'D')[1] ? 'G' : 'D', a, b, tm: (o - t) / slow}); }
+    // v222 : avec la position du pied au sol (M.sx, trouvée sur la silhouette), la jambe d'appui est celle dont le pied
+    // est le plus près de ce point (MediaPipe inverse parfois gauche et droite de côté) ; sinon, le pied le plus bas.
+    // Appuis de la silhouette : chaque pose a son propre décollage (au traîneau, les deux pieds sont parfois au sol ensemble).
+    for (const [t, sx, of] of M.poses.map((t, k) => [t, M.sx?.[k], M.sx ? M.offs?.[k] : null]).sort((a, b) => a[0] - b[0])) { const o = of > t && (of - t) / slow < .7 ? of : O.find(x => x > t && (x - t) / slow < .5); if (o == null) continue; const a = near(t), b = Math.max(a, near(o) - 1); if (!ok[a]) continue;
+      const hasX = Number.isFinite(sx); Cm.push({s: hasX ? (Math.abs(foot(a, 'G')[0] - sx) <= Math.abs(foot(a, 'D')[0] - sx) ? 'G' : 'D') : foot(a, 'G')[1] > foot(a, 'D')[1] ? 'G' : 'D', a, b, tm: (o - t) / slow, sx: hasX ? sx : null}); }
     if (Cm.length >= 2) { C.length = 0; C.push(...Cm); manual = true; } }
   C.sort((p, q) => p.a - q.a);
-  { const keep = C.filter(c => (c.tm ?? (c.b - c.a + 1) * dtr) <= .45); C.length = 0; C.push(...keep); }
+  { const keep = C.filter(c => (c.tm ?? (c.b - c.a + 1) * dtr) <= (c.sx != null ? .65 : .45)); C.length = 0; C.push(...keep); }
   const real = i => P.F[i].t / slow, prec = Math.round(dtr * 1000);
   const S = C.map((c, k) => { const o = c.s === 'G' ? 'D' : 'G', nx = C[k + 1], i = c.a, end = nx ? nx.a : Math.min(n - 1, c.b + win);
     let tl = -90, hk = 180, rk = 180, amx = -180, amn = 180, el = []; for (let j = c.a; j <= end; j++) if (ok[j]) { tl = Math.max(tl, thigh(j, o)); if (j <= c.b && thigh(j, o) < 10) hk = Math.min(hk, knee(j, o)); rk = Math.min(rk, knee(j, o));
       for (const sd of ['G', 'D']) { const a = armA(j, sd); amx = Math.max(amx, a); amn = Math.min(amn, a); el.push(elbA(j, sd)); } }
-    return {n: k + 1, s: c.s, t: real(i), ct: c.tm ?? (c.b - c.a + 1) * dtr, td: (foot(i, c.s)[0] - hipC(i)[0]) * dir / leg, shin: shin(i, c.s), knee: knee(i, c.s),
+    return {n: k + 1, s: c.s, t: real(i), ct: c.tm ?? (c.b - c.a + 1) * dtr, td: ((c.sx ?? foot(i, c.s)[0]) - hipC(i)[0]) * dir / legT, shin: shin(i, c.s), knee: knee(i, c.s),
       sep: Math.abs(thigh(i, c.s) - thigh(i, o)), trunk: trunk(i), head: head(i), tl, hk, rk, ank: ankA(i, c.s), hipx: ok[c.b] ? -thigh(c.b, c.s) : NaN, arm: amx - amn, elb: anMed(el)}; });
   // La position « prêt » : mains au sol, corps immobile, au début de la vidéo.
   let set = null; for (const i of idx.slice(0, Math.ceil(idx.length / 3))) { const w = anMid(pt(i, 15), pt(i, 16)), kn = anMid(pt(i, 25), pt(i, 26));
@@ -16343,12 +16586,12 @@ function anaRun(v, P) {
   const w2 = Math.max(2, Math.ceil(.5 / dtr)), legPx = L.map((p, i) => p ? Math.max(anDist(pt(i, 23), pt(i, 27)), anDist(pt(i, 24), pt(i, 28))) : NaN);
   const ppm = i => { let m = 0; for (let j = Math.max(0, i - w2); j <= Math.min(n - 1, i + w2); j++) if (Number.isFinite(legPx[j])) m = Math.max(m, legPx[j]); return m / (.49 * anH()); };
   const lens = []; for (let k = 0; k + 1 < S.length; k++) { const a = C[k], b = C[k + 1], dt = S[k + 1].t - S[k].t; if (!moving || dt < .15 || dt > .7) continue;
-    const s = (ppm(a.a) + ppm(b.a)) / 2; if (s > 0) lens.push((foot(b.a, b.s)[0] - foot(a.a, a.s)[0]) * dir / s); }
+    const s = (ppm(a.a) + ppm(b.a)) / 2; if (s > 0) lens.push(((b.sx ?? foot(b.a, b.s)[0]) - (a.sx ?? foot(a.a, a.s)[0])) * dir / s); }
   const dts = S.slice(1).map((x, k) => x.t - S[k].t).filter(d => d >= .15 && d <= .7), len = anMed(lens.filter(x => x > .3 && x < 3.2));
   const drift = S.length >= 2 && ppm(C[0].a) ? Math.abs(ppm(C.at(-1).a) / ppm(C[0].a) - 1) : 0;
   const shR = anMed(idx.map(i => Math.abs(pt(i, 11)[0] - pt(i, 12)[0]) / (anDist(shC(i), hipC(i)) || 1)));
   // Les appuis tout au bord de l'image sont vus de biais par l'objectif : on les écarte des moyennes s'il en reste assez.
-  const Sc = S.filter((x, k) => { const fx0 = foot(C[k].a, C[k].s)[0]; return fx0 > .08 * P.W && fx0 < .92 * P.W; }), SS = Sc.length >= 3 ? Sc : S;
+  const Sc = S.filter((x, k) => { const fx0 = C[k].sx ?? foot(C[k].a, C[k].s)[0]; return fx0 > .08 * P.W && fx0 < .92 * P.W; }), SS = Sc.length >= 3 ? Sc : S;
   const view = {q: shR > .45 || drift > .15 ? 'biais' : shR > .3 || drift > .08 ? 'moyenne' : 'bonne', sh: +shR.toFixed(2), drift: +drift.toFixed(2), edge: S.length - SS.length};
   const tr = anMed(SS.map(x => x.trunk)), ph = v.phase && v.phase !== 'auto' ? v.phase : set ? 'depart' : tr > 22 ? 'acc' : 'vmax', acc = ph === 'depart' || ph === 'acc';
   const R = [], T = L => L.filter(Boolean), cts = S.map(x => x.ct), fq = dts.length >= 2 ? 1 / anMed(dts) : NaN;
@@ -18870,8 +19113,8 @@ setInterval(() => { const el = document.querySelector('#hm .wkb.wk-go'); if (el)
 
 /* ================= v220 · 3. Training ================= */
 // « Adapter la séance » et le rééquilibrage : retirés pour l'instant (demande d'Oscar, 19/12).
-try { adWrap = (kd, html) => html; } catch (e) {}
-try { balEx = () => []; } catch (e) {}
+try { window.AP_ADWRAP0 = adWrap; adWrap = (kd, html) => html; } catch (e) {}   // v222 : l'original est gardé pour la corbeille
+try { window.AP_BALEX0 = balEx; balEx = () => []; } catch (e) {}
 // Équilibres sur 7 jours : ouverts par défaut, « Masquer » les ferme et le choix est gardé.
 (() => { const K = 'tnr-fold-v220';
   let st = {}; try { st = JSON.parse(localStorage.getItem(K) || '{}'); } catch (e) {}
@@ -19172,6 +19415,875 @@ document.addEventListener('keydown', e => {
     if (v) EX_VID[e.id] = v;
   }
 })();
+
+/* ================= v222 · Style Apple, bilan refait, corbeille, IA (demandes d'Oscar, 19/12/2026) =================
+   1) Ressorts : les courbes viennent de la physique d'un ressort (amortissement et réponse, les deux réglages d'Apple),
+      pas d'une durée au hasard. Sans rebond pour ce qui apparaît, un petit rebond seulement après un geste.
+   2) Toucher : tout ce qui se touche s'enfonce tout de suite (au contact, pas au relâcher) et revient en ressort.
+      Si le doigt glisse (défilement), la pression s'annule.
+   3) Le bilan : la carte et la page parlent des MÊMES 7 jours (avant : la carte comptait les 7 derniers jours, la page
+      la semaine finie vendredi, avec des chiffres différents sous le même titre). Une pastille dit la couleur de la
+      semaine. La page s'ouvre depuis la carte, lignes vides cachées, une mini-courbe des 5 dernières semaines par ligne.
+   4) La corbeille (plus bas) : tout ce qui a été retiré, en images, rangé par thème, avec « Remettre ».
+   5) L'IA (plus bas) : le bouton IA propose des questions prêtes, copiées avant d'ouvrir Claude (projet TNR). */
+
+/* ---------- 1) Les ressorts ---------- */
+// Position d'un ressort lancé de 0 vers 1 (masse 1), réglé comme chez Apple : amortissement (1 = sans rebond) et réponse (s).
+function apSpringAt(t, damping, response) {
+  const w0 = 2 * Math.PI / response, z = damping;
+  if (z >= 1) return 1 - Math.exp(-w0 * t) * (1 + w0 * t);
+  const wd = w0 * Math.sqrt(1 - z * z);
+  return 1 - Math.exp(-z * w0 * t) * (Math.cos(wd * t) + z * w0 / wd * Math.sin(wd * t));
+}
+// La courbe CSS « linear() » du ressort et le temps qu'il met à se poser (quand il ne bouge plus à l'œil).
+function apSpring(damping, response) {
+  let T = response; while (T < 4 && !(Math.abs(1 - apSpringAt(T, damping, response)) < 0.001 && Math.abs(1 - apSpringAt(T + 0.05, damping, response)) < 0.001)) T += 0.02;
+  const n = 44, pts = []; for (let i = 0; i <= n; i++) pts.push(+apSpringAt(T * i / n, damping, response).toFixed(4));
+  pts[n] = 1; return {e: `linear(${pts.join(', ')})`, d: Math.round(T * 1000)};
+}
+const AP = {cur: null, x: 0, y: 0, hold: 0, from: null, rm: matchMedia('(prefers-reduced-motion: reduce)')};
+const APS = (() => { try { if (!CSS.supports('transition-timing-function', 'linear(0, 1)')) throw 0;
+  return {snap: apSpring(.62, .34), soft: apSpring(1, .42), sheet: apSpring(.86, .44)}; }
+  catch (e) { return {snap: {e: 'cubic-bezier(.2,.9,.25,1.08)', d: 420}, soft: {e: 'cubic-bezier(.25,1,.5,1)', d: 480}, sheet: {e: 'cubic-bezier(.32,.72,0,1)', d: 500}}; } })();
+(() => { const r = document.documentElement.style;
+  for (const [k, v] of Object.entries(APS)) { r.setProperty(`--ap-${k}-e`, v.e); r.setProperty(`--ap-${k}-d`, v.d + 'ms'); } })();
+
+/* ---------- 2) Le toucher ---------- */
+// Ce qui s'enfonce : boutons, cartes qui s'ouvrent, lignes, puces. Pas ce qui se fait glisser (barre du bas, plannings,
+// graphiques au doigt, curseurs) ni ce qui se tape.
+const AP_PRESS = 'button, [role=button], a[href], [data-metric], [data-bilan], .tile, .chip, .ditem, label.switch';
+const AP_SKIP = 'input, textarea, select, .tabbar, #one-tabs, .one-tabs, .chartbox, .sboard, .plfs, [data-seblk], [data-nopress], .qpg-dots, video, canvas, .ap-noscale';
+function apPress(el, down) {
+  if (AP.rm.matches) return;
+  const r = el.getBoundingClientRect(), big = r.width * r.height > 36000, k = big ? .985 : r.width < 60 && r.height < 60 ? .9 : .96;
+  const now = parseFloat(getComputedStyle(el).scale) || 1;
+  el._apA?.cancel();
+  el._apA = el.animate(down ? [{scale: now}, {scale: k}] : [{scale: now}, {scale: 1}],
+    down ? {duration: 110, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'forwards'} : {duration: APS.snap.d, easing: APS.snap.e, fill: 'none'});
+  if (!down) el._apA.onfinish = () => { el._apA = null; };
+}
+function apUp() { const el = AP.cur; AP.cur = null; clearTimeout(AP.hold); if (el) apPress(el, false); }
+document.addEventListener('pointerdown', e => {
+  if (e.button > 0 || !e.isPrimary) return;
+  const el = e.target.closest?.(AP_PRESS); if (!el || el.disabled || el.closest(AP_SKIP)) return;
+  AP.cur = el; AP.x = e.clientX; AP.y = e.clientY; apPress(el, true);
+  // Un appui long (déplacer un bloc, menu) : on rend la main à l'appli, la carte se soulève à sa façon.
+  clearTimeout(AP.hold); AP.hold = setTimeout(apUp, 420);
+}, {passive: true, capture: true});
+addEventListener('pointerup', apUp, true); addEventListener('pointercancel', apUp, true);
+addEventListener('pointermove', e => { if (AP.cur && Math.hypot(e.clientX - AP.x, e.clientY - AP.y) > 10) apUp(); }, {passive: true, capture: true});
+addEventListener('scroll', () => { if (AP.cur) apUp(); }, {passive: true, capture: true});
+
+/* ---------- 3) Le bilan ---------- */
+// La couleur de la semaine, d'après le titre que choisit le coach (one-week.js, one-v200.js).
+const apTone = t => /guérir|dure pour/i.test(t || '') ? 'r' : /fatigue|rhume/i.test(t || '') ? 'o' : /réglages/i.test(t || '') ? 'y' : /solide|en forme/i.test(t || '') ? 'g' : '';
+const AP_TONE_TXT = {g: 'Bonne semaine', y: 'Correcte', o: 'À surveiller', r: 'Priorité au corps', '': 'Pas assez de données'};
+const apWkCard200 = wkCard;
+wkCard = function () {
+  const h = apWkCard200(); if (!h) return h;
+  const t = apTone(WK?.title);
+  return h.replace('<span class="eyebrow">Bilan de la semaine</span>', `<span class="eyebrow"><i class="ap-tone t-${t}" aria-hidden="true"></i>Bilan de la semaine</span>`);
+};
+// Les 5 dernières semaines glissantes (la plus ancienne d'abord), la dernière finit aujourd'hui (ou plus tôt avec ‹).
+const apWeeks = end => [4, 3, 2, 1, 0].map(i => i ? wkSafe(() => wkStats(addDays(end, -7 * i))) || {} : null);
+function apSpark(vals, cls) {
+  const P = vals.map((v, i) => [i, v]).filter(([, v]) => v != null && Number.isFinite(v)); if (P.length < 2) return '<svg class="ap-spk" aria-hidden="true"></svg>';
+  const lo = Math.min(...P.map(p => p[1])), hi = Math.max(...P.map(p => p[1])), n = vals.length - 1;
+  const X = i => 3 + i / n * 62, Y = v => hi - lo < 1e-9 ? 12 : 21 - (v - lo) / (hi - lo) * 18;
+  const col = cls === 'up' ? 'var(--ap-green)' : cls === 'dn' ? 'var(--ap-red)' : 'rgba(235,235,245,.55)', last = P.at(-1);
+  return `<svg class="ap-spk" viewBox="0 0 68 24" aria-hidden="true"><polyline stroke="${col}" stroke-opacity=".9" points="${P.map(([i, v]) => `${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join(' ')}"/><circle cx="${X(last[0]).toFixed(1)}" cy="${Y(last[1]).toFixed(1)}" r="2.8" fill="${col}"/></svg>`;
+}
+// Une ligne : le libellé et la normale à gauche, la courbe au milieu, la valeur et l'écart en pastille à droite.
+function apRow(o) {
+  const {m, l, a, n, f, u = '', d = 0, b = 0, ser, sub, txt} = o;
+  if (a == null || Number.isNaN(a) || (o.z && !a && !n)) return '';   // z : une ligne à 0 avec une normale à 0 ne dit rien
+  let em = '', cls = '';
+  if (n != null && Number.isFinite(n) && o.cmp !== false) {
+    const x = (o.dx ? o.dx(a, n) : a - n), half = Math.pow(10, -d) / 2;
+    if (Math.abs(x) < half) em = '<em>=</em>';
+    else { cls = !b ? '' : (x > 0) === (b > 0) ? 'up' : 'dn'; em = `<em class="${cls}">${x > 0 ? '+' : '−'}${fx(Math.abs(x), d)}${u}</em>`; }
+  }
+  const small = sub != null ? sub : n != null && Number.isFinite(n) ? `normale ${f(n)}` : '';
+  return `<div class="ap-row"${m ? ` data-metric="${m}" role="button"` : ''}><div class="ap-l"><span>${l}</span>${small ? `<small>${esc(small)}</small>` : ''}</div>${apSpark(ser || [], cls)}<div class="ap-v"><b>${txt != null ? txt : f(a)}</b>${em}</div></div>`;
+}
+function apRows(A, N, W) {
+  const S5 = [...W.slice(0, 4), A], ser = g => S5.map(s => { const v = wkSafe(() => g(s || {})); return v == null || Number.isNaN(v) ? null : v; });
+  const hh = v => wkH(v), pct = v => fx(v, 0) + ' %';
+  const corps = [
+    apRow({m: 'recovery', l: 'Récupération', a: A.rec, n: N.rec, f: pct, u: ' pts', b: 1, ser: ser(s => s.rec)}),
+    apRow({m: 'hrv', l: 'VFC', a: A.hrv, n: N.hrv, f: v => fx(v, 0) + ' ms', u: ' ms', b: 1, ser: ser(s => s.hrv)}),
+    apRow({m: 'rhr', l: 'FC au repos', a: A.rhr, n: N.rhr, f: v => fx(v, 0) + ' bpm', u: ' bpm', b: -1, ser: ser(s => s.rhr)}),
+    apRow({m: 'sleepH', l: 'Sommeil', a: A.sleep, n: N.sleep, f: hh, u: ' min', b: 1, dx: (a, n) => (a - n) * 60, ser: ser(s => s.sleep)}),
+    apRow({m: 'sleepH', l: 'Coucher', a: A.bed, n: N.bed, f: wkT, u: ' min', b: -1, ser: ser(s => s.bed)})].join('');
+  const entr = [
+    apRow({m: 'effort', l: 'Charge', a: A.load, n: N.load, f: v => fx(v, 0), b: 0, z: 1, ser: ser(s => s.load)}),
+    apRow({m: 'effort', l: 'Jours durs', a: A.hard, n: N.hard, f: v => fx(v, 0), d: 1, b: 0, z: 1, ser: ser(s => s.hard)}),
+    apRow({l: 'Séances', a: (A.gym || 0) + (A.track || 0), n: N.gym != null ? (N.gym || 0) + (N.track || 0) : null, f: v => fx(v, Number.isInteger(v) ? 0 : 1), d: 1, b: 0,
+      txt: `${A.gym || 0} muscu · ${A.track || 0} piste`, ser: ser(s => (s.gym || 0) + (s.track || 0))}),
+    apRow({l: 'Récup active', a: A.recov, n: N.recov, f: v => fx(v, 0) + ' min', u: ' min', b: 1, z: 1, ser: ser(s => s.recov)})].join('');
+  const nutri = [
+    A.prot != null ? apRow({l: 'Protéines par jour', a: A.prot, n: A.protG, f: v => fx(v, 0) + ' g', u: ' g', b: 1, sub: A.protG ? `visé ${fx(A.protG, 0)} g` : '', ser: ser(s => s.prot)}) : '',
+    A.kcal != null ? apRow({l: 'Apports / dépense', a: A.kcal * 100, n: 100, f: pct, u: ' %', b: 0, sub: 'idéal 100 %', ser: ser(s => s.kcal != null ? s.kcal * 100 : null)}) : '',
+    A.waterN ? apRow({l: 'Jours à 2 L d\'eau', a: A.water, n: null, f: v => `${v}/${A.waterN}`, ser: ser(s => s.water)}) : '',
+    apRow({m: 'weight', l: 'Poids', a: A.weight, n: N.weight, f: v => fx(v, 1) + ' kg', u: ' kg', d: 1, b: 0, ser: ser(s => s.weight)})].join('');
+  const dl = apRow({l: 'Douleur', a: A.pain || 0, n: N.pain, f: v => v ? `${fx(v, 0)} j` : 'aucune', u: ' j', b: -1, txt: A.pain ? `${A.pain} j · max ${A.painMax}/10` : 'aucune', sub: A.zones?.length ? A.zones.slice(0, 3).join(', ') : '', ser: ser(s => s.pain || 0)});
+  const g = (t, h) => h ? `<div class="apb-gh">${t}</div><div class="apb-g">${h}</div>` : '';
+  return g('Ton corps', corps) + g('Entraînement', entr) + g('Nutrition et poids', nutri) + g('Douleur', dl);
+}
+// L'ancien tableau « Les 4 dernières semaines » (remplacé par les mini-courbes) : dans la corbeille, on peut le remettre.
+function apOld4(end, A) {
+  const W4 = [0, 1, 2, 3].map(i => ({e: addDays(end, -7 * i), s: i ? wkStats(addDays(end, -7 * i)) : A})).reverse();
+  return `<div class="sec-label">Les 4 dernières semaines</div><div class="bln-t bln-4"><div class="bln-r bln-hd"><span></span>${W4.map(w => `<b>${esc(fmtShort(addDays(w.e, -6)).replace(/\.$/, ''))}</b>`).join('')}</div>
+    ${[['Récup', w => bf(w.rec, 0, ' %')], ['Sommeil', w => w.sleep != null ? wkH(w.sleep) : '–'], ['Charge', w => bf(w.load, 0)], ['Séances', w => `${w.gym + w.track}`], ['Douleur', w => w.pain ? `${w.pain} j` : '0'], ['Poids', w => bf(w.weight, 1)]].map(([l, f]) => `<div class="bln-r"><span>${l}</span>${W4.map(w => `<b>${f(w.s)}</b>`).join('')}</div>`).join('')}</div>`;
+}
+blnHtml = function () {
+  // Les mêmes 7 jours que la carte de l'accueil : ils finissent aujourd'hui ; « ‹ » recule d'une semaine entière.
+  const end = BLN.off ? addDays(TODAY, -7 * BLN.off) : TODAY, C = wkCoach(end), A = C.A, N = C.N, t = apTone(C.title);
+  const range = BLN.off ? `${fmtShort(C.from).replace(/\.$/, '')} – ${fmtShort(C.end).replace(/\.$/, '')}` : `${fmtShort(C.from).replace(/\.$/, '')} – aujourd'hui`;
+  return `<div class="bln apb">
+    <div class="bln-nav"><button type="button" class="chip" data-blnoff="1" aria-label="Semaine d'avant">‹</button><span>${esc(range)}</span><button type="button" class="chip" data-blnoff="-1"${BLN.off ? '' : ' disabled'} aria-label="Semaine d'après">›</button></div>
+    <div class="apb-hero"><span class="apb-pill"><i class="ap-tone t-${t}" aria-hidden="true"></i>${AP_TONE_TXT[t]}</span><h2 class="apb-h">${esc(C.title)}</h2><p class="apb-p">${wkLinks(C.para)}</p></div>
+    <div class="apb-sec">Pour les 7 jours qui viennent</div><ol class="apb-todo">${C.todo.map(x => `<li><span>${wkLinks(x)}</span></li>`).join('')}</ol>
+    <div class="apb-sec">Tes chiffres<small>face à ta normale · courbe sur 5 semaines</small></div>${apRows(A, N, apWeeks(end))}
+    ${binBack('bln4') ? apOld4(end, A) : ''}
+    ${blnMonthHtml()}</div>`;
+};
+// La page Bilan naît de la carte touchée (comme une carte de l'app Santé qui s'agrandit), sur téléphone.
+document.addEventListener('pointerdown', e => { const c = e.target.closest?.('#hm [data-bilan]'); AP.from = c && !e.target.closest('[data-metric]') ? c.getBoundingClientRect() : null; }, {capture: true, passive: true});
+const apBlnOpen0 = blnOpen;
+blnOpen = function (part) {
+  const r = AP.from; AP.from = null; apBlnOpen0(part);
+  const el = $('#pane'), card = el?.querySelector('.sheet-card');
+  if (!r || !card || AP.rm.matches || (typeof isPC === 'function' && isPC())) return;
+  const vw = innerWidth, vh = innerHeight, ins = `inset(${Math.max(0, r.top).toFixed(0)}px ${Math.max(0, vw - r.right).toFixed(0)}px ${Math.max(0, vh - r.bottom).toFixed(0)}px ${Math.max(0, r.left).toFixed(0)}px round 26px)`;
+  el.classList.add('ap-zoom');
+  card.animate([{clipPath: ins}, {clipPath: 'inset(0px 0px 0px 0px round 0px)'}], {duration: APS.sheet.d, easing: APS.sheet.e});
+  const body = $('#pane-body'); body?.animate([{opacity: 0, transform: `translateY(${Math.round(r.top * .35)}px) scale(.97)`}, {opacity: 1, transform: 'none'}], {duration: APS.soft.d, easing: APS.soft.e});
+  $('#scrim')?.animate([{opacity: 0}, {opacity: 1}], {duration: 260, easing: 'ease-out'});
+  setTimeout(() => el.classList.remove('ap-zoom'), APS.sheet.d + 30);
+};
+
+/* ---------- 4) La corbeille ----------
+   Tout ce qui a été retiré de l'appli, rangé par thème. Chaque élément se voit en miniature, dessinée en direct avec
+   tes vraies données (aucune image enregistrée). « Remettre » le fait revenir à sa place, sur le téléphone et sur le PC
+   (gardé avec tes réglages : S.app.binBack). On l'ouvre depuis Paramètres, ligne « Corbeille ». */
+const BIN = [
+  {id: 'bln4', th: 'Accueil et bilan', t: 'Tableau des 4 dernières semaines', at: 'Page Bilan', v: '222', why: 'Remplacé par une courbe sur chaque ligne.'},
+  {id: 'phwarn', th: 'Accueil et bilan', t: 'Alerte « Temps d\'écran arrêté »', at: 'Haut de l\'Accueil', v: '219.2', why: 'Trop de bruit le matin.'},
+  {id: 'cap', th: 'Accueil et bilan', t: 'Carrés « Ton cap » et « Bilan mental »', at: 'Barre du haut', v: '206', why: 'Le bilan mental passe par le questionnaire.'},
+  {id: 'scr', th: 'Récupération', t: 'Bloc « Temps d\'écran »', at: 'R · Aujourd\'hui', v: '222', why: 'Il reste compté dans le bilan.'},
+  {id: 'impact', th: 'Récupération', t: 'Impact de tes habitudes', at: 'R · Tendances', v: '222', why: 'Rarement utile, doublon du bilan.'},
+  {id: 'rcal', th: 'Récupération', t: 'Calendrier des 4 semaines de récup', at: 'R · Séances', v: '222', why: 'Presque toujours vide. La séance du jour reste.'},
+  {id: 'calc', th: 'Récupération', t: 'Les calculs', at: 'R · Profil', v: '222', why: 'De longs textes, lus une seule fois.'},
+  {id: 'adapt', th: 'Entraînement', t: 'Adapter la séance et rééquilibrage', at: 'T · Aujourd\'hui', v: '220', why: 'Ta demande : séance complète, allégée ou flash.'},
+  {id: 'food1', th: 'Nutrition', t: 'Aliment de la semaine', at: 'N · Aujourd\'hui', v: '222', why: 'Un gadget.'},
+  {id: 'tips', th: 'Partout', t: 'Les longs textes d\'aide', at: 'Toute l\'appli', v: '220', why: 'On comprend en faisant.'}];
+const BIN_K = 'tnr-bin';
+let BINL = (() => { try { return JSON.parse(localStorage.getItem(BIN_K) || '{}') || {}; } catch (e) { return {}; } })();
+function binBack(id) { const a = S?.app?.binBack; return !!(a && id in a ? a[id] : BINL[id]); }
+const binN = () => BIN.filter(b => binBack(b.id)).length;
+async function binSet(id, on) {
+  BINL = {...BINL, [id]: !!on}; try { localStorage.setItem(BIN_K, JSON.stringify(BINL)); } catch (e) {}
+  const it = BIN.find(b => b.id === id); try { oneHap(on ? 12 : 6); } catch (e) {}
+  toast(on ? `Remis : ${it?.t || ''}` : `Retiré : ${it?.t || ''}`);
+  const p = rsSaveApp({binBack: {...(S.app?.binBack || {}), [id]: !!on}});
+  binApply(); try { if (S.mod === 'T' || S.mod === 'N') renderMod(true); } catch (e) {}
+  // La carte touchée « respire » une fois (ressort), pour dire que c'est fait.
+  requestAnimationFrame(() => { const c = document.querySelector(`[data-binid="${id}"]`); if (c && !AP.rm.matches) c.animate([{scale: .97}, {scale: 1}], {duration: APS.snap.d, easing: APS.snap.e}); });
+  try { await p; } catch (e) {}
+}
+// Les blocs construits par une fonction : rien n'est calculé tant qu'ils sont dans la corbeille.
+const binScr0 = scrBlock; scrBlock = function () { return binBack('scr') ? binScr0.apply(this, arguments) : ''; };
+const binImp0 = impactCard; impactCard = function () { return binBack('impact') ? binImp0.apply(this, arguments) : ''; };
+const BIN_CALC = /<h2>Les calculs<\/h2>\s*<div class="card small muted stack">[\s\S]*?<\/div>/;
+const binProf0 = vProfile; vProfile = function () { const h = binProf0.apply(this, arguments); return binBack('calc') ? h : h.replace(BIN_CALC, ''); };
+try { adWrap = function (kd, html) { return binBack('adapt') && window.AP_ADWRAP0 ? AP_ADWRAP0(kd, html) : html; }; } catch (e) {}
+try { balEx = function () { return binBack('adapt') && window.AP_BALEX0 ? AP_BALEX0.apply(this, arguments) : []; }; } catch (e) {}
+// L'alerte du téléphone (v219.1), remise telle quelle si on la sort de la corbeille.
+const BIN_AUTOMATE = 'intent:#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package=com.llamalab.automate;end';
+function binPhLate(any) {
+  const L = Object.values(S.screenph || {}).map(x => +x.at > 0 ? +x.at * (+x.at < 1e12 ? 1000 : 1) : 0).filter(Boolean); if (!L.length) return null;
+  const last = Math.max(...L), h = (Date.now() - last) / 36e5; if (!any && (h < 3 || new Date().getHours() < 9)) return null;
+  return last;
+}
+function binPhHtml(last) {
+  const d = new Date(last), when = d.toLocaleDateString('fr-FR', {weekday: 'long', day: 'numeric', month: 'long'}) + ' à ' + d.toTimeString().slice(0, 5).replace(':', ' h ');
+  return `<div class="phwarn-t"><b>Temps d'écran du téléphone arrêté</b><span>Dernier envoi : ${esc(when)}</span></div><p>Ouvre Automate, touche « TNR écran », puis « Démarrer ».</p><a class="btn" href="${BIN_AUTOMATE}">Ouvrir Automate</a>`;
+}
+function binPhPut() {
+  const hm = document.getElementById('hm'); if (!hm) return;
+  const last = binBack('phwarn') ? binPhLate() : null, old = hm.querySelector('.phwarn');
+  if (!last) { old?.remove(); return; }
+  if (old) { if (old.dataset.at !== String(last)) { old.innerHTML = binPhHtml(last); old.dataset.at = String(last); } return; }
+  const s = document.createElement('section'); s.className = 'phwarn'; s.dataset.at = String(last); s.setAttribute('role', 'alert'); s.innerHTML = binPhHtml(last);
+  const first = hm.querySelector('.wkb') || hm.firstElementChild?.nextElementSibling; (first?.parentNode || hm).insertBefore(s, first || null);
+}
+// Les deux carrés du haut (v192 à v205).
+const BIN_MNIC = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21v-3.2A7 7 0 1 1 18.6 12l1.4 3h-2v2.5a1.5 1.5 0 0 1-1.5 1.5H14v2"/><path d="M10.5 9.5a2 2 0 1 1 2.5 1.9V12"/></svg>';
+function binCap() {
+  const on = binBack('cap'), have = document.querySelector('.one-hmen');
+  document.documentElement.classList.toggle('bin-cap', on);
+  if (on && !have) { document.body.insertAdjacentHTML('beforeend', `<button class="one-sq one-aib one-hmen" data-one-mental aria-label="Bilan mental du mois" title="Bilan mental du mois">${BIN_MNIC}</button><button class="one-sq one-aib one-hcap" data-capview aria-label="Ton cap" title="Ton cap"><span class="one-capn">CAP</span></button>`); try { mnDot(); } catch (e) {} }
+  if (!on && have) document.querySelectorAll('.one-hmen, .one-hcap').forEach(b => b.remove());
+}
+// Les textes d'aide (one.js les cache dès 70 signes) : on les rend visibles, ou on les recache.
+function binTips() {
+  if (binBack('tips')) document.querySelectorAll('.one-tipx[hidden]').forEach(el => { el.hidden = false; el.dataset.bintip = '1'; });
+  else document.querySelectorAll('[data-bintip]').forEach(el => { el.hidden = true; delete el.dataset.bintip; });
+}
+function binApply() {
+  const a = S?.app?.binBack; if (a && JSON.stringify(a) !== JSON.stringify(BINL)) { BINL = {...a}; try { localStorage.setItem(BIN_K, JSON.stringify(BINL)); } catch (e) {} }
+  const r = document.documentElement; for (const id of ['rcal', 'food1']) r.classList.toggle('binx-' + id, !binBack(id));
+  binCap(); binTips(); binPhPut();
+}
+{ const r0 = render; render = function () { binApply(); return r0.apply(this, arguments); }; }
+let BINQ = 0;
+new MutationObserver(() => { if (BINQ || !(binBack('tips') || binBack('phwarn') || binBack('cap'))) return; BINQ = requestAnimationFrame(() => { BINQ = 0; binApply(); }); }).observe(document.body, {childList: true, subtree: true});
+setInterval(binPhPut, 60000); binApply();
+// Les miniatures : chaque bloc dessiné comme dans l'appli, en petit, sans qu'on puisse le toucher.
+const BIN_MINI = {
+  bln4: () => apOld4(TODAY, wkCoach(TODAY).A),
+  phwarn: () => `<section class="phwarn">${binPhHtml(binPhLate(true) || Date.now() - 4 * 36e5)}</section>`,
+  cap: () => `<div class="bin-sqs"><span class="one-sq one-aib">${BIN_MNIC}</span><span class="one-sq one-aib"><span class="one-capn">CAP</span></span></div>`,
+  scr: () => binScr0(),
+  impact: () => binImp0(),
+  rcal: () => { const t = document.createElement('template'); t.innerHTML = rsBoard(); const b = t.content.querySelector('.rboard'); if (!b) return ''; [...b.children].forEach(c => { if (!c.matches('.chead, .bgrid')) c.remove(); }); return b.outerHTML; },
+  calc: () => (binProf0().match(BIN_CALC) || [''])[0],
+  adapt: () => '<div class="adwrap"><div class="adwh"><span class="adwt"><b>Adapter la séance</b><small>2 exercices à adapter · exemple</small></span></div><div class="bin-ex"><span>Squat arrière</span><b>4 × 5 → 3 × 5</b></div><div class="bin-ex"><span>Rééquilibre de tes chaînes</span><b>Remplacer</b></div></div>',
+  food1: () => { const f = weekFood(); return `<div class="card wfood"><div><span class="eyebrow">Aliment de la semaine</span><p style="margin:6px 0 0"><b>${esc(f[0])}</b></p><p class="bin-tip">${esc(f[1])}.</p></div></div>`; },
+  tips: () => { const T = [...new Set([...document.querySelectorAll('.one-tipx')].map(e => e.textContent.trim()).filter(Boolean))].slice(0, 3);
+    return (T.length ? T : ['Touche un jour pour voir le détail, garde le doigt sur une séance pour la déplacer.']).map(t => `<p class="bin-tip">${esc(t)}</p>`).join(''); }};
+function binCard(b) {
+  const on = binBack(b.id); let mini = ''; try { mini = BIN_MINI[b.id]?.() || ''; } catch (e) { mini = ''; }
+  return `<article class="bin-c${on ? ' on' : ''}" data-binid="${b.id}">
+    <div class="bin-mini" inert aria-hidden="true"><div class="bin-sc">${mini || '<p class="bin-tip">Pas d\'aperçu pour l\'instant.</p>'}</div></div>
+    <div class="bin-b"><div class="bin-t"><b>${esc(b.t)}</b><small>${esc(b.at)} · v${b.v}</small></div>
+      <div class="bin-why">${esc(b.why)}</div>
+      <div class="bin-act">${on ? '<span class="bin-ok">Remis</span>' : ''}<button type="button" class="bin-btn${on ? ' on' : ''}" data-binx="${b.id}" aria-pressed="${on}">${on ? 'Retirer' : 'Remettre'}</button></div></div></article>`;
+}
+function binHtml() {
+  const n = binN(), th = [...new Set(BIN.map(b => b.th))];
+  return `<div class="bin"><div class="bin-hero"><b>${BIN.length}</b><span>éléments retirés${n ? ` · ${n} remis` : ''}</span><div class="bin-sub">Touche « Remettre » : il revient à sa place.</div></div>
+    ${th.map(t => `<div class="apb-gh">${t}</div><div class="bin-g">${BIN.filter(b => b.th === t).map(binCard).join('')}</div>`).join('')}</div>`;
+}
+const binApps0 = appsSection;
+appsSection = function () { const n = binN();
+  return binApps0.apply(this, arguments) + `<h2>Corbeille</h2><div class="list"><button class="row" data-binopen><span class="l">Ce qui a été retiré<span class="hint">${BIN.length} éléments${n ? ` · ${n} remis` : ''}, en images</span></span><span aria-hidden="true">›</span></button></div>`; };
+document.addEventListener('click', e => {
+  if (e.target.closest('[data-binopen]')) { try { oneHap(6); } catch (err) {} openPane({title: 'Corbeille', render: binHtml}); return; }
+  const x = e.target.closest('[data-binx]'); if (x) { binSet(x.dataset.binx, !binBack(x.dataset.binx)); }
+});
+
+/* ---------- 5) L'IA : des questions prêtes ----------
+   Le bouton IA reste à sa place. Il ouvre une petite feuille : 4 questions prêtes. Un toucher copie la question et ouvre
+   Claude (projet TNR), où le connecteur « TNR Athletics » lit tes données : il ne reste qu'à coller. */
+const AI_Q = [
+  {id: 'forme', t: 'Ma forme du jour', s: 'Récup, sommeil, douleurs : que faire ?', q: 'Utilise le connecteur TNR Athletics. Comment est ma forme aujourd\'hui (récupération, VFC, sommeil, douleurs) ? Dis-moi ce que je peux faire à l\'entraînement. Réponds court, en tableau.'},
+  {id: 'seance', t: 'Ma séance du jour', s: 'La garder, l\'alléger ou la décaler ?', q: 'Utilise le connecteur TNR Athletics. Regarde ma séance prévue aujourd\'hui et ma forme du jour. Je la garde, je l\'allège ou je la décale ? Donne une seule consigne. Réponds court, en tableau.'},
+  {id: 'semaine', t: 'Ma semaine', s: 'Le bilan et 3 priorités', q: 'Utilise le connecteur TNR Athletics. Fais le bilan de mes 7 derniers jours (récupération, sommeil, charge, nutrition, douleurs) et donne-moi 3 priorités pour les 7 prochains jours. Réponds court, en tableau.'},
+  {id: 'video', t: 'Ma dernière vidéo', s: 'Ce qui va, ce qui freine, une consigne', on: () => (S.app?.vres || []).length > 0, q: 'Utilise le connecteur TNR Athletics. Lis ma dernière analyse vidéo (vitesse, fréquence, temps de contact, angles, ou répétitions et amplitude). Qu\'est-ce qui va bien, qu\'est-ce qui me freine ? Donne UNE consigne pour ma prochaine séance. Réponds court, en tableau.'},
+  {id: 'assiette', t: 'Mon assiette du jour', s: 'Ce qu\'il manque ce soir', on: () => !(S.app?.vres || []).length, q: 'Utilise le connecteur TNR Athletics. Compare ce que j\'ai mangé aujourd\'hui à mes objectifs du jour. Qu\'est-ce que je dois ajouter ou enlever ce soir ? Réponds court, en tableau.'}];
+const AI_IC = {forme: '<path d="M3 12h4l2-5 4 10 2-5h6"/>', seance: '<path d="M6.5 6.5v11M17.5 6.5v11M3 9.5v5M21 9.5v5M6.5 12h11"/>', semaine: '<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+  video: '<rect x="3" y="6" width="13" height="12" rx="2.5"/><path d="M16 10.5l5-3v9l-5-3z"/>', assiette: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/>'};
+function aiAskOpen() {
+  let el = document.getElementById('ap-ask');
+  if (!el) { document.body.insertAdjacentHTML('beforeend', `<div id="ap-ask" class="ap-ask" hidden><div class="ap-ask-scrim" data-askx></div>
+    <div class="ap-ask-card" role="dialog" aria-modal="true" aria-label="Demander à Claude"><div class="ap-ask-g"><div class="ap-ask-h"><b>Demander à Claude</b><span>Projet TNR · il lit tes données</span></div><div class="ap-ask-l"></div></div>
+    <div class="ap-ask-g"><button type="button" class="ap-ask-go" data-askgo>Ouvrir Claude sans question</button></div><div class="ap-ask-g"><button type="button" class="ap-ask-x" data-askx>Annuler</button></div></div></div>`); el = document.getElementById('ap-ask'); }
+  el.querySelector('.ap-ask-l').innerHTML = AI_Q.filter(q => !q.on || q.on()).slice(0, 4).map(q => `<button type="button" data-askq="${q.id}"><i aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${AI_IC[q.id]}</svg></i><span><b>${q.t}</b><small>${q.s}</small></span></button>`).join('');
+  el.hidden = false; const card = el.querySelector('.ap-ask-card'), sc = el.querySelector('.ap-ask-scrim');
+  card.getAnimations().forEach(a => a.cancel());
+  if (!AP.rm.matches) { card.animate([{transform: 'translateY(110%)'}, {transform: 'none'}], {duration: APS.sheet.d, easing: APS.sheet.e}); sc.animate([{opacity: 0}, {opacity: 1}], {duration: 240, easing: 'ease-out'}); }
+}
+function aiAskClose() {
+  const el = document.getElementById('ap-ask'); if (!el || el.hidden) return;
+  const card = el.querySelector('.ap-ask-card'), sc = el.querySelector('.ap-ask-scrim');
+  if (AP.rm.matches) { el.hidden = true; return; }
+  const now = getComputedStyle(card).transform; card.getAnimations().forEach(a => a.cancel());
+  const a = card.animate([{transform: now === 'none' ? 'none' : now}, {transform: 'translateY(110%)'}], {duration: 300, easing: 'cubic-bezier(.4,0,1,1)', fill: 'forwards'});
+  sc.animate([{opacity: 1}, {opacity: 0}], {duration: 260, fill: 'forwards'});
+  a.onfinish = () => { el.hidden = true; card.getAnimations().forEach(x => x.cancel()); sc.getAnimations().forEach(x => x.cancel()); };
+}
+oneAiGo = function () { try { oneHap(6); } catch (e) {} if (!aiOn()) { toast('IA coupée dans les Paramètres'); return; } aiAskOpen(); };
+document.addEventListener('click', e => {
+  const q = e.target.closest('[data-askq]');
+  if (q) { const Q = AI_Q.find(x => x.id === q.dataset.askq); try { navigator.clipboard?.writeText(Q.q).catch(() => {}); } catch (err) {}
+    try { oneHap(8); } catch (err) {} toast('Question copiée : colle-la dans Claude', 3600); aiAskClose(); aiOpenClaude(); return; }
+  if (e.target.closest('[data-askgo]')) { aiAskClose(); aiOpenClaude(); return; }
+  if (e.target.closest('[data-askx]')) aiAskClose();
+});
+addEventListener('keydown', e => { if (e.key === 'Escape') aiAskClose(); });
+// Le connecteur lit aussi tes dernières analyses vidéo (chrono de sprint, muscu) : la question « Ma dernière vidéo » marche.
+const aiCtx222 = aiContext;
+aiContext = function () {
+  const V = (S.app?.vres || []).slice(-6).reverse();
+  return aiCtx222() + (V.length ? '\n\n## Dernières analyses vidéo\n' + V.map(v => `${v.date} · ${v.name || v.kind} · ${Object.entries(v.k || {}).map(([a, b]) => a + ' ' + b).join(' · ')}${v.cue ? ' · consigne : ' + v.cue : ''}`).join('\n') : '');
+};
+
+/* ---------- v222 · Contrôles segmentés : la pastille glisse de l'ancien choix au nouveau (ressort sans rebond) ---------- */
+// L'écran est souvent redessiné au toucher : on note où était la pastille, puis on la fait partir de là sur le nouveau choix.
+document.addEventListener('click', e => {
+  const b = e.target.closest?.('.seg button'), seg = b?.parentElement; if (!b || !seg?.classList.contains('seg') || AP.rm.matches || seg.closest('#sheet.one-qs')) return;
+  const old = seg.querySelector('button[aria-pressed="true"], button.on'); if (!old || old === b) return;
+  const r0 = old.getBoundingClientRect(), s0 = seg.getBoundingClientRect(), lab = seg.getAttribute('aria-label'), idx = [...document.querySelectorAll('.seg')].indexOf(seg);
+  requestAnimationFrame(() => {
+    const seg2 = (lab && document.querySelector(`.seg[aria-label="${CSS.escape(lab)}"]`)) || document.querySelectorAll('.seg')[idx], nb = seg2?.querySelector('button[aria-pressed="true"], button.on');
+    if (!nb) return; const s1 = seg2.getBoundingClientRect(), r1 = nb.getBoundingClientRect();
+    if (Math.abs(s1.top - s0.top) > 2 || Math.abs(s1.width - s0.width) > 2 || Math.abs(r1.left - r0.left) < 1) return;
+    try { nb.animate([{left: `${r0.left - r1.left}px`, right: `${r1.right - r0.right}px`}, {left: '0px', right: '0px'}], {duration: APS.soft.d, easing: APS.soft.e, pseudoElement: '::before'}); } catch (x) {}
+  });
+}, true);
+
+/* ================= v222 · Chrono vidéo du sprint (dans l'esprit de trackspeed) =================
+   Demande d'Oscar (19/12/2026) : décortiquer l'appli trackspeed et l'adapter. Ce qu'elle montre : la vitesse max et où,
+   la vitesse moyenne, le temps sur 10 m et les temps de passage (plots à 0 et 10 m, une ligne à 5 m), la fréquence, le
+   temps de contact (± l'écart), la foulée (de… à…), le temps de vol ; une frise avec chaque appui (pied gauche, pied droit)
+   et un curseur ; le bonhomme avec ses angles et la longueur du pas. Trois onglets : Résumé, Appuis, Corps.
+   Ici, tout se calcule sur le téléphone, à partir du bonhomme de MediaPipe déjà trouvé par l'analyse de course
+   (one-analyse.js, anaRun) : aucune donnée envoyée, aucune API payante.
+   · Échelle : 2 plots touchés sur la vidéo + la distance entre eux (le plus juste), sinon la longueur de ta jambe
+     (0,49 × ta taille, ± 5 %).
+   · Vitesse : le déplacement de tes hanches, moyenné sur un pas (on enlève le « va-et-vient » de chaque appui).
+   · Honnête sur la précision : à 30 images/s, un contact se mesure à ± 33 ms ; l'appli le dit et conseille 120 ou 240.
+   · La consigne reste UNE seule (coach-sprint), choisie par anaIntent comme avant. */
+const SPD = {cal: null, tab: 'sum', raf: 0, drag: null};
+const spdPct = (L, q) => { const s = L.filter(Number.isFinite).sort((a, b) => a - b); return s.length ? s[Math.min(s.length - 1, Math.floor(q * (s.length - 1)))] : NaN; };
+const spdSd = L => { const s = L.filter(Number.isFinite); if (s.length < 2) return NaN; const m = s.reduce((a, b) => a + b, 0) / s.length; return Math.sqrt(s.reduce((a, b) => a + (b - m) ** 2, 0) / (s.length - 1)); };
+const spdKm = v => fx(v * 3.6, 1);
+// Ajustement robuste d'une droite (deg 1) ou d'une parabole (deg 2) : les points aberrants pèsent de moins en moins.
+function spdFit(ts, ss, deg = 2) {
+  const n = ts.length, tm = ts.reduce((x, y) => x + y, 0) / Math.max(1, n); let w = ts.map(() => 1), co = [ss[0] || 0, 0, 0];
+  if (n < 3) return {s: () => co[0], v: () => 0};
+  if (deg === 1) { for (let it = 0; it < 6; it++) { let S0 = 0, S1 = 0, S2 = 0, Y0 = 0, Y1 = 0;
+      for (let k = 0; k < n; k++) { const t = ts[k] - tm, q = w[k]; S0 += q; S1 += q * t; S2 += q * t * t; Y0 += q * ss[k]; Y1 += q * ss[k] * t; }
+      const de = S0 * S2 - S1 * S1; if (Math.abs(de) < 1e-12) break; co = [(Y0 * S2 - Y1 * S1) / de, (S0 * Y1 - S1 * Y0) / de, 0];
+      const res = ts.map((t, k) => ss[k] - co[0] - co[1] * (t - tm)), sc = 1.4826 * (anMed(res.map(Math.abs)) || 1e-3);
+      w = res.map(r => Math.abs(r) <= 1.5 * sc ? 1 : 1.5 * sc / Math.abs(r)); }
+    return {s: t => co[0] + co[1] * (t - tm), v: () => co[1]}; }
+  for (let it = 0; it < 6; it++) {
+    let S0 = 0, S1 = 0, S2 = 0, S3 = 0, S4 = 0, Y0 = 0, Y1 = 0, Y2 = 0;
+    for (let k = 0; k < n; k++) { const t = ts[k] - tm, y = ss[k], q = w[k]; S0 += q; S1 += q * t; S2 += q * t * t; S3 += q * t ** 3; S4 += q * t ** 4; Y0 += q * y; Y1 += q * y * t; Y2 += q * y * t * t; }
+    const M = [[S0, S1, S2, Y0], [S1, S2, S3, Y1], [S2, S3, S4, Y2]];
+    for (let i = 0; i < 3; i++) { let p = i; for (let r = i + 1; r < 3; r++) if (Math.abs(M[r][i]) > Math.abs(M[p][i])) p = r; [M[i], M[p]] = [M[p], M[i]]; if (Math.abs(M[i][i]) < 1e-12) return {s: t => co[0] + co[1] * (t - tm), v: () => co[1]};
+      for (let r = 0; r < 3; r++) if (r !== i) { const f = M[r][i] / M[i][i]; for (let c = i; c < 4; c++) M[r][c] -= f * M[i][c]; } }
+    co = [M[0][3] / M[0][0], M[1][3] / M[1][1], M[2][3] / M[2][2]];
+    const res = ts.map((t, k) => ss[k] - (co[0] + co[1] * (t - tm) + co[2] * (t - tm) ** 2)), sc = 1.4826 * (anMed(res.map(Math.abs)) || 1e-3);
+    w = res.map(r => Math.abs(r) <= 1.5 * sc ? 1 : 1.5 * sc / Math.abs(r)); }
+  return {s: t => co[0] + co[1] * (t - tm) + co[2] * (t - tm) ** 2, v: t => co[1] + 2 * co[2] * (t - tm)};
+}
+
+/* ---------- 1) Les mesures ---------- */
+function spdCalc(v, P, A) {
+  const L = anaSmooth(P.F), n = L.length, slow = +v.slow || 1, dtr = P.step / slow, W = P.W, H = P.H;
+  const T = P.F.map(f => f.t / slow), hipX = i => (L[i][23][0] + L[i][24][0]) / 2;
+  // Une image compte si tout le corps est dans le cadre (le bonhomme coupé au bord fausse la position des hanches).
+  const inside = i => { if (!L[i]) return false; let x0 = 1e9, x1 = -1e9; for (const q of L[i]) if (q[2] > .3) { x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); } return x0 > .01 * W && x1 < .99 * W; };
+  const I = [...Array(n).keys()].filter(inside); if (I.length < 6) return {err: 'Pas assez d\'images avec tout le corps dans le cadre.'};
+  const dir = Math.sign(hipX(I.at(-1)) - hipX(I[0])) || 1;
+  const legPx = I.map(i => Math.max(anDist(L[i][23], L[i][27]), anDist(L[i][24], L[i][28])));
+  const cal = v.cal && v.cal.d > 0 && Math.abs(v.cal.b[0] - v.cal.a[0]) * W > 20 ? v.cal : null;
+  const ppm = cal ? Math.abs(v.cal.b[0] - v.cal.a[0]) * W / cal.d : spdPct(legPx, .9) / (.49 * anH());
+  if (!(ppm > 0)) return {err: 'Échelle introuvable.'};
+  // Le zéro : le premier plot rencontré (avec les plots), sinon la première image où tout le corps est visible.
+  const x0 = cal ? (dir > 0 ? Math.min(cal.a[0], cal.b[0]) : Math.max(cal.a[0], cal.b[0])) * W : hipX(I[0]);
+  const s = i => (hipX(i) - x0) * dir / ppm;
+  // La vitesse : une droite ajustée sur la position des hanches (robuste aux images où MediaPipe les place mal).
+  // Passage court (moins de 1,3 s, 3 à 5 appuis) : une seule vitesse, la moyenne ; une « vitesse max » sur si peu
+  // serait inventée. Passage long : une droite sur chaque fenêtre de 2 pas (le va-et-vient d'un appui s'annule) ;
+  // la plus rapide = la vitesse max.
+  const a = I[0], b = I.at(-1), span = T[b] - T[a], sel = (lo, hi) => I.filter(j => T[j] >= lo - 1e-6 && T[j] <= hi + 1e-6), fit = (lo, hi) => { const J = sel(lo, hi); return spdFit(J.map(j => T[j]), J.map(s), 1); };
+  const fqA = A?.key?.fq, half = Math.max(.25, fqA ? 1 / fqA : .25), G = fit(T[a], T[b]), V = [], long = span >= 1.3;
+  if (!long) { for (let t = T[a]; t <= T[b] + 1e-6; t += dtr) V.push({t, s: G.s(t), v: G.v(t)}); }
+  else for (let c = T[a] + half; c <= T[b] - half + 1e-6; c += .05) { const F = fit(c - half, c + half); V.push({t: c, s: F.s(c), v: F.v(c)}); }
+  const top = long ? V.reduce((m, x) => x.v > m.v ? x : m, {v: -1}) : null, avg = G.v(0), pos = t => long && V.length ? (() => { let k = 0; while (k + 1 < V.length && V[k + 1].t <= t) k++; return V[k].s + (t - V[k].t) * V[k].v; })() : G.s(t);
+  // Les temps de passage (avec les plots) : l'instant où les hanches passent chaque ligne, tous les 5 m.
+  const cross = d => { for (let k = 1; k < V.length; k++) { const p = V[k - 1], q = V[k]; if ((p.s - d) * (q.s - d) <= 0 && q.s !== p.s) return p.t + (d - p.s) / (q.s - p.s) * (q.t - p.t); } return null; };
+  const splits = []; if (cal) { const marks = [...new Set([0, ...[...Array(Math.floor(cal.d / 5) + 1).keys()].map(k => k * 5), cal.d])].filter(d => d <= cal.d + 1e-9).sort((x, y) => x - y);
+    const t0 = cross(0); if (t0 != null) for (const d of marks) { const t = cross(d); if (t != null) splits.push({d, t: t - t0}); } }
+  // Les appuis : contact (anaRun), vol, longueur du pas (pied à pied), vitesse du pas.
+  const near = t => { let bi = 0, bd = 1e9; for (let i = 0; i < n; i++) { const d = Math.abs(T[i] - t); if (L[i] && d < bd) { bd = d; bi = i; } } return bi; };
+  const foot = (i, sd) => anMid(L[i][AN_SIDE[sd].heel], L[i][AN_SIDE[sd].toe]);
+  const gcR = (P.gc || []).map(c => ({...c, tr: c.t0 / slow}));
+  const St = (A?.steps || []).map(x => { const i = near(x.t), f = foot(i, x.s), c = gcR.find(z => Math.abs(z.tr - x.t) < .06);
+    return {n: x.n, s: x.s, t: x.t, ct: x.ct, fx: (c ? c.x : f[0]) / W, fy: (c ? c.y : f[1]) / H, at: c ? (c.x - x0) * dir / ppm : s(i), sil: !!c}; });
+  // Pied gauche, pied droit : en sprint ils alternent toujours (MediaPipe les inverse parfois de côté).
+  for (let k = 1; k < St.length; k++) if (St[k].s === St[k - 1].s && St[k].t - St[k - 1].t < .7) St[k].s = St[k].s === 'G' ? 'D' : 'G';
+  St.forEach((x, k) => { const y = St[k + 1]; if (!y) return; const dt = y.t - x.t; if (dt < .15 || dt > .7) return;
+    x.len = Math.abs(y.fx - x.fx) * W / ppm; x.air = Math.max(0, dt - x.ct); x.v = x.len / dt; if (!(x.len > .3 && x.len < 3.2)) { x.len = x.v = undefined; } });
+  const lens = St.map(x => x.len).filter(Number.isFinite), airs = St.map(x => x.air).filter(Number.isFinite), cts = St.map(x => x.ct).filter(Number.isFinite);
+  // La fréquence : 1 / temps d'un pas (d'une pose à la suivante), sinon celle de l'analyse de course.
+  const dts = St.slice(1).map((y, k) => y.t - St[k].t).filter(d => d >= .15 && d <= .7), fq = dts.length ? 1 / anMean(dts) : A?.key?.fq;
+  return {v: 1, ar: +(W / H).toFixed(3), cal: cal ? {d: cal.d} : null, ppm: +ppm.toFixed(2), dir, prec: Math.round(dtr * 1000), fps: Math.round(1 / dtr),
+    top: top && top.v > 0 ? {v: +Math.max(top.v, avg).toFixed(2), at: +top.s.toFixed(1), t: +top.t.toFixed(3)} : null, avg: Number.isFinite(avg) && avg > 0 ? {v: +avg.toFixed(2), over: +(avg * span).toFixed(1), t: +span.toFixed(2)} : null,
+    span: [+T[a].toFixed(3), +T[b].toFixed(3)], tz: +((cal ? cross(0) : null) ?? T[a]).toFixed(3), curve: V.map(x => [+x.t.toFixed(3), +x.s.toFixed(2), +x.v.toFixed(2)]), splits,
+    rate: fq ? +fq.toFixed(2) : null, ct: cts.length ? {m: +anMean(cts).toFixed(3), sd: +(spdSd(cts) || 0).toFixed(3)} : null,
+    len: lens.length ? {m: +anMean(lens).toFixed(2), lo: +Math.min(...lens).toFixed(2), hi: +Math.max(...lens).toFixed(2)} : null,
+    air: airs.length ? +anMean(airs).toFixed(3) : null,
+    steps: St.map(x => ({n: x.n, s: x.s, t: +x.t.toFixed(3), ct: +x.ct.toFixed(3), air: x.air != null ? +x.air.toFixed(3) : null, len: x.len != null ? +x.len.toFixed(2) : null, v: x.v != null ? +x.v.toFixed(2) : null, fx: +x.fx.toFixed(4), fy: +x.fy.toFixed(4), at: +x.at.toFixed(2)}))};
+}
+/* ---------- 1 ter) Le bon athlète, et le traîneau ----------
+   · L'athlète filmé est le plus grand à l'écran (le plus près de la caméra). Un autre, au fond, est plus petit :
+     ses images sont écartées (diagonale du bonhomme sous la moitié de celle de l'athlète). Si Oscar s'est entouré
+     (« Entourer la personne »), sa taille sur cette image sert de référence.
+   · Traîneau (ou toute poussée) : les mains restent sur les poignées (basses, ou loin devant les épaules) et les bras
+     ne balancent pas. Les repères changent (coach-sprint : la charge se règle par la perte de vitesse ; consigne
+     « Pousse derrière » ; corps aligné cheville-hanche-épaule à la poussée). */
+const RUN_SLED = 'sled';
+if (typeof RUN_PH !== 'undefined' && !RUN_PH.some(x => x[0] === RUN_SLED)) RUN_PH.push([RUN_SLED, 'Traîneau, poussée']);
+function spdDiag(p) { let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const q of p) if (q[2] > .3) { x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); } return x1 > x0 ? Math.hypot(x1 - x0, y1 - y0) : NaN; }
+function spdMain(P, v) {
+  const D = P.F.map(f => f.p ? spdDiag(f.p) : NaN), b = v?.box; let ref = NaN;
+  if (b) { let bi = -1, bd = 1e9; P.F.forEach((f, i) => { const d = Math.abs(f.t - b.t); if (Number.isFinite(D[i]) && d < bd) { bd = d; bi = i; } }); if (bi >= 0 && bd < .5) ref = D[bi]; }
+  if (!(ref > 0)) ref = spdPct(D, .9); if (!(ref > 0)) return P;
+  let drop = 0; const F = P.F.map((f, i) => { if (!f.p || (D[i] >= .5 * ref && D[i] <= 2 * ref)) return f; drop++; return {...f, p: null, w: null}; });
+  return drop ? {...P, F, main: {ref: Math.round(ref), drop}} : P;
+}
+function spdSled(P) {
+  const I = P.F.map((f, i) => f.p ? i : -1).filter(i => i >= 0); if (I.length < 8) return false;
+  const pp = i => P.F[i].p, leg = spdPct(I.map(i => Math.max(anDist(pp(i)[23], pp(i)[27]), anDist(pp(i)[24], pp(i)[28]))), .9); if (!(leg > 0)) return false;
+  const hx = I.map(i => (pp(i)[23][0] + pp(i)[24][0]) / 2); if (Math.max(...hx) - Math.min(...hx) < leg) return false;
+  const dir = Math.sign(hx.at(-1) - hx[0]) || 1; let n = 0; const rel = [];
+  for (const i of I) { const p = pp(i), h = anMid(p[15], p[16]), sh = anMid(p[11], p[12]), ky = (p[25][1] + p[26][1]) / 2, fw = (h[0] - sh[0]) * dir / leg;
+    rel.push(fw); if (h[1] > ky - .1 * leg || fw > .25) n++; }
+  return n / I.length >= .6 && spdSd(rel) < .25;
+}
+// Les points du traîneau : on garde ce qui a un sens quand on pousse, on ajoute la perte de vitesse et l'alignement.
+function spdSledRows(A, v, P) {
+  const keep = ['td', 'shin', 'ank', 'hipx', 'head'], R = (A.rows || []).filter(r => keep.includes(r.k)), C = A.chrono;
+  const vref = Math.max(0, ...vids().filter(x => vKind(x) === 'run' && x.id !== v.id && x.an?.chrono && !x.an.sled).map(x => x.an.chrono.top?.v || x.an.chrono.avg?.v || 0));
+  if (C?.avg?.v && vref > C.avg.v) { const loss = 1 - C.avg.v / vref, pc = Math.round(loss * 100);
+    R.unshift({k: 'vloss', n: 'Perte de vitesse (traîneau)', v: pc, txt: `${pc} % plus lent que ton sprint (${fx(vref, 1)} m/s)${loss > .6 ? ' : très lourd, surtout de la force' : loss < .1 ? ' : très léger' : ''}`,
+      lvl: loss > .6 || loss < .1 ? 'warn' : 'good', ref: 'léger ≤ 20 % : vitesse · lourd 40 à 60 % : accélération', axe: null}); }
+  // À la fin de chaque appui : l'angle cheville-hanche-épaule de la jambe qui pousse (180° = une seule ligne).
+  const near = t => { let bi = -1, bd = 1e9; P.F.forEach((f, i) => { const d = Math.abs(f.t / (+v.slow || 1) - t); if (f.p && d < bd) { bd = d; bi = i; } }); return bi; };
+  const al = (A.steps || []).map(x => { const i = near(x.t + x.ct - P.step / (+v.slow || 1) / 2); if (i < 0) return NaN; const p = P.F[i].p, S2 = AN_SIDE[x.s]; return anA3(p[S2.sh], p[S2.hip], p[S2.ank]); }).filter(Number.isFinite);
+  if (al.length >= 2) { const m = anMed(al); R.push({k: 'align', n: 'Corps aligné à la poussée', v: m, txt: `${Math.round(m)}° cheville-hanche-épaule`, lvl: m >= 160 ? 'good' : m >= 145 ? 'warn' : 'bad', ref: 'presque droit : 160° ou plus (hanche ni cassée ni creusée)', axe: 'releve'}); }
+  return {...A, ph: RUN_SLED, sled: true, rows: R};
+}
+if (typeof AN_IMP !== 'undefined') AN_IMP.align = AN_IMP.align || 8;
+// Au traîneau, sans point faible : la consigne de coach-sprint pour cet exercice, « Pousse derrière ».
+const spdIntent0 = anaIntent;
+anaIntent = function (kind, rows, coach) { const c = spdIntent0.apply(this, arguments); return kind === 'run' && !coach?.cue && (rows || []).some(r => r.k === 'align' || r.k === 'vloss') && !(rows || []).some(r => r.lvl === 'bad') ? 'Pousse derrière' : c; };
+
+/* ---------- 1 bis) Les appuis par la silhouette (caméra fixe) ----------
+   À 30 images/s et de loin, les pieds de MediaPipe sont flous (pied gauche et droit inversés, pied posé au mauvais
+   endroit). Avec une caméra fixe, on fait comme un chronométreur : on retire le fond (la médiane des images), et on
+   regarde la bande du sol. Un pied posé y laisse une tache qui ne bouge pas pendant 2 à 5 images ; le pied qui passe
+   en l'air ou l'ombre du corps, eux, avancent. Chaque tache immobile = un appui : sa position (au pixel près) et sa
+   durée (à une image près). Rien n'est envoyé, tout se fait dans le téléphone. */
+async function spdGround(id, P0, v) {
+  if (vCam(v || {}) !== 'side') return null;
+  const P = spdMain(P0, v), I = P.F.map((f, i) => f.p ? i : -1).filter(i => i >= 0); if (I.length < 6) return null;
+  const a = Math.max(0, I[0] - 3), b = Math.min(P.F.length - 1, I.at(-1) + 3); if (b - a > 420) return null;
+  const legs = I.map(i => Math.max(anDist(P.F[i].p[23], P.F[i].p[27]), anDist(P.F[i].p[24], P.F[i].p[28]))), leg = spdPct(legs, .9);
+  const fy = I.flatMap(i => [29, 30, 31, 32].map(j => P.F[i].p[j][1])), yg = spdPct(fy, .95); if (!(leg > 20) || !Number.isFinite(yg)) return null;
+  const blob = await vdbGet(id); if (!blob) return null;
+  const el = anVidEl(blob), url = el.src;
+  try {
+    await new Promise((ok, ko) => { el.onloadeddata = ok; el.onerror = () => ko(new Error('Vidéo illisible')); setTimeout(ok, 6000); });
+    const W = P.W, k = Math.min(1, 1280 / W), w2 = Math.round(W * k), y0 = Math.max(0, Math.round(yg - .3 * leg)), y1 = Math.min(P.H, Math.round(yg + .12 * leg)), bh = Math.max(4, Math.round((y1 - y0) * k));
+    const cv = document.createElement('canvas'); cv.width = w2; cv.height = bh; const g = cv.getContext('2d', {willReadFrequently: true});
+    const grab = async t => { await anSeek(el, Math.min(t, (el.duration || t) - .001)); g.drawImage(el, 0, y0, W, y1 - y0, 0, 0, w2, bh); return g.getImageData(0, 0, w2, bh).data; };
+    // Le fond : la médiane de 25 images prises sur toute la vidéo (le coureur ne reste jamais au même endroit).
+    const NB = Math.min(25, P.F.length), BG = []; for (let q = 0; q < NB; q++) BG.push(await grab(P.F[Math.round(q * (P.F.length - 1) / Math.max(1, NB - 1))].t));
+    const N = w2 * bh * 4, bg = new Uint8ClampedArray(N), tmp = new Array(NB);
+    for (let p = 0; p < N; p++) { if ((p & 3) === 3) { bg[p] = 255; continue; } for (let q = 0; q < NB; q++) tmp[q] = BG[q][p]; tmp.sort((x, y) => x - y); bg[p] = tmp[NB >> 1]; }
+    // Chaque image de la course : les colonnes « au sol » (premier plan dans la bande du bas).
+    const lowest = [], FR = [], pf = new Map(I.map(i => [i, P.F[i].p]));
+    for (let i = a; i <= b; i++) { const d = await grab(P.F[i].t), m = new Uint8Array(w2 * bh);
+      for (let y = 0; y < bh; y++) for (let x = 0; x < w2; x++) { const o = (y * w2 + x) * 4; if (Math.max(Math.abs(d[o] - bg[o]), Math.abs(d[o + 1] - bg[o + 1]), Math.abs(d[o + 2] - bg[o + 2])) > 42) m[y * w2 + x] = 1; }
+      FR.push({i, t: P.F[i].t, m});
+      // Sous chaque pied du bonhomme : la semelle la plus basse (colonne avec au moins 2 points du premier plan).
+      const p = pf.get(i); if (p) for (const j of [31, 32]) { const cx = p[j][0] * k; for (let x = Math.max(0, Math.round(cx - .4 * leg * k)); x <= Math.min(w2 - 1, Math.round(cx + .4 * leg * k)); x++) { let c = 0; for (let y = bh - 1; y >= 0; y--) if (m[y * w2 + x] && ++c >= 2) { lowest.push(y + 1); break; } } } }
+    // La ligne du sol : là où descendent les semelles (presque le plus bas du premier plan).
+    const yS = Math.min(bh - 1, Math.round(spdPct(lowest, .9))), band = Math.max(3, Math.round(.07 * leg * k)), legk = leg * k;
+    const C = FR.map(f => { const cols = []; for (let x = 0; x < w2; x++) { let c = 0; for (let y = Math.max(0, yS - band); y <= Math.min(bh - 1, yS + 1); y++) c += f.m[y * w2 + x]; cols.push(c >= 2); }
+      const cl = []; for (let x = 0; x < w2; x++) if (cols[x]) { let e = x, gap = 0; while (e + 1 < w2 && (cols[e + 1] || gap < 3)) { e++; gap = cols[e] ? 0 : gap + 1; } e -= gap; const wd = e - x + 1;
+        if (wd >= .05 * legk && wd <= .75 * legk && x > .02 * w2 && e < .98 * w2) cl.push((x + e) / 2); x = e + 1; }
+      return {t: f.t, i: f.i, cl}; });
+    // Les taches immobiles d'une image à l'autre (un trou d'une image accepté) = les appuis.
+    const tr = [], open = [];
+    C.forEach((f, n) => { for (const x of f.cl) { let best = null, bd = .12 * legk; for (const o of open) { const d = Math.abs(o.x.at(-1) - x); if (n - o.n1 <= 2 && d <= bd && o.n1 !== n) { bd = d; best = o; } }
+        if (best) { best.x.push(x); best.f.push(n); best.n1 = n; } else open.push({n0: n, n1: n, x: [x], f: [n]}); }
+      for (let q = open.length - 1; q >= 0; q--) if (n - open[q].n1 > 2) tr.push(...open.splice(q, 1)); });
+    tr.push(...open);
+    // Chaque tache : on garde le plus long moment où elle reste à sa place (le pied qui se pose ou qui décolle glisse un peu).
+    const runs = tr.map(o => { const m = anMed(o.x); let b0 = -1, b1 = -2, c0 = 0; for (let q = 0; q <= o.x.length; q++) { if (q < o.x.length && Math.abs(o.x[q] - m) <= .12 * legk) continue; if (q - 1 - c0 > b1 - b0) { b0 = c0; b1 = q - 1; } c0 = q + 1; }
+      return b1 > b0 ? {n0: o.f[b0], n1: o.f[b1], x: o.x.slice(b0, b1 + 1)} : null; }).filter(Boolean);
+    // Un pied posé est près des hanches (à une jambe au plus) : une tache plus loin, c'est le traîneau, une main ou un objet.
+    const hipAt = n => { const p = pf.get(C[n].i); return p ? (p[23][0] + p[24][0]) / 2 * k : NaN; };
+    const dt = P.step, G = runs.filter(o => (o.n1 - o.n0 + 1) * dt <= .6 * (+v.slow || 1) && o.x.length >= 2)
+      .filter(o => { const h = anMed([o.n0, o.n1, (o.n0 + o.n1) >> 1].map(hipAt).filter(Number.isFinite)); return !Number.isFinite(h) || Math.abs(anMed(o.x) - h) <= 1.1 * legk; })
+      // … et plus près d'un pied que d'une main (mains posées sur les poignées d'un traîneau bas).
+      .filter(o => { const p = pf.get(C[(o.n0 + o.n1) >> 1].i); if (!p) return true; const b = [anMed(o.x) / k, y0 + yS / k], d = j => Math.hypot(p[j][0] - b[0], p[j][1] - b[1]);
+        return Math.min(d(29), d(30), d(31), d(32)) <= Math.min(d(15), d(16)); })
+      .map(o => ({t0: (C[o.n0].t - dt / 2), t1: (C[o.n1].t + dt / 2), x: +(anMed(o.x) / k).toFixed(1), y: +(y0 + yS / k).toFixed(1), n: o.n1 - o.n0 + 1}))
+      .sort((p, q) => p.t0 - q.t0);
+    // Deux taches au même moment et presque au même endroit (pointe et talon) : un seul appui.
+    const out = []; for (const c of G) { const l = out.at(-1); if (l && c.t0 < l.t1 && Math.abs(c.x - l.x) < .35 * leg) { l.t0 = Math.min(l.t0, c.t0); l.t1 = Math.max(l.t1, c.t1); l.x = (l.x + c.x) / 2; continue; } out.push(c); }
+    return out.map(c => ({t0: +c.t0.toFixed(4), t1: +c.t1.toFixed(4), x: c.x, y: c.y}));
+  } finally { URL.revokeObjectURL(url); el.remove(); }
+}
+const spdPose0 = anaPose;
+anaPose = async function (id, onp) {
+  const P = await spdPose0.apply(this, arguments); const v = vids().find(x => x.id === id);
+  if (v && vKind(v) === 'run') { try { const e = document.querySelector('[data-anaprog]'); if (e) e.textContent = 'Recherche des appuis au sol…'; P.gc = await spdGround(id, P, v); await vdbPut('p:' + id, P); } catch (e) { P.gc = null; } }
+  return P;
+};
+// L'analyse de course : si MediaPipe trouve moins de 3 appuis, on lui donne ceux de la silhouette (comme des appuis
+// marqués à la main) ; tous les angles sont alors mesurés à ces instants-là. Puis le chrono, sur les mêmes images.
+const spdRun0 = anaRun;
+anaRun = function (v0, P0) {
+  const P = spdMain(P0, v0), sled = !v0.phase || v0.phase === 'auto' ? spdSled(P) : v0.phase === RUN_SLED, v = sled ? {...v0, phase: 'acc'} : v0;
+  let A = spdRun0.call(this, v, P);
+  const gc = P.gc || [];
+  // Les appuis de la silhouette sont préférés s'ils avancent bien dans le sens de la course (un pied plus loin à chaque appui).
+  const L0 = P.F.filter(f => f.p), dirS = L0.length >= 2 ? Math.sign((L0.at(-1).p[23][0] + L0.at(-1).p[24][0]) - (L0[0].p[23][0] + L0[0].p[24][0])) || 1 : 1;
+  const mono = gc.length >= 3 && gc.every((c, k2) => !k2 || (c.x - gc[k2 - 1].x) * dirS > 0);
+  if (A?.kind === 'run' && ((A.steps?.length || 0) < 3 || (mono && gc.length >= (A.steps?.length || 0))) && gc.length >= 3 && !((v.m?.poses || []).length >= 2)) {
+    const B = spdRun0.call(this, {...v, m: {...(v.m || {}), poses: gc.map(c => c.t0 + P.step * .1), offs: gc.map(c => c.t1 + P.step * .1), sx: gc.map(c => c.x)}}, P);
+    if ((B.steps?.length || 0) >= Math.min(3, A.steps?.length || 0) && (B.steps?.length || 0) >= 3 || (B.steps?.length || 0) > (A.steps?.length || 0)) A = {...B, manual: false, sil: true};
+  }
+  if (A?.kind === 'run') { try { A.chrono = spdCalc(v, P, A); } catch (e) { A.chrono = {err: String(e?.message || e)}; } }
+  // La phase d'après la vitesse : au-delà de 8,8 m/s (plus de 90 % de sa vitesse max, 9,6 à 10,3 m/s à son niveau d'après
+  // coach-sprint), Oscar n'est plus dans ses premiers appuis. Les repères du départ (tronc à 45°, pied derrière la hanche)
+  // seraient faux ; ceux de la vitesse max s'appliquent.
+  const C = A?.chrono, vm = C?.avg?.v || 0;
+  if (A?.kind === 'run' && !sled && (!v.phase || v.phase === 'auto') && A.ph !== 'vmax' && vm >= 8.8) {
+    const g2 = (A.sil && gc.length >= 3) ? {...(v.m || {}), poses: gc.map(c => c.t0 + P.step * .1), offs: gc.map(c => c.t1 + P.step * .1), sx: gc.map(c => c.x)} : v.m;
+    const B = spdRun0.call(this, {...v, phase: 'vmax', m: g2}, P); if (B?.kind === 'run' && (B.steps?.length || 0) >= (A.steps?.length || 0)) A = {...B, sil: A.sil, manual: A.manual, chrono: C, phWhy: 'vitesse'};
+  }
+  if (A?.kind === 'run' && C && !C.err && C.rate) {
+    // Une seule fréquence à l'écran : (appuis − 1) / (dernière pose − première), comme le protocole coach-sprint.
+    const acc = A.ph === 'depart' || A.ph === 'acc', fq = C.rate, lv = acc ? anLv(fq, 4.0, 3.6, true) : anLv(fq, 4.4, 4.1, true);
+    A.rows = (A.rows || []).map(r => r.k === 'fq' ? {...r, v: fq, txt: fx(fq, 2) + ' pas/s', lvl: lv} : r); A.key = {...(A.key || {}), fq};
+  }
+  if (A?.kind === 'run' && (A.steps?.length || 0) >= 3) {
+    // Un angle qui change beaucoup d'un appui à l'autre (bonhomme mal placé sur une image floue) ne peut pas être un
+    // « point faible » : il passe en « à vérifier », avec la raison.
+    const SD = {trunk: 12, knee: 15, shin: 12, ank: 15, hipx: 12, td: .15}, va = {};
+    for (const k in SD) { const L2 = A.steps.map(x => x[k]).filter(Number.isFinite); if (L2.length >= 3 && spdSd(L2) > SD[k]) va[k] = 1; }
+    if (Object.keys(va).length) A.rows = (A.rows || []).map(r => va[r.k] && r.lvl === 'bad' ? {...r, lvl: 'warn', txt: r.txt + ' · très variable d\'un appui à l\'autre'} : r);
+    A.vary = Object.keys(va);
+  }
+  if (A?.kind === 'run' && (A.prec || 0) > 20) {
+    // À 30 images/s, une image = 33 ms : le contact se mesure à ± 33 ms, et la première image au sol arrive jusqu'à
+    // 33 ms après la vraie pose (genou, tibia, cheville et cuisses bougent de 10 à 20° pendant ce temps ; les hanches
+    // avancent de 30 cm à 9 m/s). Ces mesures ne peuvent pas être un « point faible » : elles passent « à vérifier »,
+    // sauf le pied devant la hanche s'il dépasse le repère même avec cette marge.
+    const legM = .49 * anH(), mg = C?.avg?.v ? C.avg.v * A.prec / 2000 / legM : .15, acc = A.ph === 'depart' || A.ph === 'acc', tdBad = acc ? .15 : .4;
+    const chk = ' · à vérifier au ralenti';
+    A.rows = (A.rows || []).map(r => r.lvl !== 'bad' ? r : r.k === 'ct' ? {...r, lvl: 'warn', txt: r.txt.replace(/ · précision.*$/, '') + chk}
+      : r.k === 'td' ? (r.v - mg > tdBad ? r : {...r, lvl: 'warn', txt: r.txt + chk}) : ['knee', 'shin', 'ank', 'sep', 'hipx'].includes(r.k) ? {...r, lvl: 'warn', txt: r.txt + chk} : r);
+  }
+  if (A?.kind === 'run') {
+    if (C && !C.err) A.key = {...(A.key || {}), len: C.len?.m ?? A.key?.len ?? null, spd: C.avg?.v ?? A.key?.spd ?? null};
+  }
+  if (A?.kind === 'run' && sled) A = spdSledRows(A, v0, P);
+  return A;
+};
+// Un sprint filmé caméra fixe : le coureur traverse l'image. Avant son entrée et après sa sortie, il n'y a personne :
+// c'est normal, ce n'est pas une raison de dire « vidéo pas assez fiable » s'il est entier pendant au moins 0,6 s.
+const spdRely0 = anaRely;
+anaRely = function (v, Q, A, U) {
+  const out = spdRely0.apply(this, arguments), R = out?.rel;
+  if (!R || vKind(v) !== 'run' || vCam(v) !== 'side' || !U || U.useT / (+v.slow || 1) < .6) return out;
+  const why = R.why.filter(x => !/n'est trouvée que sur/.test(x)); if (why.length === R.why.length) return out;
+  const ok = !why.length || (why.length === 1 && out.view?.q === 'biais' && (out.rows || []).length >= 4);
+  return {...out, rel: {...R, ok, why, tips: R.tips.filter(x => !/une seule personne/.test(x))}};
+};
+
+/* ---------- 2) L'écran : frise des appuis, Résumé · Appuis · Corps ---------- */
+const spdMs = x => Number.isFinite(x) ? Math.round(x * 1000) + ' ms' : '–';
+function spdTile(l, b, u, sub) { return `<div class="spd-k"><span>${l}</span><b>${b}<small>${u}</small></b>${sub ? `<em>${sub}</em>` : ''}</div>`; }
+// La frise des appuis : sous la vidéo (dans le bloc qui reste en haut), comme sur trackspeed.
+function spdTl(v) {
+  const C = v.an?.chrono; if (!C || C.err) return '';
+  const t0 = Math.max(0, C.span[0] - .25), t1 = Math.max(C.span[1], ...(C.steps || []).map(x => x.t + x.ct)) + .25, pc = t => Math.max(0, Math.min(100, (t - t0) / (t1 - t0) * 100)).toFixed(2);
+  return `<div class="spd-tl" data-spdtl="${esc(v.id)}" data-t0="${t0.toFixed(3)}" data-t1="${t1.toFixed(3)}"><div class="spd-tr" data-spdtr>${(C.steps || []).map(x => `<i class="spd-c ${x.s === 'G' ? 'l' : 'r'}" style="left:${pc(x.t)}%;width:${Math.max(.8, x.ct / (t1 - t0) * 100).toFixed(2)}%"></i>`).join('')}<span class="spd-cur" data-spdcur></span></div>
+    <div class="spd-tt"><b data-spdt>0,00 s</b><span data-spdm></span><span class="spd-lg"><i class="l"></i>gauche <i class="r"></i>droit</span></div></div>`;
+}
+function spdHtml(v) {
+  const C = v.an?.chrono; if (!C || C.err) return C?.err ? `<p class="spd-note">${esc(C.err)}</p>` : '';
+  const seg = `<div class="spd-seg" role="tablist">${[['sum', 'Résumé'], ['steps', 'Appuis'], ['body', 'Corps']].map(([k, l]) => `<button type="button" role="tab" data-spdtab="${k}" aria-selected="${SPD.tab === k}">${l}</button>`).join('')}</div>`;
+  const top = C.top, avg = C.avg, cal = C.cal;
+  const phw = v.an?.phWhy === 'vitesse' ? '<em>Phase : vitesse max (d\'après ta vitesse)</em>' : '';
+  const hero = top ? `<div class="spd-hero"><span>Vitesse max</span><b>${fx(top.v, 2)}<small> m/s</small></b><em>${spdKm(top.v)} km/h · à ${fx(top.at, 1)} m${cal ? ' du 1er plot' : ' de l\'entrée dans l\'image'}</em>${phw}</div>`
+    : avg ? `<div class="spd-hero"><span>${v.an?.sled ? 'Vitesse de poussée' : 'Vitesse sur le passage filmé'}</span><b>${fx(avg.v, 2)}<small> m/s</small></b><em>${spdKm(avg.v)} km/h · ${fx(avg.over, 1)} m en ${fx(avg.t, 2)} s</em>${phw}</div>` : '';
+  const sp = cal && C.splits?.length >= 2 ? (() => { const last = C.splits.at(-1); return `<div class="spd-split"><div class="spd-sh"><span>Temps sur ${fx(last.d, 0)} m</span><b>${fx(last.t, 2)} s</b></div>
+    <div class="spd-st">${C.splits.slice(1).map((x, k) => `<div><span>${fx(C.splits[k].d, 0)} → ${fx(x.d, 0)} m</span><b>${fx(x.t - C.splits[k].t, 2)} s</b><small>${fx((x.d - C.splits[k].d) / Math.max(.01, x.t - C.splits[k].t), 2)} m/s</small></div>`).join('')}</div></div>`; })() : '';
+  const grid = `<div class="spd-g">${avg && top ? spdTile('Vitesse moyenne', fx(avg.v, 2), ' m/s', `sur ${fx(avg.over, 1)} m`) : ''}${C.rate ? spdTile('Fréquence', fx(C.rate, 2), ' pas/s', `sur ${(C.steps || []).length} appuis`) : ''}
+    ${C.ct ? spdTile('Contact au sol', Math.round(C.ct.m * 1000), ' ms', `± ${Math.max(Math.round(C.ct.sd * 1000), C.prec)} ms`) : ''}${C.len ? spdTile('Longueur de pas', fx(C.len.m, 2), ' m', fx(C.len.lo, 2) === fx(C.len.hi, 2) ? 'régulière' : `de ${fx(C.len.lo, 2)} à ${fx(C.len.hi, 2)} m`) : ''}
+    ${(() => { const S2 = C.steps || [], ov = S2.slice(1).map((x, k) => S2[k].t + (S2[k].ct || 0) - x.t).filter(d => d > .02);
+      // Deux pieds au sol en même temps (traîneau, départ lourd) : pas de vol, un double appui.
+      return ov.length && !(C.air > .02) ? spdTile('Double appui', Math.round(anMean(ov) * 1000), ' ms', 'les deux pieds au sol') : C.air != null ? spdTile('Temps de vol', Math.round(C.air * 1000), ' ms', 'entre deux appuis') : ''; })()}${cal ? '' : spdTile('Échelle', 'Ta taille', '', '± 5 %')}</div>`;
+  const calb = `<div class="spd-cal">${cal ? `<span>Plots à ${fx(cal.d, 1)} m l'un de l'autre</span><button type="button" data-spdcal>Changer</button><button type="button" data-spdcalx>Enlever</button>`
+    : `<span>Pose 2 plots (0 et 10 m) : temps de passage et vitesse plus justes</span><button type="button" data-spdcal>Poser</button>`}</div>
+    <div class="spd-calrow" data-spdcalrow hidden><span data-spdcalmsg>Touche le 1er plot sur la vidéo</span><label hidden data-spddl>Distance <input type="number" inputmode="decimal" min="1" max="100" step="0.5" value="${cal ? cal.d : 10}" data-spdd> m</label><button type="button" hidden data-spdok>Valider</button><button type="button" data-spdcalq>Annuler</button></div>`;
+  const note = C.prec > 20 ? `<p class="spd-note">Filmé à ${C.fps} images/s : contact et vol à ± ${C.prec} ms. Filme à 120 ou 240.</p>` : '';
+  const steps = (C.steps || []).length ? `<table class="spd-t"><tr><th>#</th><th>Pied</th><th>Contact</th><th>Vol</th><th>Foulée</th><th>Vitesse</th></tr>${C.steps.map(x => `<tr data-spdgo="${x.t}"><td>${x.n}</td><td><i class="spd-d ${x.s === 'G' ? 'l' : 'r'}"></i>${x.s === 'G' ? 'gauche' : 'droit'}</td><td>${spdMs(x.ct)}</td><td>${spdMs(x.air)}</td><td>${x.len != null ? fx(x.len, 2) + ' m' : '–'}</td><td>${x.v != null ? fx(x.v, 2) : '–'}</td></tr>`).join('')}</table>`
+    : '<p class="spd-note">Aucun appui trouvé : filme plus près, ou au ralenti.</p>';
+  const AN = {ct: 0, fq: 0, sym: 0}, rows = (v.an?.rows || []).filter(r => !(r.k in AN));
+  // Chaque ligne : le nom et la valeur sur la 1re ligne, puis le repère et, s'il y en a une, la raison du « à vérifier ».
+  const LV = {good: 'Point fort', warn: 'À vérifier', bad: 'Point faible'};
+  const body = rows.length ? `<div class="spd-b">${rows.map(r => { const [val, ...why] = r.txt.replace(/ · précision.*$/, '').replace(' de la longueur de jambe', ' de la jambe').split(' · ');
+    return `<div class="spd-br"><i class="anad ${r.lvl}" title="${LV[r.lvl] || ''}"></i><b>${esc(r.n)}</b><em>${esc(val)}</em><small>Repère : ${esc(r.ref)}${why.length ? `<br><span class="w">${esc(why.join(' · '))}</span>` : ''}</small></div>`; }).join('')}</div>` : '<p class="spd-note">Pas d\'angle mesuré.</p>';
+  const P = k => SPD.tab === k ? '' : ' hidden';
+  return `<div class="spd">${seg}<div class="spd-p" data-spdp="sum"${P('sum')}>${hero}${sp}${grid}${calb}${note}</div><div class="spd-p" data-spdp="steps"${P('steps')}>${steps}${note}</div><div class="spd-p" data-spdp="body"${P('body')}>${body}</div></div>`;
+}
+// Dans la fiche de la vidéo : le chrono passe en haut, les anciennes cases (contact, fréquence, pas) disparaissent (même chose, en mieux).
+const spdRes0 = anaResHtml;
+anaResHtml = function (v) { const h = spdRes0.apply(this, arguments); if (vKind(v) !== 'run' || !v.an?.chrono) return h; return spdHtml(v) + h.replace(/^<div class="vres">[\s\S]*?<\/div><\/div>/, ''); };
+
+/* ---------- 2 bis) Le bloc du haut : la vidéo et sa frise restent visibles quand on fait défiler les chiffres ----------
+   (vidéo en largeur seulement : une vidéo en hauteur prendrait tout l'écran). Les lignes « Appuis » font sauter la vidéo
+   à l'appui touché, sous les yeux. */
+function spdDock() {
+  const box = document.querySelector('.vbox'); if (!box || !VP.id) return;
+  const v = vids().find(x => x.id === VP.id), C = v?.an?.chrono, key = C && !C.err ? `${v.an.at || ''}:${C.cal?.d || ''}:${C.steps?.length || 0}` : '';
+  let dock = box.closest('.spd-dock');
+  if (!key) { dock?.querySelector('[data-spdtl]')?.remove(); dock?.classList.remove('land'); return; }
+  if (!dock) { dock = document.createElement('div'); dock.className = 'spd-dock'; box.parentNode.insertBefore(dock, box); dock.appendChild(box); }
+  dock.classList.toggle('land', (C.ar || 1.7) > 1.1);
+  const old = dock.querySelector('[data-spdtl]'); if (old && old.dataset.key === key) return;
+  const h = document.createElement('div'); h.innerHTML = spdTl(v); const tl = h.firstElementChild; if (!tl) return; tl.dataset.key = key;
+  old ? old.replaceWith(tl) : box.after(tl); spdSync();
+}
+// v222 · Sur ordinateur : la vidéo et ses commandes à gauche (elles restent en place), les chiffres à droite.
+function spdPcCols() {
+  if (!document.documentElement.classList.contains('pc') || innerWidth < 1000) return;
+  const body = document.querySelector('#pane-body'), box = body?.querySelector('.vbox'); if (!box || body.querySelector(':scope > .vp-col')) return;
+  const top = box.closest('.spd-dock') || box; if (top.parentElement !== body) return;
+  const take = []; for (let n = top.nextElementSibling; n && n.matches('.vtime, .vctl, .seg.vsp, .seg.vsp + p.small'); n = n.nextElementSibling) take.push(n);
+  const col = document.createElement('div'); col.className = 'vp-col'; body.insertBefore(col, top); col.append(top, ...take);
+}
+{ let q = 0; new MutationObserver(() => { if (!VP.id || q) return; q = requestAnimationFrame(() => { q = 0; try { spdDock(); spdPcCols(); } catch (e) {} }); }).observe(document.body, {childList: true, subtree: true}); }
+
+/* ---------- 3) La frise suit la vidéo ; on la fait glisser au doigt pour avancer image par image ---------- */
+function spdVid() { return document.querySelector('[data-vvid]'); }
+function spdSync() {
+  const tl = document.querySelector('[data-spdtl]'), el = spdVid(); if (!tl || !el || tl.dataset.spdtl !== VP.id) return;
+  const v = vids().find(x => x.id === VP.id), C = v?.an?.chrono; if (!C?.curve) return;
+  const slow = +v.slow || 1, t = el.currentTime / slow, t0 = +tl.dataset.t0, t1 = +tl.dataset.t1, cur = tl.querySelector('[data-spdcur]');
+  if (cur) cur.style.left = Math.max(0, Math.min(100, (t - t0) / (t1 - t0) * 100)).toFixed(2) + '%';
+  const q = C.curve; let m = null; if (q.length) { if (t <= q[0][0]) m = q[0][1]; else if (t >= q.at(-1)[0]) m = q.at(-1)[1]; else for (let k = 1; k < q.length; k++) if (q[k][0] >= t) { const a = q[k - 1], b = q[k]; m = a[1] + (b[1] - a[1]) * (t - a[0]) / Math.max(1e-6, b[0] - a[0]); break; } }
+  const tt = tl.querySelector('[data-spdt]'), mm = tl.querySelector('[data-spdm]');
+  if (tt) tt.textContent = fx(Math.max(0, t - (C.tz ?? C.span[0])), 2) + ' s'; if (mm) mm.textContent = m != null && t >= C.span[0] - .05 && t <= C.span[1] + .05 ? fx(Math.max(0, m), 1) + ' m' : '';
+}
+for (const ev of ['timeupdate', 'seeked', 'loadeddata']) document.addEventListener(ev, e => { if (e.target?.matches?.('[data-vvid]')) spdSync(); }, true);
+document.addEventListener('play', e => { if (!e.target?.matches?.('[data-vvid]')) return; const el = e.target; cancelAnimationFrame(SPD.raf); const loop = () => { spdSync(); if (!el.paused) SPD.raf = requestAnimationFrame(loop); }; loop(); }, true);
+function spdSeek(e, tr) { const el = spdVid(), tl = tr.closest('[data-spdtl]'); if (!el || !tl) return; const r = tr.getBoundingClientRect(), k = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
+  const v = vids().find(x => x.id === VP.id), slow = +v?.slow || 1, t = (+tl.dataset.t0 + k * (+tl.dataset.t1 - +tl.dataset.t0)) * slow; if (!el.paused) el.pause(); el.currentTime = Math.min(t, (el.duration || t) - .001); spdSync(); }
+document.addEventListener('pointerdown', e => { const tr = e.target.closest?.('[data-spdtr]'); if (!tr) return; e.preventDefault(); SPD.drag = tr; try { tr.setPointerCapture(e.pointerId); } catch (er) {} spdSeek(e, tr); try { oneHap(4); } catch (er) {} });
+document.addEventListener('pointermove', e => { if (SPD.drag) spdSeek(e, SPD.drag); }, {passive: true});
+addEventListener('pointerup', () => { SPD.drag = null; }); addEventListener('pointercancel', () => { SPD.drag = null; });
+
+/* ---------- 4) Les plots : 2 touchers sur la vidéo + la distance ---------- */
+function spdBoxPt(e) { const el = spdVid(); if (!el?.videoWidth) return null; const a = el.videoWidth / el.videoHeight, r = el.getBoundingClientRect(), w = r.width / r.height > a ? r.height * a : r.width, h = r.width / r.height > a ? r.height : r.width / a;
+  const x = (e.clientX - r.left - (r.width - w) / 2) / w, y = (e.clientY - r.top - (r.height - h) / 2) / h; return x >= 0 && x <= 1 && y >= 0 && y <= 1 ? [+x.toFixed(4), +y.toFixed(4)] : null; }
+function spdCalUi() { const row = document.querySelector('[data-spdcalrow]'); if (!row) return; const n = SPD.cal?.pts.length || 0; row.hidden = !SPD.cal;
+  const msg = row.querySelector('[data-spdcalmsg]'); if (msg) msg.textContent = n === 0 ? 'Touche le 1er plot sur la vidéo' : n === 1 ? 'Touche le 2e plot' : 'Distance entre les 2 plots';
+  row.querySelector('[data-spddl]').hidden = n < 2; row.querySelector('[data-spdok]').hidden = n < 2;
+  document.querySelector('.vbox')?.classList.toggle('spd-calon', !!SPD.cal && n < 2); }
+async function spdRecalc(id, patch) {
+  const P = ANA.cache[id] || (ANA.cache[id] = await vdbGet('p:' + id)); if (!P) { toast('Lance d\'abord l\'analyse'); return; }
+  vidUp(id, x => { const y = {...x, ...patch}; if (!patch.cal) delete y.cal; return y; });
+  const v = vids().find(x => x.id === id), A = anaCompute(v, P); vidUp(id, x => ({...x, an: A}), true);
+  const r = document.querySelector('[data-anares]'); if (r) r.innerHTML = anaResHtml(vids().find(x => x.id === id)); ANA.redraw?.(); spdSync(); try { oneHap(10); } catch (e) {}
+}
+document.addEventListener('pointerdown', e => { if (!SPD.cal || SPD.cal.pts.length >= 2 || !e.target.closest?.('.vbox')) return; const p = spdBoxPt(e); if (!p) return;
+  e.preventDefault(); e.stopPropagation(); SPD.cal.pts.push(p); try { oneHap(8); } catch (er) {} spdCalUi(); ANA.redraw?.(); }, true);
+document.addEventListener('click', e => { let b;
+  if ((b = e.target.closest?.('[data-spdtab]'))) { SPD.tab = b.dataset.spdtab; document.querySelectorAll('[data-spdtab]').forEach(x => x.setAttribute('aria-selected', x === b)); document.querySelectorAll('[data-spdp]').forEach(p => { p.hidden = p.dataset.spdp !== SPD.tab; }); try { oneHap(5); } catch (er) {} return; }
+  if ((b = e.target.closest?.('[data-spdgo]'))) { const el = spdVid(), v = vids().find(x => x.id === VP.id); if (el) { el.pause(); el.currentTime = +b.dataset.spdgo * (+v?.slow || 1) + .001; if (!el.closest('.spd-dock.land')) el.closest('.vbox')?.scrollIntoView({behavior: 'smooth', block: 'center'}); oneHap?.(8); } return; }
+  if (e.target.closest?.('[data-spdcal]')) { SPD.cal = {id: VP.id, pts: []}; spdVid()?.pause(); spdCalUi(); if (!spdVid()?.closest('.spd-dock.land')) spdVid()?.closest('.vbox')?.scrollIntoView({behavior: 'smooth', block: 'center'}); return; }
+  if (e.target.closest?.('[data-spdcalq]')) { SPD.cal = null; spdCalUi(); ANA.redraw?.(); return; }
+  if (e.target.closest?.('[data-spdcalx]')) { SPD.cal = null; spdRecalc(VP.id, {}); return; }
+  if (e.target.closest?.('[data-spdok]')) { const d = parseFloat(String(document.querySelector('[data-spdd]')?.value || '').replace(',', '.')), c = SPD.cal;
+    if (!c || c.pts.length < 2 || !(d > 0)) { toast('Indique la distance en mètres'); return; }
+    SPD.cal = null; spdCalUi(); spdRecalc(c.id, {cal: {a: c.pts[0], b: c.pts[1], d}}); toast('Plots enregistrés'); }
+});
+
+/* ---------- 5) Sur le bonhomme : les angles, la longueur du pas, les plots ---------- */
+const spdAngOf = (a, b, c) => { const ux = a[0] - b[0], uy = a[1] - b[1], wx = c[0] - b[0], wy = c[1] - b[1], n = Math.hypot(ux, uy) * Math.hypot(wx, wy); return n ? Math.acos(Math.max(-1, Math.min(1, (ux * wx + uy * wy) / n))) * 180 / Math.PI : NaN; };
+function spdPill(g, x, y, t, col) { g.save(); g.font = '600 11px system-ui, sans-serif'; const w = g.measureText(t).width + 10; g.fillStyle = 'rgba(0,0,0,.62)'; g.beginPath(); g.roundRect?.(x - w / 2, y - 9, w, 18, 9); if (!g.roundRect) g.rect(x - w / 2, y - 9, w, 18); g.fill();
+  g.fillStyle = col || '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, x, y + .5); g.restore(); }
+const spdDraw0 = anaDraw;
+anaDraw = function (g, p, P, X, Y, s = 1) {
+  spdDraw0.apply(this, arguments);
+  try {
+    const live = g.canvas?.classList?.contains('vpose'), v = live ? vids().find(x => x.id === VP.id) : null;
+    if (p && (!live || (g.canvas.clientHeight || 0) > 150)) {
+      const P2 = i => [X(p[i][0]), Y(p[i][1])], vis = i => p[i][2] > .35;
+      for (const [a, b, c, col] of [[23, 25, 27, '#64D2FF'], [24, 26, 28, '#FF9F0A'], [11, 13, 15, '#64D2FF'], [12, 14, 16, '#FF9F0A']]) if (vis(a) && vis(b) && vis(c)) {
+        const ang = spdAngOf(P2(a), P2(b), P2(c)); if (Number.isFinite(ang)) { const k = P2(b), side = (p[b][0] > (p[a][0] + p[c][0]) / 2) ? 1 : -1; spdPill(g, k[0] + side * 22, k[1], Math.round(ang) + '°', col); } } }
+    if (!v) return;
+    const el = spdVid(), C = v.an?.chrono, slow = +v.slow || 1, t = el ? el.currentTime / slow : -1, gx = x => X(x * P.W), gy = y => Y(y * P.H);
+    // Le pas en cours : du pied d'avant au pied d'appui, avec sa longueur.
+    const St = C?.steps || [], k = St.findIndex(x => t >= x.t - .005 && t <= x.t + x.ct + .03);
+    if (k > 0 && St[k - 1].len != null) { const a = St[k - 1], b = St[k], y = Math.max(gy(a.fy), gy(b.fy)) + 10;
+      g.save(); g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = 2; g.setLineDash([5, 4]); g.beginPath(); g.moveTo(gx(a.fx), y); g.lineTo(gx(b.fx), y); g.stroke(); g.setLineDash([]);
+      for (const z of [a, b]) { g.beginPath(); g.moveTo(gx(z.fx), y - 6); g.lineTo(gx(z.fx), y + 6); g.stroke(); } g.restore();
+      spdPill(g, (gx(a.fx) + gx(b.fx)) / 2, y + 16, fx(a.len, 2) + ' m'); }
+    // Les plots (enregistrés, ou en train d'être posés).
+    const pts = SPD.cal?.id === v.id ? SPD.cal.pts : v.cal ? [v.cal.a, v.cal.b] : [];
+    pts.forEach((q, j) => { const x = gx(q[0]), y = gy(q[1]); g.save(); g.fillStyle = '#FFD60A'; g.beginPath(); g.moveTo(x, y - 16); g.lineTo(x + 7, y); g.lineTo(x - 7, y); g.closePath(); g.fill(); g.restore(); spdPill(g, x, y + 14, j ? (SPD.cal ? '2' : fx(v.cal.d, 0) + ' m') : (SPD.cal ? '1' : '0 m'), '#FFD60A'); });
+    if (pts.length === 2 && !SPD.cal) { const y = Math.max(gy(pts[0][1]), gy(pts[1][1])) + 30; g.save(); g.strokeStyle = 'rgba(255,214,10,.7)'; g.setLineDash([3, 5]); g.beginPath(); g.moveTo(gx(pts[0][0]), y); g.lineTo(gx(pts[1][0]), y); g.stroke(); g.restore(); }
+  } catch (e) {}
+};
+
+/* ---------- 6) Garder le résultat (le connecteur Claude le lit : question « Ma dernière vidéo ») ---------- */
+function spdLog(id) {
+  const v = vids().find(x => x.id === id), A = v?.an; if (!A || A.err) return;
+  const C = A.chrono, k = {};
+  if (A.kind === 'run') { if (C?.top) k['vitesse max'] = fx(C.top.v, 2) + ' m/s'; if (C?.avg) k['vitesse moyenne'] = fx(C.avg.v, 2) + ' m/s'; if (C?.splits?.length >= 2) k['temps sur ' + fx(C.splits.at(-1).d, 0) + ' m'] = fx(C.splits.at(-1).t, 2) + ' s';
+    if (A.key?.ct) k.contact = Math.round(A.key.ct * 1000) + ' ms'; if (A.key?.fq) k['fréquence'] = fx(A.key.fq, 2) + ' pas/s'; if (C?.len) k['pas'] = fx(C.len.m, 2) + ' m'; if (C?.prec > 20) k['précision'] = '± ' + C.prec + ' ms'; }
+  else if (A.L2) Object.assign(k, A.L2.k || {});
+  const rows = A.rows || [], cue = typeof anaIntent === 'function' ? anaIntent(vKind(v), rows, v.coach) : '';
+  const bad = rows.filter(r => r.lvl === 'bad').slice(0, 3).map(r => r.n), e = {id, date: v.d || TODAY, kind: A.kind === 'run' ? (A.sled ? 'traîneau' : 'sprint') : 'muscu', name: v.title || '', k, cue, faibles: bad};
+  S.app = {...(S.app || {}), vres: [...(S.app?.vres || []).filter(x => x.id !== id), e].slice(-12)};
+  try { dbSet('settings/app', {...S.app, updatedAt: new Date().toISOString()}); } catch (er) {}
+}
+const spdGo0 = anaGo;
+anaGo = async function (id) { await spdGo0.apply(this, arguments); try { spdLog(id); } catch (e) {} spdSync(); };
+
+/* ---------- 7) Dans T · Profil : le chrono en premier ---------- */
+const spdPro0 = proAnaCards;
+proAnaCards = function () {
+  const h = spdPro0.apply(this, arguments), rec = (a, b) => (b.taken || b.at || 0) - (a.taken || a.at || 0);
+  // Dernier sprint mesuré (vitesse max, ou vitesse sur le passage filmé quand il est court ; pas le traîneau).
+  const L = vids().filter(v => vKind(v) === 'run' && !v.an?.sled && (v.an?.chrono?.top || v.an?.chrono?.avg?.v)).sort(rec), c = L[0]?.an?.chrono;
+  const card = `<button type="button" class="card spd-pro" data-proana="run"><span class="eyebrow">Chrono sprint</span>${c ? `<b class="spd-pv">${fx(c.top ? c.top.v : c.avg.v, 2)}<small> m/s</small></b><small>${c.top ? 'vitesse max' : 'vitesse filmée'} · ${esc(L[0].title || '')}</small>` : '<b class="spd-pv">Filme ton sprint</b><small>De côté, caméra fixe : vitesse, appuis, angles</small>'}</button>`;
+  // v222 : la dernière série de musculation mesurée (vitesse de la barre, perte de vitesse).
+  const LL = vids().filter(v => vKind(v) === 'lift' && v.an?.L2).sort(rec), m = LL[0]?.an?.L2;
+  const card2 = `<button type="button" class="card spd-pro" data-proana="lift"><span class="eyebrow">Vitesse de barre</span>${m ? `<b class="spd-pv">${fx(m.best, 2)}<small> m/s</small></b><small>${m.loss != null ? `perte ${Math.round(m.loss)} %` : 'meilleure répétition'} · ${esc(LL[0].title || '')}</small>` : '<b class="spd-pv">Filme ta série</b><small>De côté : vitesse de chaque répétition, point dur</small>'}</button>`;
+  return h.replace('<div class="sec-label">Mes analyses vidéo</div>', `<div class="sec-label">Mes analyses vidéo</div><div class="spd-pros">${card}${card2}</div>`);
+};
+
+/* ================= v222 · Analyse vidéo de musculation, plus poussée (skill prepa-physique) =================
+   Demande d'Oscar (19/12/2026) : un outil vidéo plus poussé pour la musculation et l'haltérophilie. Comme les applis
+   de vitesse de barre, mais sans capteur, à partir du bonhomme de MediaPipe déjà trouvé (anaLift) :
+   · la vitesse de montée de chaque répétition en m/s (épaules au squat, poignets au soulevé et à l'épaulé, hanches au
+     hip thrust), l'amplitude en cm et la perte de vitesse : en dessous de 80 % de la meilleure répétition, la série
+     s'arrête (prepa-physique : perte > 20 % = fatigue, Pareja-Blanco 2017) ;
+   · le point dur : l'endroit de la montée où ça va le moins vite (angle du genou ou de la hanche à cet instant) ;
+   · au squat, les hanches qui montent avant les épaules (« bonjour ») ;
+   · au soulevé et aux jambes tendues, la cambrure en haut (à éviter avec son L3) et le trajet de la barre ;
+   · une profondeur régulière d'une répétition à l'autre.
+   Échelle : la jambe tendue = 0,49 × la taille (± 5 %). Tout se calcule dans le téléphone. */
+const L2_BAR = ex => ['deadlift', 'rdl', 'clean', 'snatch', 'jerk', 'pull'].includes(ex) ? 'wr' : ['hipthrust', 'jump'].includes(ex) ? 'hip' : 'sh';
+const L2_NAME = {wr: 'aux poignets', hip: 'aux hanches', sh: 'aux épaules'};
+Object.assign(LIFT_CUE, {bar: 'Barre collée aux jambes', lumbar: 'Fesses serrées, côtes basses en haut', depthsd: 'Même profondeur à chaque fois'});
+Object.assign(AN_IMP, {bar: 7, lumbar: 8, depthsd: 4});
+
+function lift2Calc(v, P, A) {
+  const L = anaSmooth(P.F), n = L.length, slow = +v.slow || 1, dtr = P.step / slow, T = P.F.map(f => f.t / slow), ex = A.ex || v.ex || 'squat';
+  if (ex === 'jump') return null;
+  const idx = [...Array(n).keys()].filter(i => L[i]); if (idx.length < 8) return null;
+  const sd = A.side === 'D' ? 'D' : 'G', J = AN_SIDE[sd], pt = (i, j) => L[i][j];
+  const legPx = spdPct(idx.map(i => Math.max(anDist(pt(i, 23), pt(i, 27)), anDist(pt(i, 24), pt(i, 28)))), .9), ppm = legPx / (.49 * anH());
+  if (!(ppm > 0)) return null;
+  const bk = L2_BAR(ex), my = (i, a, b) => (pt(i, a)[1] + pt(i, b)[1]) / 2, mx = (i, a, b) => (pt(i, a)[0] + pt(i, b)[0]) / 2;
+  const by = i => L[i] ? (bk === 'wr' ? my(i, 15, 16) : bk === 'hip' ? my(i, 23, 24) : my(i, 11, 12)) : NaN;
+  const Y = [...Array(n).keys()].map(by);
+  const toeAhead = anMean(idx.map(i => pt(i, J.toe)[0] - pt(i, J.heel)[0])), dir = toeAhead >= 0 ? 1 : -1;
+  const trunk = i => anVA((pt(i, J.sh)[0] - pt(i, J.hip)[0]) * dir, pt(i, J.hip)[1] - pt(i, J.sh)[1]);
+  const knee = i => anA3(pt(i, J.hip), pt(i, J.knee), pt(i, J.ank)), hipA = i => anA3(pt(i, J.sh), pt(i, J.hip), pt(i, J.knee));
+  // Les répétitions : la barre au plus bas (un creux d'au moins 15 % de la jambe), puis jusqu'au plus haut qui suit.
+  const w = Math.max(2, Math.ceil(.3 / dtr)), prom = .15 * legPx, B = [];
+  for (const i of idx) { let isLow = true, hi = Infinity; for (let j = Math.max(0, i - w); j <= Math.min(n - 1, i + w); j++) if (Number.isFinite(Y[j]) && Y[j] > Y[i]) isLow = false;
+    for (let j = Math.max(0, i - 5 * w); j <= Math.min(n - 1, i + 5 * w); j++) if (Number.isFinite(Y[j])) hi = Math.min(hi, Y[j]);
+    if (isLow && Y[i] - hi > prom && !B.some(b => Math.abs(b - i) < w)) B.push(i); }
+  B.sort((a, b) => a - b);
+  const reps = [], oly = OLY.includes(ex), angK = /squat|lunge/.test(ex) ? 'genou' : 'hanche', angF = angK === 'genou' ? knee : hipA;
+  B.forEach((ib, k) => {
+    const lim = k + 1 < B.length ? B[k + 1] : n - 1; let it = ib; for (let j = ib; j <= lim; j++) if (Number.isFinite(Y[j]) && Y[j] < Y[it]) it = j;
+    const rom = Y[ib] - Y[it]; if (!(rom > prom)) return;
+    const D = j => (Y[ib] - Y[j]) / rom, fin = j => Number.isFinite(Y[j]);
+    // Montée : du dernier passage à 5 % au premier passage à 95 % (entre deux images), robuste au bruit du repérage.
+    let a = ib; for (let j = ib; j < it; j++) if (fin(j) && D(j) <= .05) a = j;
+    let a1 = a + 1; while (a1 < it && !fin(a1)) a1++;
+    let e = it; for (let j = a1; j <= it; j++) if (fin(j) && D(j) >= .95) { e = j; break; }
+    let e0 = e - 1; while (e0 > a && !fin(e0)) e0--;
+    const lerp = (i0, i1, q) => { const d0 = D(i0), d1 = D(i1); return T[i0] + (d1 > d0 ? Math.min(1, Math.max(0, (q - d0) / (d1 - d0))) : 0) * (T[i1] - T[i0]); };
+    const t5 = lerp(a, a1, .05), t95 = e0 >= a ? lerp(e0, e, .95) : T[e], tw = t95 - t5; if (!(tw > 0)) return;
+    // Les 5 % du bas et du haut sont lents (la barre repart de zéro, puis ralentit en haut, d'autant plus que genou et
+    // hanche presque tendus ne la montent presque plus). Montée en cloche : 5 % à 95 % = 71 % du temps ; cloche dans les
+    // articulations (squat simulé) : 63 %. On prend 67 % (± 6 %) : la montée complète, celle des capteurs de barre.
+    const tc = tw / .67, vm = rom / ppm / tc;
+    // Vitesse image par image (dérivée centrée, lissée 1-2-1) pour le pic et le point dur.
+    const V0 = []; for (let j = a; j <= e; j++) V0[j] = fin(j - 1) && fin(j + 1) ? (Y[j - 1] - Y[j + 1]) / ppm / (T[j + 1] - T[j - 1]) : NaN;
+    const Vs = j => { const q = [V0[j - 1], V0[j], V0[j], V0[j + 1]].filter(Number.isFinite); return q.length ? anMean(q) : NaN; };
+    let vpk = 0; for (let j = a; j <= e; j++) if (Vs(j) > vpk) vpk = Vs(j);
+    // Point dur : un vrai creux de vitesse au milieu de la montée (entre 15 et 85 %), plus bas que le pic d'avant
+    // d'au moins 8 % (et 0,04 m/s), avec une reprise après. Une montée sans creux n'a pas de point dur.
+    let stk = null;
+    for (let j = a + 2; j <= e - 2; j++) { const f = D(j), vj = Vs(j); if (!(f > .15 && f < .85) || !Number.isFinite(vj) || !(vj <= Vs(j - 1) && vj <= Vs(j + 1))) continue;
+      let pb = 0, pa = 0; for (let q = a; q < j; q++) pb = Math.max(pb, Vs(q) || 0); for (let q = j + 1; q <= e; q++) pa = Math.max(pa, Vs(q) || 0);
+      const thr = Math.max(.04, .08 * vpk); if (pb - vj >= thr && pa - vj >= thr / 2 && (!stk || vj < stk.v)) stk = {j: angK, a: angF(j), at: Math.round(f * 100), v: vj}; }
+    // Descente : depuis le haut d'avant (dernière image à 5 % du haut, ramenée au vrai départ), pause en bas comprise.
+    const l0 = k ? B[k - 1] : 0; let tp = ib; for (let j = ib; j >= l0; j--) if (fin(j) && Y[j] < Y[tp]) tp = j;
+    let d0 = tp; for (let j = tp; j <= ib; j++) if (fin(j) && Y[j] - Y[tp] <= .05 * (Y[ib] - Y[tp])) d0 = j;
+    reps.push({ib, it, a, e, rom: rom / ppm, tc, v: vm, vpk, desc: tp < ib && Y[ib] - Y[tp] > prom ? Math.max(0, (t5 - .13 * tc - T[d0]) / .86) : null,
+      kn: knee(ib), hp: hipA(ib), ang: angF(ib), stk}); });
+  if (!reps.length) return null;
+  const R = [], mk = oly ? 'vpk' : 'v', best = Math.max(...reps.map(r => r[mk])), last = reps.at(-1), loss = reps.length >= 2 ? (1 - last[mk] / best) * 100 : NaN;
+  if (Number.isFinite(loss) && !oly) R.push(anRow('vloss', 'Perte de vitesse (dernière répétition)', loss, `${Math.round(loss)} % plus lente que la meilleure${loss > 20 ? ' : la série aurait dû s\'arrêter' : ''}`, anLv(loss, 15, 25), 'moins de 20 % en force et puissance'));
+  // Au squat : le tronc qui se penche au début de la montée = les hanches montent d'abord.
+  if (/squat/.test(ex)) { const dl = anMed(reps.map(r => { let j = r.a; while (j < r.e && (Y[r.ib] - Y[j]) < .4 * (Y[r.ib] - Y[r.it])) j++; return L[j] ? trunk(j) - trunk(r.a) : NaN; }).filter(Number.isFinite));
+    if (Number.isFinite(dl)) R.push(anRow('hipfirst', 'Hanches et épaules à la montée', dl, dl > 6 ? `le tronc se penche de ${Math.round(dl)}° : les hanches montent d'abord` : 'montent ensemble', anLv(dl, 6, 12), 'le tronc garde son angle (6° au plus)')); }
+  // Au soulevé et aux jambes tendues : la cambrure en haut et le trajet de la barre (poignets au-dessus du milieu du pied).
+  if (['deadlift', 'rdl'].includes(ex)) {
+    const lk = anMed(reps.map(r => trunk(r.it)));
+    if (Number.isFinite(lk)) R.push(anRow('lumbar', 'Dos en fin de montée', lk, lk < -5 ? `penché en arrière de ${Math.round(-lk)}° : cambrure` : 'droit, sans cambrer', lk >= -5 ? 'good' : lk >= -10 ? 'warn' : 'bad', 'droit en haut, sans cambrer (dos L3)'));
+    const dev = Math.max(...reps.map(r => { let m = 0; for (let j = r.a; j <= r.e; j++) if (L[j]) { const foot = (pt(j, J.heel)[0] + pt(j, J.toe)[0]) / 2; m = Math.max(m, (mx(j, 15, 16) - foot) * dir / legPx); } return m; }));
+    if (Number.isFinite(dev)) R.push(anRow('bar', 'Trajet de la barre', dev, dev > .12 ? `part jusqu'à ${Math.round(dev * 100)} % de la jambe devant le milieu du pied` : 'au-dessus du milieu du pied', anLv(dev, .12, .2), 'vertical, collé aux jambes'));
+  }
+  // Une profondeur régulière (3 répétitions ou plus).
+  if (reps.length >= 3 && /squat|lunge/.test(ex)) { const s = spdSd(reps.map(r => r.kn)); if (Number.isFinite(s)) R.push(anRow('depthsd', 'Profondeur d\'une répétition à l\'autre', s, s > 6 ? `varie de ± ${Math.round(s)}° au genou` : 'la même à chaque fois', anLv(s, 6, 10), 'à 6° près')); }
+  // Le point dur n'est retenu que s'il revient sur au moins la moitié des répétitions.
+  const stk = reps.map(r => r.stk).filter(Boolean), sa = stk.length * 2 >= reps.length ? anMed(stk.map(x => x.a)) : NaN, sAt = stk.length ? anMed(stk.map(x => x.at)) : NaN;
+  const mD = anMean(reps.map(r => r.desc).filter(Number.isFinite)), mA = anMean(reps.map(r => r.tc));
+  R.push(anRow('tempo', 'Tempo moyen', mA, `${Number.isFinite(mD) ? `descente ${fx(mD, 1)} s · ` : ''}montée ${fx(mA, 2)} s`, 'good', 'montée la plus rapide possible'));
+  const k = {'répétitions': String(reps.length), [oly ? 'pic de vitesse' : 'meilleure vitesse']: fx(best, 2) + ' m/s', 'amplitude': Math.round(anMed(reps.map(r => r.rom)) * 100) + ' cm'};
+  if (Number.isFinite(loss)) k['perte de vitesse'] = Math.round(loss) + ' %'; if (Number.isFinite(sa)) k['point dur'] = `${angK} à ${Math.round(sa)}°`;
+  return {v: 1, bk, ppm: +ppm.toFixed(1), prec: Math.round(dtr * 1000), mk, ang: angK, best: +best.toFixed(2), loss: Number.isFinite(loss) ? +loss.toFixed(1) : null, stick: Number.isFinite(sa) ? {j: angK, a: Math.round(sa), at: Math.round(sAt)} : null, k, rows: R.filter(Boolean),
+    reps: reps.map((r, q) => ({n: q + 1, t: +T[r.ib].toFixed(3), desc: r.desc != null ? +r.desc.toFixed(2) : null, asc: +r.tc.toFixed(2), v: +r.v.toFixed(2), vpk: +r.vpk.toFixed(2), rom: Math.round(r.rom * 100), kn: Math.round(r.kn), hp: Math.round(r.hp), ang: Math.round(r.ang)}))};
+}
+// L'analyse de musculation garde tout ce qu'elle mesurait ; ces mesures s'ajoutent (la perte de vitesse est remplacée
+// par celle en m/s, plus juste).
+const lift2Lift0 = anaLift;
+anaLift = function (v, P) {
+  const A = lift2Lift0.apply(this, arguments); if (!A || A.err || A.kind !== 'lift') return A;
+  try { const L2 = lift2Calc(v, P, A); if (L2) { const ks = new Set(L2.rows.map(r => r.k)); let rows = [...(A.rows || []).filter(r => !ks.has(r.k)), ...L2.rows];
+      // Disque suivi (« Repérer la barre ») : ses mesures sont plus justes, elles gardent la main (perte de vitesse, trajet).
+      if (v.bar?.st && typeof barRows === 'function') rows = barRows({...v, an: {...A, rows}}, v.bar);
+      return {...A, L2, rows}; } } catch (e) {}
+  return A;
+};
+
+/* ---------- L'écran : la vitesse de chaque répétition, comme une appli de vitesse de barre ---------- */
+function lift2Html(v) {
+  const M = v.an?.L2; if (!M) return '';
+  // Le disque suivi, s'il l'a été, donne des vitesses plus justes que le bonhomme : elles passent devant.
+  const st = v.bar?.st, disc = st && !st.oly && st.reps?.length ? st : null, olyD = st?.oly && Number.isFinite(st.vmax) ? st : null, R = M.reps;
+  const B = disc ? disc.reps.map((z, i) => ({n: i + 1, x: z.vm, t: disc.reps.length === R.length ? R[i].t : null})) : olyD ? [{n: 1, x: olyD.vmax, t: R[0]?.t ?? null}]
+    : R.map(r => ({n: r.n, x: r[M.mk || 'v'], t: r.t}));
+  const best = Math.max(...B.map(b => b.x)) || 1, stop = .8 * best, loss = disc ? (disc.loss != null ? disc.loss * 100 : null) : olyD ? null : M.loss;
+  const bars = `<div class="l2-bars" role="list">${B.map(r => { const x = r.x, h = Math.max(8, x / best * 100), cls = x >= .9 * best ? 'g' : x >= stop ? 'y' : 'r';
+    return `<button type="button" role="listitem" class="l2-b ${cls}"${r.t != null ? ` data-spdgo="${r.t}"` : ''} aria-label="Répétition ${r.n} : ${fx(x, 2)} mètre par seconde"><i style="height:calc((100% - 22px) * ${(h / 100).toFixed(3)})"><em>${fx(x, 2)}</em></i><span>${r.n}</span></button>`; }).join('')}
+    <span class="l2-80" style="bottom:calc(22px + (100% - 42px) * .8)"><small>80 %</small></span></div>`;
+  const hero = `<div class="spd-hero"><span>${olyD || (M.mk === 'vpk' && !disc) ? 'Vitesse max de la barre' : 'Vitesse moyenne de montée'}</span><b>${fx(best, 2)}<small> m/s</small></b><em>${B.length > 1 ? `meilleure des ${B.length} répétitions` : '1 répétition'} · mesurée ${disc || olyD ? 'au disque' : L2_NAME[M.bk]}</em></div>`;
+  const note = loss != null ? `<p class="spd-note">${loss > 20 ? `Perte de vitesse ${Math.round(loss)} % : en dessous de la ligne des 80 %, arrête la série.` : `Perte de vitesse ${Math.round(loss)} % : la série reste dans la bonne zone.`}</p>` : '';
+  const mean = k => { const a = R.map(r => r[k]).filter(Number.isFinite); return a.length ? anMean(a) : NaN; };
+  const tiles = `<div class="spd-g">${Number.isFinite(mean('desc')) ? spdTile('Descente', fx(mean('desc'), 2), ' s', 'en moyenne') : ''}${spdTile('Montée', fx(mean('asc'), 2), ' s', 'en moyenne')}
+    ${spdTile('Amplitude', Math.round(mean('rom')), ' cm', 'de la barre')}${M.stick ? spdTile('Point dur', `${M.stick.a}°`, '', `${M.stick.j}, à ${M.stick.at} % de la montée`) : spdTile('Pic de vitesse', fx(Math.max(...R.map(r => r.vpk)), 2), ' m/s', 'meilleure répétition')}</div>`;
+  const tab = `<table class="spd-t"><tr><th>#</th><th>Descente</th><th>Montée</th><th>Vitesse</th><th>Amplitude</th><th>${M.ang === 'genou' ? 'Genou' : 'Hanche'}</th></tr>${R.map(r => `<tr data-spdgo="${r.t}"><td>${r.n}</td><td>${r.desc != null ? fx(r.desc, 2) + ' s' : '–'}</td><td>${fx(r.asc, 2)} s</td><td>${fx(r[M.mk || 'v'], 2)}</td><td>${r.rom} cm</td><td>${r.ang ?? r.kn}°</td></tr>`).join('')}</table>`;
+  const prec = M.prec > 20 ? `<p class="spd-note">Filmé à ${Math.round(1000 / M.prec)} images/s : temps à ± ${M.prec} ms. Échelle : ta taille (± 5 %).</p>` : '<p class="spd-note">Échelle : ta taille (± 5 %).</p>';
+  return `<div class="spd l2">${hero}${bars}${note}${tiles}${tab}${prec}</div>`;
+}
+const lift2Res0 = anaResHtml;
+anaResHtml = function (v) { const h = lift2Res0.apply(this, arguments); if (vKind(v) !== 'lift' || !v.an?.L2 || v.an?.rel?.ok === false) return h; return lift2Html(v) + h.replace(/^<div class="vres">[\s\S]*?<\/div><\/div>/, ''); };
 
 /* TNR · English table, French → English (used by labo/one-i18n.js). One entry per text the app can show.
    {} = a hole (a number, a name…); the English side may reorder holes as {1} {2}.
@@ -29276,6 +30388,232 @@ const I18N_EN = {
 "Retour de la jambe libre": "Swing-leg recovery",
 "Amplitude des bras": "Arm swing range",
 "Coudes": "Elbows",
+/* v222 : chrono vidéo du sprint, traîneau, vitesse de barre (muscu), corbeille, feuille IA, bilan */
+", mais": ", but",
+"Remplace": "Replaces",
+"IA": "AI",
+"remplacé par": "replaced by",
+"retiré": "removed",
+"Montée": "Up",
+"montée": "up",
+"Descente": "Down",
+"la série": "the set",
+"Profil :": "Profile:",
+"· {} · {} exercices": "· {} · {} exercises",
+"(avant {})": "(before {})",
+"Rééquilibre de tes chaînes": "Rebalance your muscle chains",
+"Rééquilibre": "Rebalance",
+"exercice{} à adapter ·": "exercise{} to adjust ·",
+"Chrono": "Timing",
+"/{} série": "/{} set",
+"Ton cap": "Your goal",
+"chrono {} s": "time {} s",
+"pas/s": "steps/s",
+"Vidéo": "Video",
+"du {} {} ·": "from {} {} ·",
+"Contact au sol": "Ground contact",
+"Vidéo illisible": "Video can't be read",
+"derrière": "behind",
+", {} % de la jambe": ", {} % of leg length",
+"Profondeur": "Depth",
+"au sol": "on the ground",
+"montent ensemble": "rise together",
+"Perte de vitesse (dernière répétition)": "Velocity loss (last rep)",
+"moins de 20 % en force et puissance": "under 20 % for strength and power",
+"Tempo moyen": "Average tempo",
+"montée la plus rapide possible": "lift as fast as possible",
+"Point fort": "Strength",
+"Point faible": "Weakness",
+"Repère :": "Target:",
+"Longueur de pas": "Step length",
+"De côté": "Side view",
+"Filmé": "Filmed",
+"Demander à Claude": "Ask Claude",
+"de côté": "side view",
+"Cap": "Goal",
+"CAP": "GOAL",
+"Jours durs": "Hard days",
+"Protéines par jour": "Protein per day",
+"Apports / dépense": "Intake / expenditure",
+"j · max {}/10": "d · max {}/10",
+"Récup active": "Active recovery",
+"Bilan mental": "Mental check",
+"en {} ({}, {})": "in {} ({}, {})",
+"la même à chaque fois": "the same every time",
+"Entourer la personne": "Circle the person",
+"Trajet de la barre": "Bar path",
+"Vitesse max de la barre": "Peak bar velocity",
+"Perte de vitesse": "Velocity loss",
+"une séance": "one session",
+"– aujourd'hui": "– today",
+"Pour les 7 jours qui viennent": "For the next 7 days",
+"Santé": "Health",
+"le matin": "in the morning",
+"m en {} s": "m in {} s",
+"Correcte": "Fair",
+"Priorité au corps": "Body first",
+"Pas assez de données": "Not enough data",
+"Coucher": "Bedtime",
+"muscu · {} piste": "gym · {} track",
+"visé {} g": "target {} g",
+"idéal 100 %": "ideal 100 %",
+"Nutrition et poids": "Nutrition and weight",
+"face à ta normale · courbe sur 5 semaines": "vs your normal · 5-week curve",
+"Accueil et bilan": "Home and review",
+"Tableau des 4 dernières semaines": "Last 4 weeks table",
+"Page Bilan": "Review page",
+"Remplacé par une courbe sur chaque ligne.": "Replaced by a curve on each line.",
+"Trop de bruit le matin.": "Too much noise in the morning.",
+"Carrés « Ton cap » et « Bilan mental »": "“Your goal” and “Mental check” tiles",
+"Barre du haut": "Top bar",
+"Le bilan mental passe par le questionnaire.": "The mental check goes through the questionnaire.",
+"Il reste compté dans le bilan.": "It still counts in the review.",
+"Impact de tes habitudes": "Impact of your habits",
+"R · Tendances": "R · Trends",
+"R · Séances": "R · Sessions",
+"R · Profil": "R · Profile",
+"Rarement utile, doublon du bilan.": "Rarely useful, repeats the review.",
+"Calendrier des 4 semaines de récup": "4-week recovery calendar",
+"Presque toujours vide. La séance du jour reste.": "Almost always empty. Today's session stays.",
+"De longs textes, lus une seule fois.": "Long texts, read only once.",
+"Adapter la séance et rééquilibrage": "Adapt the session and rebalancing",
+"Ta demande : séance complète, allégée ou flash.": "Your choice: full, lighter or flash session.",
+"Un gadget.": "A gimmick.",
+"Partout": "Everywhere",
+"On comprend en faisant.": "You learn by doing.",
+"Remis :": "Restored:",
+"Retiré :": "Removed:",
+"Temps d'écran du téléphone arrêté": "Phone screen time stopped",
+"Dernier envoi :": "Last sent:",
+"Ouvre Automate, touche « TNR écran », puis « Démarrer ».": "Open Automate, tap “TNR écran”, then “Start”.",
+"Ouvrir Automate": "Open Automate",
+"2 exercices à adapter · exemple": "2 exercises to adjust · example",
+"Touche un jour pour voir le détail, garde le doigt sur une séance pour la déplacer.": "Tap a day to see details; press and hold a session to move it.",
+"Remis": "Restored",
+"· {} remis": "· {} restored",
+"éléments retirés": "removed items",
+"Touche « Remettre » : il revient à sa place.": "Tap “Restore”: it goes back to its place.",
+"Corbeille": "Bin",
+"Ce qui a été retiré": "What was removed",
+"{} éléments, en images": "{} items, with pictures",
+"{} éléments · {} remis, en images": "{} items · {} restored, with pictures",
+"Ma forme du jour": "My form today",
+"Récup, sommeil, douleurs : que faire ?": "Recovery, sleep, pain: what to do?",
+"Ma séance du jour": "My session today",
+"Ma semaine": "My week",
+"Le bilan et 3 priorités": "Review and 3 priorities",
+"Utilise le connecteur TNR Athletics. Fais le bilan de mes 7 derniers jours (récupération, sommeil, charge, nutrition, douleurs) et donne-moi 3 priorités pour les 7 prochains jours. Réponds court, en tableau.": "Use the TNR Athletics connector. Review my last 7 days (recovery, sleep, load, nutrition, pain) and give me 3 priorities for the next 7 days. Keep it short, in a table.",
+"Ma dernière vidéo": "My latest video",
+"Ce qui va, ce qui freine, une consigne": "What works, what holds you back, one cue",
+"Mon assiette du jour": "My plate today",
+"Projet TNR · il lit tes données": "TNR project · it reads your data",
+"Ouvrir Claude sans question": "Open Claude without a question",
+"Question copiée : colle-la dans Claude": "Question copied: paste it into Claude",
+"· consigne :": "· cue:",
+"Échelle introuvable.": "Scale not found.",
+"Traîneau, poussée": "Sled push",
+"Perte de vitesse (traîneau)": "Velocity loss (sled)",
+": très lourd, surtout de la force": ": very heavy, mostly strength",
+": très léger": ": very light",
+"{} % plus lent que ton sprint ({} m/s)": "{} % slower than your sprint ({} m/s)",
+"{} % plus lent que ton sprint ({} m/s) : très lourd, surtout de la force": "{} % slower than your sprint ({} m/s): very heavy, mostly strength",
+"{} % plus lent que ton sprint ({} m/s) : très léger": "{} % slower than your sprint ({} m/s): very light",
+"léger ≤ 20 % : vitesse · lourd 40 à 60 % : accélération": "light ≤ 20 %: speed · heavy 40 to 60 %: acceleration",
+"Corps aligné à la poussée": "Body line during the push",
+"{}° cheville-hanche-épaule": "{}° ankle-hip-shoulder",
+"presque droit : 160° ou plus (hanche ni cassée ni creusée)": "almost straight: 160° or more (hip neither bent nor arched)",
+"Pousse derrière": "Push back behind you",
+"Recherche des appuis au sol…": "Finding ground contacts…",
+"· à vérifier au ralenti": "· check in slow motion",
+"Résumé": "Summary",
+"Appuis": "Contacts",
+"Corps": "Body",
+"du 1er plot": "from the 1st cone",
+"km/h · à {} m": "km/h · at {} m",
+"Vitesse de poussée": "Push speed",
+"Vitesse sur le passage filmé": "Speed over the filmed section",
+"km/h · {} m en {} s": "km/h · {} m in {} s",
+"Temps sur {} m": "Time over {} m",
+"sur {} m": "over {} m",
+"entre deux appuis": "between two contacts",
+"Échelle": "Scale",
+"Ta taille": "Your height",
+"Plots à {} m l'un de l'autre": "Cones {} m apart",
+"Pose 2 plots (0 et 10 m) : temps de passage et vitesse plus justes": "Place 2 cones (0 and 10 m): more accurate split times and speed",
+"Poser": "Place",
+"Touche le 1er plot sur la vidéo": "Tap the 1st cone on the video",
+"Filmé à {} images/s : contact et vol à ± {} ms. Filme à 120 ou 240.": "Filmed at {} fps: contact and flight ± {} ms. Film at 120 or 240.",
+"Aucun appui trouvé : filme plus près, ou au ralenti.": "No ground contact found: film closer, or in slow motion.",
+"de la longueur de jambe": "of leg length",
+"de la jambe": "of the leg",
+"Touche le 2e plot": "Tap the 2nd cone",
+"Distance entre les 2 plots": "Distance between the 2 cones",
+"Indique la distance en mètres": "Enter the distance in metres",
+"Plots enregistrés": "Cones saved",
+"vitesse max": "top speed",
+"vitesse moyenne": "average speed",
+"temps sur": "time over",
+"fréquence": "step rate",
+"précision": "accuracy",
+"vitesse filmée": "filmed speed",
+"Filme ton sprint": "Film your sprint",
+"De côté, caméra fixe : vitesse, appuis, angles": "Side view, fixed camera: speed, contacts, angles",
+"Chrono sprint": "Sprint timing",
+"perte {} %": "loss {} %",
+"meilleure répétition": "best rep",
+"Filme ta série": "Film your set",
+"De côté : vitesse de chaque répétition, point dur": "Side view: speed of every rep, sticking point",
+"Vitesse de barre": "Bar velocity",
+"aux poignets": "at the wrists",
+"aux hanches": "at the hips",
+"aux épaules": "at the shoulders",
+"Barre collée aux jambes": "Keep the bar close to your legs",
+"Fesses serrées, côtes basses en haut": "Squeeze glutes, ribs down at the top",
+"Même profondeur à chaque fois": "Same depth every time",
+"{} % plus lente que la meilleure": "{} % slower than the best",
+"{} % plus lente que la meilleure : la série aurait dû s'arrêter": "{} % slower than the best: the set should have stopped",
+"Hanches et épaules à la montée": "Hips and shoulders on the way up",
+"le tronc se penche de {}° : les hanches montent d'abord": "the trunk tips forward {}°: hips rise first",
+"le tronc garde son angle (6° au plus)": "the trunk keeps its angle (6° at most)",
+"Dos en fin de montée": "Back at lockout",
+"penché en arrière de {}° : cambrure": "leaning back {}°: arched back",
+"droit, sans cambrer": "straight, not arched",
+"droit en haut, sans cambrer (dos L3)": "straight at the top, not arched (L3 back)",
+"part jusqu'à {} % de la jambe devant le milieu du pied": "drifts up to {} % of leg length in front of mid-foot",
+"au-dessus du milieu du pied": "over mid-foot",
+"vertical, collé aux jambes": "vertical, close to the legs",
+"Profondeur d'une répétition à l'autre": "Depth from rep to rep",
+"varie de ± {}° au genou": "varies by ± {}° at the knee",
+"à 6° près": "within 6°",
+"descente {} s · montée {} s": "down {} s · up {} s",
+"montée {} s": "up {} s",
+"pic de vitesse": "peak velocity",
+"meilleure vitesse": "best velocity",
+"perte de vitesse": "velocity loss",
+"point dur": "sticking point",
+"Répétition {} : {} mètre par seconde": "Rep {}: {} metres per second",
+"Vitesse moyenne de montée": "Mean lifting velocity",
+"meilleure des {} répétitions · mesurée {}": "best of {} reps · measured {}",
+"1 répétition · mesurée {}": "1 rep · measured {}",
+"Perte de vitesse {} % : en dessous de la ligne des 80 %, arrête la série.": "Velocity loss {} %: below the 80 % line, stop the set.",
+"Perte de vitesse {} % : la série reste dans la bonne zone.": "Velocity loss {} %: the set stays in the right zone.",
+"de la barre": "of the bar",
+"Point dur": "Sticking point",
+"genou, à {} % de la montée": "knee, at {} % of the lift",
+"hanche, à {} % de la montée": "hip, at {} % of the lift",
+"Pic de vitesse": "Peak velocity",
+"Filmé à {} images/s : temps à ± {} ms. Échelle : ta taille (± 5 %).": "Filmed at {} fps: times ± {} ms. Scale: your height (± 5 %).",
+"Échelle : ta taille (± 5 %).": "Scale: your height (± 5 %).",
+"Phase : vitesse max (d'après ta vitesse)": "Phase: top speed (from your speed)",
+"Foulée": "Step",
+"Vol": "Flight",
+"sur {} appuis": "over {} contacts",
+"de {} à {} m": "from {} to {} m",
+"régulière": "steady",
+"Double appui": "Double support",
+"les deux pieds au sol": "both feet on the ground",
+"meilleure des {} répétitions · mesurée au disque": "best of {} reps · measured on the plate",
+"1 répétition · mesurée au disque": "1 rep · measured on the plate",
 };
 
 /* ================= TNR · English version =================
