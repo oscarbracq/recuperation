@@ -243,8 +243,8 @@ setInterval(() => { const el = document.querySelector('#hm .wkb.wk-go'); if (el)
 
 /* ================= v220 · 3. Training ================= */
 // « Adapter la séance » et le rééquilibrage : retirés pour l'instant (demande d'Oscar, 19/12).
-try { window.AP_ADWRAP0 = adWrap; adWrap = (kd, html) => html; } catch (e) {}   // v222 : l'original est gardé pour la corbeille
-try { window.AP_BALEX0 = balEx; balEx = () => []; } catch (e) {}
+try { adWrap = (kd, html) => html; } catch (e) {}
+try { balEx = () => []; } catch (e) {}
 // Équilibres sur 7 jours : ouverts par défaut, « Masquer » les ferme et le choix est gardé.
 (() => { const K = 'tnr-fold-v220';
   let st = {}; try { st = JSON.parse(localStorage.getItem(K) || '{}'); } catch (e) {}

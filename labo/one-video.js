@@ -69,14 +69,13 @@ async function vidMeta(f) {
           if (name === 'com.android.capture.fps') kids(moov, c3, e3, (t4, c4) => { if (t4 === 'data') { const typ = moov.getUint32(c4) & 0xffffff, val = typ === 23 ? moov.getFloat32(c4 + 8) : typ === 24 ? moov.getFloat64(c4 + 8) : NaN; if (val > 0) out.capFps = Math.round(val); } }); }); }); };
     kids(moov, 0, moov.byteLength, (ty, a, b) => {
       if (ty === 'mvhd') { const v = moov.getUint8(a), ct = v ? Number(moov.getBigUint64(a + 4)) : moov.getUint32(a + 4), ms = (ct - 2082844800) * 1000; if (ct && ms > Date.UTC(2005, 0, 1) && ms < Date.now() + 864e5) out.taken = ms; }
-      if (ty === 'trak') { let vide = false, ts = 0, du = 0, n = 0, sd = 0;
+      if (ty === 'trak') { let vide = false, ts = 0, du = 0, n = 0;
         const walk = (a2, b2) => kids(moov, a2, b2, (t2, c, e) => {
           if (['mdia', 'minf', 'stbl'].includes(t2)) walk(c, e);
           else if (t2 === 'hdlr') vide = s4(moov, c + 8) === 'vide';
           else if (t2 === 'mdhd') { const v = moov.getUint8(c); ts = moov.getUint32(c + (v ? 20 : 12)); du = v ? Number(moov.getBigUint64(c + 24)) : moov.getUint32(c + 16); }
-          else if (t2 === 'stts') { const k = moov.getUint32(c + 4); for (let i = 0; i < k; i++) { const q = moov.getUint32(c + 8 + i * 8); n += q; sd += q * moov.getUint32(c + 12 + i * 8); } } });
-        // v222 : la durée des images elles-mêmes (stts), pas celle de la piste (mdhd, qui compte aussi un décalage de début) : 30 et non 29.
-        walk(a, b); if (vide && ts && (sd || du) && n) out.fps = Math.round(n / ((sd || du) / ts)); }
+          else if (t2 === 'stts') { const k = moov.getUint32(c + 4); for (let i = 0; i < k; i++) n += moov.getUint32(c + 8 + i * 8); } });
+        walk(a, b); if (vide && ts && du && n) out.fps = Math.round(n / (du / ts)); }
       if (ty === 'meta') meta(a, b);
       if (ty === 'udta') kids(moov, a, b, (t2, c, e) => { if (t2 === 'meta') meta(c, e); });
     });
