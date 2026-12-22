@@ -1,5 +1,5 @@
 /* ================= Un repas = une page : ses jauges, ses aliments, ses assiettes (bêta v225, décembre 2026) =================
-   · Jauges Minimum / Optimal / Maximum, l'une au-dessus de l'autre, comme dans TNR Famille. Elles ne viennent pas de ce
+   · Jauges : Min, Opti et Max pour la journée ; Opti seul pour un repas. Elles ne viennent pas de ce
      qu'il mange d'habitude, mais de la science, de son poids et de sa journée :
      protéines 1,6 / 2 / 2,4 g/kg (Morton 2018, Jäger 2017), en 4 prises de 0,3 à 0,6 g/kg (Schoenfeld et Aragon 2018) ;
      lipides 20 / 28 / 35 % des kcal (Thomas 2016) ; glucides : le reste des kcal, avec 4 à 6 g/kg un jour d'entraînement
@@ -23,15 +23,18 @@ function repGoal(k, m) {
   const r = {p: [.3 * D.w, D.p[1] / 4, .6 * D.w], c: D.c.map(v => v * me.c / sc), f: D.f.map(v => v * me.f / sf)};
   r.why = o.pre && o.post ? 'Entre deux séances : des glucides, peu de gras.' : o.pre ? `Avant ta ${o.pre.n} de ${tfr(o.pre.at)} : des glucides, peu de gras.` : o.post ? `Après ta ${o.post.n} : glucides et protéines pour récupérer.` : D.tr ? 'Loin de tes séances : un repas équilibré.' : 'Jour sans séance : un peu moins de glucides.'; return r;
 }
-// Une jauge : la barre pleine = mangé, la partie claire = ce qui s'ajouterait (assiette) ou ce qui est prévu.
-function repBar(k, v, G, add = 0, plan = false) {
-  const [lo, op, hi] = G, t = v + add, mx = Math.max(hi * 1.12, t * 1.04), X = x => Math.min(100, x / mx * 100).toFixed(1), st = t > hi * 1.02 ? ['au-dessus', 'r-over'] : t >= op * .95 ? ['optimal', 'r-top'] : t >= lo ? ['bien', 'r-ok'] : [`encore ${fx(op - t)} g`, 'r-low'];
-  return `<div class="rpb ${st[1]}" style="--mc:${RPC[k][1]}"><div class="h"><b>${RPC[k][0]}</b><span>${add ? `<s>${fx(v)}</s> ` : ''}<b>${fx(t)} g</b> <i>${st[0]}</i></span></div>
-    <div class="t"><u class="z" style="left:${X(lo)}%;width:${X(hi - lo)}%"></u>${add || plan ? `<u class="a" style="width:${X(t)}%"></u>` : ''}${plan ? '' : `<u class="v" style="width:${X(v)}%"></u>`}<em style="left:${X(op)}%"></em></div>
-    <div class="l"><span>Min ${fx(lo)}</span><span class="o">Optimal ${fx(op)}</span><span>Max ${fx(hi)}</span></div></div>`;
+// Une jauge, comme Oscar l'a demandée : au-dessus, un petit trait et les grammes où il en est ; dans la barre, des traits discrets ;
+// dessous, en petit et en gris, Min / Opti / Max pour la journée, ou Opti seul pour un repas (one). Rien d'autre, pas même « g ».
+// La partie claire = ce qui s'ajouterait (assiette) ou ce qui est prévu.
+function repBar(k, v, G, add = 0, plan = false, one = false) {
+  const t = v + add, L = one ? [['Opti', G[1]]] : [['Min', G[0]], ['Opti', G[1]], ['Max', G[2]]], mx = Math.max(L.at(-1)[1] * (one ? 1.3 : 1.12), t * 1.06), X = x => Math.min(100, x / mx * 100).toFixed(1);
+  return `<div class="rpb" style="--mc:${RPC[k][1]}" role="img" aria-label="${RPC[k][0]} : ${fx(t)} g. ${L.map(([n, x]) => ({Min: 'Minimum', Opti: 'Optimal', Max: 'Maximum'})[n] + ' ' + fx(x)).join(', ')}."><b>${RPC[k][0]}</b>
+    <div class="n"><i style="left:${X(t)}%"></i><span style="left:clamp(8px,${X(t)}%,calc(100% - 12px))">${fx(t)}</span></div>
+    <div class="t">${add || plan ? `<u class="a" style="width:${X(t)}%"></u>` : ''}${plan ? '' : `<u class="v" style="width:${X(v)}%"></u>`}${L.map(([, x]) => `<em style="left:${X(x)}%"></em>`).join('')}</div>
+    <div class="l">${L.map(([n, x]) => `<span style="left:${X(x)}%">${n}<br>${fx(x)}</span>`).join('')}</div></div>`;
 }
 const repSum = L => L.reduce((t, x) => ({kcal: t.kcal + +x.kcal, p: t.p + +x.p, c: t.c + +x.c, f: t.f + +x.f}), {kcal: 0, p: 0, c: 0, f: 0});
-const repBars = (t, G, add, plan) => `<div class="rpbs">${['p', 'c', 'f'].map(x => repBar(x, t[x], G[x], add ? add[x] : 0, plan)).join('')}</div>`;
+const repBars = (t, G, add, plan, one) => `<div class="rpbs">${['p', 'c', 'f'].map(x => repBar(x, t[x], G[x], add ? add[x] : 0, plan, one)).join('')}</div>`;
 function repDayBars(k, t) { try { return repBars(t, repDay(k)); } catch (e) { console.error(e); return ''; } }
 const repItems = (k, m) => (fday(k).items || []).map((it, i) => ({...it, i})).filter(it => it.meal === m);
 const repLater = (k, m) => { const a = mealBlk(m, k)?.a; return k === TODAY && a && tmin(a) > new Date().getHours() * 60 + new Date().getMinutes(); };
@@ -42,11 +45,11 @@ const repOff = (L, m) => L.length > 1 ? `<button type="button" class="rpall" dat
 function repPane(m) {
   openPane({title: mealLab(m, S.fday), rep: m, render: () => {
     const k = S.fday, L = repItems(k, m), t = repSum(L), G = repGoal(k, m), D = repDay(k), a = mealBlk(m, k)?.a, later = repLater(k, m) && L.length > 0, lab = mealLab(m, k).toLowerCase(), y = (fday(addDays(k, -1)).items || []).some(it => it.meal === m), pl = k >= FUEL_PLAN_FROM && menuFor(k).some(it => it.meal === m);
-    return `<div class="card rpcard"><div class="rph"><b>${fx(t.kcal)}<small> kcal</small></b><span>${a ? tfr(a) : ''}${k === TODAY ? '' : ' · ' + esc(fmtShort(k))}</span></div>${later ? `<p class="rplate">Prévu : les jauges se remplissent à ${tfr(a)}.</p>` : ''}${repBars(t, G, null, later)}<p class="rpwhy">${esc(G.why)}</p></div>
+    return `<div class="card rpcard"><div class="rph"><b>${fx(t.kcal)}<small> / ${fx(fuelGoal(k).kcal)} kcal</small></b><span>${a ? tfr(a) : ''}${later ? ' · prévu' : ''}${k === TODAY ? '' : ' · ' + esc(fmtShort(k))}</span></div>${repBars(t, G, null, later, true)}</div>
       <div class="rph2"><span class="sec-label">Dans ce repas</span>${repOff(L, m)}</div>
       ${L.length ? repList(L) : `<div class="list"><p class="rpnone">Rien pour l'instant.</p>${pl ? `<button type="button" class="addbtn" data-fplanmeal="${m}">Remettre le ${esc(lab)} du plan</button>` : ''}${y ? `<button type="button" class="addbtn" data-fcopy="${m}">Reprendre celui de la veille</button>` : ''}</div>`}
       <div class="btnrow two rpbtn"><button type="button" class="btn ghost" data-fadd="${m}">Ajouter un aliment</button><button type="button" class="btn" data-rpplate="${m}">Ajouter une assiette</button></div>
-      <details class="card xfilm" style="margin-top:14px"><summary>D'où viennent ces repères</summary><table><tr><td>Protéines</td><td>1,6 à 2,4 g par kilo et par jour, en 4 prises</td></tr><tr><td>Glucides</td><td>${D.tr ? 'dès 4' : 'dès 3'} g par kilo aujourd'hui, plus autour des séances</td></tr><tr><td>Lipides</td><td>20 à 35 % des calories, moins juste avant une séance</td></tr><tr><td>Ta journée</td><td>${fx(D.kcal)} kcal, pour ${fx(D.w, 1)} kg</td></tr></table></details>`; }});
+      <details class="card xfilm" style="margin-top:14px"><summary>D'où viennent ces repères</summary><table><tr><td>Ce repas</td><td>${esc(G.why)}</td></tr><tr><td>Protéines</td><td>1,6 à 2,4 g par kilo et par jour, en 4 prises</td></tr><tr><td>Glucides</td><td>${D.tr ? 'dès 4' : 'dès 3'} g par kilo aujourd'hui, plus autour des séances</td></tr><tr><td>Lipides</td><td>20 à 35 % des calories, moins juste avant une séance</td></tr><tr><td>Ta journée</td><td>${fx(D.kcal)} kcal, pour ${fx(D.w, 1)} kg</td></tr></table></details>`; }});
 }
 
 /* ---------- ajouter une assiette ---------- */
@@ -68,7 +71,7 @@ function platePane(m) {
   const o = rpSaved(); RPS.m = m; RPS.L = o && o.m === m && o.k === S.fday ? o.L || [] : []; rpKeep();
   openPane({title: 'Ajouter une assiette', rep: m, plate: true, render: () => {
     const k = S.fday, L = repItems(k, m), t = repSum(L), add = repSum(RPS.L.flatMap(p => p.items)), G = repGoal(k, m), n = RPS.L.length, pm = n ? Math.max(...RPS.L.map(p => p.pm || 0)) : 0;
-    return `<div class="card rpcard"><div class="rph"><b>${fx(t.kcal + add.kcal)}<small> kcal</small></b><span>${esc(mealLab(m, k))}${n ? `<br>dont ${fx(add.kcal)} en photo` : ''}</span></div>${repBars(t, G, n ? add : null)}${pm ? `<p class="rpwhy">Lu sur photo : vrai à ${fx(pm)} % près environ.</p>` : ''}</div>
+    return `<div class="card rpcard"><div class="rph"><b>${fx(t.kcal + add.kcal)}<small> / ${fx(fuelGoal(k).kcal)} kcal</small></b><span>${esc(mealLab(m, k))}${n ? `<br>dont ${fx(add.kcal)} en photo` : ''}</span></div>${repBars(t, G, n ? add : null, false, true)}${pm ? `<p class="rpwhy">Lu sur photo : vrai à ${fx(pm)} % près environ.</p>` : ''}</div>
       ${n ? `<button type="button" class="btn" style="margin-top:12px" data-rpadd>${n > 1 ? `Ajouter les ${n} assiettes` : 'Ajouter l\'assiette'}</button>` : ''}
       ${RPS.L.map((p, i) => `<div class="rph2"><span class="sec-label">${esc(p.n)}</span><button type="button" class="rpall" data-rppx="${i}">Retirer</button></div><div class="list rpl">${p.items.map((it, j) => `<div class="rprow"><div class="rowbtn"><span><b>${esc(it.n)}</b><span class="meta">P ${fx(it.p)} · G ${fx(it.c)} · L ${fx(it.f)} · ${fx(it.kcal)} kcal</span></span><label class="rpg"><input inputmode="numeric" value="${it.g}" data-rpg="${i}.${j}" aria-label="Grammes de ${esc(it.n)}">g</label></div><button type="button" class="rpx" data-rpix="${i}.${j}" aria-label="Retirer ${esc(it.n)}">${RPCROSS}</button></div>`).join('')}</div>`).join('')}
       <div class="sec-label">${n ? 'Une autre assiette' : 'Ton assiette en photo'}</div>
