@@ -31,8 +31,20 @@ async function osSaveApp(patch) {
   S.app = {...(S.app || {}), ...patch}; osApply(); render(); try { renderMod(true); } catch (e) {} if (P.stack.length) paneRender();
   await dbSet('settings/app', {...S.app, updatedAt: new Date().toISOString()});
 }
-let OS_VER = '';
-fetch('./sw.js', {cache: 'no-store'}).then(r => r.text()).then(t => { OS_VER = (t.match(/recup-v(\d+)/) || [])[1] || ''; }).catch(() => {});
+// La version de cette page, écrite à la construction. Une appli restée ouverte en arrière-plan ne se recharge jamais seule :
+// au retour dans l'appli (et 4 s après l'ouverture), on regarde la version en ligne. Plus récente : on recharge, une seule fois
+// par version, et jamais quand une page est ouverte, qu'on filme ou qu'on écrit (même règle que le changement de jour).
+const OS_VER = '@@VER@@'; let OS_CHK = 0;
+async function osFresh() {
+  if (document.hidden || !/^\d+$/.test(OS_VER) || Date.now() - OS_CHK < 6e4) return; OS_CHK = Date.now();
+  try {
+    const v = ((await (await fetch('./sw.js', {cache: 'no-store'})).text()).match(/recup-v(\d+)/) || [])[1];
+    if (!v || +v <= +OS_VER || localStorage.getItem('tnr-maj') === v) return;
+    if (S.sheet || (P.stack.length && !P.live) || LIVE.stream || document.activeElement?.matches?.('input, textarea, select')) { OS_CHK = 0; return; }
+    localStorage.setItem('tnr-maj', v); try { if (NOTE_T) noteFlush(); } catch (e) {} location.reload();
+  } catch (e) {}
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) osFresh(); }); addEventListener('pageshow', osFresh); setTimeout(() => { OS_CHK = 0; osFresh(); }, 4000);
 
 function oneSettings() {
   openPane({title: 'Paramètres', side: true, render: () => {
