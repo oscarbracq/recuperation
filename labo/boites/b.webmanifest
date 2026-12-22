@@ -1,0 +1,24 @@
+{
+  "name": "TNR Boîtes",
+  "short_name": "Boîtes",
+  "description": "Bilan, Terrain, Assiette, Récup : les mêmes données que TNR Athletics, rangées en boîtes.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "lang": "fr",
+  "background_color": "#0a0e15",
+  "theme_color": "#0a0e15",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "icon-512m.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ],
+  "shortcuts": [
+    {"name": "Séance", "short_name": "Séance", "url": "./?go=seance", "icons": [{"src": "sc-seance.png", "sizes": "96x96", "type": "image/png"}]},
+    {"name": "Mon matin", "short_name": "Matin", "url": "./?go=matin", "icons": [{"src": "sc-matin.png", "sizes": "96x96", "type": "image/png"}]},
+    {"name": "Mon soir", "short_name": "Soir", "url": "./?go=soir", "icons": [{"src": "sc-soir.png", "sizes": "96x96", "type": "image/png"}]},
+    {"name": "Eau", "short_name": "Eau", "url": "./?go=eau", "icons": [{"src": "sc-eau.png", "sizes": "96x96", "type": "image/png"}]}
+  ]
+}

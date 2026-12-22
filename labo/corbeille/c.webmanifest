@@ -1,0 +1,18 @@
+{
+  "name": "TNR Corbeille",
+  "short_name": "Corbeille",
+  "description": "Les blocs de TNR Athletics retirés de TNR Boîtes, à remettre si tu veux.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "lang": "fr",
+  "background_color": "#0a0e15",
+  "theme_color": "#0a0e15",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "icon-512m.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}

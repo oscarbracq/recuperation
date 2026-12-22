@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="fr" translate="no" data-app="boites">
+<head>
+<meta charset="utf-8">
+<meta name="google" content="notranslate">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0a0e15">
+<meta name="color-scheme" content="dark">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Boîtes">
+<meta name="application-name" content="TNR Boîtes">
+<title>TNR Boîtes</title>
+<link rel="manifest" href="b.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="b.css?v=1">
+<script>try{const f=JSON.parse(localStorage.getItem('bx-fx')||'{}');for(const k in f)if(f[k])document.documentElement.classList.add('fx-'+k)}catch(e){}</script>
+</head>
+<body>
+<div id="bg" aria-hidden="true"></div>
+<header id="top">
+  <span style="width:40px;flex:none" aria-hidden="true"></span>
+  <div class="tl"><nav class="sw" aria-label="Boîtes"><span class="thumb"></span><button type="button" data-act="box" data-box="B">Bilan</button><button type="button" data-act="box" data-box="T">Terrain</button><button type="button" data-act="box" data-box="N">Assiette</button><button type="button" data-act="box" data-box="R">Récup</button></nav></div>
+  <button type="button" class="ibtn" data-act="settings" data-ic="gear" aria-label="Réglages"></button>
+</header>
+<main id="boxes"><div id="track">
+  <section class="box" data-box="B" aria-label="Bilan"><div class="pane"></div></section>
+  <section class="box" data-box="T" aria-label="Terrain"><div class="pane"></div></section>
+  <section class="box" data-box="N" aria-label="Assiette"><div class="pane"></div></section>
+  <section class="box" data-box="R" aria-label="Récup"><div class="pane"></div></section>
+</div></main>
+<nav id="dock" aria-label="Onglets"><div class="dk"></div></nav>
+<div id="sheets"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<div id="load"><div style="display:grid;justify-items:center"><div class="lg"></div><div class="lb2"><i></i></div><span class="lspin"></span></div></div>
+<div id="login" hidden><form><img class="logo" src="../../icon-192.png?v=tnr" alt="TNR Athletics"><h1 style="margin:0">TNR Athletics</h1><input name="email" type="email" required autocomplete="email" placeholder="ton e-mail"><input name="password" type="password" required autocomplete="current-password" placeholder="ton mot de passe"><button class="btn" type="submit">Se connecter</button><p class="msg"></p><button class="link" type="button" style="background:none;border:0;font:inherit;font-size:.8125rem;text-decoration:underline">Pas encore de mot de passe ? Recevoir un lien par mail</button></form></div>
+<div id="setpw" hidden><form><img class="logo" src="../../icon-192.png?v=tnr" alt="TNR Athletics"><h1 style="margin:0;font-size:1.375rem">Choisis ton mot de passe</h1><p class="small muted" style="margin:0">Pour ouvrir l'appli sur n'importe quel navigateur avec <b class="who"></b>.</p><input name="password" type="password" autocomplete="new-password" placeholder="nouveau mot de passe"><button class="btn" type="submit">Enregistrer</button><p class="msg"></p><button class="later" type="button" style="background:none;border:0;font:inherit;font-size:.8125rem">Plus tard</button></form></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="../../supabase-db.js?v=68"></script>
+<script src="b-core.js?v=1"></script>
+<script src="b-body.js?v=1"></script>
+<script src="b-calc.js?v=1"></script>
+<script src="b-bilan.js?v=1"></script>
+<script src="b-quest.js?v=1"></script>
+<script src="b-terrain.js?v=1"></script>
+<script src="b-video.js?v=1"></script>
+<script src="b-assiette.js?v=1"></script>
+<script src="b-recup.js?v=1"></script>
+<script src="b-corb.js?v=1"></script>
+<script src="b-test.js?v=1"></script>
+<script src="b-boot.js?v=1"></script>
+</body>
+</html>
