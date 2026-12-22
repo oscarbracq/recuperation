@@ -80,7 +80,7 @@ function onePill(box, p, on) {
   oneMag(box, p, 520);
 }
 function oneMp(box, p, on) {
-  const bs = [...box.querySelectorAll('button')], i = bs.indexOf(on), n = bs.length, cs = getComputedStyle(box), pl = parseFloat(cs.paddingLeft), pr = parseFloat(cs.paddingRight);
+  const bs = [...box.querySelectorAll('button')], i = bs.indexOf(on), n = bs.length, pl = 10, pr = 10;   // la marge finale (one.css), pas celle mesurée pendant que la barre s'ouvre
   const i0 = p._i; p._i = i; p.style.left = pl + 'px'; p.style.width = `calc((100% - ${pl + pr}px) / ${n})`; p.style.transform = `translateX(${i * 100}%)`;
   if (i0 == null || i0 === i || oneCalm()) { oneMag(box, p, 0); return; }
   const dir = Math.sign(i - i0), edge = (i === 0 && dir < 0) || (i === n - 1 && dir > 0), ov = Math.min(edge ? Math.max(0, (dir < 0 ? pl : pr) - 3) : 10, Math.abs(i - i0) * on.offsetWidth * .07);
@@ -102,6 +102,7 @@ function oneSync() {
   document.documentElement.classList.toggle('one-home', home); document.documentElement.classList.toggle('one-x', S.mod === 'X');
   // À l'Accueil, le haut de l'écran (heure, batterie) est toujours noir, comme la page.
   if (home && ONE.barTo !== '#000000' && !window.TNR_SPLASH_ON) syncBars();
+  { const v = S.mod === 'X' ? 1 : 0, solo = oneSolo() && (ONE.xp === 'home' || ONE.xp === 'X'); if ((ONE.xv || 0) !== v) oneTopX(v, solo && !oneCalm() ? 480 : null); ONE.xp = S.mod; }
   document.documentElement.style.setProperty('--one-c', home ? '#8E9BB5' : ONE.col[m]);
   const src = [...(pcBar(m)?.querySelectorAll('[role=tab]') || [])], i = home ? -1 : oneIdx();
   tabs.querySelectorAll('[data-one-t]').forEach((b, j) => { const s = src[j]; if (!s) return; const h = s.innerHTML; if (b._h !== h) { b.innerHTML = h.replace(/<\/svg>\s*([^<]+)$/, '</svg><span class="lb">$1</span>'); b._h = h; } b.setAttribute('aria-label', s.textContent.trim()); b.classList.toggle('on', j === i); });
@@ -111,6 +112,15 @@ function oneSync() {
   const box = top.querySelector('.one-mods'), mp = top.querySelector('.one-mp');
   if (home) box.querySelectorAll('button').forEach(b => b.style.setProperty('--mag', 1));
   else onePill(box, mp, box.querySelector('.on'));
+}
+// Accueil ↔ Tests, en haut : v va de 0 (Accueil : + TNR planning serrés, TNR dans sa bulle) à 1 (Tests : + et planning aux bords,
+// TNR seul au milieu, sans bulle, pas touchable). Une seule valeur, --xf, suit le pouce puis finit sa course au lâcher.
+function oneTopX(v, ms, ease) {
+  const R = document.documentElement, top = $('#one-top'); if (!top) return; v = Math.max(0, Math.min(1, v)); ONE.xv = v; clearTimeout(ONE.xvt);
+  R.classList.toggle('one-xm', ms != null);
+  document.querySelectorAll('#one-top,.one-hai,.one-act,.one-hset,.one-hmen,.one-hcap').forEach(e => { e.style.setProperty('--xt', (ms || 0) + 'ms'); e.style.setProperty('--xe', ease || 'cubic-bezier(.22,.8,.3,1)'); e.style.setProperty('--xf', v.toFixed(4)); });
+  top.querySelector('.one-mods').inert = v === 1;
+  if (ms != null && (v === 0 || v === 1)) ONE.xvt = setTimeout(() => R.classList.remove('one-xm'), ms + 80);
 }
 // Accueil : la page d'accueil de l'appli ; en haut, les noms s'effacent et le T, le N et le R se rapprochent pour écrire TNR.
 function oneHome() {
@@ -349,7 +359,8 @@ window.TAB_DRAG = (i, f, ms) => {
   const ib = bs[ia + Math.sign(f)] ? ia + Math.sign(f) : ia, q = ib === ia ? 0 : Math.abs(f);
   oneTabsSet(tabs, bs.map((_, j) => j === ia ? 1 - q : j === ib ? q : 0), ms, 'swipe');
   // Entre l'Accueil et Tests : deux pages noires, aucune couleur à fondre ; les petits boutons de l'Accueil s'effacent ou reviennent au lâcher.
-  if (S.mod === 'X' || (S.mod === 'home' && f <= 0 && ONE_FADE.k == null)) { if (ms && f) document.documentElement.classList.toggle('one-x', S.mod === 'home'); return; }
+  if (S.mod === 'X' || (S.mod === 'home' && f <= 0 && ONE_FADE.k == null)) { if (!oneCalm()) oneTopX(S.mod === 'X' ? 1 - Math.max(0, f) : -f, ms || 0); if (ms && f) document.documentElement.classList.toggle('one-x', S.mod === 'home'); return; }
+  if (S.mod === 'home' && ONE.xv) oneTopX(0, 0);
   if (S.mod === 'home' && ms && f > 0 && !oneCalm()) { document.documentElement.classList.remove('one-home'); oneFade(i, f, Math.max(ms, 650)); return; }
   // Lâché vers l'Accueil : la barre du haut se referme déjà en TNR pendant que la page glisse (plus de saut à l'arrivée).
   if (ONE.mods.includes(S.mod) && i === 0 && ms && f < 0 && !oneCalm()) document.documentElement.classList.add('one-home');
