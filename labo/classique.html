@@ -2474,8 +2474,8 @@ function vaUI() {
 }
 async function vaSave() {
   const R = vaCompute(); if (!R.rec) return;
-  if (R.rec.type === 'hfv') { if (VA.opt?.onSave) { const cb = VA.opt.onSave; cb(R.rec); closePane(); toast(`Sprint enregistré : 30 m en ${fx(R.rec.res.t30, 2)} s`); } return; }
-  const j = {id: uid(), date: TODAY, src: 'video', ...R.rec};
+  if (R.rec.type === 'hfv') { if (VA.opt?.onSave) { const cb = VA.opt.onSave; cb({...R.rec, fps: VA.capFps}); closePane(); toast(`Sprint enregistré : 30 m en ${fx(R.rec.res.t30, 2)} s`); } return; }
+  const j = {id: uid(), date: TODAY, src: 'video', fps: VA.capFps || null, ...R.rec};
   if (await saveJumps([...jumps(), j])) {
     const b = jBest(j.type, j.side); toast(b && b.id === j.id ? `Nouveau record : ${jFmt(j)}` : `Enregistré : ${jFmt(j)}`, 4000);
     if (VA.opt?.onSave) { const cb = VA.opt.onSave; cb(j); closePane(); return; }
@@ -2633,10 +2633,10 @@ function hfvRender() {
 }
 async function hfvSave() {
   const free = HFW.runs.filter(r => !r.sled).sort((a, b) => b.res.Pmax - a.res.Pmax)[0]; if (!free) return; const lv = hfvLV();
-  const t = {type: 'hfv', date: TODAY, m: +HFW.m, h: +HFW.h, T: +HFW.T, splits: free.splits, ...Object.fromEntries(Object.entries(free.res).map(([k, v]) => [k, v == null ? null : +v.toFixed(4)])),
+  const t = {type: 'hfv', date: TODAY, fps: free.fps || null, m: +HFW.m, h: +HFW.h, T: +HFW.T, splits: free.splits, ...Object.fromEntries(Object.entries(free.res).map(([k, v]) => [k, v == null ? null : +v.toFixed(4)])),
     runs: HFW.runs.map(r => ({sled: r.sled || 0, mu: r.mu, vmax: +r.res.vmax.toFixed(3), F0: +r.res.F0.toFixed(3), t30: +r.res.t30.toFixed(3)})), ...(lv ? {L0: +lv.L0.toFixed(1)} : {})};
   S.tset = {...(S.tset || {}), tests: [...tests(), t]};
-  const js = [10, 20, 30].filter(d => free.split?.[d]).map(d => ({id: uid(), type: 'spr' + d, date: TODAY, src: 'video', t: +free.split[d].toFixed(3)}));
+  const js = [10, 20, 30].filter(d => free.split?.[d]).map(d => ({id: uid(), type: 'spr' + d, date: TODAY, src: 'video', fps: free.fps || null, t: +free.split[d].toFixed(3)}));
   if (await dbSet('settings/training', S.tset)) { if (js.length) await saveJumps([...jumps(), ...js]); toast('Profil force-vitesse en sprint enregistré'); closePane(); renderMod(); }
 }
 document.addEventListener('click', e => {
@@ -2644,7 +2644,7 @@ document.addEventListener('click', e => {
   if ((b = at('[data-hfstep]'))) { hfvGrab(); HFW.step = +b.dataset.hfstep; paneRender(); $('#pane-scroll').scrollTop = 0; return; }
   if ((b = at('[data-hfdel]'))) { HFW.runs.splice(+b.dataset.hfdel, 1); paneRender(); return; }
   if ((b = at('[data-hffilm]'))) { hfvGrab(); const sled = b.dataset.hffilm === '1' ? +HFW.sled || 0 : 0, mu = +HFW.mu || .35;
-    vaPane('hfv', {m: HFW.m, h: HFW.h, T: HFW.T, sled, mu, onSave: j => { HFW.runs.push({sled, mu, res: j.res, splits: j.splits, split: j.split}); restStart(sled ? 420 : 270); }}); return; }
+    vaPane('hfv', {m: HFW.m, h: HFW.h, T: HFW.T, sled, mu, onSave: j => { HFW.runs.push({sled, mu, res: j.res, splits: j.splits, split: j.split, fps: j.fps}); restStart(sled ? 420 : 270); }}); return; }
   if (at('[data-hfsave]')) { hfvSave(); return; }
 });
 /* ---------- guided protocols: 5RM, left/right symmetry, force-velocity ---------- */
@@ -4452,7 +4452,7 @@ function vToday() {
         <div class="state"><span class="pill ${z}"><i></i>${ZONE[z]}</span><p class="small muted" style="width:100%;text-align:center">${ZONE_SUB[z]}</p></div>
         <div class="target"><span class="eyebrow">${high ? 'Jour d\'entraînement' : 'Jour de récupération'} · objectif d'effort</span><b>${tgt.lvl[2]} <span class="muted">· ${tgt.lvl[0]} à ${tgt.lvl[1]} sur 21</span></b><div class="effbar">${EFFORT.map(([a, b, n]) => `<span class="${n === tgt.lvl[2] ? 'on' : ''}" style="flex:${b - a}">${n}</span>`).join('')}</div>${effScale(effT)}</div>
       </article>
-      ${coachRecovery(rec, tgt, kG)}
+      ${coachRecovery(rec, tgt, kG)}${typeof xMatin === 'function' ? xMatin() : ''}
       ${recParts(kG)}${sleepParts(kG)}${effortParts()}
       ${rec?.ill ? '<div class="card ill"><b>Possible début d\'infection</b><p class="small" style="margin:6px 0 0">Ta respiration ou ta température de peau de la nuit sortent de ta normale. Journée calme, hydrate-toi, et pas d\'intensité tant que ça ne redescend pas.</p></div>' : ''}
       ${diagHtml(recDiag(), 'Tendances')}
@@ -7619,7 +7619,7 @@ function go(mod, push = true) {
   if (push && mod !== 'home') try { history.pushState({mod}, ''); } catch (e) {}
   pcSync();
 }
-addEventListener('popstate', e => { if (POP_SKIP) { POP_SKIP = false; return; } if (PLFS.on && !S.sheet && !P.stack.length) { try { history.pushState({mod: S.mod, plan: true}, ''); } catch (err) {} return; } if (S.sheet) { closeSheet(true); return; } if (P.stack.length) { closePane(); if (!(typeof HXO !== 'undefined' && HXO.on && e.state?.hxo === HXO.tok)) try { history.pushState({mod: S.mod}, ''); } catch (err) {} return; } if ((e.state?.mod || 'home') === S.mod) return; go(e.state?.mod || 'home', false); });
+addEventListener('popstate', e => { if (POP_SKIP) { POP_SKIP = false; return; } if (typeof OL !== 'undefined' && OL.on) { if (e.state?.ol !== OL.on.tok) olClose(true); return; } if (PLFS.on && !S.sheet && !P.stack.length) { try { history.pushState({mod: S.mod, plan: true}, ''); } catch (err) {} return; } if (S.sheet) { closeSheet(true); return; } if (P.stack.length) { closePane(); if (!(typeof HXO !== 'undefined' && HXO.on && e.state?.hxo === HXO.tok)) try { history.pushState({mod: S.mod}, ''); } catch (err) {} return; } if ((e.state?.mod || 'home') === S.mod) return; go(e.state?.mod || 'home', false); });
 function renderMod(force) {
   if (S.mod === 'home' && (HP.el || HP.busy)) return;
   const el = S.mod === 'home' ? $('#home-view') : S.mod === 'T' ? $('#t-view') : S.mod === 'N' ? $('#f-view') : S.mod === 'X' ? $('#x-view') : null;
@@ -8334,7 +8334,7 @@ function tToday() {
       // The day's sessions are shown under their week, not up here.
       if (S.live || today.length) return ''; return `<p class="pmsg">${esc(trainMsg(p, done))}</p>`; })()}</header>
     <div class="stack">${live}${ask}
-      <div class="wk2 pc3"><div class="stack">${typeof adWrap === 'function' ? adWrap('gym', sc('gym')) : sc('gym')}${tMore('gym')}</div><div class="stack">${typeof adWrap === 'function' ? adWrap('track', sc('track')) : sc('track')}${tMore('track')}</div></div>
+      <div class="wk2 pc3"><div class="stack">${typeof adWrap === 'function' ? adWrap('gym', sc('gym')) : sc('gym')}${tMore('gym')}</div><div class="stack">${typeof adWrap === 'function' ? adWrap('track', sc('track')) : sc('track')}${typeof xPiste === 'function' ? xPiste() : ''}${tMore('track')}</div></div>
       ${coachCard()}
       ${main}
     </div>
@@ -9946,7 +9946,7 @@ function liveBody() {
   const wt = warmText(L.warm), ct = coolText(L.cool), wn = (L.warm?.sel?.length || 0) + (L.warmX?.length || 0), wd = Object.values(L.warmOk || {}).filter(Boolean).length;
   return `${liveTimeCard()}${typeof formCard === 'function' ? formCard() : ''}${wt.length || L.warmX?.length ? `<details class="card wtxt" style="margin-top:12px"${doneSets && wd >= wn ? '' : ' open'}><summary class="eyebrow">Échauffement · ${warmMin(L.warm)} min${wn ? ` · <span class="wcnt${wd >= wn ? ' ok' : ''}">${wd}/${wn}</span>` : ''}</summary>${warmTable(L.warm, false, L)}</details>` : ''}
     ${ct.length ? `<details class="card wtxt" style="margin-top:8px"><summary class="eyebrow">Retour au calme, à la fin · ${L.cool.min} min</summary>${coolTable(L.cool)}</details>` : ''}
-    <div class="livehead"><span class="chiptag">${L.kind === 'gym' ? 'Musculation' : L.kind === 'class' ? 'Cours collectif' : 'Sprint'} · ${doneSets}/${all}</span>${gA ? `<b>${fx(gA.min)} min</b>` : ''}</div>
+    <div class="livehead"><span class="chiptag">${L.kind === 'gym' ? 'Musculation' : L.kind === 'class' ? 'Cours collectif' : 'Sprint'} · ${doneSets}/${all}</span>${gA ? `<b>${fx(gA.min)} min</b>` : ''}</div>${L.kind === 'track' && typeof xPiste === 'function' ? xPiste() : ''}
     ${L.kind === 'track' ? `<div class="edrow" style="margin-top:10px;grid-template-columns:1fr 1fr"><label>Chaussures<select class="mini-in" data-lmeta="shoes">${['', 'Pointes carbone', 'Pointes', 'Running fractionné', 'Running long'].map(o => `<option${(L.shoes || '') === o ? ' selected' : ''}>${o}</option>`).join('')}</select></label><label>Lieu<select class="mini-in" data-lmeta="place">${['', ...PLACES].map(o => `<option${(L.place || '') === o ? ' selected' : ''}>${o}</option>`).join('')}</select></label><label>Conditions<select class="mini-in" data-lmeta="cond">${['', 'Piste, vent favorable', 'Piste, sans vent', 'Piste, vent contraire', 'Indoor', 'Pluie'].map(o => `<option${(L.cond || '') === o ? ' selected' : ''}>${o}</option>`).join('')}</select></label></div>` : ''}
     ${L.fill ? `<p class="small muted" style="margin:10px 4px 0">Tout est rempli comme prévu. Corrige ce qui a changé et décoche ce que tu n'as pas fait.</p>` : ''}
     ${L.kind === 'gym' && typeof isPC === 'function' && isPC() ? liveTable() : liveList()}
@@ -10822,6 +10822,7 @@ function fJournal() {
           <div class="list meal">${its.map(it => `<button class="rowbtn" data-fitem="${it.i}"><span><b>${esc(it.n)}</b><span class="meta">${fx(it.g)} g · P ${fx(it.p)} · G ${fx(it.c)} · L ${fx(it.f)}</span></span><span class="kc">${fx(it.kcal)}</span></button>`).join('')}
           <button class="addbtn" data-fadd="${m}">+ Ajouter un aliment</button>${!its.length && hasP ? `<button class="addbtn" data-fplanmeal="${m}" style="color:var(--fg2);font-weight:500">Remettre le ${lab.toLowerCase()} du plan</button>` : ''}${!its.length && hasY ? `<button class="addbtn" data-fcopy="${m}" style="color:var(--fg2);font-weight:500">Reprendre le ${lab.toLowerCase()} de la veille</button>` : ''}</div></section>`; }).join('')}</div>`; })()}
       <div class="card"><span class="eyebrow">Carences possibles <small style="text-transform:none;letter-spacing:0;font-weight:500">de la plus à la moins importante</small></span>${carenceHtml()}</div>
+      ${k === TODAY && typeof xEau === 'function' ? xEau() : ''}
       <div class="card wfood"><div><span class="eyebrow">Aliment de la semaine</span><p style="margin:6px 0 0"><b>${esc(weekFood()[0])}</b></p><p class="small muted" style="margin:4px 0 0">${esc(weekFood()[1])}.</p></div><button type="button" class="chip on" data-fweek>+ Ajouter</button></div>
     </div>
     ${detailsBox(g.fromPlan ? 'Objectifs = les totaux de ton plan alimentaire, identiques chaque jour. Le calcul de ta dépense est dans Objectifs.' : `Objectifs de la semaine calculés sur ton poids Withings (${fx(g.w, 1)} kg) et ta dépense. Détail dans Objectifs.`)}${footer()}`;

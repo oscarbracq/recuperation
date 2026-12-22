@@ -2788,29 +2788,72 @@ html.one[data-mod="X"]{--o1:#000!important;--o2:#000!important;--o3:#000!importa
 html.one[data-mod="X"],html.one .tab-ghost.gv-x-page{--accent:#FF5A4E;--accent-soft:rgba(255,90,78,.18);--one-c:#FF5A4E}
 html.one.one-x :is(.one-hai,.one-act,.one-hset,.one-hmen,.one-hcap){opacity:0!important;pointer-events:none!important}
 html.one #x-view{will-change:transform}
-.xseg{margin-top:12px}
 .xgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .xgrid>.card{margin:0!important}
-.card.xt{display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;font:inherit;color:inherit;cursor:pointer;min-height:98px;border:0}
-.xt .xn{font-size:.84rem;font-weight:600;line-height:1.25;color:var(--fg2,var(--fg3))}.xt .xv{font-size:1.2rem;line-height:1.2;margin-top:auto;padding-top:6px;font-variant-numeric:tabular-nums}.xt .xv.no{font-size:.95rem;font-weight:600;color:var(--fg3)}
-.xt small{font-size:.76rem;line-height:1.3;color:var(--fg2,var(--fg3))}
 .card.xbig{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;font:inherit;color:inherit;cursor:pointer;min-height:124px;border:0}
 .xbig svg{width:30px;height:30px;fill:none;stroke:var(--accent);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;margin-bottom:auto}.xbig b{font-size:1.05rem}.xbig small{font-size:.78rem;color:var(--fg3);line-height:1.3}
-.card:is(.xt,.xbig):active{transform:scale(.97);transition:transform .1s ease-out}
+.card.xbig:active{transform:scale(.97);transition:transform .1s ease-out}
 .xvids{margin-top:0}
 .xprog{--T:var(--accent);--ink:var(--fg);--ink3:var(--fg3)}.xprog svg{width:100%;height:auto;overflow:visible}.xprog svg text{font-size:11px;fill:var(--fg3)}
 .xpts .xh{margin:10px 0 4px;font-size:.8rem;font-weight:700;color:var(--fg3)}
 .xpt{display:block;width:100%;text-align:left;font:inherit;color:inherit;background:none;border:0;padding:8px 0 8px 18px;position:relative;cursor:pointer}.xpt b{display:block;font-size:.95rem}.xpt small{color:var(--fg3);font-size:.8rem}
 .xpt::before{content:"";position:absolute;left:2px;top:15px;width:8px;height:8px;border-radius:4px;background:var(--good,#30D158)}.xpt.no::before{background:var(--bad,#FF453A)}
 .xfilm{margin-top:16px!important}.xfilm summary{font-weight:600;cursor:pointer}.xfilm table{width:100%;border-collapse:collapse;margin-top:8px;font-size:.84rem}.xfilm :is(td,th){text-align:left;padding:7px 6px 7px 0;vertical-align:top;border-top:1px solid var(--line,rgba(127,127,127,.2))}.xfilm tr:first-child th{border:0}
-.xrec{margin-top:14px;display:flex;flex-direction:column;gap:2px}.xrec b{font-size:1.7rem;font-variant-numeric:tabular-nums}.xrec small{color:var(--fg3)}
 @media (min-width:980px){.xgrid,.xvids{grid-template-columns:repeat(4,minmax(0,1fr))}}
-.btn.xb{margin:0;padding-left:8px;padding-right:8px;font-size:.92rem}
 #pane.sefull #pane-title{color:#f5f5f7}
 html.one[data-theme="light"][data-mod="X"]{--o1:#f2f2f7!important;--o2:#f2f2f7!important;--o3:#f2f2f7!important;--band:#f2f2f7!important;--top:#f2f2f7}
 @media (prefers-color-scheme:light){html.one:not([data-theme])[data-mod="X"]{--o1:#f2f2f7!important;--o2:#f2f2f7!important;--o3:#f2f2f7!important;--band:#f2f2f7!important;--top:#f2f2f7}}
 html.one.one-x[data-theme="light"] .one-mods button b{color:#1c1c1e}
 @media (prefers-color-scheme:light){html.one.one-x:not([data-theme]) .one-mods button b{color:#1c1c1e}}
+/* ---------- v224 (bêta) : page Tests refaite, toile fiable, outils du téléphone ---------- */
+.xi{flex:none;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent)}
+.xi svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.rowbtn.xr{gap:12px;min-height:60px;transition:background .12s ease}.rowbtn.xr:not(div):active{background:color-mix(in srgb,var(--fg) 6%,transparent)}
+.xr .xm{flex:1;min-width:0}.xr .xm b{font-size:1rem;line-height:1.25}.xr .meta{margin-top:2px;line-height:1.35}
+.xr .xval{flex:none;max-width:42%;text-align:right;font-variant-numeric:tabular-nums;color:var(--fg);font-size:.9375rem}.xr .xval b{display:inline;font-size:1rem;font-weight:700}.xr .xval em{font-style:normal;color:var(--accent);font-size:.8125rem;font-weight:600}.xr .xval.off{color:var(--fg3)}.xr .xval s{color:var(--fg3);font-size:.875rem}
+.rowbtn.xr.off{opacity:.62}.xsub{display:block;font-size:.8125rem;color:var(--fg2);margin-top:2px;line-height:1.35}
+.xtag{display:inline-block;font-style:normal;font-size:.6875rem;font-weight:700;line-height:1;padding:3px 7px;border-radius:99px;vertical-align:1px;white-space:nowrap}
+.xtag.ok{color:var(--good);background:color-mix(in srgb,var(--good) 16%,transparent)}.xtag.no{color:var(--warn);background:color-mix(in srgb,var(--warn) 17%,transparent)}
+.card.xnew{display:flex;align-items:center;gap:12px;width:100%;text-align:left;font:inherit;color:inherit;padding:12px 16px;margin-top:14px!important}.xnew>span:nth-child(2){flex:1;min-width:0}.xnew b{display:block;font-size:1rem}.xnew small{color:var(--fg2);font-size:.8125rem}.xnew>svg{width:12px;height:12px;color:var(--fg3);flex:none}.card.xnew:active{transform:scale(.985);transition:transform .1s ease-out}
+.card.xnext{margin-top:12px!important}.xnext h3{margin:6px 0 4px;font-size:1.375rem;line-height:1.2;letter-spacing:-.012em}.xnext p{margin:0;color:var(--fg2);font-size:.9375rem;line-height:1.4}.xnext p.w{margin-top:4px;color:var(--fg)}.xnext .btn{margin-top:14px}
+.xnb{flex:none;width:28px;height:28px;border-radius:14px;display:grid;place-items:center;background:var(--card2);font-size:.8125rem;font-weight:700;font-variant-numeric:tabular-nums}.xsee{flex:none;color:var(--accent);font-weight:600;font-size:.9375rem}
+.card.xscore{display:flex;align-items:center;gap:16px;margin-top:14px}.xscore>div{flex:none}.xscore b{font:700 2.6rem/1 var(--display);letter-spacing:-.03em;font-variant-numeric:tabular-nums}.xscore span{color:var(--fg3);font-size:.875rem;margin-left:4px}.xscore p{margin:0;color:var(--fg2);font-size:.9375rem;line-height:1.4}
+.xpis{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.xpis button{display:flex;flex-direction:column;align-items:center;gap:7px;padding:12px 2px 10px;border:0;border-radius:16px;background:var(--card);color:var(--fg);font:inherit;min-width:0;cursor:pointer}.xpis b{font-size:.75rem;font-weight:600;line-height:1.2;text-align:center}.xpis button:active{transform:scale(.96);transition:transform .1s ease-out}.livehead+.xpis{margin-top:10px}
+.btn.xbtn{margin-top:12px}.xnote{margin:12px 6px 10px;color:var(--fg2);font-size:.875rem;line-height:1.4;text-align:center}
+.card.xlast{margin-top:14px;text-align:center}.xbigv{display:block;font:700 2.75rem/1.1 var(--display);letter-spacing:-.03em;font-variant-numeric:tabular-nums}.xbigv.no{font-size:1.375rem;letter-spacing:-.01em}.xlast p{margin:6px 0 0;color:var(--fg2);font-size:.9375rem}.xwhy{color:var(--warn)!important;font-size:.875rem!important}
+.xtwo{display:grid;grid-template-columns:1fr 1fr;gap:12px;text-align:center}.xtwo b{display:block;font:700 2.25rem/1.1 var(--display);letter-spacing:-.02em;font-variant-numeric:tabular-nums}.xtwo span{color:var(--fg2);font-size:.875rem}
+.xcurve{display:block;width:100%;height:auto;margin-top:12px;overflow:visible}.xcurve polyline{fill:none;stroke:color-mix(in srgb,var(--accent) 55%,transparent);stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round}.xcurve circle{fill:var(--accent)}.xcurve circle.no{fill:var(--card);stroke:var(--warn);stroke-width:2}.xcurve text{font-size:11px;font-weight:600;fill:var(--fg)}.xcurve text.d{font-weight:400;fill:var(--fg3)}
+.xhow{flex-wrap:wrap}.xhist{gap:10px}.xhist .l{flex:1;min-width:0}.xhist .hint{display:block}
+.xrule p{margin:0;font-size:.9375rem;line-height:1.9}.card.xrule{margin-top:14px}.xfilm td:first-child{white-space:nowrap;font-weight:600;padding-right:12px}.xfilm>table{margin-top:0}.xfilm>table tr:first-child td{border:0}
+.hxsrc{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;margin-top:12px;padding:12px 2px 0;border:0;border-top:1px solid var(--line);background:none;color:inherit;font:inherit;text-align:left}.hxsrc b{display:block;font-size:.9375rem}.hxsrc small{color:var(--fg2);font-size:.8125rem}.hxsrc svg{width:12px;height:12px;color:var(--fg3);flex:none}.hxdb{display:block;color:var(--warn)!important}
+/* les outils : un dessin, trois lignes, un gros bouton */
+.card.otcard{margin:14px 0 12px;text-align:center}.otfig{display:block;width:104px;height:auto;fill:none;stroke:var(--fg);stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round}.otfig.big{width:min(230px,70%);margin:2px auto 8px}.otfig.wide{width:min(340px,100%);margin:0 auto 8px;stroke-width:3}
+.otfig .g{stroke:var(--fg3);stroke-width:2.4}.otfig .a{stroke:var(--accent);stroke-width:2.6;stroke-dasharray:5 5}.otfig .d{stroke:var(--fg3);stroke-width:1.6;stroke-dasharray:3 5}.otfig .ph{fill:var(--accent);stroke:none}.otfig text{fill:var(--fg2);stroke:none;font-size:14px;font-weight:600}
+.ott{display:block;font-size:1.25rem;letter-spacing:-.01em;margin-bottom:8px}.otl{margin:0;padding:0;list-style:none;counter-reset:o;text-align:left;display:grid;gap:9px}.otl li{counter-increment:o;display:flex;gap:11px;font-size:.9688rem;line-height:1.38}.otl li::before{content:counter(o);flex:none;width:23px;height:23px;border-radius:12px;background:var(--card2);display:grid;place-items:center;font-size:.8125rem;font-weight:700;color:var(--fg2)}
+.otsay{margin:12px 0 0;font-size:1rem;line-height:1.42}.otdemo{margin:0 0 8px;color:var(--warn);font-size:.8125rem;font-weight:600}
+.mobl{display:grid;gap:10px;margin-top:14px}.mobl .card{display:flex;align-items:center;gap:16px;width:100%;text-align:left;font:inherit;color:inherit;padding:10px 16px}.mobl .card span{flex:1;min-width:0}.mobl b{display:block;font-size:1.0625rem}.mobl small{color:var(--fg2);font-size:.875rem;font-variant-numeric:tabular-nums}.mobl .card:active{transform:scale(.985);transition:transform .1s ease-out}
+.otring{position:relative;width:min(230px,62vw);aspect-ratio:1;margin:8px auto}.otring svg{width:100%;height:100%;transform:rotate(-90deg)}.otring circle{fill:none;stroke:var(--card2);stroke-width:12}.otring circle.p{stroke:var(--accent);stroke-linecap:round}.otring>div{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}.otring b{font:700 3.75rem/1 var(--display);letter-spacing:-.04em;font-variant-numeric:tabular-nums}.otring span{color:var(--fg2);font-size:.9375rem;margin-top:6px}
+.otside{margin:0;font-size:1.25rem;font-weight:700}.otmsg{margin:8px 0 0;font-size:1.0625rem;color:var(--fg2);min-height:1.5em}.otdots{display:flex;gap:9px;justify-content:center;margin-top:12px}.otdots i{width:11px;height:11px;border-radius:6px;background:var(--card2)}.otdots i.on{background:var(--good)}
+.otgauge{position:relative;height:10px;border-radius:5px;background:var(--card2);margin:40px 14px 30px}.otgauge i{position:absolute;top:0;bottom:0;border-radius:0 5px 5px 0;background:color-mix(in srgb,var(--good) 60%,transparent)}.otgauge b{position:absolute;top:-8px;width:26px;height:26px;margin-left:-13px;border-radius:13px;display:grid;place-items:center;background:var(--fg);color:var(--card);font-size:.8125rem}.otgauge b.D{background:var(--accent);color:#fff}.otgauge small{position:absolute;top:22px;transform:translateX(-50%);color:var(--fg3);font-size:.75rem}
+.otbars{display:flex;gap:14px;justify-content:center;align-items:flex-end;margin-top:16px}.otbars span{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:.8125rem;color:var(--fg2);font-variant-numeric:tabular-nums}.otbars i{width:34px;border-radius:8px;background:color-mix(in srgb,var(--accent) 70%,transparent)}.otbars.rea{gap:6px;min-height:60px}.otbars.rea i{width:16px;border-radius:5px}.otbars .no i{background:var(--fg3)}
+.card.otcard .stats{margin-top:16px;grid-template-columns:repeat(auto-fit,minmax(80px,1fr))}.otcard .stats b{display:block;font-size:1.25rem;font-variant-numeric:tabular-nums}.otcard .stats span{color:var(--fg2);font-size:.8125rem}.otcard .vares{text-align:left;margin-top:14px;font-size:.9375rem}
+.eqt{display:block;width:100%;max-width:150px;margin:0 auto 4px;overflow:visible}.eqt :is(circle,path){fill:none;stroke:var(--line);stroke-width:1.2}.eqt polyline{fill:none;stroke:var(--accent);stroke-width:1.5;stroke-linejoin:round}.eqt .dot{fill:var(--accent);stroke:none}
+.mtr{padding-top:22px}.mtrp{display:flex;justify-content:center;gap:22px}.mtrp i{width:92px;height:92px;border-radius:46px;background:var(--card2);display:grid;place-items:center;font:700 1.75rem var(--display);color:var(--fg3)}.mtrp i.on{background:var(--accent);color:#fff;transform:scale(1.06)}.mtrv{display:block;margin-top:16px;font:700 3.5rem/1 var(--display);letter-spacing:-.04em;font-variant-numeric:tabular-nums}.mtrb{display:flex;justify-content:center;gap:14px;margin-top:12px}.mtrb .chip{width:58px;height:46px;font-size:1.5rem;font-weight:600;padding:0}.mtrc{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:0}
+.reag{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.reapad{position:relative;overflow:hidden;margin-top:14px;height:min(54vh,430px);border-radius:26px;background:var(--card2);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:pointer}.reapad b{position:relative;font:700 2.25rem/1.1 var(--display);letter-spacing:-.02em}.reapad small{position:relative;color:var(--fg2);font-size:.9375rem}.reapad.go{background:#1FA34A}.reapad.go :is(b,small){color:#fff}.reapad.no{background:color-mix(in srgb,var(--bad) 30%,var(--card2))}.reapad i{position:absolute;top:0;bottom:0;width:50%;background:transparent}.reapad i.g{left:0;border-right:1px solid var(--line)}.reapad i.d{right:0}.reapad.l i.g,.reapad.r i.d{background:#1FA34A}
+/* la caméra en grand : l'image d'abord, les commandes dessous ; à droite quand l'écran est couché */
+.olay{position:fixed;inset:0;z-index:90;background:#000;color:#fff;display:flex;flex-direction:column;--fg:#fff;--fg2:rgba(255,255,255,.72);--fg3:rgba(255,255,255,.5);--card2:rgba(255,255,255,.14);--line:rgba(255,255,255,.16);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);animation:olin .22s ease-out;touch-action:none}
+@keyframes olin{from{opacity:0}}
+.olst{flex:1;min-height:0;min-width:0;display:grid;place-items:center;padding:58px 0 8px}.olbox{position:relative;overflow:hidden;background:#111}.olbox>:is(video,canvas){display:block;width:100%;height:100%}.olpose{position:absolute;inset:0;pointer-events:none}
+.olx{position:absolute;top:calc(12px + env(safe-area-inset-top));right:calc(12px + env(safe-area-inset-right));width:44px;height:44px;border-radius:22px;background:rgba(255,255,255,.16);display:grid;place-items:center;z-index:3}.olx svg{width:22px;height:22px;stroke:#fff;stroke-width:2.4;stroke-linecap:round;fill:none}
+.olhud{flex:none;padding:12px 20px 22px;text-align:center;display:flex;flex-direction:column;gap:8px;min-height:236px}.olhud p{margin:0;color:var(--fg2);font-size:1rem;line-height:1.4}.olhud .btn{margin-top:4px}.olhud .btn.ghost{background:rgba(255,255,255,.14);color:#fff}.olt{font-size:1.375rem;letter-spacing:-.01em;line-height:1.25}.olbig{font:700 3.75rem/1 var(--display);letter-spacing:-.04em;font-variant-numeric:tabular-nums}.olbig small{font-size:1.375rem;letter-spacing:0;color:var(--fg2)}.olhud .olsub{font-size:.875rem;color:var(--fg3)}.olhud .olwarn{color:var(--warn);font-size:.875rem}.olwarn:empty{display:none}
+.olchips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}.olchips span{padding:5px 11px;border-radius:99px;background:var(--card2);font-size:.875rem;font-variant-numeric:tabular-nums}.olchips .on{background:var(--good);color:#04210D;font-weight:700}.olz{display:flex;align-items:center;gap:12px;font-size:.9375rem;color:var(--fg2)}.olz input{flex:1;accent-color:var(--accent)}
+.celln{position:absolute;top:0;bottom:0;width:3px;margin-left:-1.5px;background:var(--accent);box-shadow:0 0 0 1px rgba(0,0,0,.35)}.celln b{position:absolute;top:8px;left:50%;transform:translateX(-50%);min-width:26px;height:26px;padding:0 8px;border-radius:13px;background:var(--accent);color:#fff;font:700 .8125rem/26px var(--display);text-align:center}.olbox.rot .celln{left:0;right:0;width:auto;height:3px;margin:-1.5px 0 0;bottom:auto}.olbox.rot .celln b{top:50%;left:8px;transform:translateY(-50%)}
+.celln::after{content:"";position:absolute;inset:0 -22px}.olbox.rot .celln::after{inset:-22px 0}.olbox.arm .celln{background:var(--good)}.olbox.arm .celln b{background:var(--good);color:#04210D}
+.olsee{position:absolute;border:2px solid rgba(255,255,255,.9);border-radius:10px;opacity:0;transition:opacity .15s ease;pointer-events:none}.olsee.on{opacity:.75}
+.poss{display:grid;gap:7px;text-align:left}.poss>div{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 12px;border-radius:12px;background:rgba(255,255,255,.09)}.poss span{font-size:.9375rem;line-height:1.25}.poss small{display:block;color:var(--fg3);font-size:.75rem}.poss b{font:700 1.25rem var(--display);font-variant-numeric:tabular-nums;white-space:nowrap}.poss .ok b{color:var(--good)}.poss .no b{color:var(--warn)}
+@media (orientation:landscape) and (max-height:560px){.olay{flex-direction:row}.olst{padding:8px 0 8px 8px}.olhud{width:min(310px,40vw);min-height:0;justify-content:center;padding:52px 18px 14px;overflow:auto}.olbig{font-size:3rem}}
+@media (min-width:980px){.xgrid{grid-template-columns:1fr 1fr!important}.olhud{width:min(520px,100%);margin:0 auto}.mobl{grid-template-columns:1fr 1fr}#x-view .xlist .rowbtn.xr{min-height:62px}}
+@media (prefers-reduced-motion:reduce){.olay{animation:none}}
 </style>
 
 <div class="aura" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
@@ -3810,8 +3853,8 @@ function vaUI() {
 }
 async function vaSave() {
   const R = vaCompute(); if (!R.rec) return;
-  if (R.rec.type === 'hfv') { if (VA.opt?.onSave) { const cb = VA.opt.onSave; cb(R.rec); closePane(); toast(`Sprint enregistré : 30 m en ${fx(R.rec.res.t30, 2)} s`); } return; }
-  const j = {id: uid(), date: TODAY, src: 'video', ...R.rec};
+  if (R.rec.type === 'hfv') { if (VA.opt?.onSave) { const cb = VA.opt.onSave; cb({...R.rec, fps: VA.capFps}); closePane(); toast(`Sprint enregistré : 30 m en ${fx(R.rec.res.t30, 2)} s`); } return; }
+  const j = {id: uid(), date: TODAY, src: 'video', fps: VA.capFps || null, ...R.rec};
   if (await saveJumps([...jumps(), j])) {
     const b = jBest(j.type, j.side); toast(b && b.id === j.id ? `Nouveau record : ${jFmt(j)}` : `Enregistré : ${jFmt(j)}`, 4000);
     if (VA.opt?.onSave) { const cb = VA.opt.onSave; cb(j); closePane(); return; }
@@ -3969,10 +4012,10 @@ function hfvRender() {
 }
 async function hfvSave() {
   const free = HFW.runs.filter(r => !r.sled).sort((a, b) => b.res.Pmax - a.res.Pmax)[0]; if (!free) return; const lv = hfvLV();
-  const t = {type: 'hfv', date: TODAY, m: +HFW.m, h: +HFW.h, T: +HFW.T, splits: free.splits, ...Object.fromEntries(Object.entries(free.res).map(([k, v]) => [k, v == null ? null : +v.toFixed(4)])),
+  const t = {type: 'hfv', date: TODAY, fps: free.fps || null, m: +HFW.m, h: +HFW.h, T: +HFW.T, splits: free.splits, ...Object.fromEntries(Object.entries(free.res).map(([k, v]) => [k, v == null ? null : +v.toFixed(4)])),
     runs: HFW.runs.map(r => ({sled: r.sled || 0, mu: r.mu, vmax: +r.res.vmax.toFixed(3), F0: +r.res.F0.toFixed(3), t30: +r.res.t30.toFixed(3)})), ...(lv ? {L0: +lv.L0.toFixed(1)} : {})};
   S.tset = {...(S.tset || {}), tests: [...tests(), t]};
-  const js = [10, 20, 30].filter(d => free.split?.[d]).map(d => ({id: uid(), type: 'spr' + d, date: TODAY, src: 'video', t: +free.split[d].toFixed(3)}));
+  const js = [10, 20, 30].filter(d => free.split?.[d]).map(d => ({id: uid(), type: 'spr' + d, date: TODAY, src: 'video', fps: free.fps || null, t: +free.split[d].toFixed(3)}));
   if (await dbSet('settings/training', S.tset)) { if (js.length) await saveJumps([...jumps(), ...js]); toast('Profil force-vitesse en sprint enregistré'); closePane(); renderMod(); }
 }
 document.addEventListener('click', e => {
@@ -3980,7 +4023,7 @@ document.addEventListener('click', e => {
   if ((b = at('[data-hfstep]'))) { hfvGrab(); HFW.step = +b.dataset.hfstep; paneRender(); $('#pane-scroll').scrollTop = 0; return; }
   if ((b = at('[data-hfdel]'))) { HFW.runs.splice(+b.dataset.hfdel, 1); paneRender(); return; }
   if ((b = at('[data-hffilm]'))) { hfvGrab(); const sled = b.dataset.hffilm === '1' ? +HFW.sled || 0 : 0, mu = +HFW.mu || .35;
-    vaPane('hfv', {m: HFW.m, h: HFW.h, T: HFW.T, sled, mu, onSave: j => { HFW.runs.push({sled, mu, res: j.res, splits: j.splits, split: j.split}); restStart(sled ? 420 : 270); }}); return; }
+    vaPane('hfv', {m: HFW.m, h: HFW.h, T: HFW.T, sled, mu, onSave: j => { HFW.runs.push({sled, mu, res: j.res, splits: j.splits, split: j.split, fps: j.fps}); restStart(sled ? 420 : 270); }}); return; }
   if (at('[data-hfsave]')) { hfvSave(); return; }
 });
 /* ---------- guided protocols: 5RM, left/right symmetry, force-velocity ---------- */
@@ -5788,7 +5831,7 @@ function vToday() {
         <div class="state"><span class="pill ${z}"><i></i>${ZONE[z]}</span><p class="small muted" style="width:100%;text-align:center">${ZONE_SUB[z]}</p></div>
         <div class="target"><span class="eyebrow">${high ? 'Jour d\'entraînement' : 'Jour de récupération'} · objectif d'effort</span><b>${tgt.lvl[2]} <span class="muted">· ${tgt.lvl[0]} à ${tgt.lvl[1]} sur 21</span></b><div class="effbar">${EFFORT.map(([a, b, n]) => `<span class="${n === tgt.lvl[2] ? 'on' : ''}" style="flex:${b - a}">${n}</span>`).join('')}</div>${effScale(effT)}</div>
       </article>
-      ${coachRecovery(rec, tgt, kG)}
+      ${coachRecovery(rec, tgt, kG)}${typeof xMatin === 'function' ? xMatin() : ''}
       ${recParts(kG)}${sleepParts(kG)}${effortParts()}
       ${rec?.ill ? '<div class="card ill"><b>Possible début d\'infection</b><p class="small" style="margin:6px 0 0">Ta respiration ou ta température de peau de la nuit sortent de ta normale. Journée calme, hydrate-toi, et pas d\'intensité tant que ça ne redescend pas.</p></div>' : ''}
       ${diagHtml(recDiag(), 'Tendances')}
@@ -8955,7 +8998,7 @@ function go(mod, push = true) {
   if (push && mod !== 'home') try { history.pushState({mod}, ''); } catch (e) {}
   pcSync();
 }
-addEventListener('popstate', e => { if (POP_SKIP) { POP_SKIP = false; return; } if (PLFS.on && !S.sheet && !P.stack.length) { try { history.pushState({mod: S.mod, plan: true}, ''); } catch (err) {} return; } if (S.sheet) { closeSheet(true); return; } if (P.stack.length) { closePane(); if (!(typeof HXO !== 'undefined' && HXO.on && e.state?.hxo === HXO.tok)) try { history.pushState({mod: S.mod}, ''); } catch (err) {} return; } if ((e.state?.mod || 'home') === S.mod) return; go(e.state?.mod || 'home', false); });
+addEventListener('popstate', e => { if (POP_SKIP) { POP_SKIP = false; return; } if (typeof OL !== 'undefined' && OL.on) { if (e.state?.ol !== OL.on.tok) olClose(true); return; } if (PLFS.on && !S.sheet && !P.stack.length) { try { history.pushState({mod: S.mod, plan: true}, ''); } catch (err) {} return; } if (S.sheet) { closeSheet(true); return; } if (P.stack.length) { closePane(); if (!(typeof HXO !== 'undefined' && HXO.on && e.state?.hxo === HXO.tok)) try { history.pushState({mod: S.mod}, ''); } catch (err) {} return; } if ((e.state?.mod || 'home') === S.mod) return; go(e.state?.mod || 'home', false); });
 function renderMod(force) {
   if (S.mod === 'home' && (HP.el || HP.busy)) return;
   const el = S.mod === 'home' ? $('#home-view') : S.mod === 'T' ? $('#t-view') : S.mod === 'N' ? $('#f-view') : S.mod === 'X' ? $('#x-view') : null;
@@ -9670,7 +9713,7 @@ function tToday() {
       // The day's sessions are shown under their week, not up here.
       if (S.live || today.length) return ''; return `<p class="pmsg">${esc(trainMsg(p, done))}</p>`; })()}</header>
     <div class="stack">${live}${ask}
-      <div class="wk2 pc3"><div class="stack">${typeof adWrap === 'function' ? adWrap('gym', sc('gym')) : sc('gym')}${tMore('gym')}</div><div class="stack">${typeof adWrap === 'function' ? adWrap('track', sc('track')) : sc('track')}${tMore('track')}</div></div>
+      <div class="wk2 pc3"><div class="stack">${typeof adWrap === 'function' ? adWrap('gym', sc('gym')) : sc('gym')}${tMore('gym')}</div><div class="stack">${typeof adWrap === 'function' ? adWrap('track', sc('track')) : sc('track')}${typeof xPiste === 'function' ? xPiste() : ''}${tMore('track')}</div></div>
       ${coachCard()}
       ${main}
     </div>
@@ -11282,7 +11325,7 @@ function liveBody() {
   const wt = warmText(L.warm), ct = coolText(L.cool), wn = (L.warm?.sel?.length || 0) + (L.warmX?.length || 0), wd = Object.values(L.warmOk || {}).filter(Boolean).length;
   return `${liveTimeCard()}${typeof formCard === 'function' ? formCard() : ''}${wt.length || L.warmX?.length ? `<details class="card wtxt" style="margin-top:12px"${doneSets && wd >= wn ? '' : ' open'}><summary class="eyebrow">Échauffement · ${warmMin(L.warm)} min${wn ? ` · <span class="wcnt${wd >= wn ? ' ok' : ''}">${wd}/${wn}</span>` : ''}</summary>${warmTable(L.warm, false, L)}</details>` : ''}
     ${ct.length ? `<details class="card wtxt" style="margin-top:8px"><summary class="eyebrow">Retour au calme, à la fin · ${L.cool.min} min</summary>${coolTable(L.cool)}</details>` : ''}
-    <div class="livehead"><span class="chiptag">${L.kind === 'gym' ? 'Musculation' : L.kind === 'class' ? 'Cours collectif' : 'Sprint'} · ${doneSets}/${all}</span>${gA ? `<b>${fx(gA.min)} min</b>` : ''}</div>
+    <div class="livehead"><span class="chiptag">${L.kind === 'gym' ? 'Musculation' : L.kind === 'class' ? 'Cours collectif' : 'Sprint'} · ${doneSets}/${all}</span>${gA ? `<b>${fx(gA.min)} min</b>` : ''}</div>${L.kind === 'track' && typeof xPiste === 'function' ? xPiste() : ''}
     ${L.kind === 'track' ? `<div class="edrow" style="margin-top:10px;grid-template-columns:1fr 1fr"><label>Chaussures<select class="mini-in" data-lmeta="shoes">${['', 'Pointes carbone', 'Pointes', 'Running fractionné', 'Running long'].map(o => `<option${(L.shoes || '') === o ? ' selected' : ''}>${o}</option>`).join('')}</select></label><label>Lieu<select class="mini-in" data-lmeta="place">${['', ...PLACES].map(o => `<option${(L.place || '') === o ? ' selected' : ''}>${o}</option>`).join('')}</select></label><label>Conditions<select class="mini-in" data-lmeta="cond">${['', 'Piste, vent favorable', 'Piste, sans vent', 'Piste, vent contraire', 'Indoor', 'Pluie'].map(o => `<option${(L.cond || '') === o ? ' selected' : ''}>${o}</option>`).join('')}</select></label></div>` : ''}
     ${L.fill ? `<p class="small muted" style="margin:10px 4px 0">Tout est rempli comme prévu. Corrige ce qui a changé et décoche ce que tu n'as pas fait.</p>` : ''}
     ${L.kind === 'gym' && typeof isPC === 'function' && isPC() ? liveTable() : liveList()}
@@ -12158,6 +12201,7 @@ function fJournal() {
           <div class="list meal">${its.map(it => `<button class="rowbtn" data-fitem="${it.i}"><span><b>${esc(it.n)}</b><span class="meta">${fx(it.g)} g · P ${fx(it.p)} · G ${fx(it.c)} · L ${fx(it.f)}</span></span><span class="kc">${fx(it.kcal)}</span></button>`).join('')}
           <button class="addbtn" data-fadd="${m}">+ Ajouter un aliment</button>${!its.length && hasP ? `<button class="addbtn" data-fplanmeal="${m}" style="color:var(--fg2);font-weight:500">Remettre le ${lab.toLowerCase()} du plan</button>` : ''}${!its.length && hasY ? `<button class="addbtn" data-fcopy="${m}" style="color:var(--fg2);font-weight:500">Reprendre le ${lab.toLowerCase()} de la veille</button>` : ''}</div></section>`; }).join('')}</div>`; })()}
       <div class="card"><span class="eyebrow">Carences possibles <small style="text-transform:none;letter-spacing:0;font-weight:500">de la plus à la moins importante</small></span>${carenceHtml()}</div>
+      ${k === TODAY && typeof xEau === 'function' ? xEau() : ''}
       <div class="card wfood"><div><span class="eyebrow">Aliment de la semaine</span><p style="margin:6px 0 0"><b>${esc(weekFood()[0])}</b></p><p class="small muted" style="margin:4px 0 0">${esc(weekFood()[1])}.</p></div><button type="button" class="chip on" data-fweek>+ Ajouter</button></div>
     </div>
     ${detailsBox(g.fromPlan ? 'Objectifs = les totaux de ton plan alimentaire, identiques chaque jour. Le calcul de ta dépense est dans Objectifs.' : `Objectifs de la semaine calculés sur ton poids Withings (${fx(g.w, 1)} kg) et ta dépense. Détail dans Objectifs.`)}${footer()}`;
@@ -16898,6 +16942,55 @@ document.addEventListener('click', async e => {
 document.addEventListener('change', e => { if (e.target.matches?.('[data-spover]')) { CSP.over = e.target.checked; paneRender(); } });
 document.addEventListener('input', e => { const k = e.target.dataset?.spk; if (!k) return; CSP[k] = e.target.type === 'number' ? Math.max(1, +e.target.value || 1) : e.target.value; if (k === 'comp') { const w = ctWeeks(ctStart('track'), CSP.comp); if (w) { CSP.weeks = w; const i = document.querySelector('[data-spk="weeks"]'); if (i) i.value = w; } const s2 = document.querySelector('[data-spwk]'); if (s2) s2.textContent = ctWkTxt('track', CSP.comp); } if (k === 'paste') { spParse(CSP.paste); paneRender(); } });
 
+/* ================= Fiabilité : ce qui a le droit de nourrir la toile (bêta, décembre 2026) =================
+   Chaque résultat est « sûr » ou « à confirmer », avec sa raison en quelques mots. Seuls les résultats sûrs, de moins
+   de 6 mois, entrent dans les qualités physiques du Profil.
+   · Saut filmé : valeur possible, caméra à 120 images/s ou plus (une image = 8 ms, soit ± 1,2 cm sur un saut de 40 cm),
+     et deux essais à 5 % près (My Jump, même principe à 120-240 images/s : 1,1 à 1,3 cm d'écart avec une plateforme,
+     Balsalobre 2015). Un saut mesuré par My Jump, un tapis ou une plateforme compte tout de suite.
+   · Rebonds (temps de contact) : 240 images/s ou une machine. À 120 images/s, un contact de 100 ms est lu à ± 8 ms.
+   · Chrono : officiel, cellules, cellule photo de l'appli, ou vidéo assez rapide. À la main, jamais : l'erreur
+     (0,1 à 0,2 s, Hetzler 2008) dépasse ce qu'on gagne en une saison.
+   · Max : 1 à 5 répétitions (plus il y en a, plus la formule se trompe : Reynolds 2006).
+   · Profils force-vitesse : la courbe doit coller aux points mesurés (R²). */
+function xfTop(t) { return {sj: 70, cmj: 78, abk: 85, cmju: 45, pogo: 60, dj: 75, rj105: 70, rsimod: 78}[t] || 0; }
+const xfNo = why => ({ok: false, why}), xfYes = why => ({ok: true, why});
+// Mesuré avec quoi ? Le choix proposé quand on note à la main (le premier est coché d'office).
+function xfHow(m) { return m === 'time' ? [['cel', 'Cellules'], ['off', 'Officiel'], ['main', 'À la main']] : m === 'h' || m === 'rsi' ? [['app', 'My Jump'], ['tap', 'Tapis, plateforme'], ['aut', 'Autre']] : [['met', 'Mètre']]; }
+function xfJump(j, A = jumps()) {
+  const t = j.type, m = JT[t]?.m, v = jVal(j), top = xfTop(t); if (!(v > 0)) return xfNo('valeur vide');
+  if (m === 'time') {
+    const lo = {spr10: 1.5, spr20: 2.5, spr30: 3.4, spr60: 6.3, s505: 1.9}[t] || 0; if (+j.t < lo) return xfNo('chrono impossible, à revoir');
+    if (j.src === 'cell') return j.snd ? xfNo('départ au son, ta réaction est dedans') : xfYes('cellule photo');
+    if (j.src === 'video') { const need = t === 'spr30' || t === 'spr60' ? 60 : 120; return !j.fps ? xfNo('vitesse de la caméra inconnue') : j.fps < need ? xfNo(`filmé à ${j.fps} images/s, il en faut ${need}`) : xfYes(`vidéo à ${j.fps} images/s`); }
+    return j.how === 'cel' ? xfYes('cellules') : j.how === 'off' ? xfYes('chrono officiel') : j.how === 'main' ? xfNo('chrono à la main, 0,2 s d\'erreur') : xfNo('mesuré comment ? À préciser');
+  }
+  if (top && +j.h > top) return xfNo('valeur impossible, image mal repérée');
+  if (m === 'rsi' && +j.rsi > 5) return xfNo('indice impossible, à revoir');
+  if (m === 'd' || m === 'box') return m === 'd' && +j.d > 400 && t === 'broad' ? xfNo('distance impossible') : xfYes('au mètre');
+  if (j.src === 'capteur') return xfNo('mesure de fraîcheur, pas un test');
+  if (j.src === 'myjump' || j.how === 'app') return xfYes('My Jump');
+  if (j.how === 'tap') return xfYes('tapis ou plateforme');
+  if (j.src === 'video') {
+    const need = ['dj', 'rj105', 'pogo'].includes(t) ? 240 : 120;
+    if (!j.fps) return xfNo('vitesse de la caméra inconnue'); if (j.fps < need) return xfNo(`filmé à ${j.fps} images/s, il en faut ${need}`);
+    const near = A.some(x => x !== j && x.id !== j.id && x.type === t && (x.side || '') === (j.side || '') && (+x.add || 0) === (+j.add || 0) && Math.abs(daysBetween(x.date, j.date)) <= 60 && Math.abs(jVal(x) - v) <= v * .05);
+    return near || m === 'rsi' ? xfYes(`vidéo à ${j.fps} images/s`) : xfNo('un seul essai, refais-en un');
+  }
+  return j.how === 'aut' ? xfNo('appareil inconnu') : xfNo('mesuré comment ? À préciser');
+}
+const xfRm = t => (+t.reps || 5) > 5 ? xfNo(`calculé sur ${t.reps} répétitions, 5 au plus`) : xfYes((+t.reps || 5) + 'RM');
+const xfHfv = t => !(+t.vmax > 6 && +t.vmax < 13 && +t.F0 > 3 && +t.F0 < 13) ? xfNo('valeur impossible, repère décalé') : t.r2 != null && +t.r2 < .995 ? xfNo('la courbe colle mal, repère décalé') : t.fps && t.fps < 60 ? xfNo(`filmé à ${t.fps} images/s, il en faut 60`) : xfYes('30 m filmé');
+const xfFly = t => !(+t.v > 4 && +t.v < 13) ? xfNo('vitesse impossible') : +t.d < 10 ? xfNo('trop court, 10 m au moins') : +t.run < 20 ? xfNo('élan trop court, 20 m au moins') : +t.prec > .03 ? xfNo('passage mal vu par la caméra') : xfYes('cellule photo');
+function xfFv(t) {
+  const r = fvProfile(t); if (!r) return xfNo('il manque des sauts');
+  const P = (t.jumps || []).filter(j => +j.h > 0).map(j => ({F: (+t.mass + (+j.add || 0)) * 9.81 * (+j.h / +t.hpo + 1) / +t.mass, V: Math.sqrt(9.81 * +j.h / 2)})); if (P.length < 3) return xfNo('3 charges au moins');
+  const my = P.reduce((a, p) => a + p.F, 0) / P.length, sse = P.reduce((a, p) => a + (p.F - (r.F0 + r.Sfv * p.V)) ** 2, 0), sst = P.reduce((a, p) => a + (p.F - my) ** 2, 0);
+  return sst && 1 - sse / sst < .95 ? xfNo('les sauts ne s\'alignent pas, à refaire') : r.Pmax > 45 ? xfNo('puissance impossible') : xfYes(P.length + ' charges');
+}
+// La petite pastille : verte = compte dans la toile, orange = à confirmer.
+const xfTag = f => `<i class="xtag ${f.ok ? 'ok' : 'no'}">${f.ok ? 'sûr' : 'à confirmer'}</i>`;
+
 /* ================= Tes qualités physiques : l'hexagone =================
    6 qualités du sprinteur, chacune notée de 0 à 100 à partir de ses vrais tests, avec plusieurs tests par qualité
    quand la science le justifie (moyenne pondérée de ceux qui existent).
@@ -16941,18 +17034,29 @@ const HX_Q = [
 const hxSc = (x, a, b) => Math.round(Math.max(0, Math.min(100, (x - a) / (b - a) * 100)));
 const hxNum = s => parseFloat(String(s || '').replace(/''|"|″|’/g, '.').replace(',', '.')) || null;
 const hxBack = D => addDays(D, -HX_WIN);
-// Le meilleur saut ou sprint des 6 mois avant la date D. Les valeurs impossibles (au-delà du record des meilleurs
-// sprinteurs : squat jump > 70 cm, CMJ > 78 cm) viennent d'une image mal marquée : elles sont écartées.
-const HX_MAXH = {sj: 70, cmj: 78, abk: 85};
-const hxJ = (type, D) => { const L = jumps().filter(j => j.type === type && j.date <= D && j.date >= hxBack(D) && jVal(j) > 0 && !(HX_MAXH[type] && +j.h > HX_MAXH[type])); return L.sort((a, b) => jVal(b) - jVal(a))[0] || null; };
-// Le max connu à la date D : la fiche du max si elle date d'avant D, sinon le dernier test de RM d'avant D.
+// Seuls les résultats sûrs comptent (labo/one-fiab.js) ; les autres sont montrés « à confirmer », avec leur raison.
+const hxIn = (o, D) => o.date <= D && o.date >= hxBack(D);
+// Le meilleur saut ou sprint sûr des 6 mois avant la date D.
+const hxJ = (type, D) => { const A = jumps(); return A.filter(j => j.type === type && !(+j.add > 0) && hxIn(j, D) && xfJump(j, A).ok).sort((a, b) => jVal(b) - jVal(a))[0] || null; };
+// Le max connu à la date D (moins de 6 mois) : la fiche du max, sinon le dernier test de 1 à 5 répétitions.
 function hxRm(id, D) {
   const c = S.tset?.rm?.[id], L = [];
-  if (c?.kg && (!c.date || c.date <= D)) L.push({kg: +c.kg, date: c.date || ''});
-  for (const t of tests()) if (t.type === '5rm' && t.ex === id && t.date <= D) L.push({kg: Math.round(e1rm(+t.kg, +t.reps || 5)), date: t.date});
+  if (c?.kg && c.date && hxIn(c, D)) L.push({kg: +c.kg, date: c.date});
+  for (const t of tests()) if (t.type === '5rm' && t.ex === id && hxIn(t, D) && xfRm(t).ok) L.push({kg: Math.round(e1rm(+t.kg, +t.reps || 5)), date: t.date});
   return L.sort((a, b) => b.date.localeCompare(a.date))[0] || null;
 }
-const hxLast = (type, D) => tests().filter(t => t.type === type && t.date <= D).sort((a, b) => b.date.localeCompare(a.date))[0] || null;
+const hxT = (type, D, ok) => tests().filter(t => t.type === type && hxIn(t, D) && (!ok || ok(t).ok)).sort((a, b) => b.date.localeCompare(a.date));
+// Ce qui existe mais ne compte pas encore pour ce test : {txt, date, why}, le plus récent d'abord.
+function hxDoubt(id, D = TODAY) {
+  const t = HX_Q.flatMap(q => q.T).find(x => x.id === id), A = jumps();
+  if (t?.jt) { const j = A.filter(j => j.type === t.jt && !(+j.add > 0) && hxIn(j, D) && !xfJump(j, A).ok).sort((a, b) => b.date.localeCompare(a.date))[0]; return j ? {txt: jFmt(j).split(' · ')[0], date: j.date, why: xfJump(j, A).why, jt: t.jt} : null; }
+  if (id === 'pmax') { const f = hxT('fv', D)[0], x = f && xfFv(f), r = f && fvProfile(f); return f && !x.ok ? {txt: r ? fx(r.Pmax, 1) + ' W/kg' : 'profil', date: f.date, why: x.why} : null; }
+  if (id === 'f0' || id === 'vmax') { const h = hxT('hfv', D)[0], x = h && xfHfv(h); if (h && !x.ok) return {txt: id === 'f0' ? fx(+h.F0, 1) + ' N/kg' : fx(+h.vmax, 2) + ' m/s', date: h.date, why: x.why};
+    if (id === 'vmax') { const y = hxT('fly', D)[0], z = y && xfFly(y), r = hxRaw('vmax', D); if (y && (!z.ok || (r?.est && y.v < r.x * .95))) return {txt: fx(+y.v, 2) + ' m/s', date: y.date, why: z.ok ? 'moins vite que ton 100 m, pas à fond' : z.why}; } }
+  const RM = {squat: ['squat'], hipthrust: ['hipthrust'], dl: ['deadlift', 'hbdl']}[id];
+  if (RM && !hxRaw(id, D)) { const c = RM.map(x => S.tset?.rm?.[x]).filter(x => x?.kg).sort((a, b) => (b.date || '').localeCompare(a.date || ''))[0]; if (c) return {txt: fx(+c.kg) + ' kg', date: c.date || '', why: c.date ? 'plus de 6 mois, à refaire' : 'date inconnue'}; }
+  return null;
+}
 // La valeur de chaque test à la date D : {x, date, txt, est}.
 function hxRaw(id, D) {
   const bw = bodyKg(), F = (x, n) => fx(x, n);
@@ -16961,10 +17065,14 @@ function hxRaw(id, D) {
   if (id === 'hipthrust') return rel(hxRm('hipthrust', D));
   if (id === 'dl') { const a = hxRm('deadlift', D), b = hxRm('hbdl', D), bb = b ? {kg: Math.round(b.kg / 1.05), date: b.date, tb: b.kg} : null, m = [a, bb].filter(Boolean).sort((x, y) => y.kg - x.kg)[0];
     const o = rel(m); if (o && m.tb) o.txt = `trap bar ${fx(m.tb)} kg ≈ ${fx(m.kg)} kg au soulevé · ${fx(m.kg / bw, 2)} × ton poids`; return o; }
-  if (id === 'pmax') { const t = hxLast('fv', D), r = t ? fvProfile(t) : null; return r && t.date >= hxBack(D) ? {x: r.Pmax, date: t.date, txt: `${F(r.Pmax, 1)} W/kg`} : null; }
-  if (id === 'f0' || id === 'vmax') { const t = hxLast('hfv', D); if (t && t.date >= hxBack(D) && +t[id === 'f0' ? 'F0' : 'vmax'] > 0) { const x = +t[id === 'f0' ? 'F0' : 'vmax']; return {x, date: t.date, txt: id === 'f0' ? `${F(x, 1)} N/kg` : `${F(x, 2)} m/s`}; }
-    if (id === 'vmax') { const sp = S.profile?.sprinter || {}, t100 = hxNum(sp.pb100); if (t100 && (!sp.pb100Date || sp.pb100Date <= D)) { const x = 1.18 * 100 / t100; return {x, date: sp.pb100Date || '', txt: `≈ ${F(x, 2)} m/s, estimée depuis ton 100 m en ${F(t100, 2)}`, est: true}; } }
-    return null; }
+  if (id === 'pmax') { const t = hxT('fv', D, xfFv)[0], r = t ? fvProfile(t) : null; return r ? {x: r.Pmax, date: t.date, txt: `${F(r.Pmax, 1)} W/kg`} : null; }
+  if (id === 'f0') { const t = hxT('hfv', D, xfHfv)[0]; return t ? {x: +t.F0, date: t.date, txt: `${F(+t.F0, 1)} N/kg`} : null; }
+  // La vitesse max : la plus haute mesurée (30 m filmé ou passage lancé à la cellule photo). Un test nettement moins rapide que
+  // ce que dit ton 100 m officiel n'était pas à fond : on garde alors l'estimation du 100 m, marquée « estimée ».
+  if (id === 'vmax') { const h = hxT('hfv', D, xfHfv)[0], y = hxT('fly', D, xfFly).sort((a, b) => b.v - a.v)[0], sp = S.profile?.sprinter || {}, t100 = hxNum(sp.pb100);
+    const m = [h && {x: +h.vmax, date: h.date, txt: `${F(+h.vmax, 2)} m/s · 30 m filmé`}, y && {x: +y.v, date: y.date, txt: `${F(+y.v, 2)} m/s · ${F(+y.d)} m lancés`}].filter(Boolean).sort((a, b) => b.x - a.x)[0] || null;
+    const e = t100 && (!sp.pb100Date || sp.pb100Date <= D) ? {x: 1.18 * 100 / t100, date: sp.pb100Date || '', txt: `≈ ${F(118 / t100, 2)} m/s, estimée par ton 100 m`, est: true} : null;
+    return m && (!e || m.x >= e.x * .95) ? m : e || m; }
   if (id === 'ratio') { const sp = S.profile?.sprinter || {}, a = hxNum(sp.pb60), b = hxNum(sp.pb100); return a && b && (!sp.pb100Date || sp.pb100Date <= D) ? {x: b / a, date: sp.pb100Date || '', txt: `${F(b, 2)} ÷ ${F(a, 2)} = ${F(b / a, 3)}`} : null; }
   const t = HX_Q.flatMap(q => q.T).find(x => x.id === id), j = t?.jt ? hxJ(t.jt, D) : null; if (!j) return null;
   const x = t.f === 't' ? +j.t : t.f === 'rsi' ? +j.rsi : t.f === 'd' ? +j.d : +j.h;
@@ -17009,35 +17117,26 @@ const hxDate = d => d ? fmtShort(d) : 'date inconnue';
 
 /* ---------- La carte de Profil : l'hexagone en grand, Jour · Semaine · Mois · Année (Mois par défaut) ---------- */
 function hxCardIn() {
-  const Q = hxVals(), p = hxPer(), D = addDays(TODAY, -p[2]), O = hxOld(Q, D), none = O.every(o => o.s == null), same = Q.every((q, i) => q.s === O[i].s);
+  const Q = hxVals(), p = hxPer(), D = addDays(TODAY, -p[2]), O = hxOld(Q, D), none = O.every(o => o.s == null);
   return `<div class="chead"><span class="eyebrow">Tes qualités physiques</span></div>
     <div class="seg hxseg" role="group" aria-label="Comparer avec">${HXP.map(([k, l]) => `<button type="button" data-hxper="${k}" aria-pressed="${k === HXS.per}">${l}</button>`).join('')}</div>
     ${hxSvg(Q, none ? null : O)}
     <div class="hxleg"><span><i class="now"></i>Aujourd'hui</span><span><i class="old"></i>${esc(cap(p[3]))}</span></div>
-    <p class="small muted hxhint" data-tip="1">${none ? `Pas encore de test ${esc(p[3])}. ` : same ? 'Aucun test nouveau sur cette période. ' : ''}Touche une qualité pour la voir en grand et faire ses tests.</p>`;
+    ${(() => { const T = Q.flatMap(q => q.T), n = T.filter(t => t.r).length, d = T.filter(t => hxDoubt(t.id)).length; return `<button type="button" class="hxsrc" data-hxsrc><span><b>D'où viennent ces notes ?</b><small>${n} résultat${n > 1 ? 's' : ''} sûr${n > 1 ? 's' : ''}${d ? ` · ${d} à confirmer` : ''}</small></span>${ICON.chev}</button>`; })()}`;
 }
 const hxCard = () => `<div class="card hxpro" id="hxcard">${hxCardIn()}</div>`;
 
 /* ---------- Une qualité en grand : tout l'écran passe au noir (barre du téléphone comprise), l'hexagone grandit et
    tourne pour coucher la qualité vers la droite, son nom au bout de l'axe gradué. En haut : Jour · Semaine · Mois · Année. ---------- */
-const HX_GO = {
-  force: [['data-t5start', 'Test de force maximale', 'Test de RM · de 1 à 5RM, ton 1RM calculé, squat, hip thrust, soulevé de terre'], ['data-rmlist', 'Noter un max à la main', 'Max musculation · un test fait ailleurs ou un ancien record']],
-  explo: [['data-vatest="cmj"', 'Test de détente verticale', 'CMJ filmé · mains sur les hanches, avec contre-mouvement'], ['data-vatest="sj"', 'Test de détente sans élan', 'Squat jump filmé · départ arrêté, genoux à 90°'], ['data-tfvstart', 'Test de puissance en saut', 'Profil force-vitesse vertical · squat jumps chargés filmés, méthode Samozino']],
-  react: [['data-vatest="dj"', 'Test de rebond', 'Drop jump filmé · RSI, temps de contact, raideur'], ['data-vatest="rj105"', 'Test de rebonds enchaînés', 'Test 10/5 · moyenne de tes 5 meilleurs RSI'], ['data-vatest="rsimod"', 'Test de saut rapide', 'RSI modifié · hauteur du CMJ ÷ temps jusqu\'au décollage']],
-  acc: [['data-thfvstart', 'Test d\'accélération et de vitesse max', 'Profil force-vitesse en sprint · 30 m filmé, donne 10 m, 30 m, F0 et Vmax'], ['data-vatest="sprint"', 'Test de vitesse chronométré', 'Tests de sprint · 10, 20, 30, 60 m et 5-0-5, à la vidéo']],
-  vmax: [['data-thfvstart', 'Test d\'accélération et de vitesse max', 'Profil force-vitesse en sprint · 30 m filmé, donne ta Vmax']],
-  send: []};
 const HXO = {on: false, k: null, el: null, busy: false};
 function hxoPanel(k) {
-  const Q = hxVals(), i = Q.findIndex(q => q.k === k), q = Q[i], p = hxPer(), O = hxOld(Q, addDays(TODAY, -p[2])), d = q.s != null && O[i].s != null ? q.s - O[i].s : null, notes = q.T.filter(t => t.jt);
+  const Q = hxVals(), i = Q.findIndex(q => q.k === k), q = Q[i], p = hxPer(), O = hxOld(Q, addDays(TODAY, -p[2])), d = q.s != null && O[i].s != null ? q.s - O[i].s : null;
   return `<div class="hxo-score"><b>${q.s ?? '–'}</b><span>/ 100</span>${d ? `<em class="${d > 0 ? 'hxu' : 'hxdn'}">${d > 0 ? '+' : '−'}${Math.abs(d)} ${esc(p[3].replace('il y a ', 'en '))}</em>` : ''}</div>
     <p class="hxo-sub">${q.s != null ? `${q.n0} test${q.n0 > 1 ? 's' : ''} sur ${q.T.length}${q.est ? ' · estimée' : ''} · dernier le ${esc(hxDate(q.date))}` : 'à tester : fais un des tests plus bas'}</p>
     <p class="hxo-why">${esc(q.q.why)}</p>
     <div class="sec-label">Ce qui compte dans ta note</div>
-    <div class="hxtt">${q.T.map(t => `<div class="hxtr${t.r ? '' : ' off'}"><span><b>${esc(t.n)}</b><small>${t.r ? esc(t.r.txt) + ' · ' + esc(hxDate(t.r.date)) : 'pas encore testé'}</small></span><span class="hxsc">${t.sc ?? '–'}</span><small class="hxref">0 = ${esc(fx(t.a, t.a % 1 ? 2 : 0))} · 100 = ${esc(fx(t.b, t.b % 1 ? 2 : 0))} ${esc(t.u)} · compte pour ${Math.round(t.w * 100)} %</small></div>`).join('')}</div>
-    ${HX_GO[k].length ? `<div class="sec-label">Les tests à faire</div><div class="list">${HX_GO[k].map(([a, n, s]) => `<button type="button" class="rowbtn" ${a}><span><b>${esc(n)}</b><span class="meta">${esc(s)}</span></span>${ICON.chev}</button>`).join('')}</div>`
-      : '<p class="small hxo-why">Pas de test à faire : elle se met à jour avec tes courses (ta fiche FFA). Un 60 m et un 100 m de la même saison la rendent plus juste.</p>'}
-    ${notes.length ? `<div class="sec-label">Noter un résultat à la main</div><div class="list hxnote">${notes.map(t => `<div class="row"><label for="hxn-${t.id}">${esc(t.n)}</label><span><input class="mini-in" id="hxn-${t.id}" inputmode="decimal" style="width:76px" placeholder="${esc(t.f === 't' ? 's' : t.f === 'rsi' ? 'RSI' : 'cm')}"> <button type="button" class="chip" data-hxnote="${t.jt}|${t.f}|${t.id}">Noter</button></span></div>`).join('')}</div><p class="small muted" data-tip="1" style="margin:6px 4px 0">Un test fait dans l'appli se note tout seul. À la main : pour un test mesuré ailleurs (cellules, My Jump, plateforme).</p>` : ''}
+    <div class="hxtt">${q.T.map(t => { const x = hxDoubt(t.id); return `<div class="hxtr${t.r ? '' : ' off'}"><span><b>${esc(t.n)}</b>${t.r || !x ? `<small>${t.r ? esc(t.r.txt) + ' · ' + esc(hxDate(t.r.date)) : 'pas encore testé'}</small>` : ''}${x ? `<small class="hxdb">${esc(x.txt)} : ${esc(x.why)}</small>` : ''}</span><span class="hxsc">${t.sc ?? '–'}</span><small class="hxref">0 = ${esc(fx(t.a, t.a % 1 ? 2 : 0))} · 100 = ${esc(fx(t.b, t.b % 1 ? 2 : 0))} ${esc(t.u)} · compte pour ${Math.round(t.w * 100)} %</small></div>`; }).join('')}</div>
+    ${k === 'send' ? '<p class="small hxo-why">Pas de test à faire : elle se met à jour avec tes courses (ta fiche FFA).</p>' : `<button type="button" class="btn hxgo" data-xq="${k}">Faire un test</button>`}
     <p class="small muted" data-tip="1" style="margin:14px 4px 0">0 = sportif entraîné qui débute le sprint (≈ 13″5 au 100 m), 100 = sprinteur international (≈ 10″10). Un test compte 6 mois. Sources : ${esc(q.q.src)}.</p>`;
 }
 // Où l'hexagone de la carte se trouve, et où il va : la qualité couchée vers la droite, son nom au bout de l'axe,
@@ -20868,102 +20967,933 @@ function progress() {
 return {add: vidNew, open: vidOpen, list: vlist, title: vTitle, line, points, progress, get state() { return VP; }, get engine() { return veLoad(); }};
 })();
 
-/* ================= Page Tests : à gauche de l'Accueil (décembre 2026) =================
-   Tous les tests au même endroit, en deux onglets : « Vidéo » (analyse de course et de muscu, sauts et sprints filmés)
-   et « À la main » (sauts My Jump, équilibre gauche / droite, réaction, force, chronos). Les tests eux-mêmes sont ceux
-   d'avant (Profil) : ici on les range, on montre le dernier résultat, et on les ouvre. Module « X » dans go() et renderMod(). */
-const XT = {tab: (() => { try { return localStorage.getItem('tnr-xtab') === 'hand' ? 'hand' : 'vid'; } catch (e) { return 'vid'; } })(), all: false};
-const xAgo = d => { const n = daysBetween(d, TODAY); return n <= 0 ? 'aujourd\'hui' : n === 1 ? 'hier' : n < 7 ? 'il y a ' + n + ' jours' : n > 56 ? 'il y a ' + Math.round(n / 7) + ' sem.' : fmtShort(d); };
-// Une case : le nom, le dernier résultat en gros, sa date.
-const xTile = (attr, n, val, sub) => `<button type="button" class="card xt" ${attr}><span class="xn">${esc(n)}</span><b class="xv${val ? '' : ' no'}">${esc(val || 'À faire')}</b><small>${esc(sub || '')}</small></button>`;
-const xGrid = L => `<div class="xgrid">${L.join('')}</div>`;
-function xJ(id, attr) {
-  if (id === 'cmju') { const g = jLast(id, 'G'), d = jLast(id, 'D'); return xTile(attr, JT[id].n, g && d ? `G ${fx(+g.h, 1)} · D ${fx(+d.h, 1)}` : (g || d) ? jFmt(g || d).split(' · ')[0] : '', g || d ? xAgo([g?.date, d?.date].filter(Boolean).sort().at(-1)) : JT[id].hint); }
-  const l = jLast(id); return xTile(attr, JT[id].n, l ? jFmt(l).split(' · ')[0] : '', l ? xAgo(l.date) : JT[id].hint);
+/* ================= Les outils du téléphone (bêta, décembre 2026) =================
+   Ce que mesurent les capteurs d'un téléphone, sans rien acheter : souplesse (inclinomètre), équilibre, fraîcheur (temps
+   de vol à l'accéléromètre), métronome, jeux de réaction, eau perdue. La cellule photo et la position dans les blocs
+   (caméra) sont dans labo/one-cellule.js.
+   · Tout se fait les mains libres : une voix guide, un bip valide, l'écran montre un seul grand chiffre.
+   · Chaque outil a une démonstration : sur un ordinateur (pas de capteur), une fausse main fait le test. Elle passe par
+     le même calcul que le vrai test, mais n'enregistre jamais rien.
+   · Les résultats vont dans settings/training.tests ({type: 'mob' | 'equi' | 'frais' | 'jeu' | 'sueur' | 'fly'}). */
+const OT = {demo: false, lock: null};
+const oPhone = () => /Android|iPhone|iPad/i.test(navigator.userAgent) && navigator.maxTouchPoints > 0;
+// Écran allumé pendant un test. Si l'outil se ferme avant la réponse du téléphone, on relâche tout de suite.
+async function oWake(on) { OT.want = on; try { if (on) { const l = await navigator.wakeLock?.request('screen'); if (OT.want) OT.lock = l; else l?.release(); } else { const l = OT.lock; OT.lock = null; await l?.release(); } } catch (e) {} }
+function oBeep(f = 880, d = .12, vol = .5, at = 0) { try { const c = rcAudio(), o = c.createOscillator(), g = c.createGain(), t = c.currentTime + at; o.frequency.value = f; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .005); g.gain.setValueAtTime(vol, t + d - .02); g.gain.linearRampToValueAtTime(0, t + d); o.connect(g).connect(c.destination); o.start(t); o.stop(t + d + .02); } catch (e) {} }
+function oSay(t) { try { const u = new SpeechSynthesisUtterance(t), v = sayVoice(); u.lang = v?.lang || 'fr-FR'; if (v) u.voice = v; u.rate = 1.02; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) {} }
+const oHush = () => { try { speechSynthesis.cancel(); } catch (e) {} };
+const oVib = p => { try { if (PREFS.haptic !== false) navigator.vibrate?.(p); } catch (e) {} };
+const oMean = L => L.reduce((a, x) => a + x, 0) / (L.length || 1), oSd = L => { const m = oMean(L); return Math.sqrt(oMean(L.map(x => (x - m) ** 2))); }, oMed = L => { const s = [...L].sort((a, b) => a - b), n = s.length; return n ? (n % 2 ? s[n >> 1] : (s[n / 2 - 1] + s[n / 2]) / 2) : null; };
+const oSaveT = async (t, msg) => { if (OT.demo) { toast('Démonstration : rien n\'est enregistré'); return false; } if (!S.tsetReady) { toast('Tes données ne sont pas encore chargées : réessaie'); return false; } await saveTset({tests: [...tests(), {date: TODAY, ...t}]}); toast(msg || 'Enregistré'); oVib(12); return true; };
+// Effacer une mesure ratée : le × de chaque historique. Sa place dans la liste, vérifiée avec son type et sa date.
+const oX = h => `<button type="button" class="chip" data-otdel="${tests().indexOf(h)}|${h.type}|${h.date}" aria-label="Supprimer la mesure du ${esc(fmtShort(h.date))}">×</button>`;
+async function oDel(v) { const [i, t, d] = v.split('|'), L = tests(), h = L[+i]; if (!h || h.type !== t || h.date !== d) return; await saveTset({tests: L.filter(x => x !== h)}); toast('Mesure supprimée'); }
+// Une grande bague avec un chiffre au milieu. p : de 0 à 1.
+const oRing = (id, txt, sub, p = 0) => `<div class="otring" id="${id}"><svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="90"/><circle cx="100" cy="100" r="90" class="p" pathLength="100" style="stroke-dasharray:${(p * 100).toFixed(1)} 100"/></svg><div><b>${txt}</b><span>${sub || ''}</span></div></div>`;
+function oRingSet(id, txt, sub, p) { const e = document.getElementById(id); if (!e) return; const b = e.querySelector('b'), s = e.querySelector('span'); if (txt != null && b.textContent !== txt) b.textContent = txt; if (sub != null && s.textContent !== sub) s.textContent = sub; if (p != null) e.querySelector('.p').style.strokeDasharray = `${(Math.max(0, Math.min(1, p)) * 100).toFixed(1)} 100`; }
+const oDemoTag = () => OT.demo ? '<p class="otdemo">Démonstration · rien n\'est enregistré</p>' : '';
+// Les deux boutons du départ : pour de vrai, ou la démonstration quand il n'y a pas de capteur.
+const oGo = (act, label, cant) => cant || !oPhone() ? `<p class="xnote">Cet outil se sert des capteurs de ton téléphone.</p><button type="button" class="btn" data-${act}="demo">Voir la démonstration</button>${cant ? '' : `<button type="button" class="btn ghost" style="margin-top:8px" data-${act}="go">${label}</button>`}` : `<button type="button" class="btn otgo" data-${act}="go">${label}</button><button type="button" class="btn ghost" style="margin-top:8px" data-${act}="demo">Voir la démonstration</button>`;
+
+/* ---------- le capteur de mouvement : 60 mesures par seconde, avec la gravité ---------- */
+const MO = {on: false, n: 0, h: null, demo: null, sg: /iPhone|iPad/i.test(navigator.userAgent) ? -1 : 1};   // sg : un iPhone compte la gravité à l'envers
+function moStop() { MO.on = false; clearInterval(MO.demo); MO.demo = null; if (MO.h) removeEventListener('devicemotion', MO.h); MO.h = null; }
+// fn(t en ms, x, y, z en m/s²). Rend 'ok', 'none' (pas de capteur) ou 'no' (refusé). Avec sig, une fausse main rejoue le geste.
+async function moStart(fn, sig) {
+  moStop(); MO.on = true; MO.n = 0;
+  if (sig) { const t0 = performance.now(); let k = 0; MO.demo = setInterval(() => { const t = (performance.now() - t0) / 1000; if (t - k / 60 > 1) k = Math.floor(t * 60) - 2; while (MO.on && k / 60 <= t) { fn(t0 + k * 1000 / 60, ...sig(k / 60)); k++; } }, 15); return 'ok'; }
+  try { const R = window.DeviceMotionEvent?.requestPermission; if (R && (await R.call(DeviceMotionEvent)) !== 'granted') { moStop(); return 'no'; } } catch (e) { moStop(); return 'no'; }
+  MO.h = e => { const a = e.accelerationIncludingGravity; if (!MO.on || !a || a.x == null) return; MO.n++; fn(e.timeStamp, a.x * MO.sg, a.y * MO.sg, a.z * MO.sg); };
+  addEventListener('devicemotion', MO.h);
+  await new Promise(r => setTimeout(r, 800)); if (!MO.on) return 'off';
+  if (!MO.n) { moStop(); return 'none'; } return 'ok';
 }
-const xReact = m => tests().filter(x => x.type === 'react' && (m === 'son' ? (x.mode || 'son') === 'son' : x.mode && x.mode !== 'son')).sort((a, b) => b.date.localeCompare(a.date))[0];
-const xT = (t, attr, n, val, hint) => xTile(attr, n, t ? val(t) : '', t ? xAgo(t.date) : hint);
-function xVideo() {
-  const L = TV.list(), seen = XT.all ? L : L.slice(0, 4), pr = TV.progress(), hf = lastTest('hfv'), spr = ['spr10', 'spr20', 'spr30', 'spr60', 's505'].map(k => jLast(k)).filter(Boolean).sort((a, b) => b.date.localeCompare(a.date))[0];
-  const pts = [['run', 'Course'], ['lift', 'Musculation']].map(([k, n]) => [n, TV.points(k)]).filter(([, P]) => P.good.length || P.bad.length);
-  const pl = (A, c) => A.slice(0, 4).map(o => `<button type="button" class="xpt ${c}" data-vidplay="${esc(o.id)}"><b>${esc(o.n)}</b><small>${esc(o.txt)} · vu ${o.cnt} fois</small></button>`).join('');
-  return `<div class="sec-label">Analyser une vidéo</div>
-    <div class="xgrid"><button type="button" class="card xbig" data-xadd="run"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2.5 4.5 13.5h6L10 21.5l8.5-11h-6Z"/></svg><b>Sprint</b><small>Vitesse, appuis, posture</small></button>
-      <button type="button" class="card xbig" data-xadd="lift"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6M7 6.5v11M17 6.5v11M20 9v6M7 12h10"/></svg><b>Musculation</b><small>Vitesse de barre, posture</small></button></div>
-    ${L.length ? `<div class="sec-label">Mes vidéos</div><div class="vgrid xvids">${seen.map(v => `<button type="button" class="vcard" data-vidplay="${esc(v.id)}"><span class="vth" data-vth="${esc(v.id)}"></span><b>${esc(TV.title(v))}</b><small>${esc(cap(fmtShort(v.d)) + ' · ' + TV.line(v))}</small></button>`).join('')}</div>${L.length > 4 ? `<button type="button" class="btn ghost" data-xall style="margin-top:10px">${XT.all ? 'Voir moins' : 'Voir les ' + L.length + ' vidéos'}</button>` : ''}` : ''}
-    ${pr ? `<div class="sec-label">Mes progrès</div><div class="card xprog">${pr}</div>` : ''}
-    ${pts.length ? `<div class="sec-label">Ce qui revient sur mes vidéos</div>${pts.map(([n, P]) => `<div class="card xpts"><span class="eyebrow">${n}</span>${P.good.length ? `<p class="xh">Points forts</p>${pl(P.good, 'ok')}` : ''}${P.bad.length ? `<p class="xh">Points faibles</p>${pl(P.bad, 'no')}` : ''}</div>`).join('')}` : ''}
-    <div class="sec-label">Sauts filmés</div>
-    ${xGrid(['cmj', 'abk', 'sj', 'cmju', 'dj', 'rj105', 'pogo', 'rsimod'].map(id => xJ(id, `data-ltest="${id}"`)))}
-    <div class="sec-label">Vitesse et réaction, filmées</div>
-    ${xGrid([xTile('data-ltest="hfv"', 'Sprint 30 m, profil', hf ? 'Fait' : '', hf ? xAgo(hf.date) : 'force et vitesse, tous les 5 m'),
-      xTile('data-ltest="sprint"', 'Sprint chronométré', spr ? jFmt(spr) : '', spr ? JT[spr.type].n + ' · ' + xAgo(spr.date) : '10, 20, 30 ou 60 m'),
-      xT(xReact('cam'), 'data-xreact="cam"', 'Réaction dans les blocs', t => rcMs(t.best), 'à la caméra ou sur une vidéo')])}
-    <details class="card xfilm"><summary>Comment bien filmer</summary><table><tr><th></th><th>Sprint</th><th>Musculation</th></tr>
-      <tr><td>Téléphone</td><td>fixe, à hauteur de hanche, à 8–12 m</td><td>fixe, de côté, à 3–4 m</td></tr>
-      <tr><td>Images/s</td><td>240 (Ralenti)</td><td>30 ou 60</td></tr>
-      <tr><td>Dans l'image</td><td>2 plots à 10 m</td><td>le disque entier</td></tr></table></details>`;
+const moFail = r => toast(r === 'no' ? 'Capteur refusé : autorise le mouvement pour ce site' : 'Pas de capteur ici : ouvre la bêta sur ton téléphone', 4200);
+
+/* ================= SOUPLESSE : le téléphone posé sur l'os devient un inclinomètre =================
+   Cheville, genou vers le mur : très fiable avec un inclinomètre (accord 0,96 à 0,97 ; un changement compte à partir de 4° ;
+   moyenne 39° : Konor 2012, 20 personnes). Ischios, jambe tendue levée, et rotation de hanche : repères usuels, on regarde
+   surtout l'écart gauche / droite. Hanche, test de Thomas : la cuisse descend au moins à l'horizontale (0°) ; peu fiable si
+   le bas du dos se creuse, d'où « dos plaqué ». Le 10° de la zone verte est une marge choisie par nous, pas une norme. */
+const oDeg = r => r * 180 / Math.PI;
+const MOB_T = {
+  chev: {n: 'Cheville', h: 'Genou vers le mur', ok: 38, lo: 33, max: 55, gap: 5, min: 15, tries: 3, ang: (x, y) => oDeg(Math.acos(Math.min(1, Math.abs(y)))), inv: a => [0, Math.cos(a), Math.sin(a)], do: 'Avance le genou, talon collé au sol.', L: ['Téléphone à plat sur le tibia, dans l\'axe.', 'Avance le genou le plus loin possible.', 'Talon au sol. Tiens 2 secondes.'], ex: 'genou vers le mur, 3 × 45 s par jour', what: 'la cheville'},
+  isch: {n: 'Ischios', h: 'Jambe tendue levée', ok: 80, lo: 70, max: 110, gap: 8, min: 30, tries: 3, ang: (x, y, z) => oDeg(Math.atan2(Math.abs(y), Math.sign(z || 1) * Math.hypot(x, z))), inv: a => [0, Math.sin(a), Math.cos(a)], do: 'Lève la jambe tendue, l\'autre reste au sol.', L: ['Allongé sur le dos, téléphone sur le tibia.', 'Lève la jambe, genou bien tendu.', 'L\'autre jambe reste au sol. Tiens 2 secondes.'], ex: 'jambe tendue levée, 3 × 30 s', what: 'l\'arrière de la cuisse'},
+  hanche: {n: 'Avant de la hanche', h: 'La cuisse qui pend', ok: 10, lo: 0, max: 30, gap: 5, min: -45, tries: 1, wait: 7, ang: (x, y) => oDeg(Math.asin(Math.max(-1, Math.min(1, -y)))), inv: a => [0, -Math.sin(a), Math.cos(a)], do: 'Laisse pendre la cuisse, relâche tout.', L: ['Allongé au bord d\'une table, dos plaqué, un genou serré contre toi.', 'L\'autre cuisse pend. Téléphone dessus, haut vers le genou.', 'Relâche tout. Tiens 2 secondes.'], ex: 'fente basse, bassin rentré, 3 × 45 s', what: 'l\'avant de la hanche'},
+  rot: {n: 'Rotation de hanche', h: 'Assis, le pied part dehors', ok: 35, lo: 28, max: 60, gap: 8, min: 10, tries: 3, ang: (x, y) => oDeg(Math.acos(Math.min(1, Math.abs(y)))), inv: a => [Math.sin(a), Math.cos(a), 0], do: 'Écarte le pied vers l\'extérieur, le genou ne bouge pas.', L: ['Assis, jambes pendantes, téléphone sur le tibia.', 'Le pied part vers l\'extérieur.', 'La cuisse ne bouge pas. Tiens 2 secondes.'], ex: 'assis en 90-90, 3 × 45 s', what: 'la rotation de hanche'}
+};
+function mobName(k) { return MOB_T[k]?.n || ''; }
+const MOB_SVG = {
+  chev: '<path d="M138 12v88M14 100h132" class="g"/><circle cx="84" cy="18" r="8"/><path d="M85 27 88 56M88 56l38 6M126 62 104 97M104 97h20M88 56 64 76 44 97M44 97H28"/><path d="M104 97V58" class="a"/><path d="M104 72a25 25 0 0 1 13 4" class="a"/><rect x="108.500" y="69" width="9" height="19" rx="2.500" transform="rotate(32 113 78.500)" class="ph"/>',
+  isch: '<path d="M10 98h140" class="g"/><circle cx="24" cy="86" r="8"/><path d="M33 88h42M75 88h66M75 88l14-34 13-34M102 20l9 3"/><path d="M75 88h30" class="a"/><path d="M103 88a28 28 0 0 0-17-26" class="a"/><rect x="91" y="26" width="9" height="19" rx="2.500" transform="rotate(21 95.500 35.500)" class="ph"/>',
+  hanche: '<path d="M12 64h76M22 64v36M80 64v36" class="g"/><circle cx="24" cy="50" r="8"/><path d="M33 53h50M83 53 66 26 86 36M83 53l36 14 4 32M123 99h12"/><path d="M83 53h38" class="a"/><path d="M111 53a28 28 0 0 1-2 10" class="a"/><rect x="96.500" y="46.500" width="9" height="19" rx="2.500" transform="rotate(-69 101 56)" class="ph"/>',
+  rot: '<path d="M34 40h92" class="g"/><path d="M62 16h36M66 16v26M94 16v26M66 42v50M66 92H56M94 42l26 46M120 88l10-3"/><path d="M94 42v44" class="a"/><path d="M94 76a34 34 0 0 0 17-5" class="a"/><rect x="102" y="55" width="9" height="19" rx="2.500" transform="rotate(-29 106.500 64.500)" class="ph"/>'
+};
+const MOB = {k: null, phase: 'list', side: 'G', res: {G: [], D: []}, a: null, g: null, s0: 0, ref: null, t: 0};
+const mobAvg = s => MOB.res[s].length ? Math.round(oMean(MOB.res[s])) : null;
+function mobAsk(T, G, D) {
+  const d = Math.abs(G - D), w = G < D ? 'gauche' : 'droit', m = Math.min(G, D);
+  return m < T.lo && d < T.gap ? `Des deux côtés, c'est raide. À faire : ${T.ex}.` : d >= T.gap ? `${d}° d'écart : le côté ${w} est plus raide. À faire de ce côté : ${T.ex}.` : m < T.ok ? `Correct et équilibré. Pour gagner encore : ${T.ex}.` : 'Souple et équilibré. Rien à corriger.';
 }
-function xHand() {
-  const sym = lastTest('sym'), fv = lastTest('fv'), r5 = lastTest('5rm'), ck = cmjCheck();
-  const gap = sym ? SYM.map(([ex, n]) => { const d = +sym.res?.[ex + 'D'], g = +sym.res?.[ex + 'G']; return d && g ? {n, p: Math.abs(d - g) / Math.max(d, g) * 100} : null; }).filter(Boolean).sort((a, b) => b.p - a.p)[0] : null;
-  const sq = rmTest('squat');
-  return `${ck ? `<div class="card" style="margin-top:12px"><span class="eyebrow">Forme du jour, d'après ton CMJ</span><p class="small" style="margin:6px 0 0">${esc(ck.txt)}</p></div>` : ''}
-    <div class="sec-label">Sauts</div>
-    ${xGrid(['cmj', 'abk', 'sj', 'cmju', 'broad', 'triple', 'box', 'dj'].map(id => xJ(id, `data-xj="${id}"`)))}
-    <div class="xgrid" style="margin-top:10px"><button type="button" class="btn ghost xb" data-tmore>Importer My Jump</button><button type="button" class="btn ghost xb" data-tjumps>Tous mes sauts</button></div>
-    <div class="sec-label">Équilibre et réaction</div>
-    ${xGrid([xTile('data-tsymstart', 'Équilibre gauche / droite', gap ? 'Écart ' + fx(gap.p) + ' %' : '', sym ? (gap ? gap.n + ' · ' : '') + xAgo(sym.date) : 'la force de chaque jambe'),
-      xT(xReact('son'), 'data-xreact="son"', 'Réaction au son', t => rcMs(t.best), 'le téléphone donne le départ')])}
-    <div class="sec-label">Force</div>
-    ${xGrid([xTile('data-ltest="5rm"', 'Test 5RM', r5 ? 'Fait' : '', r5 ? xAgo(r5.date) : 'ton max sans charge maximale'),
-      xTile('data-rmlist', 'Max musculation', sq?.kg ? 'Squat ' + fx(sq.kg, sq.kg % 1 ? 1 : 0) + ' kg' : '', 'tous tes max'),
-      xTile('data-baroga', 'Max haltérophilie', 'Voir', 'arraché, épaulé-jeté'),
-      xTile('data-ltest="fv"', 'Profil force-vitesse', fv ? 'Fait' : '', fv ? xAgo(fv.date) : 'squat jumps avec charges')])}
-    <div class="sec-label">Chronos</div>
-    ${xGrid(['spr10', 'spr20', 'spr30', 'spr60', 's505'].map(id => xJ(id, `data-xj="${id}"`)))}`;
+// Une barre graduée : la bonne zone en vert, G et D posés dessus.
+function mobGauge(T, G, D) { const lo = Math.min(0, T.lo - 10), X = v => (Math.max(lo, Math.min(T.max, v)) - lo) / (T.max - lo) * 100;
+  return `<div class="otgauge"><i style="left:${X(T.ok)}%;right:0"></i>${[['G', G], ['D', D]].filter(x => x[1] != null).map(([s, v]) => `<b class="${s}" style="left:${X(v)}%">${s}</b>`).join('')}<small style="left:${X(T.ok)}%">${T.ok}°</small></div>`; }
+function mobPane() {
+  Object.assign(MOB, {k: null, phase: 'list'}); OT.demo = false;
+  openPane({title: 'Souplesse', onClose: () => { moStop(); oHush(); oWake(false); }, render: mobHtml});
 }
+function mobHtml() {
+  const T = MOB_T[MOB.k];
+  if (!T) return `<div class="mobl">${Object.entries(MOB_T).map(([k, t]) => { const l = xLastT('mob', x => x.k === k); return `<button type="button" class="card" data-mob="${k}"><svg viewBox="0 0 160 110" class="otfig" aria-hidden="true">${MOB_SVG[k]}</svg><span><b>${esc(t.n)}</b><small>${l ? `G ${fx(l.G)}° · D ${fx(l.D)}° · ${esc(xAgo(l.date))}` : esc(t.h)}</small></span></button>`; }).join('')}</div>`;
+  if (MOB.phase === 'ready') { const H = tests().filter(t => t.type === 'mob' && t.k === MOB.k).sort((a, b) => b.date.localeCompare(a.date));
+    return `<div class="card otcard"><svg viewBox="0 0 160 110" class="otfig big" role="img" aria-label="La position">${MOB_SVG[MOB.k]}</svg><b class="ott">${esc(T.n)}</b><ol class="otl">${T.L.map(x => `<li>${esc(x)}</li>`).join('')}</ol></div>
+      ${oGo('mobgo', 'Commencer', MOB.cant)}
+      ${H.length ? `<div class="sec-label">Mes mesures</div><div class="list">${H.slice(0, 8).map(h => `<div class="row xhist"><span class="l">${esc(cap(fmtShort(h.date)))}</span><b class="num">G ${fx(h.G)}° · D ${fx(h.D)}°</b>${oX(h)}</div>`).join('')}</div>` : ''}`; }
+  if (MOB.phase === 'done') { const G = mobAvg('G'), D = mobAvg('D');
+    return `<div class="card otcard">${oDemoTag()}<div class="xtwo"><div><b>${G}°</b><span>gauche</span></div><div><b>${D}°</b><span>droite</span></div></div>${mobGauge(T, G, D)}<p class="otsay">${esc(mobAsk(T, G, D))}</p></div>
+      <button type="button" class="btn" data-mobsave ${OT.demo ? 'disabled' : ''}>Enregistrer</button><button type="button" class="btn ghost" style="margin-top:8px" data-mob="${MOB.k}">Refaire</button>`; }
+  const n = MOB.res[MOB.side].length;
+  return `<div class="card otcard run">${oDemoTag()}<p class="otside">${MOB.side === 'G' ? 'Gauche' : 'Droite'}</p>${oRing('mobr', '–', esc(T.n.toLowerCase()))}<p class="otmsg" id="mobm">${esc(MOB.msg || '')}</p><div class="otdots">${[...Array(T.tries)].map((_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</div></div>
+    <button type="button" class="btn ghost" data-mobstop>Arrêter</button>`;
+}
+const mobMsg = (m, say) => { MOB.msg = m; const e = document.getElementById('mobm'); if (e) e.textContent = m; if (say) oSay(say); };
+async function mobStart(demo) {
+  const T = MOB_T[MOB.k]; OT.demo = demo; rcAudio(); Object.assign(MOB, {phase: 'wait', side: 'G', res: {G: [], D: []}, a: null, g: null, s0: 0, ref: null, cant: false, t0: performance.now(), until: performance.now() + (demo ? 1200 : (T.wait || 4) * 1000)});
+  paneRender(); $('#pane-scroll').scrollTop = 0; mobMsg('Installe-toi…', `Côté gauche. ${T.do}`); oWake(true);
+  // La fausse main : elle va jusqu'à l'angle, tient, relâche ; le côté droit est un peu plus raide.
+  let q = 4; const aim = {chev: [42, 36], isch: [84, 78], hanche: [12, 5], rot: [38, 33]}[MOB.k];
+  const sig = demo ? () => { const go = MOB.phase === 'go', to = go ? aim[MOB.side === 'G' ? 0 : 1] + (MOB.res[MOB.side].length - 1) : 4; q += (to - q) * .045; const v = T.inv((q + (Math.random() - .5) * .5) * Math.PI / 180); return v.map(c => c * 9.81); } : null;
+  const r = await moStart(mobFeed, sig); if (r !== 'ok' && r !== 'off') { MOB.phase = 'ready'; MOB.cant = true; oWake(false); moFail(r); paneRender(); }
+}
+function mobFeed(t, x, y, z) {
+  const M = MOB, T = MOB_T[M.k]; if (!T) return;
+  // La gravité, lissée (les tremblements de la main s'effacent), puis l'angle de l'os.
+  M.g = M.g ? M.g.map((v, i) => v + ([x, y, z][i] - v) * .2) : [x, y, z]; const n = Math.hypot(...M.g) || 9.81, a = T.ang(M.g[0] / n, M.g[1] / n, M.g[2] / n); M.a = a;
+  if (M.phase === 'wait') { oRingSet('mobr', Math.round(a) + '°', null, 0); if (performance.now() >= M.until) { M.phase = 'go'; M.s0 = t; M.ref = a; mobMsg('Va au plus loin, puis tiens'); oBeep(660, .1); } return; }
+  if (M.phase === 'rel') { oRingSet('mobr', Math.round(a) + '°', null, 0); if (Math.abs(a - M.last) > 8) { M.phase = 'go'; M.s0 = t; M.ref = a; mobMsg('Encore', 'Encore.'); } return; }
+  if (M.phase !== 'go') return;
+  if (Math.abs(a - M.ref) > 1.6 || a < T.min) { M.ref = a; M.s0 = t; M.sum = []; }
+  (M.sum ||= []).push(a); const p = (t - M.s0) / 1600; oRingSet('mobr', Math.round(a) + '°', null, p);
+  if (p < 1) return;
+  const v = oMean(M.sum.slice(-70)); M.res[M.side].push(v); M.last = v; M.sum = []; oBeep(1180, .16); oVib([30, 40, 30]);
+  const done = M.res[M.side].length >= T.tries, txt = Math.round(v) + ' degrés.';
+  if (!done) { M.phase = 'rel'; paneRender(); mobMsg('Relâche', txt + ' Relâche.'); return; }
+  if (M.side === 'G') { M.phase = 'swap'; paneRender(); mobMsg('Change de côté', txt + ' Change de côté.'); setTimeout(() => { if (M.phase !== 'swap') return; M.side = 'D'; M.phase = 'wait'; M.until = performance.now() + (OT.demo ? 900 : (T.wait || 5) * 1000); paneRender(); mobMsg('Installe-toi…', 'Côté droit.'); }, OT.demo ? 1200 : 2600); return; }
+  M.phase = 'done'; moStop(); oWake(false); paneRender(); oSay(`Terminé. Gauche ${mobAvg('G')}, droite ${mobAvg('D')}.`);
+}
+
+/* ================= ÉQUILIBRE : une jambe, 20 secondes, téléphone contre la poitrine =================
+   Le téléphone sent de combien le buste penche : mesure valable sur une jambe, moins fine qu'une plateforme. On compare
+   surtout la gauche et la droite, et soi-même d'un mois à l'autre. */
+const EQ = {phase: 'idle', side: 'G', eyes: 'o', res: {}, P: {G: [], D: []}, g: null, t0: 0}, EQ_S = 20;
+const eqTrace = (L, on) => { const K = 15, c = 60, pts = L.filter((_, i) => i % 3 === 0).map(([a, b]) => { const r = Math.min(1, Math.hypot(a, b) / K * 3.2), k = r ? r / (Math.hypot(a, b) / K * 3.2) : 0; return `${(c + a / K * 3.2 * k * 52).toFixed(1)},${(c + b / K * 3.2 * k * 52).toFixed(1)}`; }); return `<svg viewBox="0 0 120 120" class="eqt"><circle cx="60" cy="60" r="54"/><circle cx="60" cy="60" r="27"/><path d="M60 6v108M6 60h108"/><polyline points="${pts.join(' ')}"/>${on && pts.length ? `<circle class="dot" cx="${pts.at(-1).split(',')[0]}" cy="${pts.at(-1).split(',')[1]}" r="4.500"/>` : ''}</svg>`; };
+function eqPane() { Object.assign(EQ, {phase: 'idle', res: {}, P: {G: [], D: []}, cant: false}); OT.demo = false; openPane({title: 'Équilibre', onClose: () => { EQ.phase = 'idle'; moStop(); oHush(); oWake(false); }, render: eqHtml}); }
+function eqHtml() {
+  if (EQ.phase === 'idle') { const H = tests().filter(t => t.type === 'equi').sort((a, b) => b.date.localeCompare(a.date));
+    return `<div class="card otcard"><svg viewBox="0 0 160 110" class="otfig big" role="img" aria-label="Sur une jambe, téléphone contre la poitrine"><path d="M40 102h80" class="g"/><circle cx="80" cy="14" r="8"/><path d="M80 23v36M80 59v42M80 101h10M80 59l16 18-10 16M80 30 66 40l12 4M80 30l14 10-12 4"/><rect x="75.500" y="33" width="9" height="15" rx="2.500" class="ph"/></svg><b class="ott">Sur une jambe</b><ol class="otl"><li>Téléphone tenu contre la poitrine.</li><li>20 secondes sur la jambe gauche, puis la droite.</li><li>La voix te guide : ne regarde pas l'écran.</li></ol></div>
+      <div class="seg" style="margin:12px 0">${[['o', 'Yeux ouverts'], ['f', 'Yeux fermés']].map(([v, n]) => `<button type="button" data-eqeyes="${v}" aria-pressed="${EQ.eyes === v}">${n}</button>`).join('')}</div>
+      ${oGo('eqgo', 'Commencer', EQ.cant)}
+      ${H.length ? `<div class="sec-label">Mes mesures</div><div class="list">${H.slice(0, 8).map(h => `<div class="row xhist"><span class="l">${esc(cap(fmtShort(h.date)))}<span class="xsub">${h.eyes === 'f' ? 'yeux fermés' : 'yeux ouverts'}</span></span><b class="num">G ${fx(h.G, 1)}° · D ${fx(h.D, 1)}°</b>${oX(h)}</div>`).join('')}</div>` : ''}`; }
+  if (EQ.phase === 'done') { const {G, D} = EQ.res, gap = Math.abs(G - D) / Math.max(.1, Math.min(G, D)) * 100, w = G > D ? 'gauche' : 'droite';
+    return `<div class="card otcard">${oDemoTag()}<div class="xtwo"><div>${eqTrace(EQ.P.G)}<b>${fx(G, 1)}°</b><span>gauche</span></div><div>${eqTrace(EQ.P.D)}<b>${fx(D, 1)}°</b><span>droite</span></div></div><p class="otsay">${gap > 30 ? `Sur la jambe ${w}, ton buste bouge ${fx(gap)} % de plus. Ajoute 2 × 30 s de ce côté à l'échauffement.` : 'Les deux jambes tiennent pareil. C\'est équilibré.'}</p></div>
+      <button type="button" class="btn" data-eqsave ${OT.demo ? 'disabled' : ''}>Enregistrer</button><button type="button" class="btn ghost" style="margin-top:8px" data-eqgo="${OT.demo ? 'demo' : 'go'}">Refaire</button>`; }
+  return `<div class="card otcard run">${oDemoTag()}<p class="otside">${EQ.side === 'G' ? 'Jambe gauche' : 'Jambe droite'}</p>${oRing('eqr', String(EQ_S), 'secondes', 0)}<div id="eqt" class="eqlive">${eqTrace([])}</div></div><button type="button" class="btn ghost" data-eqstop>Arrêter</button>`;
+}
+async function eqStart(demo) {
+  OT.demo = demo; rcAudio(); Object.assign(EQ, {phase: 'wait', side: 'G', res: {}, P: {G: [], D: []}, g: null, cant: false}); paneRender(); $('#pane-scroll').scrollTop = 0; oWake(true); eqSide('G');
+  const amp = {G: .75, D: 1.25}, w = [.31, .73, 1.37, 2.1], ph = w.map(() => Math.random() * 6), ph2 = w.map(() => Math.random() * 6);
+  const sig = demo ? t => { const A = amp[EQ.side] || 1, s = (p, k) => w.reduce((a, f, i) => a + Math.sin(2 * Math.PI * f * t + p[i]) / (i + 1), 0) * A * k, a = s(ph, 1) * Math.PI / 180, b = s(ph2, .8) * Math.PI / 180; return [9.81 * Math.sin(a), 9.81 * Math.cos(a) * Math.cos(b), 9.81 * Math.sin(b)]; } : null;
+  const r = await moStart(eqFeed, sig); if (r !== 'ok' && r !== 'off') { EQ.phase = 'idle'; EQ.cant = true; oWake(false); moFail(r); paneRender(); }
+}
+function eqSide(s) { EQ.side = s; EQ.phase = 'wait'; EQ.t0 = 0; EQ.g = null; EQ.until = performance.now() + (OT.demo ? 1000 : 5000); paneRender(); oSay(s === 'G' ? `Jambe gauche.${EQ.eyes === 'f' ? ' Ferme les yeux.' : ''}` : 'Change de jambe. Jambe droite.'); }
+function eqFeed(t, x, y, z) {
+  if (EQ.phase === 'wait') { if (performance.now() >= EQ.until) { EQ.phase = 'run'; EQ.t0 = t; EQ.g = null; EQ.B = []; oBeep(880, .15); } return; }
+  if (EQ.phase !== 'run') return;
+  EQ.g = EQ.g ? EQ.g.map((v, i) => v + ([x, y, z][i] - v) * .4) : [x, y, z]; const [a, b, c] = EQ.g, n = Math.hypot(a, b, c) || 9.81;
+  // Le buste : de combien il penche sur le côté, et d'avant en arrière, quelle que soit la façon de tenir le téléphone.
+  EQ.B.push([a / n, b / n, c / n]); const s = (t - EQ.t0) / 1000, L = eqAng(EQ.B);
+  if (EQ.B.length % 6 === 0) { oRingSet('eqr', String(Math.max(0, Math.ceil(EQ_S - s))), null, s / EQ_S); const e = document.getElementById('eqt'); if (e) e.innerHTML = eqTrace(L.slice(-420), true); }
+  if (s < EQ_S) return;
+  const q = L.slice(30); EQ.P[EQ.side] = q; EQ.res[EQ.side] = +Math.hypot(oSd(q.map(p => p[0])), oSd(q.map(p => p[1]))).toFixed(2); oBeep(1180, .2); oVib(40);
+  if (EQ.side === 'G') eqSide('D'); else { EQ.phase = 'done'; moStop(); oWake(false); paneRender(); oSay('Terminé.'); }
+}
+// Les écarts d'angle autour de la position moyenne : deux axes perpendiculaires à la gravité moyenne, en degrés.
+function eqAng(B) {
+  const m = [0, 1, 2].map(i => oMean(B.map(v => v[i]))), n = Math.hypot(...m) || 1, u = m.map(v => v / n), h = Math.abs(u[0]) < .8 ? [1, 0, 0] : [0, 1, 0], d = h[0] * u[0] + h[1] * u[1] + h[2] * u[2], e = h.map((v, i) => v - d * u[i]), k = Math.hypot(...e), a = e.map(v => v / k), b = [u[1] * a[2] - u[2] * a[1], u[2] * a[0] - u[0] * a[2], u[0] * a[1] - u[1] * a[0]];
+  return B.map(v => [oDeg(Math.asin(Math.max(-1, Math.min(1, v[0] * a[0] + v[1] * a[1] + v[2] * a[2])))), oDeg(Math.asin(Math.max(-1, Math.min(1, v[0] * b[0] + v[1] * b[1] + v[2] * b[2]))))]);
+}
+
+/* ================= FRAÎCHEUR : 3 sauts, téléphone contre la poitrine =================
+   En l'air, l'accéléromètre lit presque zéro : la durée de ce creux est le temps de vol, d'où la hauteur (g·t²/8).
+   À 60 mesures par seconde, un saut est juste à 1 ou 2 cm près : assez pour se comparer à soi-même (moyenne de 3 sauts),
+   pas pour un record. C'est pour cela que ce chiffre n'entre jamais dans la toile. */
+const FRA = {phase: 'idle', J: [], B: [], st: 'sol'};
+const fraRef = (d, h0) => { const L = tests().filter(t => t.type === 'frais' && t.date < d && t.date >= addDays(d, -42)).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 8); return L.length >= 3 ? {m: oMean(L.map(t => +t.h)), n: L.length} : {m: null, n: L.length}; };
+const fraD = t => { const r = fraRef(t.date); return r.m ? (t.h - r.m) / r.m * 100 : null; };
+function fraWord(t) { const d = fraD(t); return d == null ? `Repère ${fraRef(t.date).n + 1}/3` : d >= 4 ? 'Très frais' : d > -4 ? 'Frais' : d > -8 ? 'Un peu fatigué' : 'Fatigué'; }
+const fraTxt = t => { const d = fraD(t); return d == null ? 'Fais ce test 3 matins : l\'appli connaîtra ta normale.' : d > -4 ? 'Tu peux pousser aujourd\'hui.' : d > -8 ? 'Garde l\'intensité, enlève une série ou une course.' : 'Baisse le volume d\'un tiers, garde la vitesse.'; };
+function fraPane() { Object.assign(FRA, {phase: 'idle', J: [], cant: false}); OT.demo = false; openPane({title: 'Fraîcheur', onClose: () => { FRA.phase = 'idle'; moStop(); oHush(); oWake(false); }, render: fraHtml}); }
+function fraHtml() {
+  if (FRA.phase === 'idle') { const H = tests().filter(t => t.type === 'frais').sort((a, b) => b.date.localeCompare(a.date));
+    return `<div class="card otcard"><svg viewBox="0 0 160 110" class="otfig big" role="img" aria-label="Un saut, téléphone contre la poitrine"><path d="M40 104h80" class="g"/><circle cx="80" cy="12" r="8"/><path d="M80 21v32M80 53l-6 20 2 18M80 53l6 20-2 18M76 91l-5 3M84 91l5 3M80 28 67 37l11 4M80 28l13 9-11 4"/><rect x="75.500" y="30" width="9" height="15" rx="2.500" class="ph"/><path d="M52 98V70M47 75l5-5 5 5M108 98V70M103 75l5-5 5 5" class="a"/></svg><b class="ott">3 sauts, à fond</b><ol class="otl"><li>Téléphone serré à deux mains contre la poitrine.</li><li>3 sauts le plus haut possible, 10 s entre chaque.</li><li>Jambes tendues à l'atterrissage.</li></ol></div>
+      ${oGo('frago', 'Commencer', FRA.cant)}
+      ${H.length ? `<div class="sec-label">Mes matins</div><div class="card">${xCurve([...H].reverse().slice(-14).map(h => ({d: h.date, v: +h.h, ok: true})), v => fx(v, 1) + ' cm') || ''}<div class="list" style="margin-top:6px">${H.slice(0, 6).map(h => `<div class="row xhist"><span class="l">${esc(cap(fmtShort(h.date)))}</span><span class="small">${fx(h.h, 1)} cm</span><b class="num">${esc(fraWord(h))}</b>${oX(h)}</div>`).join('')}</div></div>` : ''}`; }
+  if (FRA.phase === 'done') { const t = {type: 'frais', date: TODAY, h: +oMean(FRA.J.map(j => j.h)).toFixed(1)}, d = OT.demo ? -2.1 : fraD(t), W = OT.demo ? 'Frais' : fraWord(t);
+    return `<div class="card otcard">${oDemoTag()}<b class="xbigv" style="font-size:2.200rem">${esc(W)}</b><p class="otsay">${esc(OT.demo ? 'Tu peux pousser aujourd\'hui.' : fraTxt(t))}</p><div class="stats"><div><b>${fx(t.h, 1)}</b><span>cm, moyenne</span></div><div><b>${d == null ? '–' : (d > 0 ? '+' : '−') + fx(Math.abs(d), 1) + ' %'}</b><span>face à ta normale</span></div></div><div class="otbars">${FRA.J.map(j => `<span><i style="height:${Math.round(j.h / Math.max(...FRA.J.map(x => x.h)) * 58)}px"></i>${fx(j.h, 1)}</span>`).join('')}</div></div>
+      <button type="button" class="btn" data-frasave ${OT.demo ? 'disabled' : ''}>Enregistrer</button><button type="button" class="btn ghost" style="margin-top:8px" data-frago="${OT.demo ? 'demo' : 'go'}">Refaire</button>`; }
+  return `<div class="card otcard run">${oDemoTag()}<p class="otside" id="fram">${FRA.phase === 'wait' ? 'Ne bouge plus' : 'Saute !'}</p>${oRing('frar', FRA.J.length ? fx(FRA.J.at(-1).h, 1) : '–', FRA.J.length ? 'cm' : 'prêt', FRA.J.length / 3)}<div class="otdots">${[0, 1, 2].map(i => `<i class="${i < FRA.J.length ? 'on' : ''}"></i>`).join('')}</div></div><button type="button" class="btn ghost" data-frastop>Arrêter</button>`;
+}
+// Le geste d'un saut vu par le capteur (en g), pour la démonstration et les contrôles : élan, poussée, vol, choc.
+function fraFake(t, T, tf) { const e = [[0, 1], [.28, .55], [.45, 1.1], [.62, 2.1], [.8, 2.25], [.88, 1.5], [.905, .5], [.93, .06], [.905 + tf - .012, .06], [.905 + tf, .5], [.905 + tf + .03, 3.6], [.905 + tf + .12, 1.7], [.905 + tf + .4, 1]], u = t - T; if (u <= 0 || u >= e.at(-1)[0]) return 1; const i = e.findIndex(p => p[0] > u), [a, x] = e[i - 1], [b, y] = e[i]; return x + (y - x) * (u - a) / (b - a); }
+async function fraStart(demo) {
+  OT.demo = demo; rcAudio(); Object.assign(FRA, {phase: 'wait', J: [], B: [], st: 'sol', cant: false, until: performance.now() + (demo ? 900 : 4500), ready: 0}); paneRender(); $('#pane-scroll').scrollTop = 0; oSay('Ne bouge plus.'); oWake(true);
+  const TF = [.585, .592, .58], T0 = [2, 5, 8]; const sig = demo ? t => { const i = T0.findIndex(x => t >= x && t < x + 2.600), a = (i < 0 ? 1 : fraFake(t, T0[i], TF[i])) + (Math.random() - .5) * .03; return [0, 9.81 * a, 0]; } : null;
+  const r = await moStart(fraFeed, sig); if (r !== 'ok' && r !== 'off') { FRA.phase = 'idle'; FRA.cant = true; oWake(false); moFail(r); paneRender(); }
+}
+function fraFeed(t, x, y, z) {
+  const a = Math.hypot(x, y, z) / 9.81, B = FRA.B; B.push({t, a}); if (B.length > 400) B.splice(0, 200);
+  if (FRA.phase === 'wait') { if (performance.now() >= FRA.until) { FRA.phase = 'run'; FRA.st = 'sol'; paneRender(); oBeep(880, .12); oSay('Saute quand tu veux.'); } return; }
+  if (FRA.phase !== 'run' || t < FRA.ready) return;
+  const h = fraJump(FRA, t, a); if (h == null) return;
+  FRA.J.push({h, tf: FRA.tf}); FRA.ready = t + 1500; oBeep(1180, .16); oVib(40);
+  if (FRA.J.length < 3) { paneRender(); oSay(`${fx(h)}. ${FRA.J.length === 1 ? 'Encore.' : 'Le dernier.'}`); return; }
+  FRA.phase = 'done'; moStop(); oWake(false); paneRender(); oSay('Terminé.');
+}
+// Un pas du calcul : au sol, on attend le vide (moins de 0,5 g pendant 50 ms, juste après une poussée) ; en l'air, le choc.
+function fraJump(o, t, a) {
+  const B = o.B, n = B.length, cross = i => { const p = B[i - 1], q = B[i]; return p.t + (.5 - p.a) / (q.a - p.a) * (q.t - p.t); };
+  if (o.st === 'sol') { if (n > 24 && [1, 2, 3].every(k => B[n - k].a < .45)) { let i = n - 3; while (i > 1 && B[i - 1].a < .5) i--; if (Math.max(...B.slice(Math.max(0, i - 26), i).map(b => b.a)) > 1.35) { o.st = 'air'; o.t1 = cross(i); } } return null; }
+  if (t - o.t1 > 1000) { o.st = 'sol'; return null; }
+  if (a > 1.3) { let i = n - 1; while (i > 1 && B[i - 1].a > .5) i--; const tf = (cross(i) - o.t1) / 1000; o.st = 'sol'; if (tf < .25 || tf > .85) return null; o.tf = tf; return +(9.81 * tf * tf / 8 * 100).toFixed(1); }
+  return null;
+}
+
+/* ================= MÉTRONOME : un bip par appui =================
+   Pour travailler sa fréquence sans la forcer : on part de la sienne (mesurée sur ses vidéos) et on monte de 3 à 5 %.
+   L'étude faite sur 40 m va de −10 à +10 % : l'appli s'arrête là. Un bip = un pied qui touche. */
+const MTR = {f: 0, kind: 'course', one: false, run: null, t: null};
+function mtrBase() { const L = TV.list().filter(v => v.kind !== 'lift' && +v.an?.key?.fq > 3 && +v.an.key.fq < 5.6).map(v => +v.an.key.fq); return L.length ? {f: +Math.max(...L).toFixed(2), mine: true} : {f: 4.3, mine: false}; }
+function mtrPane() { MTR.f ||= mtrBase().f; openPane({title: 'Métronome', onClose: mtrStop, render: mtrHtml}); }
+function mtrHtml() {
+  const b = mtrBase(), on = !!MTR.run, p = (MTR.f / b.f - 1) * 100;
+  return `<div class="card otcard run mtr"><div class="mtrp"><i id="mtrG">G</i><i id="mtrD">D</i></div><b class="mtrv">${fx(MTR.f, 2)}</b><p class="otmsg" id="mtrm">appuis par seconde</p>
+      <div class="mtrb"><button type="button" class="chip" data-mtr="-1" aria-label="Plus lent">−</button><button type="button" class="chip" data-mtr="1" aria-label="Plus vite">+</button></div></div>
+    <div class="chipsx mtrc">${[[1, b.mine ? 'Ma fréquence' : 'Repère 4,30'], [1.03, '+3 %'], [1.05, '+5 %'], [1.1, '+10 %']].map(([k, n]) => `<button type="button" class="chip" data-mtrk="${k}" aria-pressed="${Math.abs(MTR.f - Math.round(b.f * k * 100) / 100) < .006}">${n}</button>`).join('')}</div>
+    <div class="seg" style="margin:12px 0">${[['course', 'Course'], ['gammes', 'Gammes']].map(([v, n]) => `<button type="button" data-mtrm="${v}" aria-pressed="${MTR.kind === v}">${n}</button>`).join('')}</div>
+    <button type="button" class="btn ${on ? 'ghost' : ''}" data-mtrgo>${on ? 'Arrêter' : MTR.kind === 'course' ? 'Lancer : 3, 2, 1, puis 10 s' : 'Lancer'}</button>
+    <p class="xnote">${p > 6 ? 'Au-dessus de +5 %, garde des pas aussi longs.' : b.mine ? `Ta plus haute fréquence filmée : ${fx(b.f, 2)}.` : 'Filme un sprint : l\'appli partira de ta vraie fréquence.'}</p>
+    <div class="list" style="margin-top:12px"><div class="row"><span class="l">Un bip sur deux<span class="xsub">seulement le pied gauche</span></span><button type="button" class="chip" data-mtr1 aria-pressed="${MTR.one}">${MTR.one ? 'Oui' : 'Non'}</button></div></div>`;
+}
+function mtrStop() { clearInterval(MTR.t); cancelAnimationFrame(MTR.raf); MTR.run = null; oWake(false); }
+function mtrStart() {
+  const c = rcAudio(), course = MTR.kind === 'course', t0 = c.currentTime + .15 + (course ? 3 : 0), Q = []; MTR.run = {t0, k: 0, Q}; oWake(true);
+  if (course) for (let i = 0; i < 3; i++) oBeep(520, .12, .5, .15 + i);
+  const click = (t, l) => { const o = c.createOscillator(), g = c.createGain(); o.frequency.value = l ? 1500 : 1150; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.7, t + .002); g.gain.exponentialRampToValueAtTime(.001, t + .05); o.connect(g).connect(c.destination); o.start(t); o.stop(t + .06); };
+  // Les bips sont posés à l'avance sur l'horloge du son : le rythme ne tremble jamais, même si l'écran ralentit.
+  const fill = () => { const R = MTR.run; if (!R) return; while (R.t0 + R.n0(R.k) < c.currentTime + .25) { const t = R.t0 + R.n0(R.k), l = R.k % 2 === 0; if (course && R.n0(R.k) > 10) { if (!R.end) { R.end = true; oBeep(880, .3, .5, Math.max(0, t - c.currentTime)); setTimeout(() => { if (MTR.run === R) { mtrStop(); paneRender(); } }, Math.max(0, t - c.currentTime) * 1000 + 350); } return; } if (l || !MTR.one) click(t, l); Q.push([t, l]); R.k++; } };
+  let f = MTR.f, acc = 0, kk = 0; MTR.run.n0 = k => { if (f !== MTR.f) { acc += (k - kk) / f; kk = k; f = MTR.f; } return acc + (k - kk) / f; };
+  fill(); MTR.t = setInterval(fill, 60);
+  const view = () => { const R = MTR.run; if (!R) return; const now = c.currentTime - (c.outputLatency || 0), m = document.getElementById('mtrm'); if (course && now < t0) { if (m) m.textContent = String(Math.max(1, Math.ceil(t0 - now))); } else if (m && m.textContent !== 'appuis par seconde') m.textContent = 'appuis par seconde';
+    while (Q.length > 1 && Q[1][0] <= now) Q.shift(); const q = Q[0], on = q && q[0] <= now && now - q[0] < .11; document.getElementById('mtrG')?.classList.toggle('on', !!on && q[1]); document.getElementById('mtrD')?.classList.toggle('on', !!on && !q[1]); MTR.raf = requestAnimationFrame(view); };
+  view();
+}
+
+/* ================= JEUX DE RÉACTION : réagir juste, puis vite =================
+   Des applications en proposent des dizaines ; aucune étude ne montre qu'elles rendent plus rapide au départ. On garde
+   ceux qui ressemblent au sprint : le son d'abord, la feinte (ne partir qu'au pistolet, contre le faux départ), et le vrai départ,
+   téléphone à la ceinture. L'écran ajoute environ 50 ms : on se compare à soi-même, d'où la médiane de 10 essais. */
+const REA_M = [['son', 'Son', 'Touche au coup de pistolet'], ['coul', 'Couleur', 'Touche quand l\'écran devient vert'], ['vib', 'Vibration', 'Touche quand le téléphone vibre'], ['cote', 'Côté', 'Touche le côté qui s\'allume'], ['feinte', 'Feinte', 'Pistolet : touche. Autre bruit : ne bouge pas'], ['dep', 'Vrai départ', 'Téléphone serré à la ceinture, 3 départs']];
+function reaName(m) { return (REA_M.find(x => x[0] === m)?.[1] || 'Son').toLowerCase(); }
+const REA = {mode: 'son', phase: 'idle', T: [], N: 10, tok: 0};
+function reaPane() { Object.assign(REA, {phase: 'idle', T: [], cant: false}); OT.demo = false; openPane({title: 'Jeux de réaction', onClose: reaStop, render: reaHtml}); }
+function reaStop() { REA.tok++; REA.phase = 'idle'; clearTimeout(REA.to); if (REA.run) { REA.run.on = false; try { REA.run.src?.stop(); } catch (e) {} REA.run = null; } moStop(); oHush(); oWake(false); }
+const reaStat = () => { const ok = REA.T.filter(x => x.ms != null && !x.err).map(x => x.ms); return {med: oMed(ok), best: ok.length ? Math.min(...ok) : null, err: REA.T.filter(x => x.err).length, sd: ok.length > 2 ? oSd(ok) : null, n: ok.length}; };
+function reaHtml() {
+  const M = REA_M.find(x => x[0] === REA.mode), s = reaStat();
+  if (REA.phase === 'idle') { const H = tests().filter(t => t.type === 'jeu' && t.mode === REA.mode).sort((a, b) => a.date.localeCompare(b.date));
+    return `<div class="reag">${REA_M.map(([k, n]) => `<button type="button" class="chip" data-ream="${k}" aria-pressed="${REA.mode === k}">${n}</button>`).join('')}</div>
+      <div class="card otcard"><b class="ott">${esc(M[1])}</b><p class="otsay">${esc(M[2])}.</p></div>
+      ${REA.mode === 'dep' ? oGo('reago', 'Commencer', REA.cant) : `<button type="button" class="btn" data-reago="go">Commencer : ${REA.N} essais</button>`}
+      ${H.length ? `<div class="sec-label">Ma progression</div><div class="card">${xCurve(H.slice(-12).map(h => ({d: h.date, v: +h.med, ok: true})), v => Math.round(v) + ' ms') || ''}<div class="list">${[...H].reverse().slice(0, 6).map(h => `<div class="row xhist"><span class="l">${esc(cap(fmtShort(h.date)))}</span><b class="num">${rcMs(h.med)}</b>${oX(h)}</div>`).join('')}</div></div>` : ''}`; }
+  if (REA.phase === 'done') return `<div class="card otcard">${oDemoTag()}<b class="xbigv" style="font-size:2.600rem">${s.med == null ? '–' : Math.round(s.med) + ' ms'}</b><p class="otsay">${esc(s.med == null ? 'Aucun essai bon : prends ton temps.' : s.err > 2 ? 'Vite, mais trop d\'erreurs. Sois juste d\'abord.' : 'Le milieu de tes essais : c\'est lui qu\'il faut baisser.')}</p>
+      <div class="stats"><div><b>${s.best == null ? '–' : Math.round(s.best)}</b><span>meilleur, ms</span></div><div><b>${s.sd == null ? '–' : '± ' + Math.round(s.sd)}</b><span>régularité, ms</span></div><div><b>${s.err}</b><span>erreur${s.err > 1 ? 's' : ''}</span></div></div>
+      <div class="otbars rea">${REA.T.map(x => `<span class="${x.err ? 'no' : ''}"><i style="height:${x.ms == null || x.err ? 6 : Math.max(8, Math.min(58, x.ms / 8))}px"></i></span>`).join('')}</div></div>
+      <button type="button" class="btn" data-reasave ${OT.demo || s.med == null ? 'disabled' : ''}>Enregistrer</button><button type="button" class="btn ghost" style="margin-top:8px" data-reago="${OT.demo ? 'demo' : 'go'}">Refaire</button>`;
+  if (REA.mode === 'dep') return `<div class="card otcard run">${oDemoTag()}<p class="otside" id="reas">Mets-toi en place</p>${oRing('rear', REA.T.length ? (REA.T.at(-1).err ? 'Faux' : Math.round(REA.T.at(-1).ms)) + '' : '–', REA.T.length && !REA.T.at(-1).err ? 'ms' : REA.T.length ? 'départ' : '3 départs', REA.T.length / 3)}<div class="otdots">${[0, 1, 2].map(i => `<i class="${i < REA.T.length ? 'on' : ''}"></i>`).join('')}</div></div><button type="button" class="btn ghost" data-reastop>Arrêter</button>`;
+  return `<div class="reapad ${REA.mode}" id="reapad" role="button" aria-label="Zone de réaction">${REA.mode === 'cote' ? '<i class="g"></i><i class="d"></i>' : ''}<b id="reab">Prépare-toi</b><small id="rean">0 / ${REA.N}</small></div><button type="button" class="btn ghost" style="margin-top:10px" data-reastop>Arrêter</button>`;
+}
+const reaTxt = (t, n) => { const b = document.getElementById('reab'), s = document.getElementById('rean'); if (b) b.textContent = t; if (s && n != null) s.textContent = `${n} / ${REA.N}`; };
+function reaStart(demo) {
+  reaStop(); OT.demo = demo; Object.assign(REA, {phase: 'run', T: [], cur: null}); const tok = ++REA.tok; rcAudio(); oWake(true); paneRender(); $('#pane-scroll').scrollTop = 0;
+  if (REA.mode === 'dep') { reaDep(tok, demo); return; }
+  REA.to = setTimeout(() => reaNext(tok), 900);
+}
+// Un essai : une attente au hasard (jamais la même), puis le signal. Trop tôt = une erreur, et l'essai recommence.
+function reaNext(tok) {
+  if (tok !== REA.tok) return; if (REA.T.length >= REA.N) { REA.phase = 'done'; oWake(false); paneRender(); return; }
+  const pad = document.getElementById('reapad'); pad?.classList.remove('go', 'no', 'l', 'r'); reaTxt('Attends…', REA.T.length); REA.cur = {at: null, no: false};
+  const d = 1100 + Math.random() * 2300, m = REA.mode, c = rcAudio();
+  if (m === 'son' || m === 'feinte') { const no = m === 'feinte' && Math.random() < .35, T = c.currentTime + d / 1000; REA.cur.no = no;
+    if (no) { const o = c.createOscillator(), g = c.createGain(); o.type = 'triangle'; o.frequency.setValueAtTime(420, T); o.frequency.exponentialRampToValueAtTime(900, T + .22); g.gain.setValueAtTime(.5, T); g.gain.linearRampToValueAtTime(0, T + .25); o.connect(g).connect(c.destination); o.start(T); o.stop(T + .27); }
+    else { const s = c.createBufferSource(); s.buffer = rcGunBuf(c); s.connect(c.destination); s.start(T); }
+    REA.to = setTimeout(() => { if (tok !== REA.tok || !REA.cur) return; REA.cur.at = rcPerf(T); REA.to = setTimeout(() => reaEnd(tok, null), no ? 900 : 1500); }, d); return; }
+  REA.to = setTimeout(() => { if (tok !== REA.tok || !REA.cur) return;
+    if (m === 'vib') { REA.cur.at = performance.now() + 25; if (!navigator.vibrate?.(120)) reaTxt('Vibration indisponible ici'); }
+    else requestAnimationFrame(ts => { if (!REA.cur) return; if (m === 'cote') { REA.cur.side = Math.random() < .5 ? 'l' : 'r'; pad?.classList.add(REA.cur.side); } else pad?.classList.add('go'); reaTxt(m === 'cote' ? '' : 'Touche !'); REA.cur.at = ts + 16; });
+    REA.to = setTimeout(() => reaEnd(tok, null), 1500); }, d);
+}
+function reaEnd(tok, hit) {   // hit : {t, side} ou null (pas touché)
+  if (tok !== REA.tok || !REA.cur) return; clearTimeout(REA.to); const c = REA.cur, pad = document.getElementById('reapad'); REA.cur = null; let r, msg;
+  if (hit && c.at != null && hit.t < c.at) c.at = null;
+  if (hit && c.at == null) { REA.early = (REA.early || 0) + 1; r = {err: true}; msg = 'Trop tôt'; }
+  else if (c.no) { r = hit ? {err: true} : {ok: true, ms: null}; msg = hit ? 'Feinte !' : 'Bien, pas bougé'; }
+  else if (!hit) { r = {err: true}; msg = 'Raté'; }
+  else if (c.side && hit.side !== c.side) { r = {err: true}; msg = 'Mauvais côté'; }
+  else { r = {ms: hit.t - c.at}; if (r.ms < 80) { r = {err: true}; msg = 'Trop tôt'; } else msg = Math.round(r.ms) + ' ms'; }
+  REA.T.push(r); pad?.classList.remove('go', 'l', 'r'); pad?.classList.toggle('no', !!r.err); reaTxt(msg, REA.T.length); oVib(r.err ? [20, 40, 20] : 10); REA.to = setTimeout(() => reaNext(tok), 850);
+}
+document.addEventListener('pointerdown', e => { const p = e.target.closest?.('#reapad'); if (!p || REA.phase !== 'run' || !REA.cur) return; e.preventDefault(); const r = p.getBoundingClientRect(); reaEnd(REA.tok, {t: e.timeStamp, side: e.clientX < r.left + r.width / 2 ? 'l' : 'r'}); }, true);
+// Le vrai départ : le starter parle, le capteur à la ceinture sent la première poussée. Juste à 20 ms près.
+async function reaDep(tok, demo) {
+  const F = []; let on0 = null; const say = t => { const e = document.getElementById('reas'); if (e) e.textContent = t; };
+  const sig = demo ? () => { const now = performance.now(), n = () => (Math.random() - .5) * .16, k = on0 && now > on0 ? Math.min(1, (now - on0) / 90) * (now < on0 + 700 ? 1 : 0) : 0; return [n() + 5 * k, 9.81 + n(), n() + 7 * k]; } : null;
+  const r = await moStart((t, x, y, z) => { F.push({t, x, y, z}); if (F.length > 2400) F.splice(0, 800); }, sig);
+  if (r !== 'ok') { if (r !== 'off') { REA.phase = 'idle'; REA.cant = true; oWake(false); moFail(r); paneRender(); } return; }
+  for (let i = 0; i < 3 && tok === REA.tok; i++) {
+    say('Mets-toi en place'); await rcWait(demo ? .8 : i ? 14 : 10); if (tok !== REA.tok) return;
+    const k = REA.run = {on: true}; on0 = null; await oStarter(k, say, demo);
+    if (tok !== REA.tok) return; if (demo) on0 = k.bp + [152, 141, 163][i];
+    while (tok === REA.tok && performance.now() < k.bp + 1300) await rcWait(.08); if (tok !== REA.tok) return; k.on = false;
+    const o = reaOnset(F, k.bp), ms = o == null ? null : o - k.bp; REA.T.push(ms == null ? {err: true, none: true} : ms < 100 ? {err: true, ms} : {ms}); paneRender(); oSay(ms == null ? 'Pas de départ vu.' : ms < 100 ? 'Faux départ.' : `${Math.round(ms)}.`); await rcWait(demo ? .6 : 2.500);
+  }
+  if (tok === REA.tok) { REA.phase = 'done'; moStop(); oWake(false); paneRender(); }
+}
+// Le premier instant où la secousse dépasse nettement le calme du « prêt », deux mesures de suite.
+function reaOnset(F, tb) {
+  const B = F.filter(f => f.t > tb - 900 && f.t < tb - 10); if (B.length < 15) return null; const m = ['x', 'y', 'z'].map(k => oMean(B.map(f => f[k]))), d = f => Math.hypot(f.x - m[0], f.y - m[1], f.z - m[2]), sd = Math.sqrt(oMean(B.map(f => d(f) ** 2))), th = Math.max(5 * sd, .7), L = F.filter(f => f.t > tb - 300 && f.t < tb + 1300);
+  for (let i = 1; i < L.length - 1; i++) if (d(L[i]) > th && d(L[i + 1]) > th) { const a = d(L[i - 1]), b = d(L[i]); return L[i - 1].t + Math.max(0, Math.min(1, (th - a) / (b - a || 1))) * (L[i].t - L[i - 1].t); }
+  return null;
+}
+
+/* ================= EAU PERDUE : se peser avant et après =================
+   Sueur = poids perdu + boisson − urine. Boire à peu près 70 % de ce qu'on perd pendant l'effort suffit ; après, 1,25 à 1,5 fois
+   ce qui manque encore (Thomas 2016). Peu juste sous une heure : l'appli le dit. */
+let SUE = null;
+function suePane() { const g = logsOn(TODAY).at(-1); SUE = {av: '', ap: '', bu: '', pi: '', mn: g?.min || ''}; openPane({title: 'Eau perdue', render: sueHtml}); }
+const sueN = k => +String(SUE[k] ?? '').replace(',', '.') || 0;
+function sueCalc() { const a = sueN('av'), b = sueN('ap'), m = sueN('mn'); if (!(a > 30 && b > 30 && m >= 10) || Math.abs(a - b) > 6) return null; const L = a - b + sueN('bu') / 1000 - sueN('pi') / 1000; if (L < 0) return null; const miss = Math.max(0, a - b); return {L, rate: L / m * 60, pct: miss / a * 100, miss, m}; }
+function sueRes() { const r = sueCalc(); if (!r) return '<p class="xnote">Pèse-toi sans vêtements mouillés, avant et juste après.</p>'; const d = Math.min(900, Math.round(r.rate * .7 * 1000 / 4 / 10) * 10);
+  return `<div class="card otcard"><b class="xbigv">${fx(r.rate, 1)} L/h</b><p class="otsay">${r.pct > 2 ? 'Tu as perdu plus de 2 % de ton poids : ça ralentit. Bois plus la prochaine fois.' : r.pct > 1 ? 'Correct. Bois un peu plus la prochaine fois.' : 'Bien : tu as assez bu pendant la séance.'}</p>
+    <div class="vares"><div><span>Pendant, toutes les 15 min</span><b>${fx(d)} mL</b></div><div><span>Après, dans les 4 heures</span><b>${fx(r.miss * 1.4, 1)} L</b></div><div><span>Poids perdu</span><b>${fx(r.pct, 1)} %</b></div></div>${r.m < 60 ? '<p class="xwhy">Moins d\'une heure : chiffre à prendre avec prudence.</p>' : ''}</div><button type="button" class="btn" data-suesave>Enregistrer</button>`; }
+function sueHtml() {
+  const f = (k, l, u, h) => `<div class="row"><label for="sue-${k}">${l}${h ? `<span class="xsub">${h}</span>` : ''}</label><span><input class="mini-in" id="sue-${k}" inputmode="decimal" style="width:84px" data-sue="${k}" value="${esc(SUE[k])}"> ${u}</span></div>`, H = tests().filter(t => t.type === 'sueur').sort((a, b) => b.date.localeCompare(a.date));
+  return `<div class="list" style="margin-top:14px">${f('av', 'Poids avant', 'kg')}${f('ap', 'Poids après', 'kg')}${f('bu', 'Bu pendant', 'mL')}${f('pi', 'Passage aux toilettes', 'mL', 'environ 300 si tu y es allé')}${f('mn', 'Durée', 'min')}</div><div id="sue-r">${sueRes()}</div>
+    ${H.length ? `<div class="sec-label">Mes mesures</div><div class="list">${H.slice(0, 8).map(h => `<div class="row xhist"><span class="l">${esc(cap(fmtShort(h.date)))}<span class="xsub">${fx(h.min)} min · ${fx(h.pct, 1)} % de poids perdu</span></span><b class="num">${fx(h.rate, 1)} L/h</b>${oX(h)}</div>`).join('')}</div>` : ''}`;
+}
+document.addEventListener('input', e => { const i = e.target.closest?.('[data-sue]'); if (!i || !SUE) return; SUE[i.dataset.sue] = i.value; const r = document.getElementById('sue-r'); if (r) r.innerHTML = sueRes(); });
+
+/* ---------- les boutons ---------- */
+document.addEventListener('click', async e => {
+  const at = q => e.target.closest?.(q); let b;
+  if ((b = at('[data-otdel]'))) { oDel(b.dataset.otdel); return; }
+  if ((b = at('[data-mob]'))) { MOB.k = b.dataset.mob; MOB.phase = 'ready'; MOB.cant = false; OT.demo = false; paneRender(); $('#pane-scroll').scrollTop = 0; return; }
+  if ((b = at('[data-mobgo]'))) { mobStart(b.dataset.mobgo === 'demo'); return; }
+  if (at('[data-mobstop]')) { moStop(); oHush(); oWake(false); MOB.phase = 'ready'; paneRender(); return; }
+  if (at('[data-mobsave]')) { if (await oSaveT({type: 'mob', k: MOB.k, G: mobAvg('G'), D: mobAvg('D')})) { MOB.k = null; MOB.phase = 'list'; paneRender(); } return; }
+  if ((b = at('[data-eqeyes]'))) { EQ.eyes = b.dataset.eqeyes; paneRender(); return; }
+  if ((b = at('[data-eqgo]'))) { eqStart(b.dataset.eqgo === 'demo'); return; }
+  if (at('[data-eqstop]')) { moStop(); oHush(); oWake(false); EQ.phase = 'idle'; paneRender(); return; }
+  if (at('[data-eqsave]')) { if (await oSaveT({type: 'equi', G: EQ.res.G, D: EQ.res.D, eyes: EQ.eyes})) { EQ.phase = 'idle'; paneRender(); } return; }
+  if ((b = at('[data-frago]'))) { fraStart(b.dataset.frago === 'demo'); return; }
+  if (at('[data-frastop]')) { moStop(); oHush(); oWake(false); FRA.phase = 'idle'; paneRender(); return; }
+  if (at('[data-frasave]')) { if (await oSaveT({type: 'frais', h: +oMean(FRA.J.map(j => j.h)).toFixed(1), L: FRA.J.map(j => j.h)})) { FRA.phase = 'idle'; paneRender(); } return; }
+  if ((b = at('[data-mtr]'))) { const m = mtrBase().f; MTR.f = +Math.max(2, Math.min(Math.max(m * 1.1, 4.8), MTR.f + b.dataset.mtr * .05)).toFixed(2); paneRender(); return; }
+  if ((b = at('[data-mtrk]'))) { MTR.f = Math.round(mtrBase().f * b.dataset.mtrk * 100) / 100; paneRender(); return; }
+  if ((b = at('[data-mtrm]'))) { mtrStop(); MTR.kind = b.dataset.mtrm; paneRender(); return; }
+  if (at('[data-mtr1]')) { MTR.one = !MTR.one; paneRender(); return; }
+  if (at('[data-mtrgo]')) { if (MTR.run) mtrStop(); else mtrStart(); paneRender(); return; }
+  if ((b = at('[data-ream]'))) { REA.mode = b.dataset.ream; REA.cant = false; paneRender(); return; }
+  if ((b = at('[data-reago]'))) { reaStart(b.dataset.reago === 'demo'); return; }
+  if (at('[data-reastop]')) { reaStop(); paneRender(); return; }
+  if (at('[data-reasave]')) { const s = reaStat(); if (await oSaveT({type: 'jeu', mode: REA.mode, med: Math.round(s.med), best: Math.round(s.best), sd: s.sd == null ? null : Math.round(s.sd), err: s.err, n: s.n})) { REA.phase = 'idle'; paneRender(); } return; }
+  if (at('[data-suesave]')) { const r = sueCalc(); OT.demo = false; if (r && await oSaveT({type: 'sueur', rate: +r.rate.toFixed(2), pct: +r.pct.toFixed(2), min: r.m, L: +r.L.toFixed(2)})) { SUE = {av: '', ap: '', bu: '', pi: '', mn: ''}; paneRender(); } }
+});
+
+/* ================= La caméra qui mesure (bêta, décembre 2026) =================
+   1) CELLULE PHOTO. Le téléphone, posé de côté, voit passer le buste devant un ou deux traits et donne le temps.
+      · À chaque image, en petit (440 points de large au plus) : ce qui diffère du décor appris = le coureur. On ne garde que
+        le haut du corps (45 % de la taille), et les colonnes où il y a de la matière sur 21 % de la taille : le buste, pas
+        le bras ni le genou (la règle officielle : c'est le torse qui passe la ligne). Réglé sur une vraie vidéo de sprint
+        à 30 images/s : l'instant du passage tombe à 2 millièmes près de la course lissée, partout dans l'image.
+      · Le bord avant du buste est suivi sur une dizaine d'images autour du trait ; une droite passe par ces points :
+        l'instant du passage est donc plus fin que l'écart entre deux images. Les deux traits sont lus de la même
+        façon : le petit retard éventuel s'annule.
+      · Le décor se met à jour tout seul (nuages, exposition) ; quelqu'un qui reste sans bouger finit par en faire partie.
+      · Chaque personne est suivie à part (S.T) : un entraîneur qui marche au fond ne fausse rien, il va trop lentement.
+      Une appli du même principe a été comparée à de vraies cellules : 0,005 à 0,012 s d'écart en moyenne, avec 5 coureurs
+      seulement (étude citée dans la note). Le plus gros risque est ailleurs : des plots mal placés faussent la distance.
+   2) POSITION DANS LES BLOCS. MediaPipe Pose suit le corps ; l'appli lit 4 repères (genou avant, genou arrière,
+      hanches, épaules par rapport aux mains) et dit UNE seule chose à corriger. Repères : revue de Bezodis (2019).
+   Démonstrations : un coureur dessiné et un corps dessiné passent par le même calcul que la caméra. */
+
+/* ---------- la caméra, sans rien d'autre ---------- */
+async function oCamOpen(fast) {
+  const G = v => navigator.mediaDevices.getUserMedia({audio: false, video: v}), env = {facingMode: {ideal: 'environment'}};
+  try {
+    if (!rcCfg().camAuto) { const s0 = await G(env); s0.getTracks().forEach(t => t.stop()); const id = await rcCamProbe(); rcSetCfg({camId: id, camBest: id, camAuto: 1, zoom: null}); }
+    const id = rcCfg().camId, v = id ? {deviceId: {exact: id}} : env; let s; try { s = await G({...v, zoom: true}); } catch (e) { try { s = await G(v); } catch (e2) { s = await G(env); } }
+    const track = s.getVideoTracks()[0], caps = await rcCamModes(track, fast), el = document.createElement('video'); el.playsInline = true; el.muted = true; el.autoplay = true; el.srcObject = s; await el.play().catch(() => {});
+    if (caps.zoom) try { await track.applyConstraints({advanced: [{zoom: Math.max(caps.zoom.min, Math.min(1, caps.zoom.max))}]}); } catch (e) {}
+    return {s, track, caps, el, zoom: Math.max(caps.zoom?.min || 1, 1)};
+  } catch (e) { toast('Caméra refusée ou indisponible', 4000); return null; }
+}
+const oCamStop = c => { try { c?.s?.getTracks().forEach(t => t.stop()); } catch (e) {} };
+
+/* ---------- la vue plein écran : l'image, et les commandes dessous (ou à droite, téléphone couché) ---------- */
+const OL = {on: null};
+function olOpen(el, cls, close) {
+  olClose(); const d = document.createElement('div'); d.className = 'olay ' + cls; d.innerHTML = '<div class="olst"><div class="olbox"></div></div><div class="olhud"></div><button type="button" class="olx" data-olx aria-label="Fermer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>';
+  for (const ev of ['touchstart', 'touchmove', 'touchend', 'wheel']) d.addEventListener(ev, e => e.stopPropagation(), {passive: true});
+  document.body.appendChild(d); const box = d.querySelector('.olbox'); box.prepend(el); OL.on = {d, box, hud: d.querySelector('.olhud'), el, close, tok: Date.now()}; try { history.pushState({...(history.state || {}), ol: OL.on.tok}, ''); } catch (e) {}
+  el.addEventListener('resize', olFit); el.addEventListener('loadedmetadata', olFit); addEventListener('resize', olFit); olFit();
+  // Les commandes changent de hauteur (le chiffre arrive, les passages s'ajoutent) : l'image se recale toute seule.
+  if (window.ResizeObserver) { OL.on.ro = new ResizeObserver(() => olFit()); OL.on.ro.observe(d.querySelector('.olst')); } return OL.on;
+}
+function olFit() { const o = OL.on; if (!o) return; const e = o.d.querySelector('.olst'), c = getComputedStyle(e), r = {width: e.clientWidth - parseFloat(c.paddingLeft) - parseFloat(c.paddingRight), height: e.clientHeight - parseFloat(c.paddingTop) - parseFloat(c.paddingBottom)}, a = (o.el.videoWidth || o.el.width || 16) / (o.el.videoHeight || o.el.height || 9), w = Math.min(r.width, r.height * a); o.box.style.width = w + 'px'; o.box.style.height = w / a + 'px'; }
+function olClose(back) { const o = OL.on; if (!o) return; OL.on = null; if (!back && history.state?.ol === o.tok) { try { POP_SKIP = true; history.back(); } catch (e) {} } removeEventListener('resize', olFit); o.ro?.disconnect(); o.d.remove(); try { screen.orientation?.unlock?.(); } catch (e) {} oWake(false); o.close?.(); }
+const olHud = h => { if (OL.on) OL.on.hud.innerHTML = h; };
+// Le bouton retour du téléphone ferme d'abord la caméra, pas l'outil : écouteur « popstate » de sprint-lab.html.
+
+/* ================= 1) LA CELLULE PHOTO ================= */
+const CEL = {mode: 'lance', d: 10, dd: 30, run: 30, L: [.2, .8], F: [.5], R: [], ph: 'idle', rot: 0, S: null, cam: null, gun: null};
+const celLines = () => CEL.mode === 'lance' ? CEL.L : CEL.F;
+const celNew = () => ({T: [], dt: 16.7, pt: 0, n: 0}), celC = p => (p.L + p.R) / 2;
+// La vitesse d'une personne dans l'image (points par milliseconde), sur ses dernières images où elle était seule.
+const celV = tr => { const P = tr.slice(-24).filter(p => !p.x).slice(-7); if (P.length < 3) return 0; const mt = oMean(P.map(p => p.t)), mc = oMean(P.map(celC)); let a = 0, b = 0; for (const p of P) { a += (p.t - mt) * (celC(p) - mc); b += (p.t - mt) ** 2; } return b ? a / b : 0; };
+/* Une image : le décor, les personnes qui bougent, les deux bords de leur buste. Range chacune dans son suivi (S.T) et rend celles de cette image. */
+function celSee(S, el, t, rot) {
+  const vw = el.videoWidth || el.width, vh = el.videoHeight || el.height; if (!vw) return [];
+  const W0 = rot ? vh : vw, H0 = rot ? vw : vh;
+  if (!S.g || S.rot !== rot || S.vw !== vw || S.vh !== vh) {
+    const w = Math.round(Math.min(440, Math.sqrt(120000 * W0 / H0))), h = Math.round(w * H0 / W0), c = document.createElement('canvas'), n = w * h; c.width = w; c.height = h;
+    Object.assign(S, {g: c.getContext('2d', {willReadFrequently: true}), w, h, rot, vw, vh, B: null, n: 0, sig: 8, T: [], M: new Uint8Array(n), A: new Uint8Array(n), V: new Float32Array(n), Q: new Uint8Array(n * 3), C: new Float32Array(w), U: new Float32Array(w + 2), Y: new Float32Array(h)});
+  }
+  const {g, w, h, M, A, V, Q, C, U, Y} = S, n = w * h;
+  // Téléphone couché alors que l'écran reste droit : on échange les deux sens, la course reste à l'horizontale.
+  if (rot) g.setTransform(0, h / vw, w / vh, 0, 0, 0); else g.setTransform(w / vw, 0, 0, h / vh, 0, 0);
+  g.drawImage(el, 0, 0, vw, vh); const D = g.getImageData(0, 0, w, h).data; S.n++;
+  if (!S.B) { S.B = new Float32Array(n * 3); for (let i = 0, j = 0; i < n * 4; i += 4, j += 3) for (let k = 0; k < 3; k++) S.B[j + k] = Q[j + k] = D[i + k]; A.fill(0); V.fill(0); return []; }
+  const B = S.B; let a = 0, b = 0, c = 0, k = 0, seen = 0;
+  // La lumière change d'un coup pour toute l'image (exposition automatique) : on l'enlève.
+  for (let i = 0; i < n; i += 5) { const j = i * 3, q = i * 4, x = D[q] - B[j], y = D[q + 1] - B[j + 1], z = D[q + 2] - B[j + 2]; seen++; if (Math.abs(x) + Math.abs(y) + Math.abs(z) < 75) { a += x; b += y; c += z; k++; } }
+  if (k < seen * .35) { S.B = null; S.moved = t; return []; }   // tout a changé : le téléphone a bougé, on réapprend le décor
+  a /= k; b /= k; c /= k; const warm = S.n < 14, up = warm ? .35 : .03, th = Math.max(38, S.sig * 4), hold = Math.min(250, Math.round(900 / S.dt)); let e = 0, ek = 0; C.fill(0);
+  for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i++) {
+    const j = i * 3, q = i * 4, r = D[q], v = D[q + 1], u = D[q + 2], d = Math.abs(r - B[j] - a) + Math.abs(v - B[j + 1] - b) + Math.abs(u - B[j + 2] - c);
+    // Un point qui remue tout seul (feuilles, vent sur le trépied) devient moins sensible : V garde son agitation habituelle.
+    if (d > th && d > V[i] * 3 + 14 && !warm) { M[i] = 1; V[i] += .02 * (Math.min(d, 150) - V[i]); C[x]++; if (Math.abs(r - Q[j]) + Math.abs(v - Q[j + 1]) + Math.abs(u - Q[j + 2]) < 26) { if (++A[i] > hold) { B[j] = r; B[j + 1] = v; B[j + 2] = u; A[i] = 0; } } else A[i] = 0; }
+    else { M[i] = 0; A[i] = 0; V[i] += (warm ? .3 : .08) * (d - V[i]); e += d; ek++; B[j] += up * (r - B[j]); B[j + 1] += up * (v - B[j + 1]); B[j + 2] += up * (u - B[j + 2]); }
+    Q[j] = r; Q[j + 1] = v; Q[j + 2] = u;
+  }
+  if (ek) S.sig += (e / ek - S.sig) * .1; if (warm) return [];
+  // Les paquets de colonnes où ça bouge : une personne chacun (ou deux qui se croisent).
+  const c1 = Math.max(3, h * .04), G = []; let s = -1, last = 0, gap = 0, sum = 0;
+  for (let x = 0; x <= w; x++) { if (x < w && C[x] >= c1) { if (s < 0) { s = x; sum = 0; } sum += C[x]; last = x; gap = 0; } else if (s >= 0 && (++gap > 3 || x >= w)) { G.push({x0: s, x1: last, sum, n: 0}); s = -1; gap = 0; } }
+  // Une personne dans une fenêtre : sa taille, de la tête aux pieds, puis les deux bords de son buste.
+  const who = (x0, x1, ya, yz, old) => {
+    let a = 0; Y.fill(0); for (let y = ya; y <= yz; y++) for (let x = x0; x <= x1; x++) if (M[y * w + x]) { Y[y]++; a++; }
+    let y0 = ya, y1 = yz; while (y0 < yz - 1 && !(Y[y0] >= 2 && Y[y0 + 1] >= 2 && Y[y0 + 2] >= 2)) y0++; while (y1 > ya + 1 && !(Y[y1] >= 2 && Y[y1 - 1] >= 2)) y1--;
+    // La taille est lissée sur les dernières images : une jambe pliée ou une ombre ne la changent pas d'un coup.
+    const H0 = y1 - y0 + 1; if (H0 < Math.max(16, h * .08) || a < .06 * H0 * H0) return null; const H = oMed(old.slice(-6).map(p => p.H0).concat(H0)), yb = Math.min(h - 1, Math.round(y0 + H * .45)), T = H * .21; U.fill(0);
+    for (let y = y0; y <= yb; y++) for (let x = x0; x <= x1; x++) U[x] += M[y * w + x];
+    const u = x => x < 0 || x >= w ? 0 : ((U[x - 1] || 0) + 2 * U[x] + (U[x + 1] || 0)) / 4; let L = -1, Z = -1;
+    for (let x = Math.max(0, x0 - 1); x <= x1 + 1; x++) if (u(x) >= T) { L = x - (x > 0 ? (u(x) - T) / (u(x) - u(x - 1) || 1) : 0); break; }
+    for (let x = Math.min(w - 1, x1 + 1); x >= x0 - 1; x--) if (u(x) >= T) { Z = x + (x < w - 1 ? (u(x) - T) / (u(x) - u(x + 1) || 1) : 0); break; }
+    return L < 0 || Z - L < H * .04 ? null : {t, L, R: Z, H, H0, x0, x1, y0, y1, w, h};
+  };
+  // Chaque suivi cherche son paquet là où la personne devrait être. Deux suivis dans le même paquet : ils se croisent (x: 1).
+  const J = S.T.map(K => { const l = K.tr.at(-1), H = oMed(K.tr.slice(-9).map(p => p.H0)), pc = celC(l) + K.v * (t - l.t), q = G.map(q => [Math.max(q.x0 - pc, pc - q.x1, 0), q]).sort((a, b) => a[0] - b[0])[0]; if (!q || q[0] > H * .45) return null; q[1].n++; return {K, H, pc, q: q[1]}; }).filter(Boolean), out = [];
+  for (const {K, H, pc, q} of J) {
+    const old = K.tr, near = old.slice(-9), seenL = old.length > 5, cut = seenL && q.x1 - q.x0 > H * 1.5, x0 = cut ? Math.max(q.x0, Math.round(pc - H * .75)) : q.x0, x1 = cut ? Math.min(q.x1, Math.round(pc + H * .75)) : q.x1; if (x1 <= x0) continue;
+    let b = who(x0, x1, 0, h - 1, old), mix = q.n > 1 || cut;
+    // Plus haut que lui d'un coup : quelqu'un d'autre est au-dessus ou devant. On ne regarde que ses lignes à lui.
+    if (seenL && (!b || b.H0 > H * 1.3)) { mix = true; b = who(x0, x1, Math.max(0, Math.round(oMed(near.map(p => p.y0)) - H * .06)), Math.min(h - 1, Math.round(oMed(near.map(p => p.y1)) + H * .06)), old); }
+    if (!b) continue; if (mix) b.x = 1; old.push(b); if (old.length > 400) old.splice(0, 100); if (!mix) K.v = celV(old); out.push(b);
+  }
+  for (const q of G) if (!q.n && S.T.length < 6) { const b = who(q.x0, q.x1, 0, h - 1, []); if (b) { S.T.push({tr: [b], v: 0, done: false}); out.push(b); } }
+  return out;
+}
+// L'instant où le bord avant passe le trait X : une droite sur les images d'avant et d'après, sans les points aberrants.
+function celCross(tr, X, dir) {
+  const f = p => dir > 0 ? p.R : p.L, F = tr.filter(p => dir > 0 ? p.R < p.w - 2 : p.L > 1), i = F.findIndex((p, k) => k > 0 && (f(F[k - 1]) - X) * dir < 0 && (f(p) - X) * dir >= 0); if (i < 0) return null;
+  const H = oMed(F.map(p => p.H)), t0 = F[i].t; let P = F.filter(p => Math.abs(f(p) - X) < H * .95 && Math.abs(p.t - t0) < 450), a, b, sd; const own = P.filter(p => !p.x); if (own.length > 3) P = own; if (P.length < 3) P = F.slice(Math.max(0, i - 2), i + 2); if (P.length < 3) return null;
+  const fit = () => { const mx = oMean(P.map(p => p.t - t0)), my = oMean(P.map(f)); let xy = 0, xx = 0, r = 0; for (const p of P) { xy += (p.t - t0 - mx) * (f(p) - my); xx += (p.t - t0 - mx) ** 2; } b = xy / xx; a = my - b * mx; for (const p of P) r += (f(p) - a - b * (p.t - t0)) ** 2; sd = Math.sqrt(r / Math.max(1, P.length - 2)); };
+  fit(); for (let k = 0; k < 2; k++) { const N = P.filter(p => Math.abs(f(p) - a - b * (p.t - t0)) <= Math.max(1, 2.2 * sd)); if (N.length === P.length || N.length < 4) break; P = N; fit(); }
+  if (!(b * dir > 0)) return null; return {t: t0 + (X - a) / b, v: Math.abs(b), n: P.length, prec: Math.hypot(Math.max(sd, .4) / Math.abs(b) / Math.sqrt(P.length), 2)};
+}
+function celFeed(el, t) {
+  const S = CEL.S; if (!S) return; if (S.pt && t > S.pt && t - S.pt < 200) S.dt += (t - S.pt - S.dt) * .08; S.pt = t; const B = celSee(S, el, t, CEL.rot);
+  for (const K of S.T) { K.end = t - K.tr.at(-1).t > 400; if (CEL.ph === 'arm') celCheck(K); }
+  S.T = S.T.filter(K => !K.end); celShow(B.sort((a, b) => b.H0 - a.H0)[0]);
+}
+// La vitesse d'une personne en m/s, d'après sa taille dans l'image (environ 1,75 m) : sert à écarter ceux qui marchent.
+const celMs = K => { const T = K.tr, a = T[0], b = T.at(-1); return b.t > a.t ? Math.abs(celC(b) - celC(a)) / (b.t - a.t) * 1000 * 1.75 / oMed(T.map(p => p.H0)) : 0; };
+function celCheck(K) {
+  const S = CEL.S, T = K.tr, end = K.end; if (K.done || T.length < 5) return; const dir = Math.sign(celC(T.at(-1)) - celC(T[0])); if (!dir) return;
+  const X = celLines().map(v => v * S.w), far = dir > 0 ? Math.max(...X) : Math.min(...X), f = dir > 0 ? T.at(-1).R : T.at(-1).L; if (!end && (f - far) * dir < T.at(-1).H * .6) return;
+  const Z = X.map(x => celCross(T, x, dir)), fast = celMs(K) > 3, bad = () => { if (fast && Math.abs(celC(T.at(-1)) - celC(T[0])) > S.w * .3) celMiss(); }; if (!Z.every(Boolean)) { if (end) { K.done = true; if (CEL.mode === 'lance') bad(); } return; } K.done = true;
+  const fps = Math.round(1000 / S.dt), H = oMed(T.map(p => p.H0));
+  if (CEL.mode === 'lance') {
+    const s = Math.abs(Z[1].t - Z[0].t) / 1000, v = CEL.d / s, prec = +(Math.hypot(Z[0].prec, Z[1].prec) / 1000).toFixed(4), px = Math.abs(X[1] - X[0]); if (v < 3 || !fast) return;
+    if (S.hit && Math.abs(S.hit - Z[1].t) < 60) return; S.hit = Z[1].t;   // la même personne, suivie deux fois
+    // Deux contrôles : la vitesse vue à chaque trait doit coller à la vitesse entre les deux (sinon deux personnes se sont
+    // mélangées), et la distance entre les traits doit coller à la taille du coureur (sinon la distance choisie est fausse).
+    const q = px / (s * 1000) / ((Z[0].v + Z[1].v) / 2); if (v > 14 || q < .8 || q > 1.25) { celMiss(); return; }
+    const m = px / H * (S_height() * .96 / 100), far = m / CEL.d; celHit({t: s, v, prec, fps, seen: far < .62 || far > 1.75 ? Math.round(m) : 0});
+  } else if (CEL.gun && fast && Z[0].t > CEL.gun + 700) { const s = (Z[0].t - CEL.gun) / 1000 - Math.hypot(CEL.dd, 5) / 343; CEL.gun = null; celHit({t: s, prec: +(Z[0].prec / 1000).toFixed(4), fps}); }
+}
+const S_height = () => { const h = +S.profile?.height; return h > 120 && h < 220 ? h : 178; };
+const celTxt = t => { const c = Math.round(t * 100); return `${Math.floor(c / 100)}"${String(c % 100).padStart(2, '0')}`; };
+function celHit(r) {
+  CEL.R.push(r); oBeep(1180, .16); oVib(40); const l = CEL.mode === 'lance'; if (CEL.run0) { CEL.run0.on = false; CEL.run0 = null; } celHud();
+  oSay(l ? `${fx(r.v, 1)} mètres par seconde` : `${Math.floor(r.t)} secondes ${String(Math.round(r.t * 100) % 100).padStart(2, '0')}`);
+}
+function celMiss() { const w = OL.on?.hud.querySelector('.olwarn'); if (w) w.textContent = 'Passage mal vu : une seule personne à la fois.'; oSay('Mal vu. Repasse.'); }
+const celBest = () => CEL.R.length ? CEL.R.reduce((a, r) => CEL.mode === 'lance' ? (r.v > a.v ? r : a) : (r.t < a.t ? r : a)) : null;
+// Ce que l'appli voit : un cadre autour du coureur, posé sur l'image.
+function celShow(b) {
+  const o = OL.on, s = o?.box.querySelector('.olsee'); if (!s) return; s.classList.toggle('on', !!b); if (b) { const p = [b.x0 / b.w, (b.x1 + 1) / b.w, b.y0 / b.h, (b.y1 + 1) / b.h].map(v => (v * 100).toFixed(1)), [x, X, y, Y] = CEL.rot ? [p[2], p[3], p[0], p[1]] : p; s.style.cssText = `left:${x}%;top:${y}%;width:${X - x}%;height:${Y - y}%`; }
+  const S = CEL.S, m = S.moved && S.pt - S.moved < 1500; if (m !== CEL.mv) { CEL.mv = m; const w = o.hud.querySelector('.olwarn'); if (w) w.textContent = m ? 'Le téléphone bouge : pose-le bien.' : ''; }
+}
+function celPaintLines() {
+  const o = OL.on; if (!o) return; o.box.querySelectorAll('.celln').forEach(x => x.remove()); o.box.classList.toggle('rot', !!CEL.rot);
+  celLines().forEach((v, i) => { const l = document.createElement('i'); l.className = 'celln'; l.dataset.i = i; l.style[CEL.rot ? 'top' : 'left'] = v * 100 + '%'; l.innerHTML = `<b>${CEL.mode === 'lance' ? i + 1 : 'Arrivée'}</b>`; o.box.appendChild(l); });
+}
+function celHud() {
+  const l = CEL.mode === 'lance', b = celBest(), r = CEL.R.at(-1), fps = CEL.S ? Math.round(1000 / CEL.S.dt) : 0, z = CEL.cam?.caps?.zoom;
+  if (CEL.ph === 'set') { olHud(`${oDemoTag()}<b class="olt">Cale ${l ? 'les traits' : 'le trait'}</b><p>${l ? `Un trait sur chaque plot, à ${CEL.d} m. Ensuite, enlève les plots.` : 'Glisse le trait sur la ligne d\'arrivée.'}</p>${z && z.max > z.min ? `<label class="olz">Zoom<input type="range" data-celz min="${z.min}" max="${Math.min(z.max, 4)}" step="${z.step || .1}" value="${CEL.cam.zoom}"></label>` : ''}<p class="olwarn"></p><button type="button" class="btn" data-celok>C'est calé</button>`); return; }
+  const big = r ? (l ? `<b class="olbig">${fx(r.v, 2)}<small> m/s</small></b><p>${celTxt(r.t)} sur ${CEL.d} m · ${fx(r.v * 3.6, 1)} km/h</p>` : `<b class="olbig">${celTxt(r.t)}</b><p>${CEL.dd} m départ arrêté, réaction comprise</p>`) : `<b class="olt" id="celm">${l ? 'Passe quand tu veux' : 'Prêt pour le départ'}</b><p>${l ? 'Tu peux passer plusieurs fois.' : 'Tu auras le temps d\'aller te placer.'}</p>`;
+  olHud(`${oDemoTag()}${big}${r ? `<p class="olsub">± ${fx(Math.max(.01, r.prec * 2), 2)} s · ${r.fps} images/s</p>` : ''}${r?.seen ? `<p class="olwarn">Vérifie tes plots : ils semblent à ${r.seen} m, pas ${CEL.d}.</p>` : ''}${CEL.R.length > 1 ? `<div class="olchips">${CEL.R.map(x => `<span class="${x === b ? 'on' : ''}">${l ? fx(x.v, 2) : celTxt(x.t)}</span>`).join('')}</div>` : ''}<p class="olwarn">${fps && fps < 45 && !OT.demo ? `Caméra à ${fps} images/s : cherche plus de lumière.` : ''}</p>
+    ${l ? '' : `<button type="button" class="btn" data-celdep ${CEL.run0 ? 'disabled' : ''}>${CEL.run0 ? 'Départ lancé…' : 'Lancer le départ'}</button>`}${b ? `<button type="button" class="btn ${l ? '' : 'ghost'}" data-celsave ${OT.demo ? 'disabled' : ''}>Enregistrer ${l ? fx(b.v, 2) + ' m/s' : celTxt(b.t)}</button>` : ''}<button type="button" class="btn ghost" data-celset>Recaler</button>`);
+}
+async function celGo(demo) {
+  OT.demo = demo; rcAudio(); Object.assign(CEL, {ph: 'set', R: [], rot: 0, S: celNew(), gun: null, cant: false, mv: false}); let el;
+  if (demo) { const m = CEL.mode === 'lance' ? CEL.d * 1.4 : 10; CEL.sim = celSim({m}); el = CEL.sim.el; CEL.L = [.5 - CEL.d / m / 2, .5 + CEL.d / m / 2]; CEL.F = [.5]; }
+  else {
+    try { await screen.orientation?.lock?.('landscape'); } catch (e) {}
+    const c = CEL.cam = await oCamOpen(true); if (!c) { CEL.ph = 'idle'; CEL.cant = true; try { screen.orientation?.unlock?.(); } catch (e) {} paneRender(); return; } el = c.el; CEL.L = [.2, .8]; CEL.F = [.5];
+  }
+  olOpen(el, 'cel', celStop); const s = document.createElement('div'); s.className = 'olsee'; OL.on.box.appendChild(s); celPaintLines(); celHud(); oWake(true); const me = CEL.S;
+  if (demo) { let t = 0, w0 = performance.now(); const F = 1000 / 60, runs = [{t0: 3.2, v: 9.62, dir: 1}, {t0: 7.6, v: 9.88, dir: 1}]; CEL.simT = w0; CEL.sim.draw(0, []);
+    CEL.tm = setInterval(() => { if (CEL.S !== me) return; let k = 0; const now = performance.now() - w0; if (now - t > 300) w0 += now - t - 50; while (t <= performance.now() - w0 && k++ < 3) { const T = CEL.ph === 'arm' ? (CEL.mode === 'lance' ? runs : CEL.gun0 ? [{t0: (CEL.gun0 - w0) / 1000 + ({10: 2.04, 20: 3.21, 30: 4.27, 60: 7.52}[CEL.dd] || 4), v: 8.6, dir: 1}] : []).map(r => CEL.mode === 'lance' ? {...r, t0: r.t0 + CEL.arm0} : r) : []; CEL.sim.draw(t / 1000, T); celFeed(el, w0 + t); t += F; } }, 12);
+    CEL.clock = () => (performance.now() - w0) / 1000;
+    setTimeout(() => { if (CEL.S === me && CEL.ph === 'set') celArm(); }, 2600); return; }
+  // Téléphone couché mais écran resté droit : la pesanteur le dit, et les traits tournent.
+  const portrait = () => !/landscape/.test(screen.orientation?.type || '') && innerHeight >= innerWidth;
+  moStart((t, x, y) => { if (CEL.ph !== 'set') return; const r = portrait() && Math.abs(x) > Math.abs(y) * 1.4 ? 1 : portrait() && Math.abs(y) > Math.abs(x) * 1.4 ? 0 : CEL.rot; if (r !== CEL.rot) { CEL.rot = r; celPaintLines(); } });
+  const loop = (now, md) => { if (CEL.S !== me) return; el.requestVideoFrameCallback(loop); celFeed(el, md.captureTime || md.expectedDisplayTime || now); };
+  if (el.requestVideoFrameCallback) el.requestVideoFrameCallback(loop); else { const f = n => { if (CEL.S !== me) return; celFeed(el, n); requestAnimationFrame(f); }; requestAnimationFrame(f); }
+}
+function celArm() { CEL.ph = 'arm'; CEL.arm0 = OT.demo ? CEL.clock() - 1.6 : 0; if (CEL.S) CEL.S.T = []; moStop(); OL.on?.box.classList.add('arm'); celHud(); if (OT.demo && CEL.mode !== 'lance') celDepart(); else oSay(CEL.mode === 'lance' ? 'Prêt. Passe quand tu veux.' : 'Prêt.'); }
+async function celDepart() {
+  if (CEL.run0) return; const k = CEL.run0 = {on: true}, demo = OT.demo, say = t => { const m = document.getElementById('celm') || OL.on?.hud.querySelector('.olbig,.olt'); if (m && k.on) m.textContent = t; }; CEL.gun = CEL.gun0 = null; celHud(); say('Va te placer');
+  if (!demo) { oSay('Va te placer.'); const n = Math.max(15, Math.round(8 + CEL.dd * .9)); for (let s = n; s > 0 && k.on; s--) { say('Va te placer · ' + s); await rcWait(1); } }
+  if (!k.on || !OL.on) return; await oStarter(k, say, demo); if (!k.on) return; const wait = () => new Promise(r => { const f = () => k.fired || !k.on ? r() : setTimeout(f, 20); f(); }); await wait(); if (!k.on) return; CEL.gun = CEL.gun0 = k.bp; say('Pan !');
+  setTimeout(() => { if (CEL.run0 === k) { k.on = false; CEL.run0 = null; CEL.gun = null; celHud(); oSay('Pas vu. Recommence.'); } }, 16000);
+}
+function celStop() { oCamStop(CEL.cam); clearInterval(CEL.tm); moStop(); oHush(); if (CEL.run0) { CEL.run0.on = false; try { CEL.run0.src?.stop(); } catch (e) {} CEL.run0 = null; } Object.assign(CEL, {cam: null, S: null, ph: 'idle', sim: null}); OT.demo = false; if (P.stack.at(-1)?.title === 'Cellule photo') paneRender(); }
+// Le starter ; pour la démonstration, avec des attentes courtes (les réglages de départ ne changent pas).
+function oStarter(k, say, demo) {
+  if (!demo) return rcStarter(k, say); const c0 = localStorage.getItem('tnr-react'); rcSetCfg({mkMin: .6, mkMax: .9, stMin: 1.2, stMax: 1.6, start: 'starter', flash: false});
+  const p = rcStarter(k, say); try { c0 == null ? localStorage.removeItem('tnr-react') : localStorage.setItem('tnr-react', c0); } catch (e) {} return p;
+}
+const celFig = () => { const l = CEL.mode === 'lance', d = l ? CEL.d : CEL.dd; return `<svg viewBox="0 0 300 150" class="otfig wide" role="img" aria-label="Vue du dessus : la piste, les plots, le téléphone de côté"><path d="M10 26h280M10 58h280" class="g"/>${l ? '<path d="M70 26v32M230 26v32" class="a"/><path d="m70 36 5 9H65ZM230 36l5 9h-10Z" class="ph"/><path d="M150 128 70 42M150 128l80-86" class="d"/>' : '<path d="M222 26v32" class="a"/><path d="M222 128V58" class="d"/><path d="M26 34v16M34 34v16"/>'}<path d="M${l ? 24 : 48} 42h26m-7-6 7 6-7 6"/><rect x="${l ? 137 : 209}" y="126" width="26" height="13" rx="3.500" class="ph"/><text x="${l ? 150 : 128}" y="17" text-anchor="middle">${d} m</text><text x="${l ? 172 : 232}" y="112">${l ? d + ' m' : '4 à 6 m'}</text></svg>`; };
+function celHtml() {
+  const l = CEL.mode === 'lance', H = tests().filter(t => t.type === 'fly').sort((a, b) => b.date.localeCompare(a.date)), d = l ? CEL.d : CEL.dd;
+  const seg = (k, L, cur, u) => `<div class="seg">${L.map(v => `<button type="button" data-celopt="${k}|${v}" aria-pressed="${cur === v}">${v} ${u}</button>`).join('')}</div>`;
+  return `<div class="seg" style="margin-top:14px">${[['lance', 'Lancé'], ['dep', 'Départ']].map(([v, n]) => `<button type="button" data-celopt="mode|${v}" aria-pressed="${CEL.mode === v}">${n}</button>`).join('')}</div>
+    <div class="card otcard">${celFig()}<b class="ott">${l ? 'Ta vitesse entre 2 plots' : 'Du coup de pistolet à la ligne'}</b><ol class="otl">${(l ? [`2 plots au milieu de ton couloir, à ${d} m l'un de l'autre.`, `Téléphone couché sur un trépied, de côté, à ${d} m.`, 'Cale les 2 traits sur les plots, enlève les plots, cours.'] : ['Téléphone sur un trépied, en face de la ligne d\'arrivée.', 'Cale le trait sur la ligne, puis va te placer.', 'Il joue le starter et t\'annonce ton temps.']).map(x => `<li>${esc(x)}</li>`).join('')}</ol></div>
+    <div class="sec-label">Distance</div>${l ? seg('d', [5, 10, 20], CEL.d, 'm') : seg('dd', [10, 20, 30], CEL.dd, 'm')}
+    ${l ? `<div class="sec-label">Élan avant le 1er plot</div>${seg('run', [10, 20, 30, 40], CEL.run, 'm')}${CEL.run < 20 || CEL.d < 10 ? '<p class="xnote">Pour ta toile : 20 m d\'élan et 10 m au moins.</p>' : ''}` : ''}
+    <div style="height:14px"></div>${oGo('celgo', 'Ouvrir la caméra', CEL.cant)}
+    ${H.length ? `<div class="sec-label">Mes vitesses lancées</div><div class="card">${xCurve([...H].reverse().slice(-12).map(h => ({d: h.date, v: +h.v, ok: xfFly(h).ok})), v => fx(v, 2))}<div class="list">${H.slice(0, 8).map(h => `<div class="row xhist"><span class="l">${esc(cap(fmtShort(h.date)))}<span class="xsub">${fx(h.d)} m, ${fx(h.run)} m d'élan</span></span>${xfTag(xfFly(h))}<b class="num">${fx(h.v, 2)} m/s</b>${oX(h)}</div>`).join('')}</div></div>` : ''}`;
+}
+function celPane() { CEL.ph = 'idle'; CEL.cant = false; OT.demo = false; openPane({title: 'Cellule photo', onClose: olClose, render: celHtml}); }
+async function celSave() {
+  const b = celBest(); if (!b || OT.demo) return;
+  if (CEL.mode === 'lance') { if (await oSaveT({type: 'fly', src: 'cell', d: CEL.d, run: CEL.run, t: +b.t.toFixed(3), v: +b.v.toFixed(2), prec: b.prec, fps: b.fps})) olClose(); }
+  else if (await saveJumps([...jumps(), {id: uid(), type: 'spr' + CEL.dd, date: TODAY, t: +b.t.toFixed(2), src: 'cell', snd: true, fps: b.fps}])) { toast('Enregistré'); olClose(); }
+}
+
+/* ---------- le coureur dessiné : pour la démonstration et pour contrôler le calcul ---------- */
+// o.m : mètres visibles dans l'image. draw(t, [{t0, v, dir}]) : à t0, l'avant du buste est au milieu de l'image.
+function celSim(o) {
+  const W = 800, H = 450, el = document.createElement('canvas'), bg = document.createElement('canvas'), nz = document.createElement('canvas'); el.width = bg.width = W; el.height = bg.height = H; nz.width = nz.height = 256;
+  const g = el.getContext('2d'), k = W / o.m, gy = H * .84, h = 1.8 * k; let s = 7; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  { const b = bg.getContext('2d'), G = b.createLinearGradient(0, 0, 0, H * .5); G.addColorStop(0, '#9FB8CC'); G.addColorStop(1, '#DCE4E6'); b.fillStyle = G; b.fillRect(0, 0, W, H); for (let i = 0; i < 90; i++) { b.fillStyle = ['#3C5A41', '#4A6B4B', '#2F4A38'][i % 3]; b.beginPath(); b.arc(rnd() * W, H * (.4 + rnd() * .08), 14 + rnd() * 30, 0, 7); b.fill(); }
+    b.fillStyle = '#6E8F57'; b.fillRect(0, H * .5, W, H * .14); b.fillStyle = '#B4553F'; b.fillRect(0, H * .64, W, H * .36); b.fillStyle = 'rgba(255,255,255,.85)'; for (const y of [.665, .75, .93]) b.fillRect(0, H * y, W, 3);
+    const n = nz.getContext('2d'), I = n.createImageData(256, 256); for (let i = 0; i < I.data.length; i += 4) { const v = rnd() * 255; I.data[i] = I.data[i + 1] = I.data[i + 2] = v; I.data[i + 3] = 255; } n.putImageData(I, 0, 0); }
+  const man = (x, t, dir) => {   // un cycle de 2 appuis, 4,5 appuis par seconde
+    const P = 2 * Math.PI, p = t * 2.25, hy = gy - h * (.52 + .012 * Math.cos(P * 2 * p)), seg = (x1, y1, a, l, w, c) => { const x2 = x1 + Math.sin(a) * l * h * dir, y2 = y1 + Math.cos(a) * l * h; g.strokeStyle = c; g.lineWidth = w * h; g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); return [x2, y2]; };
+    g.lineCap = 'round'; const hx = x - dir * h * .085, sx = hx + Math.sin(.12) * .3 * h * dir, sy = hy - Math.cos(.12) * .3 * h;
+    const leg = (q, c) => { const a = .22 + .8 * Math.sin(P * q), f = .28 + 1.45 * Math.max(0, Math.cos(P * q + .45)), K = seg(hx, hy, a, .235, .088, c), N = seg(...K, a - f, .24, .058, c); seg(...N, a - f + 1.35, .1, .04, '#F2F2F2'); }, arm = (q, c) => { const a = -.05 - .85 * Math.sin(P * q), E = seg(sx, sy + h * .02, a, .16, .05, c); seg(...E, a + 1.5, .15, .042, c); };
+    leg(p + .5, '#7A5442'); arm(p + .5, '#7A5442'); g.strokeStyle = '#1F4E9E'; g.lineWidth = .125 * h; g.beginPath(); g.moveTo(hx, hy - h * .02); g.lineTo(sx, sy + h * .04); g.stroke(); leg(p, '#8F6550'); arm(p, '#8F6550'); g.fillStyle = '#8F6550'; g.beginPath(); g.arc(sx + dir * h * .03, sy - h * .1, h * .062, 0, 7); g.fill();
+  };
+  return {el, k, draw(t, R) { g.globalAlpha = 1; g.drawImage(bg, 0, 0); for (const r of R) { const x = W / 2 + r.dir * r.v * (t - r.t0) * k; if (x > -h && x < W + h) man(x, t, r.dir); } g.globalAlpha = o.nz ?? .035; g.drawImage(nz, -((t * 9973) % 200), -((t * 7919) % 200), 1024, 768); g.globalAlpha = 1; }};
+}
+
+/* ================= 2) LA POSITION DANS LES BLOCS ================= */
+const POS = {ph: 'idle', cam: null, S: null, V: null}, POS_R = {sh: [-3, 15], tr: [2, 25], kF: [90, 110], kR: [115, 135]};
+const POS_L = [['sh', 'Épaules devant les mains', '%', '0 à 15 % du bras'], ['tr', 'Hanches plus hautes que les épaules', '°', '2 à 25°'], ['kF', 'Genou avant', '°', '90 à 110°'], ['kR', 'Genou arrière', '°', '115 à 135°']];
+// Les 4 repères, à partir des points du corps (asp : largeur ÷ hauteur de l'image). Null si ce n'est pas la position.
+function posCalc(lm, asp) {
+  const p = i => ({x: lm[i].x * asp, y: lm[i].y}), mid = (a, b) => ({x: (a.x + b.x) / 2, y: (a.y + b.y) / 2}), D = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), ang = (a, b, c) => oDeg(Math.acos(Math.max(-1, Math.min(1, ((a.x - b.x) * (c.x - b.x) + (a.y - b.y) * (c.y - b.y)) / (D(a, b) * D(c, b) || 1)))));
+  if (!rcTorsoOk(lm)) return null; const S = mid(p(11), p(12)), H = mid(p(23), p(24)), W = mid(p(15), p(16)), dir = Math.sign(W.x - H.x) || 1, arm = D(S, W), T = D(S, H); if ((W.y - S.y) < arm * .7 || T < .05 || W.y - H.y < T * .3) return null;
+  const L = [[23, 25, 27], [24, 26, 28]].map(([h, k, a]) => ({k: ang(p(h), p(k), p(a)), x: p(a).x * dir})).sort((a, b) => b.x - a.x);
+  return {sh: (S.x - W.x) * dir / arm * 100, tr: oDeg(Math.atan2(S.y - H.y, (S.x - H.x) * dir)), kF: L[0].k, kR: L[1].k};
+}
+// Une seule consigne : ce qui est le plus loin du repère.
+function posAdvice(o) {
+  const C = [], add = (d, t) => d > 0 && C.push([d, t]), {sh, tr, kF, kR} = o;
+  add((sh - POS_R.sh[1]) / 6, 'Recule les épaules, juste au-dessus de la ligne'); add((POS_R.sh[0] - sh) / 8, 'Avance les épaules au-dessus de la ligne');
+  add((POS_R.tr[0] - tr) / 6, 'Monte les hanches, plus haut que les épaules'); add((tr - POS_R.tr[1]) / 10, 'Descends un peu les hanches');
+  add((POS_R.kF[0] - 4 - kF) / 9, 'Monte les hanches, ouvre le genou avant'); add((kF - POS_R.kF[1] - 4) / 9, 'Descends un peu, plie le genou avant');
+  add((POS_R.kR[0] - 5 - kR) / 11, 'Pousse le talon arrière dans le bloc'); add((kR - POS_R.kR[1] - 5) / 11, 'Plie un peu le genou arrière');
+  return C.sort((a, b) => b[0] - a[0])[0]?.[1] || '';
+}
+function posFeed(lm, asp, t) {
+  const S = POS.S; if (!S) return; const o = lm && posCalc(lm, asp), cv = S.cv;
+  if (cv) { const r = OL.on.box.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1), w = Math.round(r.width * d), h = Math.round(r.height * d); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } const g = cv.getContext('2d'); g.clearRect(0, 0, w, h); if (lm && rcTorsoOk(lm)) rcDrawPose(g, lm, x => x * w, y => y * h, d); }
+  if (!o) { if (S.V && t - S.at > 700) { S.V = null; S.adv = null; S.st = t; posPaint(); } return; }
+  S.at = t; if (!S.V) { S.V = o; S.ref = {...o}; S.st = t; } else for (const k in o) S.V[k] += (o[k] - S.V[k]) * .2;
+  // Tenu immobile une seconde : on parle. Pas avant, et jamais deux fois la même chose en moins de 5 secondes.
+  if (Object.keys(o).some(k => Math.abs(S.V[k] - S.ref[k]) > (k === 'sh' ? 5 : 4))) { S.ref = {...S.V}; S.st = t; } const still = t - S.st > 1000;
+  if (still) { const a = posAdvice(S.V); if (a !== S.adv || t - S.said > 5000) { if (a !== S.adv || a) oSay(a ? a + '.' : 'Parfait. Garde cette position.'); if (!a && S.adv !== '') { oBeep(1180, .16); oVib(40); } S.adv = a; S.said = t; if (!a) POS.V = {...S.V}; } }
+  if (!S.pt || t - S.pt > 120) { S.pt = t; posPaint(); }
+}
+function posPaint() {
+  const V = POS.S?.V, S = POS.S, ok = (k, v) => v >= POS_R[k][0] - (k === 'kR' ? 5 : k === 'kF' ? 4 : 0) && v <= POS_R[k][1] + (k === 'kR' ? 5 : k === 'kF' ? 4 : 0);
+  olHud(`${oDemoTag()}<b class="olt">${esc(!V ? S?.msg || 'Mets-toi dans les blocs' : S.adv == null ? 'Tiens la position…' : S.adv || 'Parfait, garde ça')}</b><div class="poss">${POS_L.map(([k, n, u, r]) => `<div class="${!V ? '' : ok(k, V[k]) ? 'ok' : 'no'}"><span>${n}<small>${r}</small></span><b>${V ? fx(V[k]).replace('-', '−') + (u === '%' ? ' %' : u) : '–'}</b></div>`).join('')}</div>${POS.V ? `<button type="button" class="btn" data-possave ${OT.demo ? 'disabled' : ''}>Enregistrer ma position</button>` : ''}`);
+}
+async function posGo(demo) {
+  OT.demo = demo; rcAudio(); Object.assign(POS, {ph: 'live', V: null, cant: false, S: {V: null, adv: null, said: 0, st: 0, at: 0, msg: demo ? '' : 'Chargement… (une seule fois)'}}); const me = POS.S; let el;
+  if (demo) { el = document.createElement('canvas'); el.width = 640; el.height = 480; const g = el.getContext('2d'); g.fillStyle = '#1B1D22'; g.fillRect(0, 0, 640, 480); g.fillStyle = '#7C3B2C'; g.fillRect(0, 400, 640, 80); g.fillStyle = '#fff'; g.fillRect(515, 400, 5, 80); g.fillStyle = '#C9CCD3'; for (const x of [224, 98]) { g.beginPath(); g.moveTo(x - 34, 404); g.lineTo(x + 6, 404); g.lineTo(x - 22, 362); g.closePath(); g.fill(); } }
+  else { const c = POS.cam = await oCamOpen(false); if (!c) { POS.ph = 'idle'; POS.cant = true; paneRender(); return; } el = c.el; }
+  olOpen(el, 'pos', posStop); const cv = me.cv = document.createElement('canvas'); cv.className = 'olpose'; OL.on.box.appendChild(cv); posPaint(); oWake(true);
+  if (demo) { const t0 = performance.now(); POS.tm = setInterval(() => { if (POS.S !== me) return; const t = performance.now(), s = (t - t0) / 1000, E = (a, b) => { const u = Math.max(0, Math.min(1, (s - a) / (b - a))); return u * u * (3 - 2 * u); }; posFeed(posSim(.29 - .21 * E(3.4, 4.6), -4 + 21 * E(7.4, 8.8), s), 4 / 3, t); }, 33); return; }
+  const lm0 = await rcPoseLoad(); if (POS.S !== me) return; me.msg = lm0 ? '' : 'Bonhomme indisponible : il faut une connexion la première fois.'; posPaint(); if (!lm0) return;
+  const loop = now => { if (POS.S !== me) return; el.requestVideoFrameCallback(loop); if (now - (me.last || 0) < 40 || !el.videoWidth) return; me.last = now; let lm = null; try { RCP.ts = Math.max(RCP.ts + 1, now); lm = lm0.detectForVideo(rcCrop(el, {x: 0, y: 0, w: 1, h: 1}, 512), RCP.ts)?.landmarks?.[0] || null; } catch (e) {} if (lm && rcTorsoOk(lm)) lm = rcOE(lm, now); else RCP.oe = null; posFeed(lm, el.videoWidth / el.videoHeight, now); };
+  el.requestVideoFrameCallback(loop);
+}
+function posStop() { oCamStop(POS.cam); clearInterval(POS.tm); oHush(); RCP.oe = null; Object.assign(POS, {cam: null, S: null, ph: 'idle', V: null}); OT.demo = false; if (P.stack.at(-1)?.title === 'Position dans les blocs') paneRender(); }
+// Un corps dessiné : sh = épaules devant les mains (part du bras), tr = pente du dos en degrés. En mètres, puis ramené à l'image.
+function posSim(sh, tr, s = 0) {
+  const w = {x: 0, y: .04}, A = .6, a = tr * Math.PI / 180, S = {x: sh * A, y: w.y + Math.sqrt(A * A - (sh * A) ** 2)}, H = {x: S.x - .5 * Math.cos(a), y: S.y + .5 * Math.sin(a) + .004 * Math.sin(s * 5)}, F = {x: -.6, y: .15}, B = {x: -.95, y: .17};
+  const knee = (h, f) => { const d = Math.min(.869, Math.hypot(f.x - h.x, f.y - h.y)), c = (.44 ** 2 + d * d - .43 ** 2) / (2 * .44 * d), g = Math.atan2(f.y - h.y, f.x - h.x) + Math.acos(Math.max(-1, Math.min(1, c))); return {x: h.x + .44 * Math.cos(g), y: h.y + .44 * Math.sin(g)}; };
+  const K1 = knee(H, F), K2 = knee(H, B), n = {x: S.x + .2, y: S.y - .02}, e = {x: S.x + .11, y: S.y + .05}, P = Array(33).fill(null), put = (I, q) => I.forEach(i => { P[i] = q; });
+  put([0, 1, 2, 3, 4, 5, 6, 9, 10], n); put([7, 8], e); put([11, 12], S); put([13, 14], {x: (S.x + w.x) / 2 - .012, y: (S.y + w.y) / 2}); put([15, 16, 17, 18, 19, 20, 21, 22], w); put([23, 24], H); P[25] = K1; P[27] = F; P[29] = {x: F.x - .07, y: F.y - .01}; P[31] = {x: F.x + .06, y: F.y - .11}; P[26] = K2; P[28] = B; P[30] = {x: B.x - .07, y: B.y - .01}; P[32] = {x: B.x + .06, y: B.y - .12};
+  return P.map(q => ({x: (q.x * 330 + 517) / 640, y: (404 - q.y * 330) / 480, visibility: .97}));
+}
+function posHtml() {
+  const H = tests().filter(t => t.type === 'pos').sort((a, b) => b.date.localeCompare(a.date));
+  return `<div class="card otcard"><svg viewBox="0 0 300 130" class="otfig wide" role="img" aria-label="Dans les blocs, téléphone de côté"><path d="M10 112h280M206 104v16" class="g"/><path d="M206 110 209 61M209 61 156 52M156 52l21 31-31 18M156 52l3 34-46 14M209 61l12-5"/><circle cx="229" cy="58" r="8.500"/><path d="M206 110V61" class="a"/><path d="m137 112 9-15 9 15ZM102 112l10-15 9 15Z" class="ph"/></svg><b class="ott">Ta position au « prêt »</b><ol class="otl"><li>Téléphone debout, de côté, à 3 m, à hauteur de hanche.</li><li>Mets-toi au « prêt » et tiens 1 seconde.</li><li>Une voix te dit une seule chose à corriger.</li></ol></div>
+    ${oGo('posgo', 'Ouvrir la caméra', POS.cant)}
+    ${H.length ? `<div class="sec-label">Mes positions</div><div class="list">${H.slice(0, 6).map(h => `<div class="row xhist"><span class="l">${esc(cap(fmtShort(h.date)))}<span class="xsub">genoux ${fx(h.kF)}° et ${fx(h.kR)}° · hanches ${fx(h.tr)}°</span></span><b class="num">épaules ${fx(h.sh).replace('-', '−')} %</b>${oX(h)}</div>`).join('')}</div>` : ''}`;
+}
+function posPane() { POS.cant = false; OT.demo = false; openPane({title: 'Position dans les blocs', onClose: olClose, render: posHtml}); }
+
+/* ---------- tout s'arrête quand on quitte ----------
+   closeAllPanes() vide la pile de fenêtres sans les prévenir (changement d'onglet, toucher à côté) : un capteur, un
+   métronome ou la caméra resteraient allumés. On les coupe ici, seulement s'ils tournent. */
+function oQuit() {
+  if (OL.on) olClose(); if (MTR.run) mtrStop(); if (REA.run || REA.phase === 'run') reaStop();
+  if (MO.on) { moStop(); oHush(); } if (OT.lock || OT.want) oWake(false); EQ.phase = FRA.phase = REA.phase = 'idle'; if (MOB.phase !== 'list') MOB.phase = 'ready';
+}
+const oCloseAll0 = closeAllPanes; closeAllPanes = function (...a) { oQuit(); return oCloseAll0.apply(this, a); };
+
+/* ---------- les boutons ---------- */
+document.addEventListener('click', async e => {
+  const at = q => e.target.closest?.(q); let b;
+  if (at('[data-olx]')) { olClose(); return; }
+  if ((b = at('[data-celopt]'))) { const [k, v] = b.dataset.celopt.split('|'); CEL[k] = k === 'mode' ? v : +v; paneRender(); return; }
+  if ((b = at('[data-celgo]'))) { celGo(b.dataset.celgo === 'demo'); return; }
+  if (at('[data-celok]')) { celArm(); return; }
+  if (at('[data-celset]')) { if (CEL.run0) { CEL.run0.on = false; CEL.run0 = null; } CEL.ph = 'set'; OL.on?.box.classList.remove('arm'); celHud(); return; }
+  if (at('[data-celdep]')) { celDepart(); return; }
+  if (at('[data-celsave]')) { celSave(); return; }
+  if ((b = at('[data-posgo]'))) { posGo(b.dataset.posgo === 'demo'); return; }
+  if (at('[data-possave]')) { const v = POS.V; if (v && await oSaveT({type: 'pos', sh: Math.round(v.sh), tr: Math.round(v.tr), kF: Math.round(v.kF), kR: Math.round(v.kR)})) olClose(); }
+});
+document.addEventListener('input', e => { const z = e.target.closest?.('[data-celz]'); if (!z || !CEL.cam) return; CEL.cam.zoom = +z.value; CEL.cam.track.applyConstraints({advanced: [{zoom: +z.value}]}).catch(() => {}); });
+// Glisser un trait : le plus proche du doigt suit, tout de suite.
+(() => {
+  let D = null; const pos = e => { const r = OL.on.box.getBoundingClientRect(); return CEL.rot ? (e.clientY - r.top) / r.height : (e.clientX - r.left) / r.width; }, put = e => { const L = celLines(); L[D.i] = Math.max(.05, Math.min(.95, pos(e))); const l = OL.on.box.querySelector(`.celln[data-i="${D.i}"]`); if (l) l.style[CEL.rot ? 'top' : 'left'] = L[D.i] * 100 + '%'; };
+  document.addEventListener('pointerdown', e => { if (!OL.on || CEL.ph !== 'set' || !e.target.closest?.('.olay.cel .olbox')) return; e.preventDefault(); const p = pos(e), L = celLines(); D = {id: e.pointerId, i: L.length > 1 && Math.abs(L[1] - p) < Math.abs(L[0] - p) ? 1 : 0}; try { OL.on.box.setPointerCapture(e.pointerId); } catch (err) {} put(e); }, true);
+  document.addEventListener('pointermove', e => { if (D && OL.on && e.pointerId === D.id) put(e); }, true);
+  for (const ev of ['pointerup', 'pointercancel']) document.addEventListener(ev, e => { if (D && e.pointerId === D.id) D = null; }, true);
+})();
+
+/* ================= Page Tests : à gauche de l'Accueil (bêta, décembre 2026) =================
+   Une seule page, rangée par ce qu'on veut savoir (et plus par la façon de mesurer) : un conseil, filmer sa technique,
+   ses 6 qualités, ses max, son corps, ses outils de piste. Chaque test n'existe qu'à un endroit ; on choisit ensuite
+   comment le mesurer (filmer, capteurs, noter, importer). Module « X » dans go() et renderMod().
+   La toile du Profil lit ces résultats, mais seulement les « sûrs » (labo/one-fiab.js). */
+const XT = {all: false};
+const xAgo = d => { if (!d) return ''; const n = daysBetween(d, TODAY); return n <= 0 ? 'aujourd\'hui' : n === 1 ? 'hier' : n < 7 ? 'il y a ' + n + ' jours' : n > 56 ? 'il y a ' + Math.round(n / 7) + ' sem.' : fmtShort(d); };
+const xKg = v => fx(+v, +v % 1 ? 1 : 0);
+const XIP = {
+  run: '<path d="M13 2.5 4.5 13.5h6L10 21.5l8.5-11h-6Z"/>', lift: '<path d="M4 9v6M7 6.5v11M17 6.5v11M20 9v6M7 12h10"/>', vid: '<rect x="3" y="6.500" width="12" height="11" rx="3"/><path d="m15 11 5.500-3v8L15 13"/>',
+  force: '<path d="M9 8.500a3.200 3.200 0 1 1 6 0"/><path d="M7 8.500h10l2 10.600a1.200 1.200 0 0 1-1.200 1.400H6.200A1.200 1.200 0 0 1 5 19.100Z"/>', explo: '<path d="M12 16.500V3.500M7 8.500l5-5 5 5M5 20.500h14"/>', react: '<path d="M2.500 7c2.200 0 3.600 4.400 4.300 12.500C7.700 11 9 7.500 11.400 7.500s3.600 3.600 4.300 12c.7-6 2.300-9 5.800-9"/>',
+  acc: '<path d="M3.500 18.500 9.500 12l3.500 3.500L20.500 6"/><path d="M15 5.500h5.500V11"/>', vmax: '<path d="M4.600 18.500a9 9 0 1 1 14.800 0"/><path d="m12 14 4.200-4.800"/>', send: '<circle cx="12" cy="13.500" r="7.300"/><path d="M12 9.500v4l2.600 2M9.500 2.800h5"/>',
+  sym: '<path d="M12 4v16M8 20h8M4.500 7h15M4.500 7 2 13.500h5ZM19.500 7 17 13.500h5Z"/>', mob: '<path d="M3.500 19.500h17M3.500 19.500 15 5.500"/><path d="M11 19.500a7.500 7.500 0 0 0-2.700-5.800"/>', equi: '<circle cx="12" cy="4.500" r="2"/><path d="M12 7.500v6.500M5 10l7-1 7 1M12 14v6.500M12 14l4.200 2.600-2.200 3"/>',
+  frais: '<rect x="2.500" y="7.500" width="16.500" height="9.500" rx="2.600"/><path d="M21.500 11v2.500M6.200 10.800v3M9.600 10.800v3M13 10.800v3"/>', start: '<path d="M3.500 10v4H7l4.500 4V6L7 10Z"/><path d="M15 9.300a4 4 0 0 1 0 5.400M17.800 6.800a7.600 7.600 0 0 1 0 10.400"/>', cell: '<path d="M5 3.500v17M19 3.500v17"/><path d="M5 12h14" stroke-dasharray="2.200 2.600"/>',
+  metro: '<path d="M8.500 3.500h7l3 17h-13Z"/><path d="M12 15.500 17 6M6.700 15.500h10.600"/>', jeux: '<circle cx="12" cy="12" r="8.500"/><circle cx="12" cy="12" r="3.200"/>', pos: '<path d="M2.500 20.500h19M5.500 20.500l3.200-6.300 5.300.8 3.500-4.500"/><circle cx="19" cy="7.500" r="2.200"/>',
+  sue: '<path d="M12 3.200c3.500 4.300 6 7.200 6 10.600a6 6 0 0 1-12 0c0-3.400 2.500-6.300 6-10.600Z"/>', list: '<path d="M8.500 6h12M8.500 12h12M8.500 18h12M4 6h.01M4 12h.01M4 18h.01"/>', star: '<path d="m12 3.500 2.400 5.400 5.900.6-4.400 3.900 1.300 5.800L12 16.200l-5.200 3 1.300-5.800-4.400-3.900 5.900-.6Z"/>', note: '<path d="M4 20h4L19 9l-4-4L4 16Z"/>', imp: '<path d="M12 3.500v11M7.500 10.500l4.500 4.500 4.500-4.500M4.500 20h15"/>'};
+const xIc = k => `<span class="xi"><svg viewBox="0 0 24 24" aria-hidden="true">${XIP[k] || XIP.list}</svg></span>`;
+// Une ligne : une icône, le nom, une petite phrase, la valeur à droite. « sub » et « val » sont déjà du HTML sûr.
+const xLine = (attr, ic, n, sub, val) => `<button type="button" class="rowbtn xr" ${attr}>${xIc(ic)}<span class="xm"><b>${esc(n)}</b>${sub ? `<span class="meta">${sub}</span>` : ''}</span>${val == null || val === '' ? '' : `<span class="xval">${val}</span>`}${ICON.chev}</button>`;
+const xSec = (t, L) => `<div class="sec-label">${esc(t)}</div><div class="list xlist">${L.filter(Boolean).join('')}</div>`;
+
+/* ---------- les 6 qualités de la toile ---------- */
+const XSH = {squat: 'Squat', hipthrust: 'Hip thrust', dl: 'Soulevé', cmj: 'CMJ', sj: 'Squat jump', pmax: 'Puissance', broad: 'Longueur', dj: 'Drop jump', rj105: 'Test 10/5', rsimod: 'RSI modifié', spr10: '10 m', spr30: '30 m', f0: 'Force au départ', vmax: '', ratio: '100 m ÷ 60 m'};
+const xVal = t => t.id === 'ratio' ? fx(t.r.x, 2) : t.r.txt.split(/, | · /)[0].replace(/^trap bar /, '').replace(/(kg) ≈.*$/, '$1');
+const xProof = q => q.T.filter(t => t.r).sort((a, b) => b.w - a.w).slice(0, 2).map(t => (t.id === 'dl' && t.r.txt.startsWith('trap') ? 'Trap bar ' : XSH[t.id] ? XSH[t.id] + ' ' : '') + xVal(t)).join(' · ');
+const XTODO = {force: 'squat, hip thrust, soulevé', explo: 'sauts verticaux et longueur', react: 'rebonds : drop jump, test 10/5', acc: 'sprint 10 et 30 m', vmax: 'passage lancé ou 30 m filmé', send: 'ton 100 m comparé à ton 60 m'};
+function xQuals() {
+  return hxVals().map(q => { const D = q.T.map(t => [t, hxDoubt(t.id)]).find(x => x[1]), p = xProof(q);
+    const sub = p ? esc(p) + (q.est ? ' · estimée' : '') : D ? esc(((XSH[D[0].id] || '') + ' ' + D[1].txt).trim()) + ' ' + xfTag({ok: false}) : esc(XTODO[q.k]);
+    return xLine(`data-xq="${q.k}"`, q.k, q.n, sub, q.s != null ? `<b>${q.s}</b>` : '<em>à tester</em>'); });
+}
+// Les tests de chaque qualité : ceux de la note (dans l'ordre de la toile), puis les autres.
+const XMORE = {force: [], explo: ['abk', 'cmju', 'triple', 'box'], react: ['pogo'], acc: ['spr20', 's505'], vmax: ['spr60'], send: []};
+const XGO = {squat: 'data-t5start', hipthrust: 'data-t5start', dl: 'data-t5start', pmax: 'data-tfvstart', f0: 'data-thfvstart', vmax: 'data-xo="cel"', ratio: ''};
+const XBEST = {force: ['data-t5start', 'Test de force, 1 à 5 répétitions'], explo: ['data-xt="cmj"', 'Saut vertical (CMJ)'], react: ['data-xt="dj"', 'Rebond (drop jump)'], acc: ['data-thfvstart', 'Sprint 30 m filmé'], vmax: ['data-xo="cel"', 'Passage lancé, cellule photo']};
+function xQual(k) {
+  openPane({title: HX_Q.find(q => q.k === k).n, render: () => {
+    const q = hxVals().find(x => x.k === k), b = XBEST[k];
+    const row = t => { const d = hxDoubt(t.id), a = t.jt ? `data-xt="${t.jt}"` : XGO[t.id];
+      const sub = t.r ? `${esc(cap(xAgo(t.r.date)) || 'Officiel')} ${t.r.est ? '<i class="xtag no">estimée</i>' : xfTag({ok: true})}` : d ? esc(cap(d.why)) : 'Pas encore testé';
+      return `<${a ? 'button type="button"' : 'div'} class="rowbtn xr nx" ${a || ''}><span class="xm"><b>${esc(t.n)}</b><span class="meta">${sub}</span></span><span class="xval${t.r ? '' : ' off'}">${t.r ? `<b>${esc(xVal(t))}</b>` : d ? `<s>${esc(d.txt)}</s>` : '–'}</span>${a ? ICON.chev : ''}</${a ? 'button' : 'div'}>`; };
+    const more = XMORE[k].map(id => { const l = jLast(id), f = l && xfJump(l); return `<button type="button" class="rowbtn xr nx" data-xt="${id}"><span class="xm"><b>${esc(JT[id].n)}</b><span class="meta">${l ? esc(cap(xAgo(l.date))) + ' ' + xfTag(f) : esc(cap(JT[id].hint))}</span></span><span class="xval${l ? '' : ' off'}">${l ? `<b>${esc(jFmt(l).split(' · ')[0])}</b>` : '–'}</span>${ICON.chev}</button>`; });
+    if (k === 'vmax' || k === 'acc') more.unshift(`<button type="button" class="rowbtn xr nx" data-vatest="sprint"><span class="xm"><b>Chrono sur une vidéo</b><span class="meta">10, 20, 30 ou 60 m, au ralenti</span></span>${ICON.chev}</button>`);
+    return `<div class="card xscore">${q.s == null ? '' : `<div><b>${q.s}</b><span>/ 100</span></div>`}<p>${q.s == null ? 'Pas encore de résultat sûr : cette branche de ta toile est vide.' : q.est ? 'Estimée par ton 100 m. Un vrai test la remplace.' : `${q.n0} résultat${q.n0 > 1 ? 's' : ''} sûr${q.n0 > 1 ? 's' : ''} dans ta toile.`}</p></div>
+      ${b ? `<button type="button" class="btn xbtn" ${b[0]}>${esc(b[1])}</button>` : '<p class="xnote">Rien à faire : elle suit tes courses officielles.</p>'}
+      <div class="sec-label">Dans ta note</div><div class="list xlist">${q.T.map(row).join('')}</div>
+      ${more.length ? `<div class="sec-label">Autres tests</div><div class="list xlist">${more.join('')}</div>` : ''}`; }});
+}
+
+/* ---------- un test : le dernier résultat, comment le refaire, l'historique ---------- */
+let XF = null;
+// La courbe d'un test : un point par résultat, plein = sûr, creux = à confirmer.
+function xCurve(L, fmt) {
+  if (L.length < 2) return ''; const W = 300, H = 92, V = L.map(x => x.v), lo = Math.min(...V), hi = Math.max(...V), pad = (hi - lo) * .2 || hi * .05 || 1;
+  const X = i => 10 + i / (L.length - 1) * (W - 20), Y = v => 20 + (1 - (v - lo + pad) / (hi - lo + 2 * pad)) * (H - 34), P = L.map((x, i) => [X(i), Y(x.v)]);
+  const lab = (i, v) => `<text x="${P[i][0].toFixed(1)}" y="${(P[i][1] - 9).toFixed(1)}" text-anchor="${i ? 'end' : 'start'}">${esc(fmt(v))}</text>`;
+  return `<svg class="xcurve" viewBox="0 0 ${W} ${H}" role="img" aria-label="Évolution"><polyline points="${P.map(p => p.map(z => z.toFixed(1)).join(',')).join(' ')}"/>${P.map(([x, y], i) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4" class="${L[i].ok ? 'ok' : 'no'}"/>`).join('')}${lab(0, V[0])}${lab(L.length - 1, V.at(-1))}<text x="10" y="${H - 1}" class="d">${esc(fmtShort(L[0].d))}</text><text x="${W - 10}" y="${H - 1}" text-anchor="end" class="d">${esc(fmtShort(L.at(-1).d))}</text></svg>`;
+}
+const xNum = j => { const m = JT[j.type].m; return m === 'time' ? +j.t : m === 'rsi' ? +j.rsi || 0 : m === 'box' ? +j.box : m === 'd' ? +j.d : +j.h; };
+function xTest(id) {
+  const t = JT[id], spr = t.m === 'time', film = VT[id] ? `data-vatest="${id}"` : spr ? 'data-vatest="sprint"' : '';
+  XF = {id, open: false, v: {}, how: xfHow(t.m)[0][0], side: 'G'};
+  openPane({title: t.n, onClose: () => { XF = null; }, render: () => {
+    XF ||= {id, open: false, v: {}, how: xfHow(t.m)[0][0], side: 'G'};
+    const A = jumps(), H = A.filter(j => j.type === id && jVal(j) > 0 && !(+j.add > 0)).sort((a, b) => b.date.localeCompare(a.date)), ok = H.filter(j => xfJump(j, A).ok), best = [...ok].sort((a, b) => jVal(b) - jVal(a))[0], l = H[0], f = l && xfJump(l, A);
+    const two = id === 'cmju' ? ['G', 'D'].map(s => H.find(j => j.side === s)) : null, gap = two?.every(Boolean) ? Math.abs(two[0].h - two[1].h) / Math.max(two[0].h, two[1].h) * 100 : null;
+    const head = two ? `<div class="xtwo"><div><b>${two[0] ? fx(+two[0].h, 1) : '–'}</b><span>gauche, cm</span></div><div><b>${two[1] ? fx(+two[1].h, 1) : '–'}</b><span>droite, cm</span></div></div>${gap != null ? `<p>Écart ${fx(gap)} %${gap > 10 ? ' : au-dessus de 10 %, à travailler' : ' : c\'est équilibré'}</p>` : ''}`
+      : l ? `<b class="xbigv">${esc(jFmt(l).split(' · ')[0])}</b><p>${esc(cap(xAgo(l.date)))} ${xfTag(f)}</p>${f.ok ? '' : `<p class="xwhy">${esc(cap(f.why))}.</p>`}${best && best !== l ? `<p>Record sûr : ${esc(jFmt(best).split(' · ')[0])}</p>` : ''}` : `<b class="xbigv no">Pas encore testé</b><p>${esc(cap(t.hint))}</p>`;
+    const C = id === 'cmju' ? '' : xCurve([...H].reverse().slice(-12).map(j => ({d: j.date, v: xNum(j), ok: xfJump(j, A).ok})), v => t.m === 'time' ? fx(v, 2) + ' s' : t.m === 'rsi' ? fx(v, 2) : fx(v, t.m === 'h' ? 1 : 0) + ' cm');
+    const fld = (k, lab, u) => `<div class="row"><label for="xf-${k}">${lab}</label><span><input class="mini-in" id="xf-${k}" inputmode="decimal" style="width:84px" data-xf="${k}" value="${esc(XF.v[k] ?? '')}"> ${u}</span></div>`;
+    const how = xfHow(t.m);
+    const form = XF.open ? `<div class="sec-label">Mon résultat</div><div class="list">${id === 'cmju' ? `<div class="row"><span class="l">Jambe</span><div class="seg">${[['G', 'Gauche'], ['D', 'Droite']].map(([v, n]) => `<button type="button" data-xfside="${v}" aria-pressed="${XF.side === v}">${n}</button>`).join('')}</div></div>` : ''}
+        ${t.m === 'h' ? fld('h', 'Hauteur', 'cm') : t.m === 'rsi' ? fld('rsi', 'Indice (RSI)', '') + fld('h', 'Hauteur', 'cm') + fld('tc', 'Contact au sol', 'ms') : t.m === 'box' ? fld('box', 'Hauteur de la box', 'cm') : t.m === 'time' ? fld('t', 'Temps', 's') : fld('d', 'Distance', 'cm')}
+        <div class="row"><label for="xf-date">Date</label><input type="date" id="xf-date" class="mini-in" style="width:150px" data-xf="date" max="${TODAY}" value="${esc(XF.v.date || TODAY)}"></div></div>
+        ${how.length > 1 ? `<div class="sec-label">Mesuré avec</div><div class="seg xhow">${how.map(([v, n]) => `<button type="button" data-xfhow="${v}" aria-pressed="${XF.how === v}">${n}</button>`).join('')}</div>` : ''}
+        <button type="button" class="btn" data-xfsave style="margin-top:12px">Enregistrer</button>` : '';
+    return `<div class="card xlast">${head}${C}</div>
+      <div class="sec-label">Faire le test</div><div class="list xlist">
+        ${spr && id !== 's505' ? xLine('data-xo="cel"', 'cell', 'Cellule photo', 'le téléphone chronomètre tout seul') : ''}
+        ${film ? xLine(film, 'vid', 'Filmer', spr ? 'au ralenti, tu marques départ et arrivée' : 'au ralenti, tu marques décollage et atterrissage') : ''}
+        ${xLine(`data-xform aria-expanded="${XF.open}"`, 'note', 'Noter', 'un résultat mesuré ailleurs')}
+        ${t.m === 'h' || t.m === 'rsi' ? xLine('data-tmore', 'imp', 'Importer My Jump', 'le fichier de l\'application') : ''}</div>
+      ${form}
+      ${H.length ? `<div class="sec-label">Historique</div><div class="list">${H.slice(0, 24).map(j => { const g = xfJump(j, A); return `<div class="row xhist"><span class="l"><b>${esc(jFmt(j))}</b><span class="hint">${esc(cap(fmtShort(j.date)))} · ${esc(g.why)}</span></span>${xfTag(g)}<button type="button" class="chip" data-jdel="${j.id}" aria-label="Supprimer">×</button></div>`; }).join('')}</div>` : ''}`; }});
+}
+async function xfSave() {
+  const t = JT[XF.id], v = {}; document.querySelectorAll('[data-xf]').forEach(i => { XF.v[i.dataset.xf] = i.value; });
+  for (const k of ['h', 'rsi', 'tc', 'box', 't', 'd']) { const x = +String(XF.v[k] ?? '').replace(',', '.'); if (x > 0) v[k] = x; }
+  if (v.d && v.d < 20) v.d = Math.round(v.d * 100);   // « 2,85 » tapé en mètres
+  if (t.m === 'rsi' && !v.rsi && v.h && v.tc) v.rsi = +(v.h / 100 / (v.tc / 1000)).toFixed(2);
+  const need = {h: 'h', rsi: 'rsi', box: 'box', time: 't', d: 'd'}[t.m]; if (!v[need]) { toast('Écris ton résultat'); return; }
+  const j = {id: uid(), type: XF.id, date: XF.v.date || TODAY, src: 'manuel', ...(xfHow(t.m).length > 1 ? {how: XF.how} : {}), ...v, ...(XF.id === 'cmju' ? {side: XF.side} : {})};
+  if (await saveJumps([...jumps(), j])) { if (XF) { XF.open = false; XF.v = {}; } const f = xfJump(j); toast(f.ok ? 'Enregistré' : 'Enregistré, à confirmer : ' + f.why, 3600); if (P.stack.length) paneRender(); }
+}
+
+/* ---------- à faire maintenant : un seul conseil, avec sa raison et le bon moment ---------- */
+const xDay = k => k === TODAY ? 'aujourd\'hui' : k === addDays(TODAY, 1) ? 'demain' : fmtDay(k).split(' ').slice(0, 2).join(' ').toLowerCase();
+const xWhen = kind => { for (let i = 0; i < 10; i++) { const k = addDays(TODAY, i); if (planForK(k, kind) && !kindDone(k, kind)) return k; } return null; };
+function xNext() {
+  const race = [0, 1, 2].map(i => addDays(TODAY, i)).find(k => { const p = planForK(k, 'track'); return p && /comp[ée]t|\bopen\b|championnat|r[ée]gionaux|meeting/i.test(p.name + ' ' + (p.title || '')); });
+  if (race) return {t: 'Pas de test avant ta course', why: `Compétition ${xDay(race)} : garde ton énergie.`};
+  const A = jumps(), Q = hxVals(), gym = xWhen('gym'), trk = xWhen('track');
+  const at = (kd, k) => !k ? 'Bien échauffé, avant le reste.' : `Bon moment : ${xDay(k)}, au début de ${kd === 'gym' ? 'ta muscu' : 'ta séance de piste'}.`;
+  const bad = A.filter(j => HX_Q.some(q => q.T.some(t => t.jt === j.type)) && !(+j.add > 0) && daysBetween(j.date, TODAY) <= 60 && !xfJump(j, A).ok && !A.some(x => x.type === j.type && x.date >= j.date && xfJump(x, A).ok)).sort((a, b) => b.date.localeCompare(a.date))[0];
+  if (bad) { const s = JT[bad.type].m === 'time'; return {t: `Refaire ton test : ${JT[bad.type].n.replace(/^./, c => c.toLowerCase())}`, why: `${jFmt(bad).split(' · ')[0]}, ${xfJump(bad, A).why}.`, when: at(s ? 'track' : 'gym', s ? trk : gym), attr: `data-xt="${bad.type}"`, b: 'Ouvrir le test'}; }
+  const miss = ['acc', 'explo', 'react', 'vmax', 'force'].map(k => Q.find(q => q.k === k)).find(q => q.s == null || (q.est && q.k === 'vmax'));
+  if (miss) { const [attr, n] = XBEST[miss.k], s = miss.k === 'acc' || miss.k === 'vmax'; return {t: n, why: `Il remplit la branche « ${miss.n} » de ta toile.`, when: at(s ? 'track' : 'gym', s ? trk : gym), attr, b: 'Ouvrir le test'}; }
+  const old = Q.filter(q => q.date && XBEST[q.k]).sort((a, b) => a.date.localeCompare(b.date))[0];
+  if (old && daysBetween(old.date, TODAY) > 56) { const [attr, n] = XBEST[old.k]; return {t: n, why: `Ton dernier test date de ${Math.round(daysBetween(old.date, TODAY) / 7)} semaines.`, attr, b: 'Ouvrir le test'}; }
+  return {t: 'Tout est à jour', why: 'Prochain test à la fin de ta semaine allégée.'};
+}
+const xNextCard = () => { const n = xNext(); return `<article class="card xnext"><span class="eyebrow">À faire</span><h3>${esc(n.t)}</h3><p>${esc(n.why)}</p>${n.when ? `<p class="w">${esc(n.when)}</p>` : ''}${n.attr ? `<button type="button" class="btn" ${n.attr}>${esc(n.b)}</button>` : ''}</article>`; };
+
+/* ---------- la page ---------- */
+const xLastT = (type, f) => tests().filter(t => t.type === type && (!f || f(t))).sort((a, b) => b.date.localeCompare(a.date))[0];
+function xBody() {
+  const sym = xLastT('sym'), G = sym ? SYM.map(([ex, n]) => { const d = +sym.res?.[ex + 'D'], g = +sym.res?.[ex + 'G']; return d && g ? {n, p: Math.abs(d - g) / Math.max(d, g) * 100} : null; }).filter(Boolean).sort((a, b) => b.p - a.p)[0] : null;
+  const mob = ['chev', 'isch', 'hanche', 'rot'].map(k => xLastT('mob', t => t.k === k)).filter(Boolean).sort((a, b) => b.date.localeCompare(a.date))[0], eq = xLastT('equi'), fr = xLastT('frais');
+  return [xLine('data-xo="frais"', 'frais', 'Fraîcheur', fr ? esc(cap(xAgo(fr.date))) : '3 sauts, 30 secondes', fr ? `<b>${esc(fraWord(fr))}</b>` : ''),
+    xLine('data-tsymstart', 'sym', 'Force gauche / droite', sym ? esc((G ? G.n + ' · ' : '') + xAgo(sym.date)) : 'mollets, quadriceps, ischios…', G ? `<b>${fx(G.p)} %</b>` : ''),
+    xLine('data-xo="mob"', 'mob', 'Souplesse', mob ? esc(mobName(mob.k) + ' · ' + xAgo(mob.date)) : 'cheville, ischios, hanche', mob ? `<b>${fx(mob.G)}° · ${fx(mob.D)}°</b>` : ''),
+    xLine('data-xo="equi"', 'equi', 'Équilibre', eq ? esc(cap(xAgo(eq.date))) : 'sur une jambe, 20 secondes', eq ? `<b>${fx(eq.G, 1)}° · ${fx(eq.D, 1)}°</b>` : '')];
+}
+function xMaxs() {
+  const rm = S.tset?.rm || {}, L = [['squat', 'Squat'], ['deadlift', 'Soulevé'], ['hipthrust', 'Hip thrust'], ['bench', 'Couché']].filter(([k]) => rm[k]?.kg).slice(0, 3).map(([k, n]) => n + ' ' + xKg(rm[k].kg)), o = bgData().done || {};
+  return [xLine('data-rmlist', 'force', 'Max musculation', esc(L.length ? L.join(' · ') : 'à noter')), xLine('data-baroga', 'lift', 'Max haltérophilie', esc(+o[1] || +o[17] ? `Arraché ${o[1] ? xKg(o[1]) : '–'} · Épaulé-jeté ${o[17] ? xKg(o[17]) : '–'}` : 'arraché et épaulé-jeté, à noter'))];
+}
+function xTools() {
+  const R = tests().filter(t => t.type === 'react').sort((a, b) => b.date.localeCompare(a.date))[0], fl = xLastT('fly'), g = xLastT('jeu');
+  return [xLine('data-xo="cel"', 'cell', 'Cellule photo', 'chronomètre un passage tout seul', fl ? `<b>${fx(+fl.v, 2)} m/s</b>` : ''),
+    xLine('data-xreact="son"', 'start', 'Départ au pistolet', 'starter et temps de réaction', R ? `<b>${rcMs(R.best)}</b>` : ''),
+    xLine('data-xo="pos"', 'pos', 'Position dans les blocs', 'tes angles en direct, à la caméra'),
+    xLine('data-xo="mtr"', 'metro', 'Métronome', 'un bip par appui, pour la fréquence'),
+    xLine('data-xo="rea"', 'jeux', 'Jeux de réaction', 'son, couleur, côté, feinte', g ? `<b>${rcMs(g.med)}</b>` : '')];
+}
+/* ---------- les outils, là où on s'en sert : à la piste (Training), le matin (Recovery), autour de l'eau (Nutrition) ----------
+   Des « function » (et un try) : ces trois-là sont appelées par sprint-lab.html, peut-être avant que la suite soit lue. */
+function xPiste() {
+  try {
+    const live = S.live?.kind === 'track'; if (!live && ![0, 1, 2, 3, 4].some(i => planForK(addDays(TODAY, i), 'track'))) return '';
+    return `<div class="xpis" role="group" aria-label="Outils de piste">${[['data-xo="cel"', 'cell', 'Cellule photo'], ['data-xreact="son"', 'start', 'Départ'], ['data-xo="pos"', 'pos', 'Blocs'], ['data-xo="mtr"', 'metro', 'Métronome']].map(([a, i, n]) => `<button type="button" ${a}>${xIc(i)}<b>${n}</b></button>`).join('')}</div>`;
+  } catch (e) { return ''; }
+}
+function xMatin() { try { const B = xBody(); return `<div class="list xlist">${B[0]}${B[2]}</div>`; } catch (e) { return ''; } }
+function xEau() { try { const s = xLastT('sueur'); return `<div class="list xlist">${xLine('data-xo="sue"', 'sue', 'Eau perdue', s ? esc(cap(xAgo(s.date))) : 'pèse-toi avant et après ta séance', s ? `<b>${fx(+s.rate, 1)} L/h</b>` : '')}</div>`; } catch (e) { return ''; } }
 function vTests() {
-  return `${trfMark()}<header class="top"><div class="sub">Vidéo et mesures</div><h1>Tests</h1></header>
-    <div class="seg xseg" role="group" aria-label="Type de test">${[['vid', 'Vidéo'], ['hand', 'À la main']].map(([k, l]) => `<button type="button" data-xtab="${k}" aria-pressed="${XT.tab === k}">${l}</button>`).join('')}</div>
-    ${XT.tab === 'vid' ? xVideo() : xHand()}`;
+  const n = TV.list().length;
+  return `${trfMark()}<header class="top"><div class="sub">Filmer, mesurer, progresser</div><h1>Tests</h1></header>
+    <button type="button" class="card xnew" data-xnew>${xIc('star')}<span><b>Nouveau dans la bêta</b><small>${XNEWS.length} ajouts, un par un</small></span>${ICON.chev}</button>
+    ${xNextCard()}
+    <div class="sec-label">Filmer ma technique</div>
+    <div class="xgrid"><button type="button" class="card xbig" data-xadd="run"><svg viewBox="0 0 24 24" aria-hidden="true">${XIP.run}</svg><b>Sprint</b><small>Appuis, posture, vitesse</small></button>
+      <button type="button" class="card xbig" data-xadd="lift"><svg viewBox="0 0 24 24" aria-hidden="true">${XIP.lift}</svg><b>Musculation</b><small>Barre, posture, vitesse</small></button></div>
+    ${n ? `<div class="list xlist" style="margin-top:10px">${xLine('data-xvid', 'vid', 'Mes vidéos', 'points forts, points faibles, progrès', `<b>${n}</b>`)}</div>` : ''}
+    ${xSec('Mes qualités', xQuals())}
+    ${xSec('Mes max', xMaxs())}
+    ${xSec('Mon corps', xBody())}
+    ${xSec('Outils de piste', xTools())}
+    <div class="list xlist" style="margin-top:22px">${xLine('data-xlog', 'list', 'Tous mes résultats', 'du plus récent au plus ancien')}</div>`;
 }
-/* ---------- noter un saut ou un chrono : une petite fenêtre par test (mêmes champs que « Mes max en saut ») ---------- */
-function xJump(id) {
-  const t = JT[id]; JF = {type: id};
-  openPane({title: t.n, render: () => {
-    const f = (k, lab, unit) => `<div class="row"><label for="jf-${k}">${lab}</label><span><input class="mini-in" id="jf-${k}" inputmode="decimal" style="width:80px" data-jf="${k}" value="${esc(JF[k] ?? '')}"> ${unit}</span></div>`;
-    const H = jumps().filter(j => j.type === id).sort((a, b) => b.date.localeCompare(a.date)), b = id === 'cmju' ? null : jBest(id), g = jBest('cmju', 'G'), d = jBest('cmju', 'D');
-    const rec = id === 'cmju' ? (g || d ? `G ${g ? fx(+g.h, 1) : '–'} · D ${d ? fx(+d.h, 1) : '–'} cm` : '') : b ? jFmt(b).split(' · ')[0] : '';
-    return `<div class="card xrec"><span class="eyebrow">Mon record</span><b>${esc(rec || '–')}</b><small>${esc(t.hint)}</small></div>
-      <div class="sec-label">Noter un résultat</div><div class="list">
-        ${id === 'cmju' ? `<div class="row"><span class="l">Jambe</span><div class="seg" role="group">${[['G', 'Gauche'], ['D', 'Droite']].map(([v, l]) => `<button type="button" data-jside="${v}" aria-pressed="${(JF.side || 'G') === v}">${l}</button>`).join('')}</div></div>` : ''}
-        ${t.m === 'h' ? f('h', 'Hauteur', 'cm') : t.m === 'rsi' ? f('h', 'Hauteur', 'cm') + f('tc', 'Temps de contact', 'ms') + f('rsi', 'Ou RSI direct', '') : t.m === 'box' ? f('box', 'Hauteur de la box', 'cm') : t.m === 'time' ? f('t', 'Temps', 's') : f('d', 'Distance', 'cm')}
-        <div class="row"><label for="jf-date">Date</label><input type="date" id="jf-date" class="mini-in" data-jf="date" value="${JF.date || TODAY}"></div></div>
-      <button class="btn" data-jadd style="margin-top:12px">Ajouter</button>
-      ${VT[id] ? `<button class="btn ghost" data-vatest="${id}" style="margin-top:8px">Le mesurer en vidéo</button>` : ''}
-      ${H.length ? `<div class="sec-label">Historique</div><div class="list">${H.slice(0, 20).map(j => `<div class="row"><span class="l">${esc(jFmt(j))}<span class="hint">${esc(fmtShort(j.date))}${j.src === 'myjump' ? ' · My Jump' : j.src === 'video' ? ' · vidéo' : ''}</span></span><button type="button" class="chip" data-jdel="${j.id}" aria-label="Supprimer">×</button></div>`).join('')}</div>` : ''}`; }});
+
+/* ---------- mes vidéos : la liste, ce qui revient, les progrès, comment filmer ---------- */
+function xVids() {
+  openPane({title: 'Mes vidéos', render: () => {
+    const L = TV.list(), seen = XT.all ? L : L.slice(0, 6), pr = TV.progress(), pts = [['run', 'Course'], ['lift', 'Musculation']].map(([k, n]) => [n, TV.points(k)]).filter(([, p]) => p.good.length || p.bad.length);
+    const pl = (A, c) => A.slice(0, 4).map(o => `<button type="button" class="xpt ${c}" data-vidplay="${esc(o.id)}"><b>${esc(o.n)}</b><small>${esc(o.txt)} · vu ${o.cnt} fois</small></button>`).join('');
+    return `<div class="btnrow two" style="margin-top:14px"><button type="button" class="btn" data-xadd="run">Sprint</button><button type="button" class="btn ghost" data-xadd="lift">Musculation</button></div>
+      ${pts.length ? `<div class="sec-label">Ce qui revient</div>${pts.map(([n, p]) => `<div class="card xpts"><span class="eyebrow">${n}</span>${p.good.length ? `<p class="xh">Points forts</p>${pl(p.good, 'ok')}` : ''}${p.bad.length ? `<p class="xh">Points faibles</p>${pl(p.bad, 'no')}` : ''}</div>`).join('')}` : ''}
+      ${pr ? `<div class="sec-label">Mes progrès</div><div class="card xprog">${pr}</div>` : ''}
+      <div class="sec-label">Toutes mes vidéos</div><div class="vgrid xvids">${seen.map(v => `<button type="button" class="vcard" data-vidplay="${esc(v.id)}"><span class="vth" data-vth="${esc(v.id)}"></span><b>${esc(TV.title(v))}</b><small>${esc(cap(fmtShort(v.d)) + ' · ' + TV.line(v))}</small></button>`).join('')}</div>
+      ${L.length > 6 ? `<button type="button" class="btn ghost" data-xall style="margin-top:10px">${XT.all ? 'Voir moins' : 'Voir les ' + L.length + ' vidéos'}</button>` : ''}
+      <details class="card xfilm"><summary>Comment bien filmer</summary><table><tr><th></th><th>Sprint</th><th>Musculation</th></tr>
+        <tr><td>Téléphone</td><td>fixe, à hauteur de hanche, à 8–12 m</td><td>fixe, de côté, à 3–4 m</td></tr>
+        <tr><td>Images/s</td><td>240 (Ralenti)</td><td>30 ou 60</td></tr>
+        <tr><td>Dans l'image</td><td>2 plots à 10 m</td><td>le disque entier</td></tr></table></details>`; }});
 }
+
+/* ---------- tous mes résultats, du plus récent au plus ancien ---------- */
+// Toucher un résultat ouvre son outil : on y trouve l'historique, et le × pour effacer une mesure ratée.
+const XLOGO = {fly: 'data-xo="cel"', pos: 'data-xo="pos"', mob: 'data-xo="mob"', equi: 'data-xo="equi"', frais: 'data-xo="frais"', sueur: 'data-xo="sue"', jeu: 'data-xo="rea"', react: 'data-xreact="son"', sym: 'data-tsymstart'};
+function xAllRes() {
+  const A = jumps(), L = [], M1 = {son: 'au son', cam: 'dans les blocs', video: 'sur une vidéo'};
+  for (const j of A) if (JT[j.type] && jVal(j) > 0) L.push({d: j.date, n: JT[j.type].n + (j.side ? (j.side === 'G' ? ' · gauche' : ' · droite') : '') + (+j.add ? ' · +' + j.add + ' kg' : ''), v: jFmt(j).split(' · ')[0], f: xfJump(j, A), a: `data-xt="${j.type}"`});
+  for (const t of tests()) {
+    const T = t.type, o = T === '5rm' ? {n: exOf(t.ex).n + ' · ' + (t.reps || 5) + 'RM', v: xKg(t.kg) + ' kg', f: xfRm(t)} : T === 'hfv' ? {n: 'Sprint 30 m, profil', v: fx(+t.vmax, 2) + ' m/s', f: xfHfv(t)} : T === 'fv' ? {n: 'Profil force-vitesse en saut', v: (r => r ? fx(r.Pmax, 1) + ' W/kg' : '–')(fvProfile(t)), f: xfFv(t)}
+      : T === 'fly' ? {n: fx(+t.d) + ' m lancés, cellule photo', v: fx(+t.v, 2) + ' m/s', f: xfFly(t)} : T === 'react' ? {n: 'Réaction ' + (M1[t.mode || 'son'] || ''), v: rcMs(t.best)} : T === 'jeu' ? {n: 'Jeu de réaction · ' + reaName(t.mode), v: rcMs(t.med)} : T === 'sym' ? {n: 'Force gauche / droite', v: 'fait'}
+      : T === 'mob' ? {n: 'Souplesse · ' + mobName(t.k), v: `${fx(t.G)}° · ${fx(t.D)}°`} : T === 'equi' ? {n: 'Équilibre', v: `${fx(t.G, 1)}° · ${fx(t.D, 1)}°`} : T === 'frais' ? {n: 'Fraîcheur', v: fx(t.h, 1) + ' cm'} : T === 'pos' ? {n: 'Position dans les blocs', v: `épaules ${fx(t.sh).replace('-', '−')} %`} : T === 'sueur' ? {n: 'Eau perdue', v: fx(t.rate, 1) + ' L/h'} : null;
+    if (o) L.push({d: t.date, a: XLOGO[T] || '', ...o});
+  }
+  for (const v of TV.list()) L.push({d: v.d, n: 'Vidéo · ' + TV.title(v), v: TV.line(v), id: v.id});
+  return L.sort((a, b) => b.d.localeCompare(a.d));
+}
+function xLog() {
+  openPane({title: 'Tous mes résultats', render: () => { const L = xAllRes(), by = {}; for (const r of L) (by[r.d.slice(0, 7)] ||= []).push(r);
+    return L.length ? Object.entries(by).map(([m, R]) => `<div class="sec-label">${esc(new Date(m + '-15T12:00:00').toLocaleDateString('fr-FR', {month: 'long', year: 'numeric'}))}</div><div class="list">${R.map(r => `<${r.id ? `button type="button" data-vidplay="${esc(r.id)}"` : r.a ? `button type="button" ${r.a}` : 'div'} class="rowbtn xr nx"><span class="xm"><b>${esc(r.n)}</b><span class="meta">${esc(cap(fmtShort(r.d)))}${r.f ? ' ' + xfTag(r.f) : ''}</span></span><span class="xval"><b>${esc(r.v)}</b></span></${r.id || r.a ? 'button' : 'div'}>`).join('')}</div>`).join('') : '<div class="card" style="margin-top:14px"><p style="margin:0">Tes résultats s\'afficheront ici.</p></div>'; }});
+}
+
+/* ---------- d'où viennent les notes de la toile ---------- */
+function hxSrc() {
+  openPane({title: 'D\'où viennent ces notes ?', render: () => `<div class="card xrule"><p><i class="xtag ok">sûr</i> compte dans ta toile.</p><p><i class="xtag no">à confirmer</i> ne compte pas encore.</p></div>
+    ${hxVals().map(q => `<div class="sec-label">${esc(q.n)}${q.s != null ? ' · ' + q.s : ''}</div><div class="list">${q.T.map(t => { const d = hxDoubt(t.id); if (!t.r && !d) return `<div class="rowbtn xr nx off"><span class="xm"><b>${esc(t.n)}</b><span class="meta">Pas encore testé</span></span></div>`;
+      return (t.r ? `<div class="rowbtn xr nx"><span class="xm"><b>${esc(t.n)}</b><span class="meta">${esc(t.r.date ? cap(fmtShort(t.r.date)) : 'Course officielle')} ${t.r.est ? '<i class="xtag no">estimée</i>' : xfTag({ok: true})}</span></span><span class="xval"><b>${esc(xVal(t))}</b></span></div>` : '') + (d ? `<div class="rowbtn xr nx"><span class="xm"><b>${esc(t.n)}</b><span class="meta">${esc(cap(d.why))}</span></span><span class="xval off"><s>${esc(d.txt)}</s></span></div>` : ''); }).join('')}</div>`).join('')}
+    <div class="sec-label">Ce qui rend un résultat sûr</div><div class="card xfilm"><table>
+      <tr><td>Saut</td><td>filmé à 120 images/s ou plus, 2 essais proches ; ou My Jump, tapis, plateforme</td></tr><tr><td>Rebond</td><td>filmé à 240 images/s, ou une machine</td></tr>
+      <tr><td>Sprint</td><td>officiel, cellules, cellule photo ou vidéo rapide ; jamais à la main</td></tr><tr><td>Max</td><td>1 à 5 répétitions</td></tr><tr><td>Tous</td><td>moins de 6 mois, valeur possible</td></tr></table></div>`});
+}
+
+/* ---------- ce qui est nouveau dans la bêta : une ligne par ajout, et un bouton pour y aller ---------- */
+const XNEWS = [
+  ['Page Tests refaite', 'Une seule page, rangée par ce que tu veux savoir.', ''],
+  ['Max sortis du Profil', 'Musculation et haltérophilie sont ici, dans « Mes max ».', 'data-rmlist'],
+  ['Toile plus honnête', 'Elle ne prend que les résultats sûrs, et dit pourquoi.', 'data-hxsrc'],
+  ['Cellule photo', 'Le téléphone voit passer ton buste et chronomètre.', 'data-xo="cel"'],
+  ['Position dans les blocs', 'Tes angles en direct, et une voix qui corrige.', 'data-xo="pos"'],
+  ['Fraîcheur en 3 sauts', 'Téléphone contre la poitrine : prêt à pousser, ou pas.', 'data-xo="frais"'],
+  ['Souplesse', 'Cheville, ischios, hanche, à gauche et à droite.', 'data-xo="mob"'],
+  ['Équilibre', 'Quelle jambe bouge le plus en 20 secondes.', 'data-xo="equi"'],
+  ['Métronome', 'Un bip par appui, réglé sur ta vraie fréquence.', 'data-xo="mtr"'],
+  ['Jeux de réaction', 'Son, couleur, vibration, côté, feinte.', 'data-xo="rea"'],
+  ['Eau perdue', 'Pèse-toi avant et après : combien boire à l\'heure.', 'data-xo="sue"'],
+  ['Raccourcis', 'Outils de piste dans Training, fraîcheur dans Recovery, eau dans Nutrition.', ''],
+  ['Analyse vidéo', 'Sprint et muscu, points forts et points faibles.', 'data-xvid'],
+  ['Tout cocher', 'Un bouton en haut de l\'échauffement, dans ta séance.', ''],
+  ['Tendances déplacé', 'Dans Training, entre Exercices et Mon corps.', 'data-xtend']
+];
+function xNew() {
+  openPane({title: 'Nouveau dans la bêta', render: () => `<div class="list xlist" style="margin-top:14px">${XNEWS.map(([n, d, a], i) => `<${a ? `button type="button" ${a}` : 'div'} class="rowbtn xr nw"><span class="xnb">${i + 1}</span><span class="xm"><b>${esc(n)}</b><span class="meta">${esc(d)}</span></span>${a ? `<span class="xsee">Voir</span>` : ''}</${a ? 'button' : 'div'}>`).join('')}</div>`});
+}
+
+const XO = {cel: () => celPane(), pos: () => posPane(), mtr: () => mtrPane(), rea: () => reaPane(), mob: () => mobPane(), equi: () => eqPane(), frais: () => fraPane(), sue: () => suePane()};
 document.addEventListener('click', e => {
   const at = q => e.target.closest?.(q); let b;
-  if ((b = at('[data-xtab]'))) { if (XT.tab === b.dataset.xtab) return; XT.tab = b.dataset.xtab; try { localStorage.setItem('tnr-xtab', XT.tab); } catch (er) {} oneHap(5); renderMod(true); return; }
   if ((b = at('[data-xadd]'))) { TV.add(b.dataset.xadd); return; }
-  if (at('[data-xall]')) { XT.all = !XT.all; renderMod(true); return; }
-  if ((b = at('[data-xj]'))) { xJump(b.dataset.xj); return; }
+  if (at('[data-xall]')) { XT.all = !XT.all; paneRender(); return; }
+  if (at('[data-xvid]')) { xVids(); return; }
+  if (at('[data-xlog]')) { xLog(); return; }
+  if (at('[data-xnew]')) { xNew(); return; }
+  if (at('[data-hxsrc]')) { hxSrc(); return; }
+  if ((b = at('[data-xq]'))) { xQual(b.dataset.xq); return; }
+  if ((b = at('[data-xt]'))) { xTest(b.dataset.xt); return; }
+  if ((b = at('[data-xo]'))) { XO[b.dataset.xo]?.(); return; }
   if ((b = at('[data-xreact]'))) { RCT.mode = b.dataset.xreact; reactPane(); return; }
-  if (at('[data-xgo]')) oneTests();
+  if (at('[data-xtend]')) { closeAllPanes(); const i = ONE.keys.T.indexOf('progress'); if (i >= 0) { ONE.lm = 'T'; oneSwitch('T', i); } return; }
+  if (at('[data-xgo]')) { oneTests(); return; }
+  if (!XF) return;
+  const keep = () => document.querySelectorAll('[data-xf]').forEach(i => { XF.v[i.dataset.xf] = i.value; });
+  if (at('[data-xform]')) { XF.open = !XF.open; paneRender(); if (XF.open) document.querySelector('[data-xf]')?.focus({preventScroll: true}); return; }
+  if ((b = at('[data-xfhow]'))) { keep(); XF.how = b.dataset.xfhow; paneRender(); return; }
+  if ((b = at('[data-xfside]'))) { keep(); XF.side = b.dataset.xfside; paneRender(); return; }
+  if (at('[data-xfsave]')) xfSave();
 });
 /* ---------- une seule page vidéo : tout ce qui ouvrait l'ancienne mène à la nouvelle ---------- */
 vidPlayer = id => TV.open(id);
-vidPane = () => { while (P.stack.length) closePane(); XT.tab = 'vid'; oneTests(); };
-/* ---------- Profil : les tests et les vidéos sont partis dans la page Tests, un bouton y mène ---------- */
+vidPane = () => { while (P.stack.length) closePane(); oneTests(); xVids(); };
+/* ---------- Profil : il garde la fiche et la toile ; les tests, les vidéos et les max sont dans la page Tests ---------- */
 const xProfile0 = tProfile;
 tProfile = function () {
   let h = xProfile0(), a = h.indexOf('<div class="sec-label">Mes analyses vidéo</div>'), b = h.indexOf('<div class="sec-label">Mes résultats</div>');
   if (a >= 0 && b > a) h = h.slice(0, a) + h.slice(b);
-  h = h.replace(/<button class="banner pbn" data-tjumps>.*?<\/button>/s, '');   // « Mes max en saut » est dans Tests › À la main
-  a = h.indexOf('<div class="sec-label">Autres tests</div>');
-  return a < 0 ? h : h.slice(0, a) + `<div class="sec-label">Mes tests</div><div class="stack"><button class="banner pbn" data-xgo><span><b>Tests et vidéos</b></span>${ICON.chev}</button></div>`;
+  a = h.indexOf('<div class="sec-label">Mes résultats</div>');
+  return a < 0 ? h : h.slice(0, a) + `<div class="stack" style="margin-top:14px"><button class="banner pbn" data-xgo><span><b>Mes tests, mes max, mes vidéos</b></span>${ICON.chev}</button></div>`;
 };
 
 /* TNR · English table, French → English (used by labo/one-i18n.js). One entry per text the app can show.
