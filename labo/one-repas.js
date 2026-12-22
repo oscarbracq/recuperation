@@ -68,12 +68,13 @@ function repTrain(k) {
 }
 // Le jour : « normal » (sans entraînement) = Min, Opti, Max. Ce qui est déjà FAIT est retiré de ce qu'il a mangé (out) : le curseur descend.
 // Ce qui reste PRÉVU aujourd'hui s'ajoute à l'optimal (trait rouge, day.hot). hot = l'optimal avec tout, pour les repas et le total.
+// need = ce dont le corps a besoin (les barres et leur Opti) ; base = SON objectif : le besoin, plus ou moins l'écart choisi (goalOf).
 function repDay(k) {
-  const E = energyWeek(k), goal = S.fset.goal || 'maintain', w = E.w, base = Math.round((E.rest + E.aR + ({cut: -400, maintain: 0, gain: 250}[goal] || 0)) / 10) * 10, T = repTrain(k); T.forEach(x => { x.kcal = Math.round(x.kcal / 10) * 10; });
+  const E = energyWeek(k), adj = goalOf(k).adj, w = E.w, need = Math.round((E.rest + E.aR) / 10) * 10, base = need + adj, T = repTrain(k); T.forEach(x => { x.kcal = Math.round(x.kcal / 10) * 10; });
   const all = repCost(T), out = repCost(T.filter(x => x.did)), nx = repCost(T.filter(x => !x.did)), extra = all.kcal, kcal = base + extra, tr = T.length > 0;
-  const P = (goal === 'cut' ? 2.2 : 2) * w, F = base * .28 / 9, C = Math.max(3 * w, (base - P * 4 - F * 9) / 4), plus = q => ({p: P + q.p, c: C + q.c, f: F + q.f}), hot = tr ? plus(all) : null;
-  const G = (h, e, g6) => ({hot: h, p: [1.6 * w, P, Math.max(2.4 * w, (h ? h.p : P) * 1.05)], f: [base * .2 / 9, F, (base + e) * .35 / 9], c: [Math.min(3 * w, C * .85), C, Math.max((h ? h.c : C) * 1.15, (g6 ? 6 : 5) * w)]});
-  return {kcal, base, extra, w, tr, T, out, next: nx.kcal, day: G(nx.kcal ? plus(nx) : null, nx.kcal, nx.kcal > 0), ...G(hot, extra, tr)};
+  const P = (adj <= -300 ? 2.2 : 2) * w, F = need * .28 / 9, C = Math.max(3 * w, (need - P * 4 - F * 9) / 4), plus = q => ({p: P + q.p, c: C + q.c, f: F + q.f}), hot = tr ? plus(all) : null;
+  const G = (h, e, g6) => ({hot: h, p: [1.6 * w, P, Math.max(2.4 * w, (h ? h.p : P) * 1.05)], f: [need * .2 / 9, F, (need + e) * .35 / 9], c: [Math.min(3 * w, C * .85), C, Math.max((h ? h.c : C) * 1.15, (g6 ? 6 : 5) * w)]});
+  return {kcal, base, need, adj, extra, w, tr, T, out, next: nx.kcal, day: G(nx.kcal ? plus(nx) : null, nx.kcal, nx.kcal > 0), ...G(hot, extra, tr)};
 }
 // Un repas : sa part du jour normal (Opti), et sa part avec les séances (trait rouge). La journée se partage entre les repas du jour.
 // Le plus des séances va aux repas autour : 60 % au dernier repas avant, 40 % au premier repas après. Moins de gras juste avant.
@@ -107,9 +108,9 @@ function repBar(k, v, G, mx, hot, add = 0, plan = false, one = false, out = 0) {
 // Le haut de la page Nutrition : l'objectif du jour en grand, puis la barre des calories ; le petit trait = ce qui reste de ce qu'il a mangé.
 // Une activité faite retire des calories : le curseur descend, et une parenthèse rouge montre ce qu'elle a pris (toucher = le détail).
 function repTop(k, t) {
-  const D = repDay(k), o = D.out.kcal, net = t.kcal - o, x0 = Math.max(0, net), goal = D.base + D.next, mx = Math.max(goal * 1.06, t.kcal * 1.02, (x0 + o) * 1.02), X = x => Math.max(0, Math.min(100, x / mx * 100)).toFixed(1), mid = (+X(x0) + +X(x0 + o)) / 2;
-  return `<div class="rptop"><span>Objectif du jour</span><b>${fx(D.base)}${D.next ? `<i> + ${fx(D.next)}</i>` : ''}<small> kcal</small></b></div>
-    <div class="rpb rpk${o ? ' br' : ''}" role="group" aria-label="${fx(t.kcal)} calories mangées${o ? `, ${fx(o)} dépensées, reste ${fx(net)}` : ''}, objectif ${fx(goal)}"><div class="n"><i style="left:${X(net)}%"></i><span style="left:clamp(48px,${X(net)}%,calc(100% - 52px))">${net < 0 ? '−' : ''}${fx(Math.abs(net))} <small>calories</small></span></div><div class="tw"><div class="t"><u class="v" style="width:${X(net)}%"></u>${o ? `<u class="o" style="left:${X(x0)}%;width:${(X(x0 + o) - X(x0)).toFixed(1)}%"></u>` : ''}<em style="left:${X(D.base)}%"></em></div>${D.next ? `<em class="r" style="left:${X(goal)}%"></em>` : ''}</div>
+  const D = repDay(k), o = D.out.kcal, net = t.kcal - o, x0 = Math.max(0, net), goal = D.base + D.next, mx = Math.max((goal + Math.max(0, -D.adj)) * 1.06, t.kcal * 1.02, (x0 + o) * 1.02), X = x => Math.max(0, Math.min(100, x / mx * 100)).toFixed(1), mid = (+X(x0) + +X(x0 + o)) / 2;
+  return `<div class="rptop"><span>Objectif du jour</span><b>${fx(D.base)}${D.next ? `<i> + ${fx(D.next)}</i>` : ''}<small> kcal</small></b>${D.adj ? `<span class="nd">Besoin de ton corps ${fx(D.need)} · objectif ${goalTxt(D.adj)}</span>` : ''}</div>
+    <div class="rpb rpk${o ? ' br' : ''}" role="group" aria-label="${fx(t.kcal)} calories mangées${o ? `, ${fx(o)} dépensées, reste ${fx(net)}` : ''}, objectif ${fx(goal)}"><div class="n"><i style="left:${X(net)}%"></i><span style="left:clamp(48px,${X(net)}%,calc(100% - 52px))">${net < 0 ? '−' : ''}${fx(Math.abs(net))} <small>calories</small></span></div><div class="tw"><div class="t"><u class="v" style="width:${X(net)}%"></u>${o ? `<u class="o" style="left:${X(x0)}%;width:${(X(x0 + o) - X(x0)).toFixed(1)}%"></u>` : ''}${D.adj ? `<em style="left:${X(D.need)}%"></em>` : ''}<em class="g" style="left:${X(D.base)}%"></em></div>${D.next ? `<em class="r" style="left:${X(goal)}%"></em>` : ''}</div>
     ${o ? `<button type="button" class="rpout" data-rpout="${k}"><i style="left:${X(x0)}%;width:${(X(x0 + o) - X(x0)).toFixed(1)}%"></i><span style="left:clamp(70px,${mid.toFixed(1)}%,calc(100% - 70px))"><b>− ${fx(o)}</b> ${esc(D.T.filter(x => x.did).map(x => x.lab || x.n).join(' + '))}</span></button>` : ''}</div>`;
 }
 function repOutPane(k) {

@@ -1532,7 +1532,14 @@ function effortDay(k) { return toEffort(loadDay(k)); }
 function zOf(v, b) { return v == null || !b ? null : (v - b.m) / b.sd; }
 const sig = z => clamp(.5 + z / 4, 0, 1);
 // Recovery 0-100: HRV (today + 7-day mean, Plews) vs 60-day baseline, resting HR, sleep vs need, respiratory rate as an illness flag.
-function recovery(k, noPain) {
+// La note finale (v233) réunit deux notes de même poids : la physiologie (la montre, ci-dessous) et le ressenti et les habitudes
+// (feelScore). Elles se complètent : le ressenti et les mesures ne disent pas la même chose, et il suit mieux la charge (Saw 2016,
+// 56 études). Le moitié-moitié est notre choix, aucune étude ne fixe ce partage. Sans questionnaire du matin : la physiologie seule.
+function recovery(k, physio) {
+  const B = bodyRec(k); if (!B || physio) return B; let C = null; try { C = feelScore(k).c; } catch (e) { console.error(e); }
+  let s = C == null ? B.score : Math.round((B.score + C) / 2); if ((maxPain(k) ?? 0) >= 3) s = Math.min(s, 33); return {score: s, body: B.score, feel: C, ill: B.ill};
+}
+function bodyRec(k) {
   const hrv = G(k, 'hrv'); if (hrv == null) return null;
   const bH = base('hrv', k, 60), bR = base('rhr', k, 60), bResp = base('resp', k, 60);
   if (!bH) return null;
@@ -1543,7 +1550,6 @@ function recovery(k, noPain) {
   let s = 100 * (.45 * sig(zH) + .2 * sig(-zR) + .35 * sp);
   const ill = bResp && G(k, 'resp') != null && G(k, 'resp') - bResp.m > 1 || (G(k, 'skinTempC') ?? 0) > 1;
   if (ill) s -= 15;
-  if (!noPain && (maxPain(k) ?? 0) >= 3) s = Math.min(s, 33);
   return {score: Math.round(clamp(s, 1, 99)), ill};
 }
 // Same three bands as Whoop (0-33 / 34-66 / 67-100); wording follows Garmin's French "disponibilité" levels.
@@ -1593,14 +1599,14 @@ function chart(pts, o = {}) {
   const W0 = o.w || (typeof isPC === 'function' && isPC() ? 560 : 340), H = 160, L = 34, R = 10, T = 12, B = 22;
   const v = pts.filter(p => p.v != null);
   if (!v.length) return `<div class="empty small">Pas encore de valeurs sur cette période.</div>`;
-  const all = [...v.map(p => p.v), ...pts.map(p => p.raw).filter(x => x != null), ...(o.target != null ? [o.target] : []), ...(o.lines || []).flatMap(l => l.vals.filter(x => x != null))];
+  const all = [...v.map(p => p.v), ...pts.map(p => p.raw).filter(x => x != null), ...(o.raw || []).map(q => q[1]), ...(o.target != null ? [o.target] : []), ...(o.lines || []).flatMap(l => l.vals.filter(x => x != null))];
   let lo = Math.min(...all), hi = Math.max(...all);
   if (band) { lo = Math.min(lo, band[0]); hi = Math.max(hi, band[1]); }
   if (bars || min0) lo = Math.min(0, lo);
   const pad = (hi - lo) * .12 || 1; if (!(bars || min0)) lo -= pad; hi += pad;
   if (o.max != null) hi = Math.max(Math.min(hi, o.max), Math.max(...all));
   // Bars sit in slots; lines run edge to edge.
-  const X = bars ? (i => L + (i + .5) / pts.length * (W0 - L - R)) : (i => L + (pts.length === 1 ? (W0 - L - R) / 2 : i / (pts.length - 1) * (W0 - L - R)));
+  const X = bars || o.slots ? (i => L + (i + .5) / pts.length * (W0 - L - R)) : (i => L + (pts.length === 1 ? (W0 - L - R) / 2 : i / (pts.length - 1) * (W0 - L - R)));
   const Y = y => T + (1 - (y - lo) / (hi - lo)) * (H - T - B);
   // Sous la courbe, un dégradé de sa couleur qui s'efface vers le bas (et sous le point touché quand on glisse le doigt).
   const gid = 'cg' + (chId + 1), stop = (o, a) => `<stop offset="${o}" style="stop-color:${color};stop-opacity:${a}"/>`;
@@ -1613,12 +1619,14 @@ function chart(pts, o = {}) {
   if (band) g += `<rect x="${L}" width="${W0 - L - R}" y="${Y(band[1])}" height="${Math.max(0, Y(band[0]) - Y(band[1]))}" fill="var(--good)" opacity=".13"/>`;
   const line = (P, c, w) => P.length ? `<path d="${smoothD(P)}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"/>` : '';
   let avgVals = null;
+  // Les vraies pesées, telles quelles, reliées par des traits droits : la courbe lissée passe devant.
+  if (o.raw?.length > 1) g += `<path class="rawl" d="M${o.raw.map(([i, y]) => X(i).toFixed(1) + ' ' + Y(y).toFixed(1)).join('L')}" fill="none" stroke="${color}" stroke-opacity=".5" stroke-width="1.1" stroke-linejoin="round"/>`;
   if (bars) {
     const bw = Math.max(2, (W0 - L - R) / pts.length * .62);
     pts.forEach((p, i) => { if (p.v == null) return; const y = Y(p.v), y0 = Y(Math.max(0, lo)); g += `<rect x="${X(i) - bw / 2}" y="${Math.min(y, y0)}" width="${bw}" height="${Math.max(1, Math.abs(y0 - y))}" rx="${Math.min(3, bw / 2)}" fill="${colorFn ? colorFn(p.v) : color}"/>`; });
   } else if (avg) {
     pts.forEach((p, i) => { if (p.v != null) g += `<circle cx="${X(i)}" cy="${Y(p.v)}" r="2.4" fill="${color}" opacity=".35"/>`; });
-    avgVals = pts.map((p, i) => { const w = pts.slice(Math.max(0, i - 6), i + 1).map(q => q.v).filter(x => x != null); return w.length >= 3 ? mean(w) : null; });
+    avgVals = o.avgVals || pts.map((p, i) => { const w = pts.slice(Math.max(0, i - 6), i + 1).map(q => q.v).filter(x => x != null); return w.length >= 3 ? mean(w) : null; });
     { const A = avgVals.map((a, i) => a == null ? null : [X(i), Y(a)]).filter(Boolean); if (A.length > 1) g += `<path d="M${A[0][0]} ${H - B} L${smoothD(A).slice(1)} L${A[A.length - 1][0]} ${H - B}Z" fill="url(#${gid})"/>`; }
     g += line(avgVals.map((a, i) => a == null ? null : [X(i), Y(a)]).filter(Boolean), color, 2.4);
   } else {
@@ -1730,8 +1738,8 @@ function METRICS() {
   const list = [
     {id: 'recovery', sec: 'none', lab: 'Récupération', icon: 'hrv', c: 'var(--good)', unit: '%', k: kG, bars: true, sum: false,
       value: () => recovery(kG)?.score ?? null, colorFn: v => ZCOL[zoneOf(v)],
-      extra: () => 'VFC 45 % · sommeil 35 % · FC repos 20 %',
-      sci: 'Calculée chaque matin à partir de tes mesures de la nuit : ta VFC (nuit et moyenne 7 jours) comparée à ta base 60 jours compte pour 45 %, ton sommeil par rapport à ton besoin pour 35 %, ta FC au repos pour 20 %. Une respiration ou une température cutanée anormale retirent 15 points. Faible sous 34 %, modérée de 34 à 66 %, élevée à partir de 67 %, comme Whoop.'},
+      extra: () => { const r = recovery(kG); return r ? `physiologie ${r.body} · ressenti ${r.feel ?? '–'}` : ''; },
+      sci: 'La moyenne de deux notes : ta physiologie, et ton ressenti et tes habitudes (questionnaire du matin). La physiologie vient de tes mesures de la nuit : ta VFC (nuit et moyenne 7 jours) comparée à ta base 60 jours compte pour 45 %, ton sommeil par rapport à ton besoin pour 35 %, ta FC au repos pour 20 %. Une respiration ou une température cutanée anormale retirent 15 points. Faible sous 34 %, modérée de 34 à 66 %, élevée à partir de 67 %, comme Whoop.'},
     {id: 'hrv', sec: 'rec', lab: 'VFC nocturne', icon: 'hrv', c: 'var(--blue)', unit: 'ms', k: kG, zone: swcZone('hrv', kG), trend: true,
       extra: () => `tendance 7 j : ${fx(avgN('hrv', 7, kG))} ms`,
       sci: 'Indicateur de récupération le mieux étudié. Ce qui compte, c\'est la moyenne sur 7 jours, plus fiable que la valeur d\'une nuit (Plews). Ta zone = ta moyenne sur 60 jours ± 0,5 écart-type, le plus petit changement qui a un sens. Sous la zone plusieurs jours : fatigue accumulée, stress ou maladie.'},
@@ -2792,7 +2800,7 @@ function homeLines() {
   const L = [];
   // 1. State
   L.push(['État', rec ? `Récupération ${rec.score} %${sl != null ? `, nuit de ${fx(sl, 1)} h` : ''}${hrv != null && hb ? (hrv < hb.m - hb.sd * .5 ? ', VFC sous ta norme' : hrv > hb.m + hb.sd * .5 ? ', VFC au-dessus de ta norme' : ', VFC dans ta norme') : ''}.` : 'Récupération en calibrage : encore quelques nuits.',
-    rec ? `VFC ${hrv ?? '–'} ms (ta base ${hb ? fx(hb.m) : '–'} ms), sommeil ${sl != null ? fx(sl, 1) : '–'} h sur ${fx(SLEEP_NEED, 1)} h visées, FC repos ${G(kG, 'rhr') ?? '–'}. La récupération pèse VFC 45 %, sommeil 35 %, FC repos 20 %.` : 'Il faut au moins 7 nuits de mesures pour avoir ta base.']);
+    rec ? `VFC ${hrv ?? '–'} ms (ta base ${hb ? fx(hb.m) : '–'} ms), sommeil ${sl != null ? fx(sl, 1) : '–'} h sur ${fx(SLEEP_NEED, 1)} h visées, FC repos ${G(kG, 'rhr') ?? '–'}. La récupération réunit cette physiologie et ton ressenti du matin.` : 'Il faut au moins 7 nuits de mesures pour avoir ta base.']);
   // 2. Load
   const trend = eff7 != null && eff28 ? (eff7 - eff28) / eff28 * 100 : null;
   let run = 0; for (let i = 1; i < 6; i++) { if (highDay(addDays(TODAY, -i)) && (effortDay(addDays(TODAY, -i)) || 0) >= 10) run++; else break; }
@@ -2858,7 +2866,7 @@ function homePara() {
   if (owe >= 1.5 && h >= 17) lines.push({c: ['R'], t: `Il te manque ${hmH(owe)} de sommeil sur 3 nuits : ${care ? care + ', puis ' : ''}coucher à ${bed}, pas plus tard.`});
   else if (care && h >= 17) lines.push({c: ['R'], t: `Ce soir : ${care}.`});
   const why = [
-    rec ? `Récupération ${rec.score} % : VFC ${hrv ?? '–'} ms contre ta base de ${hb ? fx(hb.m) : '–'} ms (45 %), sommeil ${sl != null ? hmH(sl) : '–'} sur ton besoin de ${hmH(need)} (35 %), FC au repos ${G(kG, 'rhr') ?? '–'} bpm (20 %).` : 'La récupération a besoin de 7 nuits de mesures pour avoir ta base.',
+    rec ? `Récupération ${rec.score} % : ressenti et habitudes ${rec.feel ?? '–'}, physiologie ${rec.body}. VFC ${hrv ?? '–'} ms contre ta base de ${hb ? fx(hb.m) : '–'} ms (45 %), sommeil ${sl != null ? hmH(sl) : '–'} sur ton besoin de ${hmH(need)} (35 %), FC au repos ${G(kG, 'rhr') ?? '–'} bpm (20 %).` : 'La récupération a besoin de 7 nuits de mesures pour avoir ta base.',
     `Charge : effort moyen ${eff7 != null ? fx(eff7, 1) : '–'} sur 7 jours contre ${eff28 != null ? fx(eff28, 1) : '–'} sur 28 jours, et ta séance du jour dans ${modName('T')}.`,
     `Nutrition : ${g.fromPlan ? 'les totaux de ton plan' : 'ta dépense de la semaine'}, ${fx(g.kcal)} kcal et ${fx(g.p)} g de protéines ; mangé aujourd'hui ${fx(t.kcal)} kcal et ${fx(t.p)} g.`,
     'Ordre : douleur, récupération, sommeil et énergie passent avant le reste ; chaque point joint les parties qu\'il touche (rouge Training, vert Nutrition, bleu Recovery).'];
@@ -2869,11 +2877,11 @@ const SPEAK = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" strok
 const BOOK = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4.5h11a2 2 0 0 1 2 2v13H7a2 2 0 0 1-2-2z"/><path d="M5 17.5a2 2 0 0 1 2-2h11M9 8.5h5M9 11.5h4"/></svg>';
 // The day at a glance: the two scores of the last saved day joined in one gauge, and the 7 days before as bars.
 function homeGauge() {
-  const days = [...Array(7)].map((_, i) => addDays(TODAY, -6 + i)), sc = k => { if (!S.manual?.[k]?.closed) return null; const D = dayScores(k); return D.c != null && D.u != null ? Math.round((D.c + D.u) / 2) : D.c ?? D.u; };
+  const days = [...Array(7)].map((_, i) => addDays(TODAY, -6 + i)), sc = dayTotal;
   const last = [...days].reverse().find(k => sc(k) != null); if (!last) return '';
   const D = dayScores(last), r = (rr, v, c, w) => { const C = 2 * Math.PI * rr; return `<circle cx="32" cy="32" r="${rr}" fill="none" stroke="rgba(255,255,255,.1)" stroke-width="${w}"/>${v == null ? '' : `<circle cx="32" cy="32" r="${rr}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - v / 100)}" transform="rotate(-90 32 32)"/>`}`; };
   return `<div class="hmg-day" data-hscore role="button" tabindex="0" aria-label="Voir le détail et la tendance du score"><div class="dg"><svg viewBox="0 0 64 64" width="64" height="64">${r(28, D.c, SC_C, 5)}${r(20.5, D.u, SC_U, 5)}</svg><b>${sc(last)}</b></div>
-    <div class="dt"><span>Ta journée ${last === TODAY ? 'd\'aujourd\'hui' : last === addDays(TODAY, -1) ? 'd\'hier' : 'du ' + fmtShort(last)}</span><small><b style="color:${SC_C}">${D.c ?? '–'}</b> habitudes · <b style="color:${SC_U}">${D.u ?? '–'}</b> physiologie</small>
+    <div class="dt"><span>Ta récupération ${last === TODAY ? 'd\'aujourd\'hui' : last === addDays(TODAY, -1) ? 'd\'hier' : 'du ' + fmtShort(last)}</span><small><b style="color:${SC_C}">${D.c ?? '–'}</b> ressenti · <b style="color:${SC_U}">${D.u ?? '–'}</b> physiologie</small>
       <div class="bars">${days.map(k => { const v = sc(k); return `<i class="${v == null ? 'na' : ''}" style="height:${v == null ? 10 : Math.max(10, v)}%" title="${esc(fmtShort(k))}"></i>`; }).join('')}</div></div></div>`;
 }
 function homeSyn() {
@@ -2934,7 +2942,7 @@ function bilanHtml() {
   // Habits: day score, screen time, recovery care
   const sc = ks.filter(k => S.manual?.[k]?.closed).map(dayScores), hab = avg(sc, x => x.c), phy = avg(sc, x => x.u);
   const scr = avg(ks, k => scrTot(k)), care = ks.reduce((t, k) => t + (S.manual[k]?.recov || []).reduce((a, x) => a + (+x.min || 0), 0), 0);
-  if (sc.length) add(hab < 60 ? 2 : 1, `Score : habitudes ${Math.round(hab)}, physiologie ${Math.round(phy)} sur ${sc.length} journée${sc.length > 1 ? 's' : ''} enregistrée${sc.length > 1 ? 's' : ''}.`, 'R');
+  if (sc.length) add(hab != null && hab < 60 ? 2 : 1, `Récupération : ressenti et habitudes ${hab != null ? Math.round(hab) : '–'}, physiologie ${phy != null ? Math.round(phy) : '–'} sur ${sc.length} journée${sc.length > 1 ? 's' : ''} enregistrée${sc.length > 1 ? 's' : ''}.`, 'R');
   add(care < 30 ? 2 : 1, `Récupération active : ${care} min de soins notés${scr != null ? ` · temps d'écran ${durTxt(Math.round(scr))} par jour` : ''}.`, 'R');
   const worst = Math.max(...pts.map(x => x.lv)), head = worst === 3 ? 'Semaine à surveiller' : worst === 2 ? 'Semaine correcte, quelques points à ajuster' : 'Bonne semaine';
   // One paragraph for the whole week, the most important first, training, food and recovery read together, then
@@ -3019,7 +3027,7 @@ function journalLog() {
     const lab = new Date(y, m - 1, 15).toLocaleDateString('fr-FR', {month: 'long', year: 'numeric'});
     return `<div class="jlnav"><button type="button" data-jlm="-1" aria-label="Mois précédent">‹</button><b>${esc(cap(lab))}</b><button type="button" data-jlm="1" aria-label="Mois suivant"${JLM >= TODAY.slice(0, 7) ? ' disabled' : ''}>›</button></div>
       <div class="jlgrid">${['L', 'M', 'M', 'J', 'V', 'S', 'D'].map(d => `<span class="h">${d}</span>`).join('')}${cells.join('')}</div>
-      <p class="small muted" style="margin:6px 4px 12px">Point = journée en cours · anneaux = journée enregistrée : <b style="color:${SC_C}">jaune</b> habitudes, <b style="color:${SC_U}">rose</b> physiologie.</p>
+      <p class="small muted" style="margin:6px 4px 12px">Point = journée en cours · anneaux = journée enregistrée : <b style="color:${SC_C}">jaune</b> ressenti et habitudes, <b style="color:${SC_U}">rose</b> physiologie.</p>
       <div class="list">${days.map(k => { const d = S.manual[k], P = Object.keys(d.pains || {}).filter(x => d.pains[x] > 0);
         return `<button class="rowbtn" data-jlday="${k}"><span><b>${esc(cap(fmtShort(k)))}${d.closed ? ' · score ' + (dayTotal(k) ?? '–') : ' · en cours'}</b><span class="meta">${[d.gymRpe ? 'Muscu RPE ' + d.gymRpe : '', d.trackRpe ? 'Sprint RPE ' + d.trackRpe : '', P.length ? 'Douleur : ' + P.slice(0, 2).join(', ') : '', d.notes ? '« ' + d.notes.slice(0, 50) + (d.notes.length > 50 ? '…' : '') + ' »' : ''].filter(Boolean).map(esc).join(' · ') || 'Journée notée'}</span></span>${ICON.chev}</button>`; }).join('') || '<p class="small muted" style="margin:8px 4px">Rien de noté ce mois-ci.</p>'}</div>`;
   }});
@@ -4322,31 +4330,32 @@ document.addEventListener('change', async e => { const f = e.target.closest?.('[
 const syncFresh = w => { const c = /^Garmin/i.test(w) ? 'garmin' : /^Withings/i.test(w) ? 'withings' : null; if (!c) return false;
   const l = [S.checked?.[c], S.sync?.[c]].filter(Boolean).sort().pop(); return !!l && (Date.now() - new Date(l)) / 36e5 <= 36; };
 function vToday() {
-  const A = AN(), kG = lastKey('hrv');
+  const D = S.rday && S.rday < TODAY ? S.rday : TODAY, past = D < TODAY, A = AN(), kG = past ? D : lastKey('hrv');
   const rec = kG ? recovery(kG) : null, z = zoneOf(rec?.score);
-  const high = highDay(TODAY), tgt = effortTarget(rec?.score, high);
-  const effT = effortDay(TODAY), effY = effortDay(addDays(TODAY, -1));
+  const high = highDay(D), tgt = effortTarget(rec?.score, high);
+  const effT = effortDay(D), effY = effortDay(addDays(D, -1));
   const sp = kG ? VAL.sleepPerf(kG) : null;
   const banner = S.status === 'offline' ? `<div class="banner">Ouvre cette page connecté à ton compte Claude pour voir tes données.</div>`
     : S.status === 'slow' ? `<div class="banner">Tes données ne répondent pas encore. Vérifie ta connexion, la page se mettra à jour toute seule.</div>`
     : A?.syncWarning && !syncFresh(A.syncWarning) ? `<div class="banner">${esc(A.syncWarning)}</div>` : '';
   const ms = METRICS(), sec = id => ms.filter(m => m.sec === id).map(tile).join('');
   return `
-    <header class="top"><div class="sub">${fmtDay(TODAY)} · semaine ${seasonWeek(TODAY)}</div><p class="pmsg">${esc(recMsg(rec, kG))}</p></header>
-    <div class="stack">${banner}
+    <header class="top"><div class="sub">${fmtDay(D)} · semaine ${seasonWeek(D)}</div>${typeof jrTop === 'function' ? '' : `<p class="pmsg">${esc(recMsg(rec, kG))}</p>`}</header>${typeof jrTop === 'function' ? jrTop('R', D) : ''}
+    <div class="stack" style="margin-top:12px">${banner}
       <article class="card hero">
         <div class="rings">
           <button class="ringbtn" data-metric="sleepH">${ring(sp, 100, 'var(--violet)', 'sm')}<b class="num">${sp != null ? fx(sp) + '<small>%</small>' : '–'}</b><span>Sommeil</span></button>
           <button class="ringbtn main" data-metric="recovery">${ring(rec?.score, 100, ZCOL[z], 'lg')}<b class="num">${rec ? rec.score + '<small>%</small>' : '–'}</b><span>Récupération</span></button>
-          <button class="ringbtn" data-metric="effort">${ring(effT || effY, 21, 'var(--blue)', 'sm')}<b class="num">${fx(effT || effY, 1)}</b><span>Effort ${effT ? 'du jour' : 'hier'}</span></button>
+          <button class="ringbtn" data-metric="effort">${ring(effT || effY, 21, 'var(--blue)', 'sm')}<b class="num">${fx(effT || effY, 1)}</b><span>Effort ${effT ? 'du jour' : past ? 'la veille' : 'hier'}</span></button>
         </div>
+        ${rec ? `<button type="button" class="rec2" data-recsc="${kG}"><span style="--c:${SC_U}"><b>${rec.body}</b>Physiologie</span><span style="--c:${SC_C}"><b>${rec.feel ?? '–'}</b>Ressenti et habitudes</span></button>` : ''}
         <div class="state"><span class="pill ${z}"><i></i>${ZONE[z]}</span><p class="small muted" style="width:100%;text-align:center">${ZONE_SUB[z]}</p></div>
         <div class="target"><span class="eyebrow">${high ? 'Jour d\'entraînement' : 'Jour de récupération'} · objectif d'effort</span><b>${tgt.lvl[2]} <span class="muted">· ${tgt.lvl[0]} à ${tgt.lvl[1]} sur 21</span></b><div class="effbar">${EFFORT.map(([a, b, n]) => `<span class="${n === tgt.lvl[2] ? 'on' : ''}" style="flex:${b - a}">${n}</span>`).join('')}</div>${effScale(effT)}</div>
       </article>
-      ${coachRecovery(rec, tgt, kG)}${typeof xMatin === 'function' ? xMatin() : ''}
-      ${recParts(kG)}${sleepParts(kG)}${effortParts()}
+      ${past ? '' : coachRecovery(rec, tgt, kG)}${!past && typeof xMatin === 'function' ? xMatin() : ''}
+      ${recParts(kG)}${sleepParts(kG)}${past ? '' : effortParts()}
       ${rec?.ill ? '<div class="card ill"><b>Possible début d\'infection</b><p class="small" style="margin:6px 0 0">Ta respiration ou ta température de peau de la nuit sortent de ta normale. Journée calme, hydrate-toi, et pas d\'intensité tant que ça ne redescend pas.</p></div>' : ''}
-      ${diagHtml(recDiag(), 'Tendances')}
+      ${past ? '' : diagHtml(recDiag(), 'Tendances')}
     </div>
     <details class="slow"><summary><h2>Mesures de fond <small>condition physique</small></h2></summary>
       <h2>Condition physique${editBtn('cond')}</h2>${secHtml('cond')}</details>
@@ -4529,13 +4538,22 @@ function dayView(m, k) {
   const vs = m.trend ? `Tendance 7 j : ${f(avgN(m.id, 7, k))} ${m.unit}` : m.zone === undefined && !m.weekly && m.id !== 'effort' && m.id !== 'recovery' && m.id !== 'pain' ? `Moyenne 7 j : ${f(avgN(m.id, 7, k))} ${m.unit}` : '';
   return `<div class="dayv"><b class="num">${v == null ? '–' : f(v)}<small>${m.fmt || v == null ? '' : m.unit}</small></b>${vs ? `<span>${vs}</span>` : ''}${z ? rangeBar(z) : ''}</div>`;
 }
+// La balance bouge d'un jour à l'autre (eau, repas, heure) : on montre ses vraies pesées, et devant, la courbe lissée.
+// Semaine et mois : la moyenne de 7 jours. Année et tout : la moyenne de chaque mois (c'est elle que donne le doigt).
+const RAW_M = ['weight', 'fat', 'fatKgV', 'muscle', 'musPct', 'lean', 'leanPct', 'ffmi'];
+function rawOpts(m, pts, P) {
+  if (!RAW_M.includes(m.id) || pts.length < 2) return {};
+  if (S.gran === 'week' || S.gran === 'month') { const raw = pts.map((p, i) => p.v == null ? null : [i, p.v]).filter(Boolean); return raw.length < 3 ? {} : {raw, avg: true, avgVals: pts.map((p, i) => i >= raw[0][0] && i <= raw.at(-1)[0] ? avgN(m.id, 7, p.k) : null)}; }
+  const raw = []; pts.forEach((p, i) => { const n = +addDays(addDays(p.k.slice(0, 7) + '-28', 4).slice(0, 7) + '-01', -1).slice(8); for (let j = 1; j <= n; j++) { const k = p.k.slice(0, 8) + String(j).padStart(2, '0'), v = k <= TODAY ? VAL[m.id](k) : null; if (v != null) raw.push([i - .5 + (j - .5) / n, +v]); } });
+  return {raw, slots: true};
+}
 function metricChart(m) {
   const {P, pts} = agg(m, S.gran, S.off);
   const zone = m.zone ? [m.zone.lo, m.zone.hi] : null;
   if (S.gran === 'day') return {P, pts: [{k: P.from, v: VAL[m.id](P.from)}], zone, html: dayView(m, P.from)};
   const asBars = false;
   return {P, pts, zone, html: chart(pts, {color: m.c, band: zone, bars: asBars, dec: m.dec || 0, unit: m.fmt ? '' : m.unit, fmt: m.fmt,
-    colorFn: m.id === 'sleepH' ? (v => v < 8 ? 'var(--warn)' : 'var(--violet)') : m.colorFn, min0: m.min0, target: m.target})};
+    colorFn: m.id === 'sleepH' ? (v => v < 8 ? 'var(--warn)' : 'var(--violet)') : m.colorFn, min0: m.min0, target: m.target, ...rawOpts(m, pts, P)})};
 }
 function detailBody(id) {
   const m = METRICS().find(x => x.id === id); if (!m) return '';
@@ -4584,7 +4602,7 @@ document.addEventListener('click', e => {
 });
 // One line on where each trend comes from, shown above its chart.
 const SRC = {
-  recovery: 'Calculée chaque matin : VFC (45 %), sommeil par rapport au besoin (35 %), FC au repos (20 %).',
+  recovery: 'Moyenne de ta physiologie (montre) et de ton ressenti et tes habitudes (questionnaire).',
   hrv: 'Moyenne de ta VFC pendant la nuit, mesurée par la Fenix.',
   rhr: 'FC la plus basse de la journée, mesurée par la Fenix.',
   sleepH: 'Durée de sommeil réelle, réveils exclus. Zone verte : 8 à 10 h.',
@@ -4751,7 +4769,7 @@ function impactCard() {
   const items = new Set(); for (let i = 1; i <= N; i++) Object.keys(routineDone(addDays(END, -i))).forEach(x => items.add(x));
   for (const x of items) B.push([x, k => S.manual[k] ? !!routineDone(k)[x] : null]);
   const out = [], DAYS = [];
-  for (let i = 1; i <= N; i++) { const k = addDays(END, -i), k1 = addDays(k, 1), r = recovery(k1)?.score; if (r != null) DAYS.push({k, r, h: G(k1, 'hrv'), sh: VAL.sleepH(k1)}); }
+  for (let i = 1; i <= N; i++) { const k = addDays(END, -i), k1 = addDays(k, 1), r = recovery(k1, true)?.score; if (r != null) DAYS.push({k, r, h: G(k1, 'hrv'), sh: VAL.sleepH(k1)}); }
   for (const [n, f] of B) {
     const yes = [], no = [], hy = [], hn = [], sy = [], sn = [];
     for (const {k, r, h, sh} of DAYS) { const v = f(k); if (v == null) continue;
@@ -5319,7 +5337,7 @@ function vProfile() {
     <p class="small muted" id="pf-st" style="margin:8px 4px 0">Enregistré automatiquement à chaque modification.</p>
     <h2>Les calculs</h2>
     <div class="card small muted stack">
-      <p><b style="color:var(--fg)">Récupération</b> : VFC de la nuit et moyenne 7 jours comparées à ta base 60 jours (45 %), sommeil par rapport à ton besoin de ${fx(sleepGoal(), 1)} h (35 %), FC au repos (20 %). Moins 15 points si la respiration ou la température cutanée signalent une infection. Seuils faible / modérée / élevée à 34 et 67 %, comme Whoop.</p>
+      <p><b style="color:var(--fg)">Récupération</b> : la moyenne de ton ressenti et tes habitudes (questionnaire) et de ta physiologie. Physiologie = VFC de la nuit et moyenne 7 jours comparées à ta base 60 jours (45 %), sommeil par rapport à ton besoin de ${fx(sleepGoal(), 1)} h (35 %), FC au repos (20 %). Moins 15 points si la respiration ou la température cutanée signalent une infection. Seuils faible / modérée / élevée à 34 et 67 %, comme Whoop.</p>
       <p><b style="color:var(--fg)">Tes zones</b> : VFC et FC repos = moyenne 7 jours comparée à ta base 60 jours ± 0,5 écart-type (le plus petit changement qui a un sens, Plews et Buchheit). Sommeil = 8 à 10 h, la recommandation pour les athlètes. Respiration = ta moyenne ± 1 par minute. Le poids et la composition n'ont pas de zone : leur tendance suffit.</p>
       <p><b style="color:var(--fg)">Effort de 0 à 21</b> : charge cardio de la montre (TRIMP, à partir de ta FC repos et de ta FC max de ${S.hrMax} bpm) plus le RPE × durée de la muscu et du sprint que tu notes.</p>
       <p><b style="color:var(--fg)">Effort conseillé</b> : selon tes jours d'entraînement (${['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'].filter((_, i) => (p.schedule?.highDays || [1, 3, 5]).includes(i)).join(', ')}) et ta récupération du matin.</p>
@@ -5561,44 +5579,39 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-wtog
     const box = $('#e-water'); if (box) box.innerHTML = waterRow(k); };
   document.addEventListener('pointerup', done); document.addEventListener('pointercancel', done);
 })();
-// Two scores out of 100 for a day, each item kept for the strength of its evidence in athletes:
-// Habits (what he did): training done as planned (Raysmith and Drew 2016: >80 % of planned training completed = 7 times
-// more likely to reach the season goal), sleep regularity (Windred et al. 2024, Phillips et al. 2017), protein and food
-// to plan (Morton et al. 2018 meta-analysis: ~1.6 g/kg/day), water (Savoie et al. 2015 meta-analysis: hypohydration
-// costs ~5.5 % of strength and ~5.8 % of power).
-// Physiology (how the body answered): self-reported well-being (Saw et al. 2016 systematic review of 56 studies: more
-// sensitive to training load than objective markers), HRV against his own normal (Plews et al. 2013; Manresa-Rocamora
-// et al. 2021 meta-analysis), resting heart rate against his normal (Buchheit 2014), sleep duration against his need
-// (Craven et al. 2022 meta-analysis: sleep loss = -7.6 % of performance; duration only, watches misread sleep stages),
-// pain (OSTRC, Clarsen et al. 2020). The weights follow the strength of evidence; they are written below.
+// Deux notes sur 100, qui font ensemble la note de récupération du jour (recovery) :
+// · Physiologie = bodyRec, exactement la même que dans Recovery : VFC contre sa normale (Plews 2013, Manresa-Rocamora 2021), sommeil
+//   contre son besoin (Craven 2022, méta-analyse), FC de repos (Buchheit 2014).
+// · Ressenti et habitudes = le questionnaire du matin (Hooper ; Saw 2016 : le ressenti suit la charge mieux que les mesures), les douleurs
+//   (OSTRC, Clarsen 2020), et ce qui a nourri la nuit : horaires de sommeil (Windred 2024), alimentation et eau de la VEILLE
+//   (Savoie 2015). Les parts sont notre choix, d'après la solidité des preuves. Sans questionnaire du matin, pas de note.
 const SC_C = '#FFD60A', SC_U = '#FF6FB5';
 const wakeGoal = k => dayPlan(k).find(x => x.c === 'sommeil' && tmin(x.a) < 6 * 60)?.b || null;
 const WELL = [['slq', 'Sommeil ressenti', 'très mauvais', 'excellent'], ['fat', 'Fatigue', 'épuisé', 'très frais'], ['sor', 'Courbatures', 'très fortes', 'aucune'], ['str', 'Stress', 'très stressé', 'très détendu'], ['mood', 'Humeur', 'très basse', 'excellente'], ['mot', 'Envie de t\'entraîner', 'aucune', 'à fond']];
 const wellOf = k => { const w = M(k, 'well') || {}, v = WELL.map(([id]) => w[id]).filter(x => x); return v.length ? mean(v) : null; };
-function dayScores(k) {
-  const C = [], U = [], add = (L, w, v, n, d) => { if (v != null && !isNaN(v)) L.push({w, v: clamp(v, 0, 1), n, d}); };
-  // Habits.
-  const due = [['gym', planHas(k, 'muscu') || planFor(k)?.kind === 'gym'], ['track', planHas(k, 'athle') || planFor(k)?.kind === 'track']].filter(x => x[1]).map(x => x[0]);
-  const nf = k === TODAY && typeof noteFx === 'function' ? noteFx('T') : {}, freed = nf.light || nf.noGym || nf.swap || nf.travel || nf.sick;
-  const ended = k < TODAY || S.manual?.[k]?.closed;
-  if (due.length && !freed) { const ok = due.filter(x => kindDone(k, x)).length; if (ended || ok) add(C, 35, ok / due.length, 'Entraînement prévu', `${ok} sur ${due.length}`); }
+function feelScore(k) {
+  const C = [], add = (w, v, n, d) => { if (v != null && !isNaN(v)) C.push({w, v: clamp(v, 0, 1), n, d}); }, y = addDays(k, -1), wl = wellOf(k); if (wl == null) return {C, c: null};
+  add(55, (wl - 1) / 4, 'Ressenti', fx(wl, 1) + ' sur 5');
+  const pn = maxPain(k); add(15, 1 - (pn || 0) / 10, 'Douleur', pn ? pn + '/10' : 'aucune');
   const on = (a, g) => 1 - Math.max(0, Math.abs(a - g) - 15) / 60, reg = [], regT = [];
-  const bed = hm2min(G(addDays(k, 1), 'bed')), gb = hm2min(bedGoal(k)); if (bed != null && gb != null) { reg.push(on(bed, gb)); regT.push(`couché ${G(addDays(k, 1), 'bed')} pour ${bedGoal(k)}`); }
-  const wk = G(k, 'wake'), wgo = wakeGoal(k); if (wk && wgo) { reg.push(on(tmin(wk), tmin(wgo))); regT.push(`levé ${wk} pour ${wgo}`); }
-  if (reg.length) add(C, 25, mean(reg), 'Horaires de sommeil', regT.join(' · '));
-  const fg = fuelGoal(k), nu = M(k, 'nutrition') ?? ((fday(k).items || []).length ? nutOfKcal(extraOf(k).bad) : null);
-  if (nu != null) add(C, 25, [1, .8, .5, .2][nu] ?? 1, 'Alimentation', NUTRITION[nu]?.[0] + (M(k, 'nutrition') == null ? ' · d\'après ton journal' : ''));
-  const w = waterOf(k), wg = fg.waterL || 2; add(C, 15, w.L / wg, 'Eau', `${fx(w.L, 1)} L sur ${fx(wg, 1)}`);
-  // Physiology.
-  const rc = recovery(k, true); if (rc) add(U, 40, rc.score / 100, 'Récupération', `${rc.score} % · VFC, sommeil, FC de repos`);
-  const wl = wellOf(k); add(U, 40, wl != null ? (wl - 1) / 4 : null, 'Ressenti', wl != null ? fx(wl, 1) + ' sur 5' : '');
-  const pn = maxPain(k); add(U, 20, S.manual[k] ? 1 - (pn || 0) / 10 : null, 'Douleur', pn ? pn + '/10' : 'aucune');
-  const sc = L => L.length ? Math.round(L.reduce((a, x) => a + x.w * x.v, 0) / L.reduce((a, x) => a + x.w, 0) * 100) : null;
-  return {c: sc(C), u: sc(U), C, U};
+  const bed = hm2min(G(k, 'bed')), gb = hm2min(bedGoal(y)); if (bed != null && gb != null) { reg.push(clamp(on(bed, gb), 0, 1)); regT.push(`couché ${G(k, 'bed')} pour ${bedGoal(y)}`); }
+  const wk = G(k, 'wake'), wgo = wakeGoal(k); if (wk && wgo) { reg.push(clamp(on(tmin(wk), tmin(wgo)), 0, 1)); regT.push(`levé ${wk} pour ${wgo}`); }
+  if (reg.length) add(15, mean(reg), 'Horaires de sommeil', regT.join(' · '));
+  const nu = M(y, 'nutrition') ?? ((fday(y).items || []).length ? nutOfKcal(extraOf(y).bad) : null);
+  if (nu != null) add(10, [1, .8, .5, .2][nu] ?? 1, 'Alimentation de la veille', NUTRITION[nu]?.[0]);
+  const w = waterOf(y), wg = trainDay(y) ? 2 + TB_L * 1.5 : 2; add(5, w.L / wg, 'Eau de la veille', `${fx(w.L, 1)} L sur ${fx(wg, 1)}`);
+  return {C, c: Math.round(C.reduce((a, x) => a + x.w * x.v, 0) / C.reduce((a, x) => a + x.w, 0) * 100)};
+}
+function dayScores(k) { const F = feelScore(k), B = bodyRec(k); return {c: F.c, u: B ? B.score : null, C: F.C, U: B ? bodyParts(k) : []}; }
+// Les trois mesures de la physiologie, avec leur poids dans la note.
+function bodyParts(k) {
+  const bH = base('hrv', k, 60), bR = base('rhr', k, 60), h = G(k, 'hrv'), r = G(k, 'rhr'), sl = VAL.sleepH(k);
+  return [{w: 45, v: sig(.5 * zOf(h, bH) + .5 * zOf(avgN('hrv', 7, k), bH)), n: 'VFC', d: `${fx(h)} ms, ta normale ${fx(bH.m)}`}, {w: 35, v: (VAL.sleepPerf(k) ?? 85) / 100, n: 'Sommeil', d: sl != null ? `${hmH(sl)} sur ${hmH(sleepGoal())}` : 'pas mesuré'},
+    {w: 20, v: sig(-(r != null && bR ? zOf(r, bR) : 0)), n: 'FC de repos', d: r != null && bR ? `${fx(r)} bpm, ta normale ${fx(bR.m)}` : 'pas mesurée'}];
 }
 const scoreRing = (v, col, size = 'lg') => ring(v, 100, col, size);
-// The day's total: the mean of the two rings (habits and physiology), once the day is saved.
-const dayTotal = k => { if (!S.manual?.[k]?.closed) return null; const D = dayScores(k); return D.c != null && D.u != null ? Math.round((D.c + D.u) / 2) : D.c ?? D.u; };
+// La note du jour = la récupération, celle de la page Recovery.
+function dayTotal(k) { if (!S.manual?.[k]?.closed && !M(k, 'mornAt')) return null; const r = recovery(k); return r ? r.score : feelScore(k).c; }
 const TREND_IC = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18"/><path d="M4 15l5-5 4 3 7-7"/><path d="M15 6h5v5"/></svg>';
 // Each variable of a score: its share of the score, how far it got, and the points it brings.
 function scoreTable(L, col) {
@@ -5610,8 +5623,8 @@ function scoreTable(L, col) {
 let STG = 'day', SCK = null;
 function scorePane(k0) {
   STG = STG || 'day'; SCK = k0 || [...Array(14)].map((_, i) => addDays(TODAY, -i)).find(d => dayTotal(d) != null) || TODAY;
-  openPane({title: 'Score de la journée', side: true, render: () => {
-    const k = SCK, D = dayScores(k), tot = dayTotal(k) ?? (D.c != null && D.u != null ? Math.round((D.c + D.u) / 2) : D.c ?? D.u);
+  openPane({title: 'Récupération du jour', side: true, render: () => {
+    const k = SCK, D = dayScores(k), tot = dayTotal(k) ?? recovery(k)?.score ?? D.c;
     const avgOf = a => { a = a.filter(x => x != null); return a.length ? Math.round(a.reduce((x, y) => x + y, 0) / a.length) : null; };
     const closed = d => !!S.manual?.[d]?.closed, ring3 = d => { const x = dayScores(d); return [dayTotal(d), x.c, x.u]; };
     const seg = `<div class="seg" role="group" aria-label="Période">${[['day', 'Jour'], ['week', 'Semaine'], ['month', 'Mois'], ['year', 'Année']].map(([v, l]) => `<button type="button" data-stg="${v}" aria-pressed="${STG === v}">${l}</button>`).join('')}</div>`;
@@ -5620,42 +5633,40 @@ function scorePane(k0) {
       top = `<div class="card">${seg}
         <div class="scday"><button type="button" class="nav" data-sck="-1" aria-label="Jour d'avant">‹</button><span class="eyebrow">${esc(cap(fmtShort(k)))}${closed(k) ? '' : ' · en cours'}</span><button type="button" class="nav" data-sck="1" aria-label="Jour d'après"${k >= TODAY ? ' disabled' : ''}>›</button></div>
         <div class="scbig"><div class="dg"><svg viewBox="0 0 64 64">${[[28, D.c, SC_C], [20.5, D.u, SC_U]].map(([r, v, c]) => { const C = 2 * Math.PI * r; return `<circle cx="32" cy="32" r="${r}" fill="none" stroke="var(--card2)" stroke-width="5"/>${v == null ? '' : `<circle class="scarc" style="--c0:${C}" cx="32" cy="32" r="${r}" fill="none" stroke="${c}" stroke-width="5" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - v / 100)}" transform="rotate(-90 32 32)"/>`}`; }).join('')}</svg><b>${tot ?? '–'}</b></div>
-          <div class="sc3"><div><b style="color:${SC_C}">${D.c ?? '–'}</b><span>habitudes</span></div><div><b style="color:${SC_U}">${D.u ?? '–'}</b><span>physiologie</span></div></div></div>
-        <p class="small muted" style="margin:6px 0 0">Une journée est une seule mesure : pas de courbe ici. Score total = moyenne des deux anneaux${closed(k) ? '' : ' ; il est définitif quand tu enregistres la journée'}.</p></div>`;
+          <div class="sc3"><div><b style="color:${SC_C}">${D.c ?? '–'}</b><span>ressenti et habitudes</span></div><div><b style="color:${SC_U}">${D.u ?? '–'}</b><span>physiologie</span></div></div></div></div>`;
     } else {
       const pts = [], hab = [], phy = [];
-      const push = (key, days, lab, tip) => { const R = days.filter(closed).map(ring3); const t = avgOf(R.map(r => r[0])), c = avgOf(R.map(r => r[1])), u = avgOf(R.map(r => r[2])); pts.push({k: key, v: t, lab, tip: tip + (t != null ? ` · habitudes ${c ?? '–'} · physiologie ${u ?? '–'}` : '')}); hab.push(c); phy.push(u); };
+      const push = (key, days, lab, tip) => { const R = days.filter(closed).map(ring3); const t = avgOf(R.map(r => r[0])), c = avgOf(R.map(r => r[1])), u = avgOf(R.map(r => r[2])); pts.push({k: key, v: t, lab, tip: tip + (t != null ? ` · ressenti ${c ?? '–'} · physiologie ${u ?? '–'}` : '')}); hab.push(c); phy.push(u); };
       if (STG === 'week') for (let i = 11; i >= 0; i--) { const m = addDays(monday(TODAY), -7 * i); push(m, [...Array(7)].map((_, j) => addDays(m, j)).filter(d => d <= TODAY), 'S' + seasonWeek(m), 'Semaine du ' + fmtShort(m)); }
       else { const keys = Object.keys(S.manual || {}).filter(closed).sort(), by = {};
         for (const d of keys) (by[STG === 'month' ? d.slice(0, 7) : d.slice(0, 4)] ||= []).push(d);
         for (const g of Object.keys(by).sort().slice(STG === 'month' ? -12 : -5)) push(g, by[g], STG === 'month' ? new Date(g + '-15').toLocaleDateString('fr-FR', {month: 'short'}) : g, STG === 'month' ? cap(new Date(g + '-15').toLocaleDateString('fr-FR', {month: 'long', year: 'numeric'})) : g); }
       const vs = pts.map(p => p.v).filter(v => v != null);
       top = `<div class="card"><div class="chead" style="margin-bottom:8px"><span class="eyebrow">Tendance du score</span>${vs.length ? `<span class="small muted">moyenne ${avgOf(vs)}</span>` : ''}</div>${seg}
-        <div class="sclg"><span><i style="background:var(--fg)"></i>total</span><span><i style="background:${SC_C}"></i>habitudes</span><span><i style="background:${SC_U}"></i>physiologie</span></div>
+        <div class="sclg"><span><i style="background:var(--fg)"></i>total</span><span><i style="background:${SC_C}"></i>ressenti</span><span><i style="background:${SC_U}"></i>physiologie</span></div>
         <div style="margin-top:22px">${vs.length ? chart(pts, {color: 'var(--fg)', dec: 0, min0: true, max: 100, lines: [{vals: hab, color: SC_C}, {vals: phy, color: SC_U}]}) : '<p class="small muted">Pas encore de journée enregistrée sur cette période.</p>'}</div>
         <p class="small muted" style="margin:6px 0 0">Moyenne des journées enregistrées de chaque ${STG === 'week' ? 'semaine' : STG === 'month' ? 'mois' : 'année'}. Le détail ci-dessous est celui du ${esc(fmtShort(k))}.</p></div>`;
     }
     return `<div class="stack">${top}
-      <div class="card"><div class="chead" style="margin-bottom:6px"><span class="eyebrow" style="color:${SC_C}">Habitudes · ${D.c ?? '–'}</span><span class="small muted">ce que tu as fait</span></div>${scoreTable(D.C, SC_C)}</div>
-      <div class="card"><div class="chead" style="margin-bottom:6px"><span class="eyebrow" style="color:${SC_U}">Physiologie · ${D.u ?? '–'}</span><span class="small muted">comment ton corps a répondu</span></div>${scoreTable(D.U, SC_U)}</div>
+      <div class="card"><div class="chead" style="margin-bottom:6px"><span class="eyebrow" style="color:${SC_C}">Ressenti et habitudes · ${D.c ?? '–'}</span></div>${scoreTable(D.C, SC_C)}</div>
+      <div class="card"><div class="chead" style="margin-bottom:6px"><span class="eyebrow" style="color:${SC_U}">Physiologie · ${D.u ?? '–'}</span></div>${scoreTable(D.U, SC_U)}</div>
       <p class="note" style="text-align:left">« Part de la note » : le poids de l'élément dans l'anneau, fixé selon la solidité des preuves. « Atteint » : où tu en es. Points = part × atteint ; leur somme fait la note. Si un élément manque (pas de questionnaire, montre non portée), les autres se partagent sa part.</p>
       <details class="hidebox"><summary><span class="o">Pourquoi ces éléments</span><span class="c">Masquer</span></summary><div class="small" style="text-align:left;line-height:1.5">
-        <p><b style="color:${SC_C}">Entraînement prévu</b> · chez des athlètes d'athlétisme d'élite suivis 5 ans, ceux qui font plus de 80 % des semaines prévues ont 7 fois plus de chances d'atteindre leur objectif (Raysmith et Drew 2016). Il ne compte qu'une fois la journée finie, et pas quand ta note t'en libère.</p>
+        <p><b>La note finale</b> · la moyenne des deux notes. Sans questionnaire du matin, c'est la physiologie seule. Une douleur de 3 sur 10 ou plus la limite à 33 %.</p>
+        <p><b style="color:${SC_C}">Ressenti</b> · sommeil ressenti, fatigue, courbatures, stress, humeur, envie : chez les athlètes, ces réponses suivent la charge mieux que les mesures (Saw et coll. 2016, revue de 56 études). D'où la plus grosse part.</p>
+        <p><b style="color:${SC_C}">Douleur</b> · suivie comme dans le questionnaire de blessure OSTRC (Clarsen et coll. 2020).</p>
         <p><b style="color:${SC_C}">Horaires de sommeil</b> · la régularité du coucher et du lever prédit mieux la santé que la durée seule (Windred et coll. 2024, 61 000 personnes).</p>
-        <p><b style="color:${SC_C}">Alimentation</b> · une seule note : ta réponse du soir (au plan, minime, petit écart, repas libre), proposée d'après ton journal. Fruits, légumes et protéines maigres ajoutés ne comptent pas comme un écart. Ton menu est construit au-dessus de 1,6 g de protéines par kg, là où les gains de muscle plafonnent (Morton et coll. 2018, méta-analyse de 49 essais) : le suivre suffit.</p>
-        <p><b style="color:${SC_C}">Eau</b> · déshydraté, tu perds environ 5,5 % de force et 5,8 % de puissance (Savoie et coll. 2015, méta-analyse). La quantité bue n'est qu'un repère, d'où sa petite part.</p>
-        <p><b style="color:${SC_U}">Ressenti</b> · fatigue, courbatures, sommeil ressenti, stress, humeur : chez les athlètes, ces réponses suivent la charge d'entraînement mieux que les mesures objectives (Saw et coll. 2016, revue de 56 études). D'où la plus grosse part.</p>
-        <p><b style="color:${SC_U}">Récupération</b> · ta note Recovery du matin, reprise telle quelle : VFC comparée à ta normale de 60 jours (45 %, Plews et coll. 2013), sommeil par rapport à ton besoin (35 %, Craven et coll. 2022 : une nuit écourtée = −7,6 % de performance), FC de repos (20 %, Buchheit 2014). Pas de double calcul.</p>
-        <p><b style="color:${SC_U}">Douleur</b> · suivie chaque jour comme dans le questionnaire de blessure OSTRC (Clarsen et coll. 2020).</p>
-        <p class="muted">Ce score résume des éléments prouvés un par un ; le score lui-même n'a pas été validé tel quel par une étude. Regarde surtout sa tendance sur plusieurs semaines.</p></div></details></div>`;
+        <p><b style="color:${SC_C}">Alimentation et eau de la veille</b> · déshydraté, tu perds environ 5,5 % de force (Savoie et coll. 2015, méta-analyse). De petites parts, car ce sont des repères moins précis.</p>
+        <p><b style="color:${SC_U}">Physiologie</b> · VFC contre ta normale de 60 jours (45 %, Plews et coll. 2013), sommeil contre ton besoin (35 %, Craven et coll. 2022 : une nuit écourtée = −7,6 % de performance), FC de repos (20 %, Buchheit 2014). Moins 15 points si la respiration ou la température sort de ta normale.</p>
+        <p class="muted">Chaque élément est appuyé par des études. Leur mélange est notre choix : aucune étude n'a validé cette note telle quelle.</p></div></details></div>`;
   }});
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-sck]'); if (!b || b.disabled) return; const n = addDays(SCK, +b.dataset.sck); if (n <= TODAY) { SCK = n; paneRender(); } });
-document.addEventListener('click', e => { const g = e.target.closest('[data-stg]'); if (g) { STG = g.dataset.stg; paneRender(); return; } if (e.target.closest('[data-hscore]')) { homeReset?.(); scorePane(); } });
+document.addEventListener('click', e => { const g = e.target.closest('[data-stg]'); if (g) { STG = g.dataset.stg; paneRender(); return; } if (e.target.closest('[data-hscore]')) { homeReset?.(); scorePane(); } const r2 = e.target.closest('[data-recsc]'); if (r2) { STG = 'day'; scorePane(r2.dataset.recsc); } });
 function scoresHtml(k) {
   const D = dayScores(k), li = L => L.map(x => `<li><b>${esc(x.n)}</b> · ${esc(x.d || '')} <span class="muted">(${Math.round(x.v * 100)} %, poids ${x.w})</span></li>`).join('');
-  return `<div class="scores2">${[[D.c, SC_C, 'Habitudes'], [D.u, SC_U, 'Physiologie']].map(([v, c, l]) => `<div class="sc"><div class="w">${scoreRing(v, c)}<b>${v ?? '–'}</b></div><span>${l}</span></div>`).join('')}</div>
-    ${detailsBox(`<b style="color:${SC_C}">Habitudes</b> : ce que tu as fait pour ton objectif.${scoreTable(D.C, SC_C)}<b style="color:${SC_U}">Physiologie</b> : comment ton corps a répondu.${scoreTable(D.U, SC_U)}Chaque élément est retenu pour la solidité de ses preuves chez les athlètes, et son poids suit cette solidité ; le détail et les études sont dans le score de l'accueil. Le coucher compte le soir même : le score se met à jour le lendemain matin.`, true)}`;
+  return `<div class="scores2">${[[D.c, SC_C, 'Ressenti et habitudes'], [D.u, SC_U, 'Physiologie']].map(([v, c, l]) => `<div class="sc"><div class="w">${scoreRing(v, c)}<b>${v ?? '–'}</b></div><span>${l}</span></div>`).join('')}</div>
+    ${detailsBox(`<b style="color:${SC_C}">Ressenti et habitudes</b>${scoreTable(D.C, SC_C)}<b style="color:${SC_U}">Physiologie</b>${scoreTable(D.U, SC_U)}`, true)}`;
 }
 const noteEditable = k => k >= addDays(TODAY, -1);
 /* ---------- Le questionnaire en deux temps : le matin (l'état du corps et de la tête), le soir (la journée) ----------
@@ -7501,7 +7512,7 @@ function pcLayout(v) {
 function go(mod, push = true) {
   S.mod = mod; document.documentElement.dataset.mod = mod; syncBars(); mmSet(mod);
   // Opening a part from the home page always lands on its first page.
-  if (push && mod !== 'home') { if (mod === 'R') S.tab = 'today'; if (mod === 'T') S.ttab = 'today'; if (mod === 'N') { S.ftab = 'journal'; S.fday = TODAY; } }
+  if (push && mod !== 'home') { S.tday = S.rday = null; if (mod === 'R') S.tab = 'today'; if (mod === 'T') S.ttab = 'today'; if (mod === 'N') { S.ftab = 'journal'; S.fday = TODAY; } }
   ['home', 'T', 'N', 'R', 'X'].forEach(m => { const el = $('#mod-' + m); if (el) el.hidden = m !== mod; });
   fitTabbar();
   if (mod === 'R') setTab(S.tab); else renderMod(true);
@@ -8184,6 +8195,7 @@ function coachNutrition(k) {
   return coachBox('N', L);
 }
 function tToday() {
+  if (S.tday && S.tday !== TODAY && typeof jrTrain === 'function') return `<header class="top"><div class="sub">${fmtDay(S.tday)} · semaine ${seasonWeek(S.tday)}</div></header>${jrTop('T', S.tday)}${jrTrain(S.tday)}${footer()}`;
   const kG = lastKey('hrv'), rec = kG ? recovery(kG) : null;
   // Muscu and sprint the same day: the one still to do comes first, the one done shows as done.
   const pg = planForK(TODAY, 'gym'), ptk = planForK(TODAY, 'track'), p = pg && !kindDone(TODAY, 'gym') ? pg : ptk && !kindDone(TODAY, 'track') ? ptk : pg || ptk, done = logsOn(TODAY);
@@ -8218,10 +8230,10 @@ function tToday() {
   const oth = done.filter(l => l.kind !== 'gym' && l.kind !== 'track' && l.kind !== 'extra');
   const main = oth.length ? `<article class="card"><span class="chiptag">${TICK.replace('<svg', '<svg width="12" height="12"')} Fait</span>${oth.map(l => `<div class="bigname">${esc(l.name)}</div><p class="small muted">${l.min} min · RPE ${l.rpe}/10</p>`).join('')}</article>` : '';
   return `
-    <header class="top"><div class="sub">${fmtDay(TODAY)}</div>${(() => {
+    <header class="top"><div class="sub">${fmtDay(TODAY)}${typeof jrTop === 'function' ? ' · semaine ' + seasonWeek(TODAY) : ''}</div>${(() => {
       // The day's sessions are shown under their week, not up here.
-      if (S.live || today.length) return ''; return `<p class="pmsg">${esc(trainMsg(p, done))}</p>`; })()}</header>
-    <div class="stack">${live}${ask}
+      if (S.live || today.length || typeof jrTop === 'function') return ''; return `<p class="pmsg">${esc(trainMsg(p, done))}</p>`; })()}</header>${typeof jrTop === 'function' ? jrTop('T', TODAY) : ''}
+    <div class="stack" style="margin-top:12px">${live}${ask}
       ${typeof xDue === 'function' ? xDue('home') : ''}<div class="wk2 pc3"><div class="stack">${typeof xDue === 'function' ? xDue('gym') : ''}${typeof xmCard === 'function' ? xmCard() : ''}${typeof adWrap === 'function' ? adWrap('gym', sc('gym')) : sc('gym')}${tMore('gym')}</div><div class="stack">${typeof xDue === 'function' ? xDue('track') : ''}${typeof adWrap === 'function' ? adWrap('track', sc('track')) : sc('track')}${typeof xPiste === 'function' ? xPiste() : ''}${tMore('track')}</div></div>
       ${coachCard()}
       ${main}
@@ -10574,11 +10586,24 @@ function energyWeek(k) {
   return EW.c[ws] = {ws, w, fp, lbm, h, age, bmr, rest, aT, aR, katch: !!lbm, nT: tr.length, nR: rs.length};
 }
 function planTotals() { const L = planItems(); return L.length ? L.reduce((t, x) => ({kcal: t.kcal + x.kcal, p: t.p + x.p, c: t.c + x.c, f: t.f + x.f}), {kcal: 0, p: 0, c: 0, f: 0}) : null; }
+// Son objectif n'est pas son besoin : besoin du corps (jour normal + séances), puis l'écart qu'il a choisi, en kcal par jour.
+// Chaque changement est daté : les jours passés gardent l'objectif de l'époque. Pas plus de 500 kcal en moins : au-delà, le muscle
+// ne se construit plus (Murphy et Koehler 2022, méta-analyse). En prise de muscle, un surplus léger : le reste part en gras.
+function goalLim(goal) { return {cut: [-400, -500, -50], maintain: [0, -250, 250], gain: [250, 50, 500]}[goal]; }
+function goalOf(k) {
+  const L = S.fset.goalLog; let x = null; if (Array.isArray(L)) for (const e of L) if (e[0] <= k && (!x || e[0] >= x[0])) x = e;
+  const goal = x ? x[1] : S.fset.goal || 'maintain'; return {goal, adj: x ? +x[2] || 0 : ({cut: -400, maintain: 0, gain: 250}[goal] || 0)};
+}
+function goalSet(goal, adj) {
+  const o = goalOf(TODAY), [d, lo, hi] = goalLim(goal), v = clamp(adj ?? d, lo, hi), L = Array.isArray(S.fset.goalLog) ? S.fset.goalLog.filter(e => e[0] !== TODAY) : [['2000-01-01', o.goal, o.adj]];
+  saveFset({goal, goalLog: [...L, [TODAY, goal, v]].slice(-80)});
+}
+function goalTxt(v) { return (v > 0 ? '+ ' : v < 0 ? '− ' : '') + fx(Math.abs(v)); }
 function fuelGoal(k, train = trainDay(k)) {
   // Depuis le 22 décembre 2026 : l'objectif suit la journée (jour normal + ce que coûtent les séances), plus le total fixe du plan.
   if (k >= '2026-12-22' && typeof repDay === 'function') try { const D = repDay(k), E = energyWeek(k), o = D.hot || {p: D.p[1], c: D.c[1], f: D.f[1]}, wl = D.tr ? 2 + TB_L * 1.5 : 2;
-    return {kcal: D.kcal, base: D.base, extra: D.extra, p: Math.round(o.p), c: Math.round(o.c), f: Math.round(o.f), w: E.w, h: E.h, age: E.age, bmr: E.bmr, rest: E.rest, active: E.aR + D.extra, total: E.rest + E.aR + D.extra, lbm: E.lbm, fp: E.fp, katch: E.katch, train: D.tr, goal: S.fset.goal || 'maintain', waterL: wl, water: wl * 4}; } catch (e) { console.error(e); }
-  const E = energyWeek(k), goal = S.fset.goal || 'maintain', adj = {cut: -400, maintain: 0, gain: 250}[goal];
+    return {kcal: D.kcal, base: D.base, extra: D.extra, p: Math.round(o.p), c: Math.round(Math.max(2 * E.w, o.c + D.adj / 4)), f: Math.round(o.f), w: E.w, h: E.h, age: E.age, bmr: E.bmr, rest: E.rest, active: E.aR + D.extra, total: E.rest + E.aR + D.extra, lbm: E.lbm, fp: E.fp, katch: E.katch, train: D.tr, goal: goalOf(k).goal, waterL: wl, water: wl * 4}; } catch (e) { console.error(e); }
+  const E = energyWeek(k), {goal, adj} = goalOf(k);
   const PT = S.fset.planFill !== false ? planTotals() : null;
   if (PT) { const wl = train ? 2 + TB_L * 1.5 : 2; return {kcal: Math.round(PT.kcal / 10) * 10, p: Math.round(PT.p), c: Math.round(PT.c), f: Math.round(PT.f), w: E.w, h: E.h, age: E.age, bmr: E.bmr, rest: E.rest, active: train ? E.aT : E.aR, total: E.rest + (train ? E.aT : E.aR), lbm: E.lbm, fp: E.fp, katch: E.katch, train, goal, fromPlan: true, waterL: wl, water: wl * 4}; }
   const active = train ? E.aT : E.aR, total = E.rest + active;
@@ -10678,7 +10703,7 @@ function segSheet(id) {
     return `<div class="seg" role="group" aria-label="Période" style="margin-top:14px">${[['week', 'Semaine'], ['month', 'Mois'], ['year', 'Année'], ['all', 'Tout']].map(([v, l]) => `<button type="button" data-sgg="${v}" aria-pressed="${SGV.gran === v}">${l}</button>`).join('')}</div>
       <div class="card" style="margin-top:12px"><div class="chead"><span class="eyebrow" style="color:${col}">${esc(lab)}</span><b class="num">${last ? fx(last.v, 2) + ' kg' : '–'}</b></div>
         <div class="sbnav" style="justify-content:space-between;width:100%;margin:6px 0 10px"><button type="button" data-sgo="1" aria-label="Période d'avant"${SGV.gran === 'all' ? ' disabled' : ''}>‹</button><small>${esc(P.title)}</small><button type="button" data-sgo="-1" aria-label="Période d'après"${SGV.off <= 0 ? ' disabled' : ''}>›</button></div>
-        ${pts.length > 1 ? chart(pts, {color: col, dec: 2, unit: 'kg'}) : '<p class="small muted" style="margin:0">Pas assez de pesées sur cette période.</p>'}
+        ${pts.length > 1 ? chart(pts, {color: col, dec: 2, unit: 'kg', ...(raw.length > pts.length ? {slots: true, raw: raw.map(x => [pts.findIndex(p => p.k === monday(x.k)) + (daysBetween(monday(x.k), x.k) - 3) / 7, x.v])} : {})}) : '<p class="small muted" style="margin:0">Pas assez de pesées sur cette période.</p>'}
         ${d != null ? `<p class="small" style="margin:10px 0 0"><b style="color:${good ? '#30D158' : '#FF453A'}">${d >= 0 ? '+' : '−'}${fx(Math.abs(d), 2)} kg</b> entre le ${esc(fmtShort(raw[0].k))} et le ${esc(fmtShort(last.k))} · ${raw.length} pesées</p>` : ''}</div>`; }});
 }
 document.addEventListener('click', e => { let b;
@@ -10695,8 +10720,8 @@ function fJournal() {
   const macro = (lab, v, goal, color) => `<div class="macro" style="--mc:${color}"><span>${lab}</span><b>${fx(v)}<small> / ${fx(goal)} g</small></b><div class="bar"><i style="width:${clamp(v / goal * 100, 0, 100)}%"></i></div></div>`;
   const y = fday(addDays(k, -1)).items || [];
   return `
-    <header class="top"><div class="sub">${fmtDay(TODAY)} · semaine ${seasonWeek(TODAY)}</div></header>
-    <div class="rpday"><div class="daynav"><button data-fdayoff="-1" aria-label="Jour précédent">‹</button><b>${esc(title)}</b><button data-fdayoff="1" aria-label="Jour suivant" ${k >= TODAY ? 'disabled' : ''}>›</button></div></div>
+    <header class="top"><div class="sub">${fmtDay(k)} · semaine ${seasonWeek(k)}</div></header>
+    ${typeof jrTop === 'function' ? jrTop('N', k) : `<div class="rpday"><div class="daynav"><button data-fdayoff="-1" aria-label="Jour précédent">‹</button><b>${esc(title)}</b><button data-fdayoff="1" aria-label="Jour suivant" ${k >= TODAY ? 'disabled' : ''}>›</button></div></div>`}
     <div class="stack" style="margin-top:12px">
       <article class="card">
         ${typeof repTop === 'function' ? repTop(k, t) : `<div class="calring"><div class="rw">${ring(t.kcal, g.kcal, 'var(--accent)', 'lg')}<b>${fx(Math.abs(left))}<small>${left >= 0 ? 'kcal restantes' : 'kcal en trop'}</small></b></div>
@@ -10717,7 +10742,6 @@ function fJournal() {
           <div class="list meal">${its.map(it => `<button class="rowbtn" data-fitem="${it.i}"><span><b>${esc(it.n)}</b><span class="meta">${fx(it.g)} g · P ${fx(it.p)} · G ${fx(it.c)} · L ${fx(it.f)}</span></span><span class="kc">${fx(it.kcal)}</span></button>`).join('')}
           <button class="addbtn" data-fadd="${m}">+ Ajouter un aliment</button>${!its.length && hasP ? `<button class="addbtn" data-fplanmeal="${m}" style="color:var(--fg2);font-weight:500">Remettre le ${lab.toLowerCase()} du plan</button>` : ''}${!its.length && hasY ? `<button class="addbtn" data-fcopy="${m}" style="color:var(--fg2);font-weight:500">Reprendre le ${lab.toLowerCase()} de la veille</button>` : ''}</div></section>`; }).join('')}</div>`; })()}
       <div class="card"><span class="eyebrow">Carences possibles <small style="text-transform:none;letter-spacing:0;font-weight:500">de la plus à la moins importante</small></span>${carenceHtml()}</div>
-      ${k === TODAY && typeof xEau === 'function' ? xEau() : ''}
       <div class="card wfood"><div><span class="eyebrow">Aliment de la semaine</span><p style="margin:6px 0 0"><b>${esc(weekFood()[0])}</b></p><p class="small muted" style="margin:4px 0 0">${esc(weekFood()[1])}.</p></div><button type="button" class="chip on" data-fweek>+ Ajouter</button></div>
     </div>
     ${detailsBox(g.fromPlan ? 'Objectifs = les totaux de ton plan alimentaire, identiques chaque jour. Le calcul de ta dépense est dans Objectifs.' : `Objectif = ta journée normale (poids ${fx(g.w, 1)} kg) + ce que coûtent tes séances du jour. En rouge : l'optimal avec l'entraînement.`)}${footer()}`;
@@ -11306,10 +11330,22 @@ function shopPane() {
 }
 const weekCost = () => { const L = shopList(); return L.some(x => x.cost != null) ? L.reduce((a, x) => a + (x.cost || 0), 0) : null; };
 // E5. One food a week for variety and micronutrients, within the budget.
-const WEEK_FOOD = [['Foie de bœuf (100 g, 1 fois)', 'vitamine A, B12, fer : remplace une escalope'], ['Sardines ou maquereau', 'oméga-3 et vitamine D : remplace une escalope'],
-  ['Épinards ou brocoli', 'fer, folates, vitamine K : dans la ratatouille ou à côté'], ['Poivron rouge et betterave', 'vitamine C et nitrates : change les couleurs de tes légumes'],
-  ['Lentilles', 'fer et fibres : une part de riz en moins'], ['Kiwi ou orange', 'vitamine C, aide à absorber le fer : en collation'], ['Œufs', 'choline et protéines complètes : au petit-déjeuner']];
-const weekFood = () => { const L = WEEK_FOOD.filter(w => !noGo().some(x => w[0].toLowerCase().includes(x))); return (L.length ? L : WEEK_FOOD)[Math.abs(seasonWeek(TODAY)) % (L.length || WEEK_FOOD.length)]; };
+// [aliment, ce qu'il apporte, mot cherché dans la liste, manques qu'il aide à couvrir]. Un aliment différent chaque semaine :
+// si une carence est possible, la rotation se fait parmi les aliments qui la couvrent.
+const WEEK_FOOD = [
+  ['Lentilles', 'folates, fer et fibres : une part de riz en moins', 'lentille', 'fol fer mg'], ['Sardines', 'vitamine D, oméga-3 et calcium', 'sardine', 'vitd omega b12 ca'],
+  ['Épinards', 'folates et magnésium', 'épinard', 'fol mg'], ['Œufs entiers', 'vitamine D, B12 et choline', 'œuf', 'vitd b12'], ['Pois chiches', 'folates, fer et magnésium', 'pois chiche', 'fol fer mg'],
+  ['Maquereau', 'oméga-3, vitamine D et B12', 'maquereau', 'vitd omega b12'], ['Brocoli', 'folates et vitamine C', 'brocoli', 'fol'], ['Champignons', 'un peu de vitamine D et des folates', 'champignon', 'vitd fol'],
+  ['Haricots rouges', 'folates, fer et magnésium', 'haricot rouge', 'fol fer mg'], ['Saumon', 'vitamine D et oméga-3', 'saumon', 'vitd omega b12'], ['Avocat', 'folates et bons lipides', 'avocat', 'fol mg'],
+  ['Moules', 'fer, B12 et oméga-3', 'moule', 'fer b12 omega'], ['Mâche', 'folates et oméga-3 végétaux', 'mâche', 'fol'], ['Bœuf à 5 % de matière grasse', 'fer bien absorbé et B12', 'bœuf', 'fer b12'], ['Asperges', 'folates', 'asperge', 'fol'],
+  ['Hareng', 'vitamine D et oméga-3', 'hareng', 'vitd omega b12'], ['Petits pois', 'folates et fibres', 'petits pois', 'fol'], ['Amandes', 'magnésium et calcium : une poignée', 'amande', 'mg ca'], ['Emmental', 'calcium et B12', 'emmental', 'ca b12'],
+  ['Orange', 'folates et vitamine C, qui aide le fer', 'orange', 'fol'], ['Noix', 'oméga-3 végétaux et magnésium', 'noix', 'mg omega'], ['Betterave', 'folates et nitrates', 'betterave', 'fol'], ['Chocolat noir 70 %', 'magnésium et fer : deux carrés', 'chocolat noir', 'mg fer'],
+  ['Foie de bœuf, 100 g', 'B12, folates et fer : une seule fois dans la semaine', 'foie', 'fol fer b12'], ['Poivron rouge', 'vitamine C, qui aide le fer', 'poivron', ''], ['Kiwi', 'vitamine C, qui aide le fer', 'kiwi', '']];
+const weekFood = () => {
+  const ok = WEEK_FOOD.filter(w => !noGo().some(x => w[0].toLowerCase().includes(x) || x.includes(w[2]) || /poisson/.test(x) && ['sardine', 'maquereau', 'saumon', 'hareng', 'moule'].includes(w[2]) || /fruits? de mer|crustac/.test(x) && w[2] === 'moule' || /noix|coque/.test(x) && w[2] === 'amande')), n = Math.round((new Date(monday(TODAY) + 'T12:00:00') - new Date('2026-01-05T12:00:00')) / 6048e5);
+  let need = []; try { need = carences().list.filter(x => x.s >= 40).map(x => [[/folates/i, 'fol'], [/vitamine d/i, 'vitd'], [/^fer/i, 'fer'], [/magn/i, 'mg'], [/b12/i, 'b12'], [/calcium/i, 'ca'], [/om.ga/i, 'omega']].find(q => q[0].test(x.n))?.[1]).filter(Boolean).slice(0, 2); } catch (e) {}
+  const L = ok.filter(w => need.some(x => w[3].split(' ').includes(x))), T = L.length >= 5 ? L : ok.length ? ok : WEEK_FOOD; return T[Math.abs(n) % T.length];
+};
 // E6. Blood tests: every value of a standard panel, one bilan per date (kept private in the database, never in the page).
 // [key, name, unit, low, high, group, words read on the lab sheet]. The low/high are the usual adult male ranges;
 // each bilan can carry its own lab's ranges in refs, and those win.
@@ -11548,7 +11584,9 @@ function fGoals() {
   return `
     <header class="top"><div class="sub">Ton objectif et tes chiffres</div><h1>Profil</h1></header>
     <button class="banner" data-fblood style="display:flex;justify-content:space-between;align-items:center;width:100%;text-align:left;margin-bottom:12px"><span><b>Prises de sang</b><br><span class="small muted">${bloodList().length ? bloodList().length + ' bilan' + (bloodList().length > 1 ? 's' : '') + ' · dernier le ' + esc(fmtShort(bloodList()[0].date)) : 'Tes valeurs, à la main ou en photo'}${next ? ' · prochain le ' + esc(fmtShort(next)) + (next <= TODAY ? ' : c\'est le moment' : '') : ''}</span></span>${ICON.chev}</button>
-    <div class="list pc3"><div class="row col"><span class="l">Ton objectif</span><div class="seg" role="group">${[['cut', 'Perdre du gras'], ['maintain', 'Maintenir'], ['gain', 'Prendre du muscle']].map(([v, l]) => `<button type="button" data-fgoal="${v}" aria-pressed="${g.goal === v}">${l}</button>`).join('')}</div></div>
+    <div class="list pc3"><div class="row col"><span class="l">Ton objectif</span><div class="seg" role="group">${[['cut', 'Perdre du gras'], ['maintain', 'Maintien'], ['gain', 'Prendre du muscle']].map(([v, l]) => `<button type="button" data-fgoal="${v}" aria-pressed="${goalOf(TODAY).goal === v}">${l}</button>`).join('')}</div>
+        ${(() => { const o = goalOf(TODAY), [, lo, hi] = goalLim(o.goal); return `<div class="gkc"><button type="button" data-fgk="-50" aria-label="50 calories de moins"${o.adj <= lo ? ' disabled' : ''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg></button><div><b>${goalTxt(o.adj)}</b><span>calories par jour</span></div><button type="button" data-fgk="50" aria-label="50 calories de plus"${o.adj >= hi ? ' disabled' : ''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12M12 6v12"/></svg></button></div>
+        <div class="gkr"><span>Besoin de ton corps<b>${fx(g.kcal - o.adj)}</b></span><span>Ton objectif<b>${fx(g.kcal)}</b></span></div>`; })()}</div>
       <div class="row col"><span class="l">Allergies<span class="hint">Ces aliments ne te seront jamais proposés.</span></span>${chips('allergies', 'Ajouter une allergie')}</div>
       <div class="row col"><span class="l">Je n'aime pas<span class="hint">Pareil : ils sortent des propositions.</span></span>${chips('dislikes', 'Ajouter un aliment')}</div>
       <div class="row"><span class="l">Protéines<span class="hint">${fx(S.fset.protein || 2, 1)} g par kg de poids${pk ? ` · ton plan : ${fx(pk, 1)} g/kg` : ''}</span></span>${pk ? `<button class="chip" data-fprotplan>Remplir depuis mon plan</button>` : ''}</div>
@@ -11831,7 +11869,7 @@ document.addEventListener('click', e => {
   // Fuel
   if ((b = at('[data-fdayoff]'))) { S.fday = addDays(S.fday, +b.dataset.fdayoff); if (S.fday > TODAY) S.fday = TODAY; renderMod(); return; }
   if ((b = at('[data-fadd]'))) { addFood(b.dataset.fadd); return; }
-  if (at('[data-fweek]')) { const h = new Date().getHours(), w = weekFood()[0].toLowerCase(); addFood(h < 10 ? 'breakfast' : h < 15 ? 'lunch' : h < 19 ? 'snack' : 'dinner', (w.match(/^(foie|sardine|maquereau|épinard|brocoli|poivron|betterave|lentille|kiwi|orange|œuf)/) || [w.split(' ')[0]])[0]); setTimeout(() => P.stack.at(-1)?.setQ?.($('#ff-q')?.value || ''), 0); return; }
+  if (at('[data-fweek]')) { const h = new Date().getHours(); addFood(h < 10 ? 'breakfast' : h < 15 ? 'lunch' : h < 19 ? 'snack' : 'dinner', weekFood()[2]); setTimeout(() => P.stack.at(-1)?.setQ?.($('#ff-q')?.value || ''), 0); return; }
   if ((b = at('[data-fmeal]'))) { P.stack.at(-1).setMeal(b.dataset.fmeal); return; }
   if ((b = at('[data-fpick]'))) { pickFood(b.dataset.fpick, P.stack.at(-1).meal()); return; }
   if ((b = at('[data-fitem]'))) { const i = +b.dataset.fitem, it = fday(S.fday).items[i]; qtyPane({n: it.n, kcal: it.kcal / it.g * 100, p: it.p / it.g * 100, c: it.c / it.g * 100, f: it.f / it.g * 100, g: it.g, id: it.food}, it.meal, i); return; }
@@ -11847,7 +11885,8 @@ document.addEventListener('click', e => {
   if (at('[data-nfcode]')) { P.stack.at(-1)?.code?.(); return; }
   if ((b = at('[data-fmine]'))) { newFood('', b.dataset.fmine); return; }
   if ((b = at('[data-fdelfood]'))) { const f = S.foods[b.dataset.fdelfood]; if (f) { f.deleted = true; dbSet('foods/' + f.id, f); closePane(); renderMod(); toast('Aliment supprimé'); } return; }
-  if ((b = at('[data-fgoal]'))) { saveFset({goal: b.dataset.fgoal}); return; }
+  if ((b = at('[data-fgoal]'))) { if (b.dataset.fgoal !== goalOf(TODAY).goal) goalSet(b.dataset.fgoal); return; }
+  if ((b = at('[data-fgk]'))) { const o = goalOf(TODAY); goalSet(o.goal, o.adj + +b.dataset.fgk); return; }
 });
 document.addEventListener('input', e => {
   const t = e.target, d = t.dataset;

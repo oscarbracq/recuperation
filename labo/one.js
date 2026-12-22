@@ -25,7 +25,7 @@ function oneSwitch(m, i = oneIdx()) {
   if (!ONE.mods.includes(m)) return;
   if (S.sheet) closeSheet(); while (P.stack.length) closePane();
   const k = ONE.keys[m][i] || ONE.keys[m][0];
-  if (m === 'R') S.tab = k; else if (m === 'T') S.ttab = k; else { S.ftab = k; if (k === 'journal') S.fday = TODAY; }
+  if (m === 'R') S.tab = k; else if (m === 'T') S.ttab = k; else { S.ftab = k; if (k === 'journal') S.fday = TODAY; } S.tday = S.rday = null;
   saveUi(); ONE.act = performance.now(); const y0 = scrollY; oneCalmIn();
   oneGo0(m, false); try { history.replaceState({...(history.state || {}), mod: m}, ''); if (i > 0 && !history.state?.one) history.pushState({mod: m, one: 1}, ''); } catch (e) {}
   oneSync(); oneHap(8);
@@ -40,7 +40,7 @@ function oneTab(i) {
   if (i > 0 && !history.state?.one) try { history.pushState({mod: S.mod, one: 1}, ''); } catch (e) {}
   // La nouvelle page arrive sur place : pas de titres ni de blocs qui remontent.
   oneCalmIn();
-  if (S.mod === 'R') setTab(k); else { if (S.mod === 'T') S.ttab = k; else { S.ftab = k; if (k === 'journal') S.fday = TODAY; } saveUi(); renderMod(true); window.scrollTo(0, 0); pcSync(); }
+  if (S.mod === 'R') setTab(k); else { if (S.mod === 'T') S.ttab = k; else { S.ftab = k; if (k === 'journal') S.fday = TODAY; } S.tday = S.rday = null; saveUi(); renderMod(true); window.scrollTo(0, 0); pcSync(); }
   oneSync(); oneHap(5);
 }
 const ICN = {cal: '<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/>', plus: '<path d="M12 5v14M5 12h14"/>', ai: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/>'};
@@ -270,7 +270,7 @@ tToday = () => {
   let h = oneTToday0();
   if (!/<p class="pmsg">/.test(h.slice(0, h.indexOf('</header>')))) {
     const pg = planForK(TODAY, 'gym'), ptk = planForK(TODAY, 'track'), p = pg && !kindDone(TODAY, 'gym') ? pg : ptk && !kindDone(TODAY, 'track') ? ptk : pg || ptk;
-    h = h.replace(/(<header class="top"><div class="sub">[^<]*<\/div>)/, `$1<p class="pmsg">${esc(trainMsg(p, logsOn(TODAY)))}</p>`);
+    if (typeof jrTop !== 'function') h = h.replace(/(<header class="top"><div class="sub">[^<]*<\/div>)/, `$1<p class="pmsg">${esc(trainMsg(p, logsOn(TODAY)))}</p>`);
   }
   return h;
 };
