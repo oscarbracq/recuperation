@@ -29,6 +29,7 @@ function ctContext() {
   const pr = S.profile || {}; if (pr.injury || pr.notes) L.push('Profil : ' + [pr.injury, pr.notes].filter(Boolean).join(' · ').slice(0, 600));
   const rm = MAIN_LIFTS.concat(['halfsquat', 'bss', 'legpress']).map(id => { const r = rmOf(id)?.kg; return r ? `${exOf(id).n} ${fx(r)} kg` : ''; }).filter(Boolean);
   if (rm.length) L.push('Maxima (estimés ou testés) : ' + rm.join(', ') + '.');
+  if (typeof xForCoach === 'function') try { L.push('Tests faits dans l\'appli :\n' + xForCoach() + '\n' + xCoachRule); } catch (e) {}
   const lg = logs().filter(l => l.kind === 'gym' && l.date >= addDays(TODAY, -28)).slice(0, 8).map(l => `${l.date} ${l.name} (RPE ${l.rpe || '–'})`);
   if (lg.length) L.push('Séances de muscu des 4 dernières semaines : ' + lg.join(' ; ') + '.');
   try { const k = lastKey('hrv'), r = k ? recovery(k) : null; if (r) L.push(`Récupération du jour : ${r.score} %.`); } catch (e) {}
@@ -82,6 +83,7 @@ function ctParse(txt) {
     s.miss = (s.items || []).filter(it => EXI[it.ex] && !gymHas(s.gym, it.ex)).map(it => exOf(it.ex).n);
     for (const it of s.items || []) if (!EXI[it.ex]) unk.add(it.ex); }
   CTR.blocks = Array.isArray(j.blocks) ? j.blocks.filter(b => b && /^\d{4}-\d\d-\d\d$/.test(b.from || '')) : [];
+  CTR.tests = (Array.isArray(j.tests) ? j.tests : []).filter(t => t && /^\d{4}-\d\d-\d\d$/.test(t.date || '') && typeof t.id === 'string').slice(0, 20).map(t => ({id: t.id.slice(0, 12), date: t.date, why: String(t.why || '').slice(0, 90)}));
   CTR.parsed = ses.filter(s => /^\d{4}-\d\d-\d\d$/.test(s.date || '') && (s.items || []).length); CTR.unk = [...unk];
 }
 async function ctSend() {
@@ -94,7 +96,7 @@ async function ctSend() {
   }
   const gp = {...(S.tset.gymPlan || {})}; for (const s of ses) if (s.gym) gp[dated[s.date]] = s.gym;
   const fit = CTR.fit ? seFit(ses, CTR.blocks, CTR.comp) : null;
-  await saveTset({dated, gymPlan: gp, ...(fit?.changed ? {season: fit.se} : {})});
+  await saveTset({dated, gymPlan: gp, ...(CTR.tests?.length ? {testPlan: CTR.tests} : {}), ...(fit?.changed ? {season: fit.se} : {})});
   toast(`${ses.length} séances envoyées dans le planning${fit?.changed ? ' · saison recalée' : ''}`); CTR.parsed = null; CTR.paste = ''; closeAllPanes?.(); try { renderMod(true); } catch (e) {}
 }
 function coachPane() {

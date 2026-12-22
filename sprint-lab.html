@@ -1376,6 +1376,7 @@ input[type=date].mini-in,input[type=date]{min-width:165px;flex:none}
 
 <div class="aura" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
 <div id="mod-home" class="mod"><section id="home-view"></section></div>
+<div id="mod-X" class="mod" hidden><div class="wrap"><section id="x-view"></section></div></div>
 <div class="modmark" id="modmark" aria-hidden="true"><div class="mm-title"><span class="i"></span><span class="r"></span></div></div>
 <button class="backhome" data-home aria-label="Retour à l'accueil"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
 <div id="mod-R" class="mod" hidden>
@@ -1391,9 +1392,9 @@ input[type=date].mini-in,input[type=date]{min-width:165px;flex:none}
 
 <div class="tabbar"><nav role="tablist" aria-label="Sections">
   <button role="tab" data-tab="today" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 16a8 8 0 1 1 16 0"/><path d="M12 16l4-5"/></svg>Aujourd'hui</button>
-  <button role="tab" data-tab="trends" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-6 4 3 4-7 5 5"/><path d="M3 21h18"/></svg>Tendances</button>
   <button role="tab" data-tab="rsess" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 18.2c0-1.9 3.4-3.2 7.5-3.2s7.5 1.3 7.5 3.2-3.4 2.8-7.5 2.8-7.5-.9-7.5-2.8z"/><path d="M7 11.9c0-1.6 2.2-2.6 5-2.6s5 1 5 2.6-2.2 2.4-5 2.4-5-.8-5-2.4z"/><path d="M9.4 6.2c0-1.2 1.2-2.2 2.6-2.2s2.6 1 2.6 2.2-1.2 1.9-2.6 1.9-2.6-.7-2.6-1.9z"/></svg>Séances</button>
   <button role="tab" data-tab="rlib" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.6 1.8M9.5 2.5h5M12 2.5V6M18.6 6.9l1.5-1.5"/></svg>Exercices</button>
+  <button role="tab" data-tab="trends" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-6 4 3 4-7 5 5"/><path d="M3 21h18"/></svg>Tendances</button>
   <button role="tab" data-tab="reports" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="4.5" r="2"/><path d="M5 9l7 1.5L19 9M12 10.5V15l-3 6M12 15l3 6"/></svg>Mon corps</button>
   <button role="tab" data-tab="profile" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Profil</button>
 </nav></div>
@@ -1401,9 +1402,9 @@ input[type=date].mini-in,input[type=date]{min-width:165px;flex:none}
 <div id="mod-T" class="mod" hidden><div class="wrap"><section id="t-view"></section></div>
 <div class="tabbar" id="tb-T"><nav role="tablist" aria-label="Sections">
   <button role="tab" data-mtab="today" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></svg>Aujourd'hui</button>
-  <button role="tab" data-mtab="progress" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-6 4 3 4-7 5 5"/><path d="M3 21h18"/></svg>Tendance</button>
   <button role="tab" data-mtab="sessions" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Séances</button>
   <button role="tab" data-mtab="library" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/></svg>Exercices</button>
+  <button role="tab" data-mtab="progress" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-6 4 3 4-7 5 5"/><path d="M3 21h18"/></svg>Tendance</button>
   <button role="tab" data-mtab="body" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="4.5" r="2"/><path d="M5 9l7 1.5L19 9M12 10.5V15l-3 6M12 15l3 6"/></svg>Mon corps</button>
   <button role="tab" data-mtab="profile" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Profil</button>
 </nav></div>
@@ -1411,9 +1412,9 @@ input[type=date].mini-in,input[type=date]{min-width:165px;flex:none}
 <div id="mod-N" class="mod" hidden><div class="wrap"><section id="f-view"></section></div>
 <div class="tabbar" id="tb-N"><nav role="tablist" aria-label="Sections">
   <button role="tab" data-mtab="journal" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4"/></svg>Aujourd'hui</button>
-  <button role="tab" data-mtab="progress" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-6 4 3 4-7 5 5"/><path d="M3 21h18"/></svg>Tendances</button>
   <button role="tab" data-mtab="menu" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3v6.5a2 2 0 0 0 2 2 2 2 0 0 0 2-2V3M8 3v18"/><path d="M17.5 21V3c-2 1-3 3.5-3 6.5V13h3"/></svg>Menu</button>
   <button role="tab" data-mtab="foods" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7.5c-2-2-7-1.5-7 4 0 4 3 8.5 5 8.5 1 0 1.5-.5 2-.5s1 .5 2 .5c2 0 5-4.5 5-8.5 0-5.5-5-6-7-4z"/><path d="M12 7.5c0-2 1-3.5 3-4.5"/></svg>Aliments</button>
+  <button role="tab" data-mtab="progress" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-6 4 3 4-7 5 5"/><path d="M3 21h18"/></svg>Tendances</button>
   <button role="tab" data-mtab="nbody" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="4.5" r="2"/><path d="M5 9l7 1.5L19 9M12 10.5V15l-3 6M12 15l3 6"/></svg>Mon corps</button>
   <button role="tab" data-mtab="goals" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Profil</button>
 </nav></div>
@@ -1469,7 +1470,7 @@ const GYM_RE = /strength|fitness_equipment|hiit|cardio_training|training/;
 function actOfLog(k, kind, A) { const l = (typeof logsOn === 'function' ? logsOn(k) : []).find(x => x.kind === kind && x.start); if (!l) return null; const d = new Date(l.start), m = d.getHours() * 60 + d.getMinutes();
   return A.find(a => a.start && /^\d\d:\d\d/.test(a.start) && (() => { const s = +a.start.slice(0, 2) * 60 + +a.start.slice(3, 5); return s >= m - 45 && s <= m + 180; })()) || null; }
 function gymAct(k) { const A = (G(k, 'acts') || []).filter(a => GYM_RE.test(a.type)); return actOfLog(k, 'gym', A) || A[0]; }
-function trackAct(k) { const A = (G(k, 'acts') || []).filter(a => /running|track/.test(a.type)); return actOfLog(k, 'track', A) || A.find(a => /track/.test(a.type)) || A.find(a => (a.vmax || 0) >= 24) || A.find(a => (a.start || '') >= '16:00'); }
+function trackAct(k) { const A = (G(k, 'acts') || []).filter(a => /running|track/.test(a.type)); return actOfLog(k, 'track', A) || A.find(a => /track/.test(a.type)) || A.find(a => (a.start || '') >= '16:00'); }
 
 /* ---------- metrics ---------- */
 const G = (k, f) => S.g[k]?.[f];
@@ -2367,8 +2368,8 @@ function vaUI() {
 }
 async function vaSave() {
   const R = vaCompute(); if (!R.rec) return;
-  if (R.rec.type === 'hfv') { if (VA.opt?.onSave) { const cb = VA.opt.onSave; cb(R.rec); closePane(); toast(`Sprint enregistré : 30 m en ${fx(R.rec.res.t30, 2)} s`); } return; }
-  const j = {id: uid(), date: TODAY, src: 'video', ...R.rec};
+  if (R.rec.type === 'hfv') { if (VA.opt?.onSave) { const cb = VA.opt.onSave; cb({...R.rec, fps: VA.capFps}); closePane(); toast(`Sprint enregistré : 30 m en ${fx(R.rec.res.t30, 2)} s`); } return; }
+  const j = {id: uid(), date: TODAY, src: 'video', fps: VA.capFps || null, ...R.rec};
   if (await saveJumps([...jumps(), j])) {
     const b = jBest(j.type, j.side); toast(b && b.id === j.id ? `Nouveau record : ${jFmt(j)}` : `Enregistré : ${jFmt(j)}`, 4000);
     if (VA.opt?.onSave) { const cb = VA.opt.onSave; cb(j); closePane(); return; }
@@ -2526,10 +2527,10 @@ function hfvRender() {
 }
 async function hfvSave() {
   const free = HFW.runs.filter(r => !r.sled).sort((a, b) => b.res.Pmax - a.res.Pmax)[0]; if (!free) return; const lv = hfvLV();
-  const t = {type: 'hfv', date: TODAY, m: +HFW.m, h: +HFW.h, T: +HFW.T, splits: free.splits, ...Object.fromEntries(Object.entries(free.res).map(([k, v]) => [k, v == null ? null : +v.toFixed(4)])),
+  const t = {type: 'hfv', date: TODAY, fps: free.fps || null, m: +HFW.m, h: +HFW.h, T: +HFW.T, splits: free.splits, ...Object.fromEntries(Object.entries(free.res).map(([k, v]) => [k, v == null ? null : +v.toFixed(4)])),
     runs: HFW.runs.map(r => ({sled: r.sled || 0, mu: r.mu, vmax: +r.res.vmax.toFixed(3), F0: +r.res.F0.toFixed(3), t30: +r.res.t30.toFixed(3)})), ...(lv ? {L0: +lv.L0.toFixed(1)} : {})};
   S.tset = {...(S.tset || {}), tests: [...tests(), t]};
-  const js = [10, 20, 30].filter(d => free.split?.[d]).map(d => ({id: uid(), type: 'spr' + d, date: TODAY, src: 'video', t: +free.split[d].toFixed(3)}));
+  const js = [10, 20, 30].filter(d => free.split?.[d]).map(d => ({id: uid(), type: 'spr' + d, date: TODAY, src: 'video', fps: free.fps || null, t: +free.split[d].toFixed(3)}));
   if (await dbSet('settings/training', S.tset)) { if (js.length) await saveJumps([...jumps(), ...js]); toast('Profil force-vitesse en sprint enregistré'); closePane(); renderMod(); }
 }
 document.addEventListener('click', e => {
@@ -2537,7 +2538,7 @@ document.addEventListener('click', e => {
   if ((b = at('[data-hfstep]'))) { hfvGrab(); HFW.step = +b.dataset.hfstep; paneRender(); $('#pane-scroll').scrollTop = 0; return; }
   if ((b = at('[data-hfdel]'))) { HFW.runs.splice(+b.dataset.hfdel, 1); paneRender(); return; }
   if ((b = at('[data-hffilm]'))) { hfvGrab(); const sled = b.dataset.hffilm === '1' ? +HFW.sled || 0 : 0, mu = +HFW.mu || .35;
-    vaPane('hfv', {m: HFW.m, h: HFW.h, T: HFW.T, sled, mu, onSave: j => { HFW.runs.push({sled, mu, res: j.res, splits: j.splits, split: j.split}); restStart(sled ? 420 : 270); }}); return; }
+    vaPane('hfv', {m: HFW.m, h: HFW.h, T: HFW.T, sled, mu, onSave: j => { HFW.runs.push({sled, mu, res: j.res, splits: j.splits, split: j.split, fps: j.fps}); restStart(sled ? 420 : 270); }}); return; }
   if (at('[data-hfsave]')) { hfvSave(); return; }
 });
 /* ---------- guided protocols: 5RM, left/right symmetry, force-velocity ---------- */
@@ -2690,9 +2691,10 @@ async function jumpShareCheck() {
   try {
     const c = await caches.open('jump-share'), r = await c.match('./jump-share.txt'); if (!r) return;
     const txt = await r.text(); await c.delete('./jump-share.txt');
+    if (/assiette/.test(txt.slice(0, 4000)) && typeof rpArrive === 'function') { rpArrive(txt); return; }
     if (/^\s*\{/.test(txt) && /"buckets"|"events"/.test(txt.slice(0, 4000))) { go('R'); setTab('today'); render(); if (await awPhoneImport(txt)) scrPane('ph'); return; }
     go('T'); S.ttab = 'profile'; renderMod(true); await importJumps(txt); jumpsPane();
-  } catch (err) { toast('Import My Jump impossible : choisis le fichier dans Profil › Mes max en saut'); }
+  } catch (err) { toast('Import My Jump impossible : choisis le fichier dans Tests › À la main'); }
 }
 
 /* ---------- the method coach and the training diagnosis: rules over 2 to 4 weeks ---------- */
@@ -3080,6 +3082,7 @@ function aiContext() {
   L.push('\n## Planning du jour'); t(() => dayPlan(TODAY).forEach(x => L.push(`${x.a}–${x.b} ${plName(x.n)}`)));
   L.push('\n## Menu du jour'); t(() => (menuFor(TODAY) || []).forEach(x => L.push(`${x.meal || ''} · ${x.n}${x.g ? ' ' + Math.round(x.g) + ' g' : ''}${x.kcal ? ' · ' + Math.round(x.kcal) + ' kcal' : ''}`)));
   L.push('\n## Objectifs du jour'); t(() => L.push(JSON.stringify(fuelGoal(TODAY))));
+  if (typeof xForCoach === 'function') { L.push('\n## Tests et qualités physiques'); t(() => L.push(xForCoach())); }
   L.push('\n## Profil'); t(() => L.push(JSON.stringify(S.profile || {})));
   return L.join('\n');
 }
@@ -4345,7 +4348,7 @@ function vToday() {
         <div class="state"><span class="pill ${z}"><i></i>${ZONE[z]}</span><p class="small muted" style="width:100%;text-align:center">${ZONE_SUB[z]}</p></div>
         <div class="target"><span class="eyebrow">${high ? 'Jour d\'entraînement' : 'Jour de récupération'} · objectif d'effort</span><b>${tgt.lvl[2]} <span class="muted">· ${tgt.lvl[0]} à ${tgt.lvl[1]} sur 21</span></b><div class="effbar">${EFFORT.map(([a, b, n]) => `<span class="${n === tgt.lvl[2] ? 'on' : ''}" style="flex:${b - a}">${n}</span>`).join('')}</div>${effScale(effT)}</div>
       </article>
-      ${coachRecovery(rec, tgt, kG)}
+      ${coachRecovery(rec, tgt, kG)}${typeof xMatin === 'function' ? xMatin() : ''}
       ${recParts(kG)}${sleepParts(kG)}${effortParts()}
       ${rec?.ill ? '<div class="card ill"><b>Possible début d\'infection</b><p class="small" style="margin:6px 0 0">Ta respiration ou ta température de peau de la nuit sortent de ta normale. Journée calme, hydrate-toi, et pas d\'intensité tant que ça ne redescend pas.</p></div>' : ''}
       ${diagHtml(recDiag(), 'Tendances')}
@@ -4440,7 +4443,7 @@ function actBody(r) {
   const rpe = r.rpe || M(r.k, 'actRpe')?.[a.start];
   let h = `<div class="ahead"><span class="ic">${ICON[ic] || ICON.load}</span><span><b>${esc(r.name)}</b><span>${esc(cap(fmtDay(r.k)))}${r.t ? ' · ' + esc(tfr(r.t)) : ''}</span></span></div>
     <div class="atl">${tile(min ? durTxt(Math.round(min)) : null, '', 'Durée')}${tile(km ? fx(km, 1) : null, ' km', 'Distance')}${tile(spd ? (run ? paceOf(spd).replace(' /km', '') : fx(spd, 1)) : null, run ? ' /km' : ' km/h', run ? 'Allure moy.' : 'Vitesse moy.')}
-      ${tile(a.avgHr, ' bpm', 'FC moy.')}${tile(a.maxHr, ' bpm', 'FC max')}${tile(a.vmax ? fx(a.vmax, 1) : null, ' km/h', 'Vitesse max')}${tile(a.elev, ' m', 'Dénivelé +')}${tile(a.cad, run ? ' pas/min' : ' tr/min', 'Cadence')}${tile(a.kcal, ' kcal', 'Calories')}
+      ${tile(a.avgHr, ' bpm', 'FC moy.')}${tile(a.maxHr, ' bpm', 'FC max')}${tile(a.elev, ' m', 'Dénivelé +')}${tile(a.cad, run ? ' pas/min' : ' tr/min', 'Cadence')}${tile(a.kcal, ' kcal', 'Calories')}
       ${tile(rpe, '/10', 'RPE')}${tile(r.eff ? fx(r.eff, 1) : null, '/21', 'Effort')}${r.kind === 'track' && M(r.k, 'sprintM') ? tile(M(r.k, 'sprintM'), ' m', 'Sprint') : ''}</div>`;
   if (C && C.t?.length > 2) {
     const T = C.t, n = T.length, end = T[n - 1] || 1, step = Math.max(1, Math.ceil(n / 160)), I = [...Array(n).keys()].filter(i => i % step === 0 || i === n - 1);
@@ -5248,24 +5251,23 @@ function vRLib() {
 
 /* ---------- season progression, read from the data only ---------- */
 const PHASES = [['Sans impact', 'var(--fg3)'], ['Course aérobie', 'var(--blue)'], ['Course intense', 'var(--warn)'], ['Sprint', 'var(--bad)']];
-// Each run is classified from its own data: top speed and mean heart rate as a share of the cardiac reserve.
+// Each run is classified from its mean heart rate, as a share of the cardiac reserve. The watch's top speed is never used:
+// it is wrong indoors (no GPS). Sprinting comes from the metres noted in his own sessions (sprintM).
 // Pace over the whole session is useless here because sessions mix walking and running.
 function runLevel(a) {
   if (!/running|track/.test(a.type)) return 0;
   const r = restHr(), hrr = a.avgHr ? (a.avgHr - r) / (S.hrMax - r) : 0;
-  if ((a.vmax || 0) >= 28) return 3;
-  if ((a.vmax || 0) >= 20 || hrr >= .75) return 2;
-  return 1;
+  return hrr >= .75 ? 2 : 1;
 }
 function weekStats(s) {
-  let run = 0, spr = 0, pain = 0, vmax = 0, ph = 0;
+  let run = 0, spr = 0, pain = 0, ph = 0;
   for (let i = 0; i < 7; i++) {
     const k = addDays(s, i); if (k > TODAY) break;
-    for (const a of G(k, 'acts') || []) { const l = runLevel(a); if (l) { run += a.km || 0; vmax = Math.max(vmax, a.vmax || 0); ph = Math.max(ph, l); } }
+    for (const a of G(k, 'acts') || []) { const l = runLevel(a); if (l) { run += a.km || 0; ph = Math.max(ph, l); } }
     if (M(k, 'sprintM')) { spr += M(k, 'sprintM'); ph = 3; }
     pain = Math.max(pain, maxPain(k) ?? 0);
   }
-  return {run, spr, pain, vmax, ph};
+  return {run, spr, pain, ph};
 }
 function progression() {
   const start = S.profile?.seasonStart || '2026-08-31', cur = seasonWeek(TODAY), weeks = [];
@@ -5279,13 +5281,12 @@ function progression() {
   const rec7 = avgN('recovery', 7);
   const growth = (a, b) => b > 0 ? (a - b) / b * 100 : null;
   // Loading rule: volume +10 to 15 % a week, intensity +2.5 to 3 % a week at most.
-  const volKey = phase >= 3 ? 'spr' : 'run', gVol = growth(last?.[volKey], prev?.[volKey]), gInt = growth(last?.vmax, prev?.vmax);
+  const volKey = phase >= 3 ? 'spr' : 'run', gVol = growth(last?.[volKey], prev?.[volKey]);
   const C = [];
   const ok = (cond, label, detail) => C.push({cond, label, detail});
   ok(painFree >= 14 && !rising, 'Pas de douleur à 3/10 ou plus depuis 14 jours, et pas de douleur en hausse', rising ? 'douleur en hausse ces 3 jours' : `${painFree >= 60 ? 'plus de 60' : painFree} jours`);
   if (phase >= 1) {
     ok(gVol == null || gVol <= 15, `Volume ${phase >= 3 ? 'de sprint' : 'de course'} : +15 % maximum par semaine`, gVol == null ? 'pas encore 2 semaines à comparer' : sgn(gVol) + ' la semaine dernière');
-    ok(gInt == null || gInt <= 3, 'Intensité (vitesse max) : +3 % maximum par semaine', gInt == null ? 'pas encore 2 semaines à comparer' : sgn(gInt) + ' la semaine dernière');
   }
   ok(rec7 != null && rec7 >= 34, 'Récupération moyenne sur 7 jours au moins modérée', rec7 != null ? fx(rec7) + ' %' : '–');
   // Adaptive: a recent pain at 3/10 or a rising pain points one level down instead of up.
@@ -6944,7 +6945,9 @@ const rmTest = (ex, side = '', g = curGym()) => (machineEx(ex) && g ? S.tset?.rm
 function rmOf(ex, side = '', g = curGym()) {
   const t = rmTest(ex, side, g) || (side ? rmTest(ex, '', g) : null), mg = machineEx(ex) ? g : null;
   // His test, unless the sets he did after it show a higher max: the max follows his progress.
-  if (t) { const up = bestE1rm(ex, g, t.date); return up > +t.kg ? {kg: up, src: 'auto', since: t.date, g: mg} : {kg: +t.kg, src: 'test', date: t.date, g: mg}; }
+  if (t) { const no = S.tset?.rmNo?.[ex + side + (mg ? '@' + mg : '')] || '', up = bestE1rm(ex, g, no > (t.date || '') ? no : t.date, true);
+    // Only sets of 5 reps or fewer can beat a test, and never by more than 15 % (a typing mistake): see labo/one-max.js.
+    return up > +t.kg && up <= +t.kg * 1.15 ? {kg: up, src: 'auto', since: t.date, g: mg} : {kg: +t.kg, src: t.est ? 'auto' : 'test', date: t.date, g: mg}; }
   const a = bestE1rm(ex, g); return a ? {kg: a, src: 'auto', g: mg} : null;
 }
 // % of the max for a number of reps at an RPE (reps in reserve = 10 − RPE), the same Epley curve as the estimate.
@@ -7293,7 +7296,7 @@ function exHistory(id, g = curGym()) {
 // otherwise sets up to 12 reps are used. A set noted under RPE 6 counts as done to failure: the further from failure,
 // the less accurate the RPE (Zourdos et al. 2016), and a mistyped « RPE 2 » must never inflate the max.
 // from: only the sets done after that day (after a test).
-function bestE1rm(id, g = curGym(), from = '') {
+function bestE1rm(id, g = curGym(), from = '', strict = false) {
   let lo = 0, hi = 0;
   for (const {it, date} of exHistory(id, g)) if (date > from && unitOf(it) === 'reps') for (const s of it.sets || []) {
     const kg = +s.kg, r = +s.reps; if (!(kg > 0 && r > 0)) continue;
@@ -7301,7 +7304,7 @@ function bestE1rm(id, g = curGym(), from = '') {
     const v = e1rm(kg, r + (rpe >= 6 ? Math.max(0, 10 - rpe) : 0));
     if (r <= 5) lo = Math.max(lo, v); else if (r <= 12) hi = Math.max(hi, v);
   }
-  return lo || hi;
+  return strict ? lo : lo || hi;
 }
 // The RPE aimed at for a set (n = set number, from 0): written in the plan (rpe, rir, « 2 en réserve », « RPE 8 »,
 // « 70 % de ton effort »), else the RPE that the % and the reps give (Epley, like the max). Null when nothing says it.
@@ -7417,6 +7420,7 @@ document.addEventListener('click', async e => {
 // Wide screen with a mouse: the phone never matches, so the phone app does not change.
 const PCQ = matchMedia('(min-width: 980px) and (hover: hover) and (pointer: fine)');
 function isPC() { return matchMedia('(min-width: 980px) and (hover: hover) and (pointer: fine)').matches; }
+const XIC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="13" height="12" rx="3"/><path d="M15.5 10.8l6-3.3v9l-6-3.3z"/></svg>';
 const pcBar = m => m === 'R' ? document.querySelector('.tabbar:not([id])') : $('#tb-' + m);
 function pcNavHtml() {
   const cur = m => S.mod === m ? (m === 'R' ? S.tab : m === 'T' ? S.ttab : S.ftab) : null;
@@ -7424,6 +7428,7 @@ function pcNavHtml() {
     return `<div class="pcn-g" style="--c:${col}"><div class="pcn-h"><span class="l">${m}</span><span class="t">${esc(modName(m))}</span></div>${[...bar.querySelectorAll('[role=tab]')].filter(b => !b.hidden).map(b => { const t = b.dataset[k]; return `<button class="pcn-i${cur(m) === t ? ' on' : ''}" data-pcgo="${m}|${t}|${k}">${b.querySelector('svg')?.outerHTML || ''}<span>${esc(b.textContent.trim())}</span></button>`; }).join('')}</div>`; };
   return `<div class="pcn-top"><button class="pcn-brand" data-pcgo="home||"><b>TRF</b><span>Athletics</span></button></div>
     <button class="pcn-i${S.mod === 'home' ? ' on' : ''}" data-pcgo="home||" style="--c:var(--fg)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11l8-7 8 7v9a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1z"/></svg><span>Accueil</span></button>
+    ${typeof vTests === 'function' ? `<button class="pcn-i${S.mod === 'X' ? ' on' : ''}" data-pcgo="X||" style="--c:var(--fg)">${XIC}<span>Tests</span></button>` : ''}
     <div class="pcn-acts"><button class="pcn-i pcn-q" data-hday style="--c:var(--fg)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span>Questionnaire du jour</span></button><button class="pcn-i" data-hplan style="--c:var(--fg)">${CAL}<span>Planning</span></button><button class="pcn-i" data-hbilan style="--c:var(--fg)">${BILIC}<span>Bilan de la semaine</span></button><button class="pcn-i" data-hlog style="--c:var(--fg)">${BOOK}<span>Journal de bord</span></button></div>
     ${HOME_K.map(grp).join('')}
     <div class="pcn-foot"><button class="pcn-i" data-pcref style="--c:var(--fg)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg><span>Actualiser</span></button><button class="pcn-i" data-hmenu style="--c:var(--fg)">${BARS}<span>Menu et réglages</span></button></div>`;
@@ -7451,7 +7456,7 @@ document.addEventListener('click', e => {
   if (!b) return;
   const [m, t, k] = b.dataset.pcgo.split('|');
   if (S.sheet) closeSheet(); while (P.stack.length) closePane();
-  if (m === 'home') { if (S.mod !== 'home') go('home'); pcSync(); return; }
+  if (m === 'home' || m === 'X') { if (S.mod !== m) go(m); pcSync(); return; }
   if (S.mod !== m) go(m);
   if (t) pcBar(m)?.querySelector(`[data-${k}="${t}"]`)?.click();
   pcSync(); window.scrollTo(0, 0);
@@ -7502,7 +7507,7 @@ function go(mod, push = true) {
   S.mod = mod; document.documentElement.dataset.mod = mod; syncBars(); mmSet(mod);
   // Opening a part from the home page always lands on its first page.
   if (push && mod !== 'home') { if (mod === 'R') S.tab = 'today'; if (mod === 'T') S.ttab = 'today'; if (mod === 'N') { S.ftab = 'journal'; S.fday = TODAY; } }
-  ['home', 'T', 'N', 'R'].forEach(m => { $('#mod-' + m).hidden = m !== mod; });
+  ['home', 'T', 'N', 'R', 'X'].forEach(m => { const el = $('#mod-' + m); if (el) el.hidden = m !== mod; });
   fitTabbar();
   if (mod === 'R') setTab(S.tab); else renderMod(true);
   window.scrollTo(0, 0);
@@ -7510,12 +7515,12 @@ function go(mod, push = true) {
   if (push && mod !== 'home') try { history.pushState({mod}, ''); } catch (e) {}
   pcSync();
 }
-addEventListener('popstate', e => { if (POP_SKIP) { POP_SKIP = false; return; } if (PLFS.on && !S.sheet && !P.stack.length) { try { history.pushState({mod: S.mod, plan: true}, ''); } catch (err) {} return; } if (S.sheet) { closeSheet(true); return; } if (P.stack.length) { closePane(); if (!(typeof HXO !== 'undefined' && HXO.on && e.state?.hxo === HXO.tok)) try { history.pushState({mod: S.mod}, ''); } catch (err) {} return; } if ((e.state?.mod || 'home') === S.mod) return; go(e.state?.mod || 'home', false); });
+addEventListener('popstate', e => { if (POP_SKIP) { POP_SKIP = false; return; } if (typeof OL !== 'undefined' && OL.on) { if (e.state?.ol !== OL.on.tok) olClose(true); return; } if (PLFS.on && !S.sheet && !P.stack.length) { try { history.pushState({mod: S.mod, plan: true}, ''); } catch (err) {} return; } if (S.sheet) { closeSheet(true); return; } if (P.stack.length) { closePane(); if (!(typeof HXO !== 'undefined' && HXO.on && e.state?.hxo === HXO.tok)) try { history.pushState({mod: S.mod}, ''); } catch (err) {} return; } if ((e.state?.mod || 'home') === S.mod) return; go(e.state?.mod || 'home', false); });
 function renderMod(force) {
   if (S.mod === 'home' && (HP.el || HP.busy)) return;
-  const el = S.mod === 'home' ? $('#home-view') : S.mod === 'T' ? $('#t-view') : S.mod === 'N' ? $('#f-view') : null;
+  const el = S.mod === 'home' ? $('#home-view') : S.mod === 'T' ? $('#t-view') : S.mod === 'N' ? $('#f-view') : S.mod === 'X' ? $('#x-view') : null;
   if (!el) return;
-  const html = S.mod === 'home' ? vHome() : S.mod === 'T' ? vT() : vF();
+  const html = S.mod === 'home' ? vHome() : S.mod === 'X' ? vTests() : S.mod === 'T' ? vT() : vF();
   if (force || el._html !== html) { el.innerHTML = html; el._html = html; initCharts(el); pcLayout(el); }
   if (S.mod === 'home') { requestAnimationFrame(homeFit); const h = $('#hm-head'); if (h && !h._ro && window.ResizeObserver) { h._ro = new ResizeObserver(() => homeFit()); h._ro.observe(h); const c = h.querySelector('.hm-syn2'); if (c) h._ro.observe(c); } }
   const bar = S.mod === 'T' ? '#tb-T' : S.mod === 'N' ? '#tb-N' : null;
@@ -8011,8 +8016,9 @@ function painCoach() {
   let W = null, A = null;
   const cache = {};
   const sideScroll = el => { for (let n = el; n && n !== document.body; n = n.parentElement) if (n.scrollWidth > n.clientWidth + 4 && /(auto|scroll)/.test(getComputedStyle(n).overflowX)) return true; return false; };
-  const view = () => S.mod === 'R' ? $('#v-' + S.tab) : S.mod === 'T' ? $('#t-view') : S.mod === 'N' ? $('#f-view') : null;
-  const tabs = () => { if (S.mod === 'home') return window.TAB_XNB ? {B: [], i: -1, home: true} : null; const bar = S.mod === 'R' ? document.querySelector('.tabbar:not([id])') : $('#tb-' + S.mod); if (!bar) return null;
+  const view = () => S.mod === 'R' ? $('#v-' + S.tab) : S.mod === 'T' ? $('#t-view') : S.mod === 'N' ? $('#f-view') : S.mod === 'X' ? $('#x-view') : null;
+  // L'Accueil est à la place -1, la page Tests (à sa gauche) à la place -2.
+  const tabs = () => { if (S.mod === 'home' || S.mod === 'X') return window.TAB_XNB ? {B: [], i: S.mod === 'X' ? -2 : -1, home: S.mod === 'home', solo: true} : null; const bar = S.mod === 'R' ? document.querySelector('.tabbar:not([id])') : $('#tb-' + S.mod); if (!bar) return null;
     const B = [...bar.querySelectorAll('[role=tab]')].filter(b => !b.hidden && b.offsetParent !== null); return {B, i: B.findIndex(b => b.getAttribute('aria-selected') === 'true')}; };
   const tabKey = b => b.dataset.tab || b.dataset.mtab;
   // The neighbour page, drawn the same way as when it is open (kept a little while, so the swipe starts at once).
@@ -8028,7 +8034,7 @@ function painCoach() {
   }
   // After each page change, the two neighbours are prepared while the phone is idle.
   const idle = window.requestIdleCallback || (f => setTimeout(f, 300));
-  function warm() { const T = tabs(); if (!T || T.i < 0 || S.mod === 'home') return; const m = S.mod; [T.B[T.i - 1], T.B[T.i + 1]].forEach(b => b && idle(() => { if (S.mod === m) pageHtml(m, tabKey(b)); })); }
+  function warm() { const T = tabs(); if (!T || T.i < 0) return; const m = S.mod; [T.B[T.i - 1], T.B[T.i + 1]].forEach(b => b && idle(() => { if (S.mod === m) pageHtml(m, tabKey(b)); })); }
   window.tabWarm = () => { for (const k in cache) delete cache[k]; warm(); };
   // v205 : préparée aussi après un appui sur la barre du bas, un retour à l'Accueil ou un glissement (avant : seulement
   // après l'ancienne barre d'onglets, donc presque jamais prête).
@@ -8077,7 +8083,7 @@ function painCoach() {
     if (!W.on) {
       if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
       if (Math.abs(dx) < Math.abs(dy) * 1.2) { W = null; return; }   // vertical: ordinary scrolling
-      const T = tabs(); if (!T || (T.i < 0 && !T.home)) { W = null; return; }
+      const T = tabs(); if (!T || (T.i < 0 && !T.solo)) { W = null; return; }
       W.on = true; W.T = T; W.el = T.home ? $('#home-view') : view(); W.x = t.clientX; if (!W.el) { W = null; return; }
       W.el.style.willChange = 'transform'; W.s = W.el.getBoundingClientRect().width + GAP;
       W.nb = [nbOf(T, -1), nbOf(T, 1)]; W.gs = W.nb.map(n => n ? ghost(W.el, n) : null);
@@ -8224,7 +8230,7 @@ function tToday() {
       // The day's sessions are shown under their week, not up here.
       if (S.live || today.length) return ''; return `<p class="pmsg">${esc(trainMsg(p, done))}</p>`; })()}</header>
     <div class="stack">${live}${ask}
-      <div class="wk2 pc3"><div class="stack">${typeof adWrap === 'function' ? adWrap('gym', sc('gym')) : sc('gym')}${tMore('gym')}</div><div class="stack">${typeof adWrap === 'function' ? adWrap('track', sc('track')) : sc('track')}${tMore('track')}</div></div>
+      ${typeof xDue === 'function' ? xDue('home') : ''}<div class="wk2 pc3"><div class="stack">${typeof xDue === 'function' ? xDue('gym') : ''}${typeof xmCard === 'function' ? xmCard() : ''}${typeof adWrap === 'function' ? adWrap('gym', sc('gym')) : sc('gym')}${tMore('gym')}</div><div class="stack">${typeof xDue === 'function' ? xDue('track') : ''}${typeof adWrap === 'function' ? adWrap('track', sc('track')) : sc('track')}${typeof xPiste === 'function' ? xPiste() : ''}${tMore('track')}</div></div>
       ${coachCard()}
       ${main}
     </div>
@@ -8772,8 +8778,8 @@ function tProgress() {
         <p class="small muted" style="margin:6px 0 0">${V[4]}</p></div>
       <div class="pc6 tsx2"><div class="card"><span class="eyebrow">Tonnage en musculation</span><p class="small muted" style="margin:4px 0 0">Charge × répétitions de toutes tes séries, en tonnes.</p>${chart(B.map(b => ({k: b.a, v: b.ton / 1000, lab: b.lab, tip: b.tip})), {color: 'var(--accent)', bars: true, dec: 1, unit: 't', w: typeof isPC === 'function' && isPC() ? 340 : 180})}</div>
       <div class="card"><span class="eyebrow">Sprint</span><p class="small muted" style="margin:4px 0 0">Mètres de sprint, sans les gammes ni l'échauffement. Règle : pas plus de +15 % d'une semaine à l'autre.</p>${chart(B.map(b => ({k: b.a, v: b.m, lab: b.lab, tip: b.tip})), {color: 'var(--accent)', bars: true, dec: 0, unit: 'm', w: typeof isPC === 'function' && isPC() ? 340 : 180})}</div></div>
+      ${typeof mobTrend === 'function' ? mobTrend(B) : ''}
       ${musRows ? `<div class="card pc6"><div class="chead"><span class="eyebrow">Chaque muscle</span><span class="small muted">volume · intensité · évolution</span></div><div class="mrows">${musRows}</div></div>` : ''}
-      ${diagHtml(trainingDiag(), 'Diagnostic')}
       ${Object.keys(bests).length ? `<div class="card"><span class="eyebrow">Meilleurs chronos</span><ul class="exl">${Object.values(bests).sort((a, b) => a.dist - b.dist).map(b => `<li><span>${esc(exOf(b.ex).n)} ${b.dist} m</span><span>${fx(b.t, 2)} s · ${fx(b.dist / b.t * 3.6, 1)} km/h${b.shoes ? ' · ' + esc(b.shoes) : ''}${b.cond ? ' · ' + esc(b.cond) : ''}</span></li>`).join('')}</ul></div>` : ''}
       ${(() => { const km = {}; for (const l of L) if (l.shoes) for (const it of l.items || []) for (const r of it.reps || []) km[l.shoes] = (km[l.shoes] || 0) + (+r.dist || 0) / 1000; const e = Object.entries(km); return e.length ? `<div class="card"><span class="eyebrow">Chaussures</span><ul class="exl">${e.map(([n, v]) => `<li><span>${esc(n)}</span><span>${fx(v, 1)} km${/Pointes/.test(n) && v > 300 ? ' · à surveiller' : /Running/.test(n) && v > 600 ? ' · à changer bientôt' : ''}</span></li>`).join('')}</ul></div>` : ''; })()}
     </div>`;
@@ -8822,7 +8828,7 @@ function tBody() {
   return `
     <header class="top"><div class="sub">Charge, équilibres et symétrie</div><h1>Mon corps</h1></header>
     <div class="stack bcols"><div class="bcol pc3">${bodyCard() || '<div class="card empty"><b>Ton corps se colorera ici</b>Dès ta première séance enregistrée.</div>'}
-      ${sym.length ? `<div class="card"><span class="eyebrow">Gauche / droite</span>${sym.map(x => `<div class="musrow"><span>${esc(x.n)}</span><span class="small">D ${x.d} · G ${x.g}</span><b style="${x.gap > 10 ? 'color:var(--bad)' : ''}">${fx(x.gap, 1)} %</b></div>`).join('')}<p class="small muted" style="margin-top:6px">Au-delà de 10 % d'écart, travaille d'abord le côté faible. Tes tests se notent dans Profil.</p></div>` : ''}
+      ${sym.length ? `<div class="card"><span class="eyebrow">Gauche / droite</span>${sym.map(x => `<div class="musrow"><span>${esc(x.n)}</span><span class="small">D ${x.d} · G ${x.g}</span><b style="${x.gap > 10 ? 'color:var(--bad)' : ''}">${fx(x.gap, 1)} %</b></div>`).join('')}<p class="small muted" style="margin-top:6px">Au-delà de 10 % d'écart, travaille d'abord le côté faible. Tes tests se notent dans la page Tests, à gauche de l’Accueil.</p></div>` : ''}
       ${chainCard(st)}
       ${bal.length ? `<div class="card balc"><div class="chead"><span class="eyebrow">Équilibres · ${GRAN_TXT[S.mgran || 'week']} · ${esc(MSRC.find(x => x[0] === (S.msrc || 'all'))[1].toLowerCase())}</span>${bal.some(b => !b.off) ? foldBtn('bal') : ''}</div>${(() => { const F = b => { const [a, c] = sides[b.n], T = BAL_TXT[b.n]; return `<details class="bald${b.off ? ' off' : ''}"><summary><span>${esc(b.n)}</span><b>${fx(b.r, 2)}</b><em>${b.off ? 'à rééquilibrer' : 'correct'}</em></summary>
         <p class="small">${esc(T[0].replace('{P}', PER_TXT[S.mgran || 'week']))}</p><p class="small muted">${a.map(k => esc(v[k].n) + ' ' + fx(v[k].week)).join(' · ')} <b>contre</b> ${c.map(k => esc(v[k].n) + ' ' + fx(v[k].week)).join(' · ')}</p>${b.off ? `<p class="small"><b>Que faire :</b> ${esc(T[1])}</p>` : ''}</details>`; };
@@ -9154,6 +9160,7 @@ function coolSuggest(ed) {
 const coolDefault = ed => ['r_coh', ...coolSuggest(ed).filter(x => x.kind !== 'respi').slice(0, 2).map(x => x.id)];
 const warmText = w => w?.sel?.length ? WARM_G.map(([g, lab]) => { const L = w.sel.map(id => WX[id]).filter(x => x && x.g === g); return L.length ? `${lab} : ${L.map(x => x.n[0].toLowerCase() + x.n.slice(1) + ' (' + x.dose + ')').join(', ')}` : ''; }).filter(Boolean) : [];
 // En tableau (Oscar est dyslexique) : une ligne par exercice, l'étape à gauche, la dose à droite.
+const warmIds = L => [...(L.warm?.sel || []).filter(id => WX[id]), ...(L.warmX || []).map((_, k) => 'x' + k)];
 function warmTable(w, edit, live) {
   if (!w?.sel?.length && !live?.warmX?.length) return '';
   const ok = live?.warmOk || {}, ck = id => `<button type="button" class="wck" data-wok="${esc(id)}" aria-pressed="${!!ok[id]}" aria-label="Étape faite">${TICK}</button>`, cl = edit || live ? ' ed' : '';
@@ -9161,11 +9168,16 @@ function warmTable(w, edit, live) {
     return L.map((x, k) => `<div class="wtr${k ? '' : ' g1'}${cl}${ok[x.id] ? ' wdone' : ''}"><span class="wst">${k ? '' : esc(lab)}</span><span class="wex">${esc(x.n)}</span><span class="wdo">${esc(x.dose)}</span>${edit ? `<button type="button" class="wx" data-edws="${x.id}" aria-label="Retirer ${esc(x.n)}">×</button>` : live ? ck(x.id) : ''}</div>`).join(''); }).join('');
   const extra = (live?.warmX || []).map((x, k) => `<div class="wtr${k ? '' : ' g1'} ed${ok['x' + k] ? ' wdone' : ''}"><span class="wst">${k ? '' : 'Ajouté'}</span><span class="wex">${esc(x.n)}</span><span class="wdo">${esc(x.dose || '')}</span>${ck('x' + k)}</div>`).join('');
   const add = live ? `<div class="wadd"><input class="mini-in" data-wxn placeholder="Ajouter une étape" aria-label="Étape à ajouter"><input class="mini-in" data-wxd placeholder="Dose" aria-label="Dose"><button type="button" class="chip" data-wxadd>Ajouter</button></div>` : '';
-  return `<div class="wtab"><div class="wtr hd${cl}"><span>Étape</span><span>Exercice</span><span>Dose</span>${cl ? '<span></span>' : ''}</div>${rows}${extra}</div>${add}`;
+  // Décembre 2026 : un seul bouton en haut coche (ou décoche) tout l'échauffement, étapes ajoutées comprises.
+  const ids = live ? warmIds(live) : [], full = ids.length > 0 && ids.every(id => ok[id]);
+  const all = live ? `<button type="button" class="btn ghost wall${full ? ' on' : ''}" data-wokall aria-pressed="${full}">${TICK}<span>${full ? 'Tout décocher' : 'Tout cocher'}</span></button>` : '';
+  return `${all}<div class="wtab"><div class="wtr hd${cl}"><span>Étape</span><span>Exercice</span><span>Dose</span>${cl ? '<span></span>' : ''}</div>${rows}${extra}</div>${add}`;
 }
 document.addEventListener('click', e => {
   const L = S.live; if (!L) return; let b;
   if ((b = e.target.closest?.('[data-wok]'))) { const id = b.dataset.wok; L.warmOk = {...(L.warmOk || {}), [id]: !L.warmOk?.[id]}; if (L.warmOk[id]) { L.t0 ||= Date.now(); if (PREFS.haptic) navigator.vibrate?.(10); } saveLive(); paneRender(); return; }
+  if (e.target.closest?.('[data-wokall]')) { const ids = warmIds(L), on = !ids.every(id => L.warmOk?.[id]); L.warmOk = on ? Object.fromEntries(ids.map(id => [id, true])) : {};
+    if (on) L.t0 ||= Date.now(); if (PREFS.haptic) navigator.vibrate?.(on ? 14 : 6); saveLive(); paneRender(); return; }
   if (e.target.closest?.('[data-wxadd]')) { const n = document.querySelector('[data-wxn]')?.value.trim(), d = document.querySelector('[data-wxd]')?.value.trim(); if (!n) { toast('Écris l\'étape à ajouter'); return; } (L.warmX ||= []).push({n, dose: d || ''}); saveLive(); paneRender(); }
 });
 function coolTable(c, edit) {
@@ -9464,7 +9476,7 @@ function editBody() {
   const rest = (i, v, ph, it) => `<input class="mini-in big" inputmode="${it?.rests?.length > 1 ? 'text' : 'numeric'}" data-edrest="${i}" value="${it ? restsIn(it, restMask) : restMask(v)}" placeholder="${String(ph).replace(':', "'")}"${it ? ` title="Une récup par série : 1'30 / 1'30 / 3'00"` : ''}>`;
   LBL = itemLabels(ED.items); ED.items.forEach((x, j) => { if (x.tw) LBL[j] = ''; });
   const edItem = (it, i) => { const e = exOf(it.ex), rm = !trk && e.u === 'kg' ? rmOf(it.ex)?.kg : null, kg = rm && it.pct ? r25(rm * it.pct / 100 * recFactor().k) : null; return `<div class="exbox edx${it.link ? ' linked' : ''}" data-edi="${i}"><h3><span class="pcmv"><button type="button" data-edmv="${i}.-1" aria-label="Monter"${i ? '' : ' disabled'}>↑</button><button type="button" data-edmv="${i}.1" aria-label="Descendre"${i < ED.items.length - 1 ? '' : ' disabled'}>↓</button></span>${it.seq ? `Partie ${ED.items.slice(0, i + 1).filter(x => x.seq).length}<small>${esc(exOf(it.ex).cat)}</small>` : `${LBL[i] ? `<span class="exlbl">${LBL[i]}</span>` : ''}${esc(e.n)}<small>${esc(e.eq || e.cat)}</small>`}</h3>
-      ${e.t === 'test' ? `<div class="edrow" style="grid-template-columns:1fr"><label>Essais${num(i, 'reps', it.reps, '3')}</label></div><p class="hint" style="margin:4px 2px 0">Fait juste après l'échauffement. Pendant la séance, « Lancer le test » ouvre le protocole ; le résultat va dans Profil › Tests.</p>`
+      ${e.t === 'test' ? `<div class="edrow" style="grid-template-columns:1fr"><label>Essais${num(i, 'reps', it.reps, '3')}</label></div><p class="hint" style="margin:4px 2px 0">Fait juste après l'échauffement. Pendant la séance, « Lancer le test » ouvre le protocole ; le résultat va dans la page Tests.</p>`
       : it.ex === 'warmup' ? `<div class="edrow" style="grid-template-columns:1fr"><label>Minutes${num(i, 'min', it.min, '15')}</label></div>`
         : it.seq ? partBody(it, i, num, rest)
         : e.t === 'track' && it.tw === 'haies' ? hurdleRow(it, i, num, rest)
@@ -9830,7 +9842,7 @@ function liveBody() {
   const wt = warmText(L.warm), ct = coolText(L.cool), wn = (L.warm?.sel?.length || 0) + (L.warmX?.length || 0), wd = Object.values(L.warmOk || {}).filter(Boolean).length;
   return `${liveTimeCard()}${typeof formCard === 'function' ? formCard() : ''}${wt.length || L.warmX?.length ? `<details class="card wtxt" style="margin-top:12px"${doneSets && wd >= wn ? '' : ' open'}><summary class="eyebrow">Échauffement · ${warmMin(L.warm)} min${wn ? ` · <span class="wcnt${wd >= wn ? ' ok' : ''}">${wd}/${wn}</span>` : ''}</summary>${warmTable(L.warm, false, L)}</details>` : ''}
     ${ct.length ? `<details class="card wtxt" style="margin-top:8px"><summary class="eyebrow">Retour au calme, à la fin · ${L.cool.min} min</summary>${coolTable(L.cool)}</details>` : ''}
-    <div class="livehead"><span class="chiptag">${L.kind === 'gym' ? 'Musculation' : L.kind === 'class' ? 'Cours collectif' : 'Sprint'} · ${doneSets}/${all}</span>${gA ? `<b>${fx(gA.min)} min</b>` : ''}</div>
+    <div class="livehead"><span class="chiptag">${L.kind === 'gym' ? 'Musculation' : L.kind === 'class' ? 'Cours collectif' : 'Sprint'} · ${doneSets}/${all}</span>${gA ? `<b>${fx(gA.min)} min</b>` : ''}</div>${L.kind === 'track' && typeof xPiste === 'function' ? xPiste() : ''}${typeof xDue === 'function' && (L.kind === 'gym' || L.kind === 'track') ? xDue(L.kind) : ''}
     ${L.kind === 'track' ? `<div class="edrow" style="margin-top:10px;grid-template-columns:1fr 1fr"><label>Chaussures<select class="mini-in" data-lmeta="shoes">${['', 'Pointes carbone', 'Pointes', 'Running fractionné', 'Running long'].map(o => `<option${(L.shoes || '') === o ? ' selected' : ''}>${o}</option>`).join('')}</select></label><label>Lieu<select class="mini-in" data-lmeta="place">${['', ...PLACES].map(o => `<option${(L.place || '') === o ? ' selected' : ''}>${o}</option>`).join('')}</select></label><label>Conditions<select class="mini-in" data-lmeta="cond">${['', 'Piste, vent favorable', 'Piste, sans vent', 'Piste, vent contraire', 'Indoor', 'Pluie'].map(o => `<option${(L.cond || '') === o ? ' selected' : ''}>${o}</option>`).join('')}</select></label></div>` : ''}
     ${L.fill ? `<p class="small muted" style="margin:10px 4px 0">Tout est rempli comme prévu. Corrige ce qui a changé et décoche ce que tu n'as pas fait.</p>` : ''}
     ${L.kind === 'gym' && typeof isPC === 'function' && isPC() ? liveTable() : liveList()}
@@ -10204,7 +10216,7 @@ function rmList() {
 }
 function rmRow(e) {
       {
-      return (() => { if (machineEx(e.id)) { const per = GYMS.map(([g, n]) => [n, rmOf(e.id, '', g)]).filter(x => x[1]); return `<button class="rowbtn" data-tex="${e.id}"><span><b>${esc(e.n)}</b><span class="meta">${per.length ? per.map(([n, x]) => esc(n.replace('Decathlon ', '')) + ' ' + fx(x.kg, x.kg % 1 ? 1 : 0) + ' kg').join(' · ') : 'max par salle · pas encore de donnée'}</span></span><span class="kc">${per.length === 1 ? fx(per[0][1].kg, per[0][1].kg % 1 ? 1 : 0) + ' kg' : per.length ? per.length + ' salles' : '–'}</span></button>`; } const r = rmOf(e.id, '', null); return `<button class="rowbtn" data-tex="${e.id}"><span><b>${esc(e.n)}</b><span class="meta">${r ? (r.src === 'test' ? 'test du ' + esc(fmtShort(r.date)) : 'estimé') : 'pas encore de donnée'}${UNI.includes(e.id) && (rmTest(e.id, '|D') || rmTest(e.id, '|G')) ? ' · D ' + (rmTest(e.id, '|D')?.kg ?? '–') + ' / G ' + (rmTest(e.id, '|G')?.kg ?? '–') : ''}</span></span><span class="kc">${r ? fx(r.kg, r.kg % 1 ? 1 : 0) + ' kg' : '–'}</span></button>`; })();
+      return (() => { if (machineEx(e.id)) { const per = GYMS.map(([g, n]) => [n, rmOf(e.id, '', g)]).filter(x => x[1]); return `<button class="rowbtn" ${typeof xrPane === 'function' ? 'data-xrm' : 'data-tex'}="${e.id}"><span><b>${esc(e.n)}</b><span class="meta">${per.length ? per.map(([n, x]) => esc(n.replace('Decathlon ', '')) + ' ' + fx(x.kg, x.kg % 1 ? 1 : 0) + ' kg').join(' · ') : 'max par salle · pas encore de donnée'}</span></span><span class="kc">${per.length === 1 ? fx(per[0][1].kg, per[0][1].kg % 1 ? 1 : 0) + ' kg' : per.length ? per.length + ' salles' : '–'}</span></button>`; } const r = rmOf(e.id, '', null); return `<button class="rowbtn" ${typeof xrPane === 'function' ? 'data-xrm' : 'data-tex'}="${e.id}"><span><b>${esc(e.n)}</b><span class="meta">${r ? (r.src === 'test' ? 'test du ' + esc(fmtShort(r.date)) : 'estimé') : 'pas encore de donnée'}${UNI.includes(e.id) && (rmTest(e.id, '|D') || rmTest(e.id, '|G')) ? ' · D ' + (rmTest(e.id, '|D')?.kg ?? '–') + ' / G ' + (rmTest(e.id, '|G')?.kg ?? '–') : ''}</span></span><span class="kc">${r ? fx(r.kg, r.kg % 1 ? 1 : 0) + ' kg' : '–'}</span></button>`; })();
   }
 }
 // The load on each muscle over 7 days, against its weekly limit, and the balance between opposite groups.
@@ -10691,10 +10703,10 @@ function fJournal() {
         <div class="calring"><div class="rw">${ring(t.kcal, g.kcal, 'var(--accent)', 'lg')}<b>${fx(Math.abs(left))}<small>${left >= 0 ? 'kcal restantes' : 'kcal en trop'}</small></b></div>
           <div class="calrows"><div><span class="muted">Objectif du jour</span><b>${fx(g.kcal)} kcal</b></div><div><span class="muted">Déjà mangé${k === TODAY ? ' à cette heure' : ''}</span><b>${fx(t.kcal)} kcal</b></div><div><span class="muted">${left >= 0 ? 'Reste à manger' : 'Au-dessus de l\'objectif'}</span><b style="color:${left >= 0 || left > -100 ? 'var(--accent)' : 'var(--warn)'}">${left >= 0 ? fx(left) : '+' + fx(-left)} kcal</b></div></div></div>
         ${t.next ? `<p class="small muted fnext">Prochain repas : <b>${esc(mealLab(t.next.m, k))}</b> à ${tfr(t.next.a)} · ${fx(t.next.kcal)} kcal prévues</p>` : ''}
-        <div class="macros">${macro('Protéines', t.p, g.p, '#E0352B')}${macro('Glucides', t.c, g.c, '#2F7BF5')}${macro('Lipides', t.f, g.f, '#E8900A')}</div>
+        ${typeof repDayBars === 'function' ? repDayBars(k, t) : `<div class="macros">${macro('Protéines', t.p, g.p, '#E0352B')}${macro('Glucides', t.c, g.c, '#2F7BF5')}${macro('Lipides', t.f, g.f, '#E8900A')}</div>`}
       </article>
       ${k === TODAY ? coachNutrition(k) : ''}
-      ${d.fromPlan ? '<p class="small muted" style="margin:0 4px">' + (d.hist ? `Rempli avec ton plan de la semaine ${seasonWeek(k)}.` : 'Rempli avec ton plan alimentaire.') + ' Change seulement ce qui diffère : touche un aliment pour modifier la quantité ou le retirer.</p>' : ''}
+      ${d.fromPlan ? '<p class="small muted" style="margin:0 4px">' + (d.hist ? `Rempli avec ton plan de la semaine ${seasonWeek(k)}.` : 'Rempli avec ton plan alimentaire.') + ' Change seulement ce qui diffère : touche un repas pour l\'ouvrir.</p>' : ''}
       ${(() => { const now = k === TODAY ? new Date().getHours() * 60 + new Date().getMinutes() : k < TODAY ? 9999 : -1;
         const L = MEALS.map(([m]) => ({m, a: mealBlk(m, k)?.a || null})), at = L.map(x => x.a ? tmin(x.a) : null);
         // Le repas en cours : le dernier dont l'heure est passée (jusqu'à l'heure du suivant).
@@ -10702,10 +10714,13 @@ function fJournal() {
         return `<div class="mtl">${L.map(({m, a}, j) => { const lab = mealLab(m, k), its = (d.items || []).map((it, i) => ({...it, i})).filter(it => it.meal === m), kc = its.reduce((s, it) => s + it.kcal, 0);
         const hasY = y.some(it => it.meal === m), hasP = k >= FUEL_PLAN_FROM && menuFor(k).some(it => it.meal === m);
         const st = j === cur ? 'now' : (at[j] != null && at[j] <= now) || k < TODAY ? 'past' : 'next';
+        if (typeof repPane === 'function') return `<section class="mtl-i ${st}"><button type="button" class="rpopen" data-repm="${m}"><span class="mtl-h"><span class="mtl-dot" aria-hidden="true"></span><span class="mtl-t">${a ? tfr(a) : ''}</span><b>${esc(lab)}</b><small>${kc ? fx(kc) + ' kcal' : ''}</small>${ICON.chev}</span>
+          <span class="list meal">${its.length ? its.map(it => `<span class="rowbtn"><span><b>${esc(it.n)}</b><span class="meta">${fx(it.g)} g · P ${fx(it.p)} · G ${fx(it.c)} · L ${fx(it.f)}</span></span><span class="kc">${fx(it.kcal)}</span></span>`).join('') : '<span class="rowbtn"><span class="meta">Rien pour l\'instant</span></span>'}</span></button></section>`;
         return `<section class="mtl-i ${st}"><div class="mtl-h"><span class="mtl-dot" aria-hidden="true"></span><span class="mtl-t">${a ? tfr(a) : ''}</span><b>${esc(lab)}</b><small>${kc ? fx(kc) + ' kcal' : ''}</small></div>
           <div class="list meal">${its.map(it => `<button class="rowbtn" data-fitem="${it.i}"><span><b>${esc(it.n)}</b><span class="meta">${fx(it.g)} g · P ${fx(it.p)} · G ${fx(it.c)} · L ${fx(it.f)}</span></span><span class="kc">${fx(it.kcal)}</span></button>`).join('')}
           <button class="addbtn" data-fadd="${m}">+ Ajouter un aliment</button>${!its.length && hasP ? `<button class="addbtn" data-fplanmeal="${m}" style="color:var(--fg2);font-weight:500">Remettre le ${lab.toLowerCase()} du plan</button>` : ''}${!its.length && hasY ? `<button class="addbtn" data-fcopy="${m}" style="color:var(--fg2);font-weight:500">Reprendre le ${lab.toLowerCase()} de la veille</button>` : ''}</div></section>`; }).join('')}</div>`; })()}
       <div class="card"><span class="eyebrow">Carences possibles <small style="text-transform:none;letter-spacing:0;font-weight:500">de la plus à la moins importante</small></span>${carenceHtml()}</div>
+      ${k === TODAY && typeof xEau === 'function' ? xEau() : ''}
       <div class="card wfood"><div><span class="eyebrow">Aliment de la semaine</span><p style="margin:6px 0 0"><b>${esc(weekFood()[0])}</b></p><p class="small muted" style="margin:4px 0 0">${esc(weekFood()[1])}.</p></div><button type="button" class="chip on" data-fweek>+ Ajouter</button></div>
     </div>
     ${detailsBox(g.fromPlan ? 'Objectifs = les totaux de ton plan alimentaire, identiques chaque jour. Le calcul de ta dépense est dans Objectifs.' : `Objectifs de la semaine calculés sur ton poids Withings (${fx(g.w, 1)} kg) et ta dépense. Détail dans Objectifs.`)}${footer()}`;
@@ -11566,7 +11581,7 @@ document.addEventListener('click', async e => {
   if (b.dataset.fqfav != null) paneRender(); else { const r = $('#ff-res'); if (r) r.innerHTML = foodResults($('#ff-q')?.value || ''); }
 }, true);
 async function saveFset(patch) { Object.assign(S.fset, patch); renderMod(); await dbSet('settings/fuel', {...S.fset, updatedAt: new Date().toISOString()}); }
-async function saveDay(k, d) { delete d.fromPlan; S.fuel[k] = d; renderMod(); await dbSet('fuel/' + k, {...d, date: k, updatedAt: new Date().toISOString()}); }
+async function saveDay(k, d) { delete d.fromPlan; S.fuel[k] = d; renderMod(); if (P.stack.at(-1)?.rep) paneRender(); await dbSet('fuel/' + k, {...d, date: k, updatedAt: new Date().toISOString()}); }
 
 /* ---------- Fuel: add a food ---------- */
 let OFF = {q: '', res: [], t: null};
@@ -11657,9 +11672,9 @@ function qtyPane(f, meal, editIndex) {
     const t = tot(), d = structuredClone(fday(S.fday)); d.items ||= [];
     const it = {n: f.n, g, kcal: Math.round(t.kcal), p: +t.p.toFixed(1), c: +t.c.toFixed(1), f: +t.f.toFixed(1), meal: editIndex != null ? d.items[editIndex].meal : meal, food: f.id || null};
     if (editIndex != null) d.items[editIndex] = it; else d.items.push(it);
-    closeAllPanes(); await saveDay(S.fday, d); toast(editIndex != null ? 'Modifié' : `${f.n} ajouté`);
+    if (typeof repBack !== 'function' || !repBack()) closeAllPanes(); await saveDay(S.fday, d); toast(editIndex != null ? 'Modifié' : `${f.n} ajouté`);
   },
-  del: async () => { const d = structuredClone(fday(S.fday)); d.items.splice(editIndex, 1); closeAllPanes(); await saveDay(S.fday, d); toast('Retiré du journal'); }, fav: () => f});
+  del: async () => { const d = structuredClone(fday(S.fday)); d.items.splice(editIndex, 1); if (typeof repBack !== 'function' || !repBack()) closeAllPanes(); await saveDay(S.fday, d); toast('Retiré du journal'); }, fav: () => f});
 }
 function newFood(name, id, opt = {}) {
   const f = id ? {...S.foods[id]} : {id: uid(), n: name || '', kcal: '', p: '', c: '', f: '', g: 100, ...(opt.code ? {code: opt.code} : {})};

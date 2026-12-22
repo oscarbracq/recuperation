@@ -41,18 +41,29 @@ const HX_Q = [
 const hxSc = (x, a, b) => Math.round(Math.max(0, Math.min(100, (x - a) / (b - a) * 100)));
 const hxNum = s => parseFloat(String(s || '').replace(/''|"|″|’/g, '.').replace(',', '.')) || null;
 const hxBack = D => addDays(D, -HX_WIN);
-// Le meilleur saut ou sprint des 6 mois avant la date D. Les valeurs impossibles (au-delà du record des meilleurs
-// sprinteurs : squat jump > 70 cm, CMJ > 78 cm) viennent d'une image mal marquée : elles sont écartées.
-const HX_MAXH = {sj: 70, cmj: 78, abk: 85};
-const hxJ = (type, D) => { const L = jumps().filter(j => j.type === type && j.date <= D && j.date >= hxBack(D) && jVal(j) > 0 && !(HX_MAXH[type] && +j.h > HX_MAXH[type])); return L.sort((a, b) => jVal(b) - jVal(a))[0] || null; };
-// Le max connu à la date D : la fiche du max si elle date d'avant D, sinon le dernier test de RM d'avant D.
+// Seuls les résultats sûrs comptent (labo/one-fiab.js) ; les autres sont montrés « à confirmer », avec leur raison.
+const hxIn = (o, D) => o.date <= D && o.date >= hxBack(D);
+// Le meilleur saut ou sprint sûr des 6 mois avant la date D.
+const hxJ = (type, D) => { const A = jumps(); return A.filter(j => j.type === type && !(+j.add > 0) && hxIn(j, D) && xfJump(j, A).ok).sort((a, b) => jVal(b) - jVal(a))[0] || null; };
+// Le max connu à la date D (moins de 6 mois) : la fiche du max, sinon le dernier test de 1 à 5 répétitions.
 function hxRm(id, D) {
   const c = S.tset?.rm?.[id], L = [];
-  if (c?.kg && (!c.date || c.date <= D)) L.push({kg: +c.kg, date: c.date || ''});
-  for (const t of tests()) if (t.type === '5rm' && t.ex === id && t.date <= D) L.push({kg: Math.round(e1rm(+t.kg, +t.reps || 5)), date: t.date});
+  if (c?.kg && c.date && !c.est && hxIn(c, D)) L.push({kg: +c.kg, date: c.date});
+  for (const t of tests()) if (t.type === '5rm' && t.ex === id && hxIn(t, D) && xfRm(t).ok) L.push({kg: Math.round(e1rm(+t.kg, +t.reps || 5)), date: t.date});
   return L.sort((a, b) => b.date.localeCompare(a.date))[0] || null;
 }
-const hxLast = (type, D) => tests().filter(t => t.type === type && t.date <= D).sort((a, b) => b.date.localeCompare(a.date))[0] || null;
+const hxT = (type, D, ok) => tests().filter(t => t.type === type && hxIn(t, D) && (!ok || ok(t).ok)).sort((a, b) => b.date.localeCompare(a.date));
+// Ce qui existe mais ne compte pas encore pour ce test : {txt, date, why}, le plus récent d'abord.
+function hxDoubt(id, D = TODAY) {
+  const t = HX_Q.flatMap(q => q.T).find(x => x.id === id), A = jumps();
+  if (t?.jt) { const j = A.filter(j => j.type === t.jt && !(+j.add > 0) && hxIn(j, D) && !xfJump(j, A).ok).sort((a, b) => b.date.localeCompare(a.date))[0]; return j ? {txt: jFmt(j).split(' · ')[0], date: j.date, why: xfJump(j, A).why, jt: t.jt} : null; }
+  if (id === 'pmax') { const f = hxT('fv', D)[0], x = f && xfFv(f), r = f && fvProfile(f); return f && !x.ok ? {txt: r ? fx(r.Pmax, 1) + ' W/kg' : 'profil', date: f.date, why: x.why} : null; }
+  if (id === 'f0' || id === 'vmax') { const h = hxT('hfv', D)[0], x = h && xfHfv(h); if (h && !x.ok) return {txt: id === 'f0' ? fx(+h.F0, 1) + ' N/kg' : fx(+h.vmax, 2) + ' m/s', date: h.date, why: x.why};
+    if (id === 'vmax') { const y = hxT('fly', D)[0], z = y && xfFly(y), r = hxRaw('vmax', D); if (y && (!z.ok || (r?.est && y.v < r.x * .95))) return {txt: fx(+y.v, 2) + ' m/s', date: y.date, why: z.ok ? 'moins vite que ton 100 m, pas à fond' : z.why}; } }
+  const RM = {squat: ['squat'], hipthrust: ['hipthrust'], dl: ['deadlift', 'hbdl']}[id];
+  if (RM && !hxRaw(id, D)) { const c = RM.map(x => S.tset?.rm?.[x]).filter(x => x?.kg).sort((a, b) => (b.date || '').localeCompare(a.date || ''))[0]; if (c) return {txt: fx(+c.kg) + ' kg', date: c.date || '', why: c.date ? 'plus de 6 mois, à refaire' : 'date inconnue'}; }
+  return null;
+}
 // La valeur de chaque test à la date D : {x, date, txt, est}.
 function hxRaw(id, D) {
   const bw = bodyKg(), F = (x, n) => fx(x, n);
@@ -61,10 +72,14 @@ function hxRaw(id, D) {
   if (id === 'hipthrust') return rel(hxRm('hipthrust', D));
   if (id === 'dl') { const a = hxRm('deadlift', D), b = hxRm('hbdl', D), bb = b ? {kg: Math.round(b.kg / 1.05), date: b.date, tb: b.kg} : null, m = [a, bb].filter(Boolean).sort((x, y) => y.kg - x.kg)[0];
     const o = rel(m); if (o && m.tb) o.txt = `trap bar ${fx(m.tb)} kg ≈ ${fx(m.kg)} kg au soulevé · ${fx(m.kg / bw, 2)} × ton poids`; return o; }
-  if (id === 'pmax') { const t = hxLast('fv', D), r = t ? fvProfile(t) : null; return r && t.date >= hxBack(D) ? {x: r.Pmax, date: t.date, txt: `${F(r.Pmax, 1)} W/kg`} : null; }
-  if (id === 'f0' || id === 'vmax') { const t = hxLast('hfv', D); if (t && t.date >= hxBack(D) && +t[id === 'f0' ? 'F0' : 'vmax'] > 0) { const x = +t[id === 'f0' ? 'F0' : 'vmax']; return {x, date: t.date, txt: id === 'f0' ? `${F(x, 1)} N/kg` : `${F(x, 2)} m/s`}; }
-    if (id === 'vmax') { const sp = S.profile?.sprinter || {}, t100 = hxNum(sp.pb100); if (t100 && (!sp.pb100Date || sp.pb100Date <= D)) { const x = 1.18 * 100 / t100; return {x, date: sp.pb100Date || '', txt: `≈ ${F(x, 2)} m/s, estimée depuis ton 100 m en ${F(t100, 2)}`, est: true}; } }
-    return null; }
+  if (id === 'pmax') { const t = hxT('fv', D, xfFv)[0], r = t ? fvProfile(t) : null; return r ? {x: r.Pmax, date: t.date, txt: `${F(r.Pmax, 1)} W/kg`} : null; }
+  if (id === 'f0') { const t = hxT('hfv', D, xfHfv)[0]; return t ? {x: +t.F0, date: t.date, txt: `${F(+t.F0, 1)} N/kg`} : null; }
+  // La vitesse max : la plus haute mesurée (30 m filmé ou passage lancé à la cellule photo). Un test nettement moins rapide que
+  // ce que dit ton 100 m officiel n'était pas à fond : on garde alors l'estimation du 100 m, marquée « estimée ».
+  if (id === 'vmax') { const h = hxT('hfv', D, xfHfv)[0], y = hxT('fly', D, xfFly).sort((a, b) => b.v - a.v)[0], sp = S.profile?.sprinter || {}, t100 = hxNum(sp.pb100);
+    const m = [h && {x: +h.vmax, date: h.date, txt: `${F(+h.vmax, 2)} m/s · 30 m filmé`}, y && {x: +y.v, date: y.date, txt: `${F(+y.v, 2)} m/s · ${F(+y.d)} m lancés`}].filter(Boolean).sort((a, b) => b.x - a.x)[0] || null;
+    const e = t100 && (!sp.pb100Date || sp.pb100Date <= D) ? {x: 1.18 * 100 / t100, date: sp.pb100Date || '', txt: `≈ ${F(118 / t100, 2)} m/s, estimée par ton 100 m`, est: true} : null;
+    return m && (!e || m.x >= e.x * .95) ? m : e || m; }
   if (id === 'ratio') { const sp = S.profile?.sprinter || {}, a = hxNum(sp.pb60), b = hxNum(sp.pb100); return a && b && (!sp.pb100Date || sp.pb100Date <= D) ? {x: b / a, date: sp.pb100Date || '', txt: `${F(b, 2)} ÷ ${F(a, 2)} = ${F(b / a, 3)}`} : null; }
   const t = HX_Q.flatMap(q => q.T).find(x => x.id === id), j = t?.jt ? hxJ(t.jt, D) : null; if (!j) return null;
   const x = t.f === 't' ? +j.t : t.f === 'rsi' ? +j.rsi : t.f === 'd' ? +j.d : +j.h;
@@ -109,35 +124,26 @@ const hxDate = d => d ? fmtShort(d) : 'date inconnue';
 
 /* ---------- La carte de Profil : l'hexagone en grand, Jour · Semaine · Mois · Année (Mois par défaut) ---------- */
 function hxCardIn() {
-  const Q = hxVals(), p = hxPer(), D = addDays(TODAY, -p[2]), O = hxOld(Q, D), none = O.every(o => o.s == null), same = Q.every((q, i) => q.s === O[i].s);
+  const Q = hxVals(), p = hxPer(), D = addDays(TODAY, -p[2]), O = hxOld(Q, D), none = O.every(o => o.s == null);
   return `<div class="chead"><span class="eyebrow">Tes qualités physiques</span></div>
     <div class="seg hxseg" role="group" aria-label="Comparer avec">${HXP.map(([k, l]) => `<button type="button" data-hxper="${k}" aria-pressed="${k === HXS.per}">${l}</button>`).join('')}</div>
     ${hxSvg(Q, none ? null : O)}
     <div class="hxleg"><span><i class="now"></i>Aujourd'hui</span><span><i class="old"></i>${esc(cap(p[3]))}</span></div>
-    <p class="small muted hxhint" data-tip="1">${none ? `Pas encore de test ${esc(p[3])}. ` : same ? 'Aucun test nouveau sur cette période. ' : ''}Touche une qualité pour la voir en grand et faire ses tests.</p>`;
+    ${(() => { const T = Q.flatMap(q => q.T), n = T.filter(t => t.r).length, d = T.filter(t => hxDoubt(t.id)).length; return `<button type="button" class="hxsrc" data-hxsrc><span><b>D'où viennent ces notes ?</b><small>${n} résultat${n > 1 ? 's' : ''} sûr${n > 1 ? 's' : ''}${d ? ` · ${d} à confirmer` : ''}</small></span>${ICON.chev}</button>`; })()}`;
 }
 const hxCard = () => `<div class="card hxpro" id="hxcard">${hxCardIn()}</div>`;
 
 /* ---------- Une qualité en grand : tout l'écran passe au noir (barre du téléphone comprise), l'hexagone grandit et
    tourne pour coucher la qualité vers la droite, son nom au bout de l'axe gradué. En haut : Jour · Semaine · Mois · Année. ---------- */
-const HX_GO = {
-  force: [['data-t5start', 'Test de force maximale', 'Test de RM · de 1 à 5RM, ton 1RM calculé, squat, hip thrust, soulevé de terre'], ['data-rmlist', 'Noter un max à la main', 'Max musculation · un test fait ailleurs ou un ancien record']],
-  explo: [['data-vatest="cmj"', 'Test de détente verticale', 'CMJ filmé · mains sur les hanches, avec contre-mouvement'], ['data-vatest="sj"', 'Test de détente sans élan', 'Squat jump filmé · départ arrêté, genoux à 90°'], ['data-tfvstart', 'Test de puissance en saut', 'Profil force-vitesse vertical · squat jumps chargés filmés, méthode Samozino']],
-  react: [['data-vatest="dj"', 'Test de rebond', 'Drop jump filmé · RSI, temps de contact, raideur'], ['data-vatest="rj105"', 'Test de rebonds enchaînés', 'Test 10/5 · moyenne de tes 5 meilleurs RSI'], ['data-vatest="rsimod"', 'Test de saut rapide', 'RSI modifié · hauteur du CMJ ÷ temps jusqu\'au décollage']],
-  acc: [['data-thfvstart', 'Test d\'accélération et de vitesse max', 'Profil force-vitesse en sprint · 30 m filmé, donne 10 m, 30 m, F0 et Vmax'], ['data-vatest="sprint"', 'Test de vitesse chronométré', 'Tests de sprint · 10, 20, 30, 60 m et 5-0-5, à la vidéo']],
-  vmax: [['data-thfvstart', 'Test d\'accélération et de vitesse max', 'Profil force-vitesse en sprint · 30 m filmé, donne ta Vmax']],
-  send: []};
 const HXO = {on: false, k: null, el: null, busy: false};
 function hxoPanel(k) {
-  const Q = hxVals(), i = Q.findIndex(q => q.k === k), q = Q[i], p = hxPer(), O = hxOld(Q, addDays(TODAY, -p[2])), d = q.s != null && O[i].s != null ? q.s - O[i].s : null, notes = q.T.filter(t => t.jt);
+  const Q = hxVals(), i = Q.findIndex(q => q.k === k), q = Q[i], p = hxPer(), O = hxOld(Q, addDays(TODAY, -p[2])), d = q.s != null && O[i].s != null ? q.s - O[i].s : null;
   return `<div class="hxo-score"><b>${q.s ?? '–'}</b><span>/ 100</span>${d ? `<em class="${d > 0 ? 'hxu' : 'hxdn'}">${d > 0 ? '+' : '−'}${Math.abs(d)} ${esc(p[3].replace('il y a ', 'en '))}</em>` : ''}</div>
     <p class="hxo-sub">${q.s != null ? `${q.n0} test${q.n0 > 1 ? 's' : ''} sur ${q.T.length}${q.est ? ' · estimée' : ''} · dernier le ${esc(hxDate(q.date))}` : 'à tester : fais un des tests plus bas'}</p>
     <p class="hxo-why">${esc(q.q.why)}</p>
     <div class="sec-label">Ce qui compte dans ta note</div>
-    <div class="hxtt">${q.T.map(t => `<div class="hxtr${t.r ? '' : ' off'}"><span><b>${esc(t.n)}</b><small>${t.r ? esc(t.r.txt) + ' · ' + esc(hxDate(t.r.date)) : 'pas encore testé'}</small></span><span class="hxsc">${t.sc ?? '–'}</span><small class="hxref">0 = ${esc(fx(t.a, t.a % 1 ? 2 : 0))} · 100 = ${esc(fx(t.b, t.b % 1 ? 2 : 0))} ${esc(t.u)} · compte pour ${Math.round(t.w * 100)} %</small></div>`).join('')}</div>
-    ${HX_GO[k].length ? `<div class="sec-label">Les tests à faire</div><div class="list">${HX_GO[k].map(([a, n, s]) => `<button type="button" class="rowbtn" ${a}><span><b>${esc(n)}</b><span class="meta">${esc(s)}</span></span>${ICON.chev}</button>`).join('')}</div>`
-      : '<p class="small hxo-why">Pas de test à faire : elle se met à jour avec tes courses (ta fiche FFA). Un 60 m et un 100 m de la même saison la rendent plus juste.</p>'}
-    ${notes.length ? `<div class="sec-label">Noter un résultat à la main</div><div class="list hxnote">${notes.map(t => `<div class="row"><label for="hxn-${t.id}">${esc(t.n)}</label><span><input class="mini-in" id="hxn-${t.id}" inputmode="decimal" style="width:76px" placeholder="${esc(t.f === 't' ? 's' : t.f === 'rsi' ? 'RSI' : 'cm')}"> <button type="button" class="chip" data-hxnote="${t.jt}|${t.f}|${t.id}">Noter</button></span></div>`).join('')}</div><p class="small muted" data-tip="1" style="margin:6px 4px 0">Un test fait dans l'appli se note tout seul. À la main : pour un test mesuré ailleurs (cellules, My Jump, plateforme).</p>` : ''}
+    <div class="hxtt">${q.T.map(t => { const x = hxDoubt(t.id); return `<div class="hxtr${t.r ? '' : ' off'}"><span><b>${esc(t.n)}</b>${t.r || !x ? `<small>${t.r ? esc(t.r.txt) + ' · ' + esc(hxDate(t.r.date)) : 'pas encore testé'}</small>` : ''}${x ? `<small class="hxdb">${esc(x.txt)} : ${esc(x.why)}</small>` : ''}</span><span class="hxsc">${t.sc ?? '–'}</span><small class="hxref">0 = ${esc(fx(t.a, t.a % 1 ? 2 : 0))} · 100 = ${esc(fx(t.b, t.b % 1 ? 2 : 0))} ${esc(t.u)} · compte pour ${Math.round(t.w * 100)} %</small></div>`; }).join('')}</div>
+    ${k === 'send' ? '<p class="small hxo-why">Pas de test à faire : elle se met à jour avec tes courses (ta fiche FFA).</p>' : `<button type="button" class="btn hxgo" data-xq="${k}">Faire un test</button>`}
     <p class="small muted" data-tip="1" style="margin:14px 4px 0">0 = sportif entraîné qui débute le sprint (≈ 13″5 au 100 m), 100 = sprinteur international (≈ 10″10). Un test compte 6 mois. Sources : ${esc(q.q.src)}.</p>`;
 }
 // Où l'hexagone de la carte se trouve, et où il va : la qualité couchée vers la droite, son nom au bout de l'axe,
