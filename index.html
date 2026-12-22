@@ -2791,9 +2791,11 @@ html.one.one-x[data-theme="light"] .one-mods button b{color:#1c1c1e}
 .xpre{white-space:pre-wrap}.mtrv small{font-size:1.5rem;letter-spacing:0;color:var(--fg2)}
 .mbz{display:grid;gap:14px;margin-top:16px;text-align:left}.mbz b{display:block;font-size:.9375rem;margin-bottom:5px}.mbz span{display:flex;align-items:center;gap:9px;margin-top:4px;color:var(--fg)}.mbz i{font-style:normal;font-size:.8125rem;font-weight:700;color:var(--fg2);width:12px}.mbz em{flex:1;height:8px;border-radius:4px;background:var(--card2);overflow:hidden}.mbz u{display:block;height:100%;border-radius:4px}.mbz small{width:46px;text-align:right;font-size:.8125rem;font-variant-numeric:tabular-nums;color:var(--fg)}
 .mbtop{display:flex;align-items:center;justify-content:space-between;margin:14px 4px 0;font-size:.9375rem;color:var(--fg2)}.mbtop .otdots{margin:0}.otdots i.on{background:var(--good)!important}.otdots i.cur{background:var(--accent)!important}
-.rpbs{display:grid;gap:18px;margin-top:16px}.rpb .h{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:.9375rem}.rpb .h>span{font-variant-numeric:tabular-nums}.rpb .h s{color:var(--fg3);font-size:.8125rem;text-decoration:none}.rpb .h s::after{content:" →"}.rpb .h i{font-style:normal;font-size:.8125rem;font-weight:600;margin-left:4px;color:var(--fg2)}.rpb:is(.r-top,.r-ok) .h i{color:var(--good)}.rpb.r-over .h i{color:var(--bad)}.rpb.r-low .h i{color:var(--warn)}
-.rpb .t{position:relative;height:14px;border-radius:7px;background:var(--card2);margin-top:7px;overflow:hidden}.rpb .t u{position:absolute;top:0;bottom:0;left:0}.rpb .t .z{background:color-mix(in srgb,var(--mc) 16%,transparent)}.rpb .t .v{background:var(--mc);border-radius:7px 3px 3px 7px;transition:width .3s ease}.rpb .t .a{background:color-mix(in srgb,var(--mc) 48%,transparent);border-radius:7px 3px 3px 7px}.rpb .t em{position:absolute;top:0;bottom:0;width:3px;margin-left:-1.5px;background:var(--fg);border-radius:2px}
-.rpb .l{display:flex;justify-content:space-between;margin-top:6px;font-size:.8125rem;color:var(--fg2);font-variant-numeric:tabular-nums}.rpb .l .o{color:var(--fg);font-weight:600}
+.rpbs{display:grid;gap:14px;margin-top:16px}.rpb>b{display:block;font-size:.9375rem;font-weight:600}
+.rpb .n{position:relative;height:23px}.rpb .n span{position:absolute;bottom:7px;transform:translateX(-50%);font-size:.875rem;font-weight:600;line-height:1;font-variant-numeric:tabular-nums}.rpb .n i{position:absolute;bottom:0;width:2px;height:5px;margin-left:-1px;border-radius:1px;background:var(--fg)}
+.rpb .t{position:relative;height:12px;border-radius:6px;background:var(--card2);overflow:hidden}.rpb .t u{position:absolute;top:0;bottom:0;left:0}.rpb .t .v{background:var(--mc);border-radius:6px 2px 2px 6px;transition:width .3s ease}.rpb .t .a{background:color-mix(in srgb,var(--mc) 48%,transparent);border-radius:6px 2px 2px 6px}.rpb .t em{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:color-mix(in srgb,var(--fg) 42%,transparent)}
+.rpb .l{position:relative;height:26px;margin-top:4px;font-size:.6875rem;line-height:1.15;color:var(--fg2);font-variant-numeric:tabular-nums}.rpb .l span{position:absolute;top:0;transform:translateX(-50%);text-align:center;white-space:nowrap}
+.mtl-i .rpopen .mtl-dot{top:17px}.mtl-i .rpopen .mtl-h{align-items:center;margin:0 0 8px;min-height:48px;padding:0 16px;border-radius:24px;background:var(--card);border:1px solid color-mix(in srgb,var(--fg) 14%,transparent);transition:transform .12s ease}.rpopen:active .mtl-h{transform:scale(.98)}
 .card.rpcard{margin-top:14px}.rph{display:flex;align-items:baseline;justify-content:space-between;gap:12px}.rph b{font:700 2.25rem/1.1 var(--display);letter-spacing:-.03em;font-variant-numeric:tabular-nums}.rph small{font-size:1rem;letter-spacing:0;color:var(--fg2)}.rph span{color:var(--fg2);font-size:.9375rem;text-align:right}.rpwhy,.rplate{margin:14px 0 0;font-size:.9375rem;line-height:1.4;color:var(--fg2)}.rplate{margin-top:6px}
 .rph2{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}.rph2 .sec-label{flex:1}.rpall{border:0;background:none;color:var(--bad);font-family:inherit;font-weight:600;font-size:.9375rem;padding:14px 6px 10px;min-height:44px;cursor:pointer}
 .rprow{display:flex;align-items:stretch}.rprow+.rprow{border-top:1px solid var(--line)}.rprow>.rowbtn{flex:1;min-width:0;padding-right:4px;border:0!important}.rpx{flex:none;width:44px;border:0;background:none;color:var(--fg2);display:grid;place-items:start center;padding-top:12px;cursor:pointer}.rpx svg{width:20px;height:20px;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;fill:none}.rpx:active{color:var(--bad)}
@@ -17340,7 +17342,7 @@ async function osSaveApp(patch) {
 // La version de cette page, écrite à la construction. Une appli restée ouverte en arrière-plan ne se recharge jamais seule :
 // au retour dans l'appli (et 4 s après l'ouverture), on regarde la version en ligne. Plus récente : on recharge, une seule fois
 // par version, et jamais quand une page est ouverte, qu'on filme ou qu'on écrit (même règle que le changement de jour).
-const OS_VER = '227'; let OS_CHK = 0;
+const OS_VER = '228'; let OS_CHK = 0;
 async function osFresh() {
   if (document.hidden || !/^\d+$/.test(OS_VER) || Date.now() - OS_CHK < 6e4) return; OS_CHK = Date.now();
   try {
@@ -21884,7 +21886,7 @@ document.addEventListener('click', async e => {
 });
 
 /* ================= Un repas = une page : ses jauges, ses aliments, ses assiettes (bêta v225, décembre 2026) =================
-   · Jauges Minimum / Optimal / Maximum, l'une au-dessus de l'autre, comme dans TNR Famille. Elles ne viennent pas de ce
+   · Jauges : Min, Opti et Max pour la journée ; Opti seul pour un repas. Elles ne viennent pas de ce
      qu'il mange d'habitude, mais de la science, de son poids et de sa journée :
      protéines 1,6 / 2 / 2,4 g/kg (Morton 2018, Jäger 2017), en 4 prises de 0,3 à 0,6 g/kg (Schoenfeld et Aragon 2018) ;
      lipides 20 / 28 / 35 % des kcal (Thomas 2016) ; glucides : le reste des kcal, avec 4 à 6 g/kg un jour d'entraînement
@@ -21908,15 +21910,18 @@ function repGoal(k, m) {
   const r = {p: [.3 * D.w, D.p[1] / 4, .6 * D.w], c: D.c.map(v => v * me.c / sc), f: D.f.map(v => v * me.f / sf)};
   r.why = o.pre && o.post ? 'Entre deux séances : des glucides, peu de gras.' : o.pre ? `Avant ta ${o.pre.n} de ${tfr(o.pre.at)} : des glucides, peu de gras.` : o.post ? `Après ta ${o.post.n} : glucides et protéines pour récupérer.` : D.tr ? 'Loin de tes séances : un repas équilibré.' : 'Jour sans séance : un peu moins de glucides.'; return r;
 }
-// Une jauge : la barre pleine = mangé, la partie claire = ce qui s'ajouterait (assiette) ou ce qui est prévu.
-function repBar(k, v, G, add = 0, plan = false) {
-  const [lo, op, hi] = G, t = v + add, mx = Math.max(hi * 1.12, t * 1.04), X = x => Math.min(100, x / mx * 100).toFixed(1), st = t > hi * 1.02 ? ['au-dessus', 'r-over'] : t >= op * .95 ? ['optimal', 'r-top'] : t >= lo ? ['bien', 'r-ok'] : [`encore ${fx(op - t)} g`, 'r-low'];
-  return `<div class="rpb ${st[1]}" style="--mc:${RPC[k][1]}"><div class="h"><b>${RPC[k][0]}</b><span>${add ? `<s>${fx(v)}</s> ` : ''}<b>${fx(t)} g</b> <i>${st[0]}</i></span></div>
-    <div class="t"><u class="z" style="left:${X(lo)}%;width:${X(hi - lo)}%"></u>${add || plan ? `<u class="a" style="width:${X(t)}%"></u>` : ''}${plan ? '' : `<u class="v" style="width:${X(v)}%"></u>`}<em style="left:${X(op)}%"></em></div>
-    <div class="l"><span>Min ${fx(lo)}</span><span class="o">Optimal ${fx(op)}</span><span>Max ${fx(hi)}</span></div></div>`;
+// Une jauge, comme Oscar l'a demandée : au-dessus, un petit trait et les grammes où il en est ; dans la barre, des traits discrets ;
+// dessous, en petit et en gris, Min / Opti / Max pour la journée, ou Opti seul pour un repas (one). Rien d'autre, pas même « g ».
+// La partie claire = ce qui s'ajouterait (assiette) ou ce qui est prévu.
+function repBar(k, v, G, add = 0, plan = false, one = false) {
+  const t = v + add, L = one ? [['Opti', G[1]]] : [['Min', G[0]], ['Opti', G[1]], ['Max', G[2]]], mx = Math.max(L.at(-1)[1] * (one ? 1.3 : 1.12), t * 1.06), X = x => Math.min(100, x / mx * 100).toFixed(1);
+  return `<div class="rpb" style="--mc:${RPC[k][1]}" role="img" aria-label="${RPC[k][0]} : ${fx(t)} g. ${L.map(([n, x]) => ({Min: 'Minimum', Opti: 'Optimal', Max: 'Maximum'})[n] + ' ' + fx(x)).join(', ')}."><b>${RPC[k][0]}</b>
+    <div class="n"><i style="left:${X(t)}%"></i><span style="left:clamp(8px,${X(t)}%,calc(100% - 12px))">${fx(t)}</span></div>
+    <div class="t">${add || plan ? `<u class="a" style="width:${X(t)}%"></u>` : ''}${plan ? '' : `<u class="v" style="width:${X(v)}%"></u>`}${L.map(([, x]) => `<em style="left:${X(x)}%"></em>`).join('')}</div>
+    <div class="l">${L.map(([n, x]) => `<span style="left:${X(x)}%">${n}<br>${fx(x)}</span>`).join('')}</div></div>`;
 }
 const repSum = L => L.reduce((t, x) => ({kcal: t.kcal + +x.kcal, p: t.p + +x.p, c: t.c + +x.c, f: t.f + +x.f}), {kcal: 0, p: 0, c: 0, f: 0});
-const repBars = (t, G, add, plan) => `<div class="rpbs">${['p', 'c', 'f'].map(x => repBar(x, t[x], G[x], add ? add[x] : 0, plan)).join('')}</div>`;
+const repBars = (t, G, add, plan, one) => `<div class="rpbs">${['p', 'c', 'f'].map(x => repBar(x, t[x], G[x], add ? add[x] : 0, plan, one)).join('')}</div>`;
 function repDayBars(k, t) { try { return repBars(t, repDay(k)); } catch (e) { console.error(e); return ''; } }
 const repItems = (k, m) => (fday(k).items || []).map((it, i) => ({...it, i})).filter(it => it.meal === m);
 const repLater = (k, m) => { const a = mealBlk(m, k)?.a; return k === TODAY && a && tmin(a) > new Date().getHours() * 60 + new Date().getMinutes(); };
@@ -21927,11 +21932,11 @@ const repOff = (L, m) => L.length > 1 ? `<button type="button" class="rpall" dat
 function repPane(m) {
   openPane({title: mealLab(m, S.fday), rep: m, render: () => {
     const k = S.fday, L = repItems(k, m), t = repSum(L), G = repGoal(k, m), D = repDay(k), a = mealBlk(m, k)?.a, later = repLater(k, m) && L.length > 0, lab = mealLab(m, k).toLowerCase(), y = (fday(addDays(k, -1)).items || []).some(it => it.meal === m), pl = k >= FUEL_PLAN_FROM && menuFor(k).some(it => it.meal === m);
-    return `<div class="card rpcard"><div class="rph"><b>${fx(t.kcal)}<small> kcal</small></b><span>${a ? tfr(a) : ''}${k === TODAY ? '' : ' · ' + esc(fmtShort(k))}</span></div>${later ? `<p class="rplate">Prévu : les jauges se remplissent à ${tfr(a)}.</p>` : ''}${repBars(t, G, null, later)}<p class="rpwhy">${esc(G.why)}</p></div>
+    return `<div class="card rpcard"><div class="rph"><b>${fx(t.kcal)}<small> / ${fx(fuelGoal(k).kcal)} kcal</small></b><span>${a ? tfr(a) : ''}${later ? ' · prévu' : ''}${k === TODAY ? '' : ' · ' + esc(fmtShort(k))}</span></div>${repBars(t, G, null, later, true)}</div>
       <div class="rph2"><span class="sec-label">Dans ce repas</span>${repOff(L, m)}</div>
       ${L.length ? repList(L) : `<div class="list"><p class="rpnone">Rien pour l'instant.</p>${pl ? `<button type="button" class="addbtn" data-fplanmeal="${m}">Remettre le ${esc(lab)} du plan</button>` : ''}${y ? `<button type="button" class="addbtn" data-fcopy="${m}">Reprendre celui de la veille</button>` : ''}</div>`}
       <div class="btnrow two rpbtn"><button type="button" class="btn ghost" data-fadd="${m}">Ajouter un aliment</button><button type="button" class="btn" data-rpplate="${m}">Ajouter une assiette</button></div>
-      <details class="card xfilm" style="margin-top:14px"><summary>D'où viennent ces repères</summary><table><tr><td>Protéines</td><td>1,6 à 2,4 g par kilo et par jour, en 4 prises</td></tr><tr><td>Glucides</td><td>${D.tr ? 'dès 4' : 'dès 3'} g par kilo aujourd'hui, plus autour des séances</td></tr><tr><td>Lipides</td><td>20 à 35 % des calories, moins juste avant une séance</td></tr><tr><td>Ta journée</td><td>${fx(D.kcal)} kcal, pour ${fx(D.w, 1)} kg</td></tr></table></details>`; }});
+      <details class="card xfilm" style="margin-top:14px"><summary>D'où viennent ces repères</summary><table><tr><td>Ce repas</td><td>${esc(G.why)}</td></tr><tr><td>Protéines</td><td>1,6 à 2,4 g par kilo et par jour, en 4 prises</td></tr><tr><td>Glucides</td><td>${D.tr ? 'dès 4' : 'dès 3'} g par kilo aujourd'hui, plus autour des séances</td></tr><tr><td>Lipides</td><td>20 à 35 % des calories, moins juste avant une séance</td></tr><tr><td>Ta journée</td><td>${fx(D.kcal)} kcal, pour ${fx(D.w, 1)} kg</td></tr></table></details>`; }});
 }
 
 /* ---------- ajouter une assiette ---------- */
@@ -21953,7 +21958,7 @@ function platePane(m) {
   const o = rpSaved(); RPS.m = m; RPS.L = o && o.m === m && o.k === S.fday ? o.L || [] : []; rpKeep();
   openPane({title: 'Ajouter une assiette', rep: m, plate: true, render: () => {
     const k = S.fday, L = repItems(k, m), t = repSum(L), add = repSum(RPS.L.flatMap(p => p.items)), G = repGoal(k, m), n = RPS.L.length, pm = n ? Math.max(...RPS.L.map(p => p.pm || 0)) : 0;
-    return `<div class="card rpcard"><div class="rph"><b>${fx(t.kcal + add.kcal)}<small> kcal</small></b><span>${esc(mealLab(m, k))}${n ? `<br>dont ${fx(add.kcal)} en photo` : ''}</span></div>${repBars(t, G, n ? add : null)}${pm ? `<p class="rpwhy">Lu sur photo : vrai à ${fx(pm)} % près environ.</p>` : ''}</div>
+    return `<div class="card rpcard"><div class="rph"><b>${fx(t.kcal + add.kcal)}<small> / ${fx(fuelGoal(k).kcal)} kcal</small></b><span>${esc(mealLab(m, k))}${n ? `<br>dont ${fx(add.kcal)} en photo` : ''}</span></div>${repBars(t, G, n ? add : null, false, true)}${pm ? `<p class="rpwhy">Lu sur photo : vrai à ${fx(pm)} % près environ.</p>` : ''}</div>
       ${n ? `<button type="button" class="btn" style="margin-top:12px" data-rpadd>${n > 1 ? `Ajouter les ${n} assiettes` : 'Ajouter l\'assiette'}</button>` : ''}
       ${RPS.L.map((p, i) => `<div class="rph2"><span class="sec-label">${esc(p.n)}</span><button type="button" class="rpall" data-rppx="${i}">Retirer</button></div><div class="list rpl">${p.items.map((it, j) => `<div class="rprow"><div class="rowbtn"><span><b>${esc(it.n)}</b><span class="meta">P ${fx(it.p)} · G ${fx(it.c)} · L ${fx(it.f)} · ${fx(it.kcal)} kcal</span></span><label class="rpg"><input inputmode="numeric" value="${it.g}" data-rpg="${i}.${j}" aria-label="Grammes de ${esc(it.n)}">g</label></div><button type="button" class="rpx" data-rpix="${i}.${j}" aria-label="Retirer ${esc(it.n)}">${RPCROSS}</button></div>`).join('')}</div>`).join('')}
       <div class="sec-label">${n ? 'Une autre assiette' : 'Ton assiette en photo'}</div>
