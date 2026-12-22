@@ -265,7 +265,7 @@ plyoCard = function () {
   const nJ = Object.values(J).reduce((a, x) => a + x, 0), nR = Object.values(R).reduce((a, x) => a + x, 0);
   if (!nJ && !nR) return '';
   const limJ = g === 'day' ? PLYO_DAY : Math.round(PLYO_WEEK * days / 7), limR = g === 'day' ? Math.round(SPR_WEEK / 2) : Math.round(SPR_WEEK * days / 7), lim = limJ + limR;
-  const pct = (nJ + nR) / lim * 100, col = {good: 'var(--good)', mid: 'var(--warn)', bad: 'var(--bad)'}[musZone(pct)];
+  const pct = (nJ + nR) / lim * 100, col = musCol(pct);
   const ds = [...new Set([...Object.keys(J), ...Object.keys(R)])].sort(), close = ds.some((d, i) => i && daysBetween(ds[i - 1], d) < 2);
   const over = Object.entries(J).filter(([, c]) => c > PLYO_DAY);
   const w = x => (x / lim * 100).toFixed(1);

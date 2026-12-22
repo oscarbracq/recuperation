@@ -1,5 +1,5 @@
 /* ================= Les outils du téléphone (bêta, décembre 2026) =================
-   Ce que mesurent les capteurs d'un téléphone, sans rien acheter : souplesse (inclinomètre), équilibre, fraîcheur (temps
+   Ce que mesurent les capteurs d'un téléphone, sans rien acheter : équilibre, fraîcheur (temps
    de vol à l'accéléromètre), métronome, jeux de réaction, eau perdue. La cellule photo et la position dans les blocs
    (caméra) sont dans labo/one-cellule.js.
    · Tout se fait les mains libres : une voix guide, un bip valide, l'écran montre un seul grand chiffre.
@@ -26,7 +26,7 @@ const oRing = (id, txt, sub, p = 0) => `<div class="otring" id="${id}"><svg view
 function oRingSet(id, txt, sub, p) { const e = document.getElementById(id); if (!e) return; const b = e.querySelector('b'), s = e.querySelector('span'); if (txt != null && b.textContent !== txt) b.textContent = txt; if (sub != null && s.textContent !== sub) s.textContent = sub; if (p != null) e.querySelector('.p').style.strokeDasharray = `${(Math.max(0, Math.min(1, p)) * 100).toFixed(1)} 100`; }
 const oDemoTag = () => OT.demo ? '<p class="otdemo">Démonstration · rien n\'est enregistré</p>' : '';
 // Les deux boutons du départ : pour de vrai, ou la démonstration quand il n'y a pas de capteur.
-const oGo = (act, label, cant) => (act === 'mobgo' && oPhone() && !cant ? `<button type="button" class="btn otgo" data-mobgo="go">${label}</button>` : oGo0(act, label, cant)) + `<button type="button" class="chip ovx" data-ovoix aria-pressed="${oVoix()}">${oVoix() ? 'Voix allumée' : 'Voix coupée, bips seuls'}</button>`;
+const oGo = (act, label, cant) => oGo0(act, label, cant) + `<button type="button" class="chip ovx" data-ovoix aria-pressed="${oVoix()}">${oVoix() ? 'Voix allumée' : 'Voix coupée, bips seuls'}</button>`;
 document.addEventListener('click', e => { if (!e.target.closest?.('[data-ovoix]')) return; try { localStorage.setItem('tnr-voix', oVoix() ? '0' : '1'); } catch (er) {} oHush(); paneRender(); });
 const oGo0 = (act, label, cant) => cant || !oPhone() ? `<p class="xnote">Cet outil se sert des capteurs de ton téléphone.</p><button type="button" class="btn" data-${act}="demo">Voir la démonstration</button>${cant ? '' : `<button type="button" class="btn ghost" style="margin-top:8px" data-${act}="go">${label}</button>`}` : `<button type="button" class="btn otgo" data-${act}="go">${label}</button><button type="button" class="btn ghost" style="margin-top:8px" data-${act}="demo">Voir la démonstration</button>`;
 
@@ -45,81 +45,53 @@ async function moStart(fn, sig) {
 }
 const moFail = r => toast(r === 'no' ? 'Capteur refusé : autorise le mouvement pour ce site' : 'Pas de capteur ici : ouvre la bêta sur ton téléphone', 4200);
 
-/* ================= SOUPLESSE : le téléphone posé sur l'os devient un inclinomètre =================
-   Cheville, genou vers le mur : très fiable avec un inclinomètre (accord 0,96 à 0,97 ; un changement compte à partir de 4° ;
-   moyenne 39° : Konor 2012, 20 personnes). Ischios, jambe tendue levée, et rotation de hanche : repères usuels, on regarde
-   surtout l'écart gauche / droite. Hanche, test de Thomas : la cuisse descend au moins à l'horizontale (0°) ; peu fiable si
-   le bas du dos se creuse, d'où « dos plaqué ». Le 10° de la zone verte est une marge choisie par nous, pas une norme. */
 const oDeg = r => r * 180 / Math.PI;
+/* ================= SOUPLESSE : 10 positions faciles, sans rien poser sur soi (v234) =================
+   Même principe que les tests guidés des applis de mobilité : une vidéo, une position, puis on touche ce qu'on voit.
+   Le téléphone reste posé à côté. Le repère est toujours simple : le sol, un mur, un poing, une main, ou des centimètres.
+   Cheville : distance orteil-mur, très fiable (Konor 2012). Doigts vers le sol : accord 0,89 (Ayala 2012).
+   Les % de chaque palier sont notre choix : ils servent à se comparer à soi-même. uni : pas de côté gauche / droit. */
 const MOB_T = {
-  chev: {n: 'Cheville', h: 'Genou vers le mur', z: 15, ok: 38, lo: 33, max: 55, gap: 5, min: 15, tries: 3, ang: (x, y) => oDeg(Math.acos(Math.min(1, Math.abs(y)))), inv: a => [0, Math.cos(a), Math.sin(a)], do: 'Avance le genou, talon collé au sol.', L: ['Téléphone à plat sur le tibia, dans l\'axe.', 'Avance le genou le plus loin possible.', 'Talon au sol. Tiens 2 secondes.'], ex: 'genou vers le mur, 3 × 45 s par jour', what: 'la cheville'},
-  isch: {n: 'Ischios', h: 'Jambe tendue levée', z: 40, ok: 80, lo: 70, max: 110, gap: 8, min: 30, tries: 3, ang: (x, y, z) => oDeg(Math.atan2(Math.abs(y), Math.sign(z || 1) * Math.hypot(x, z))), inv: a => [0, Math.sin(a), Math.cos(a)], do: 'Lève la jambe tendue, l\'autre reste au sol.', L: ['Allongé sur le dos, téléphone sur le tibia.', 'Lève la jambe, genou bien tendu.', 'L\'autre jambe reste au sol. Tiens 2 secondes.'], ex: 'jambe tendue levée, 3 × 30 s', what: 'l\'arrière de la cuisse'},
-  hanche: {n: 'Avant de la hanche', h: 'La cuisse qui pend', z: -20, ok: 10, lo: 0, max: 30, gap: 5, min: -45, tries: 1, wait: 7, ang: (x, y) => oDeg(Math.asin(Math.max(-1, Math.min(1, -y)))), inv: a => [0, -Math.sin(a), Math.cos(a)], do: 'Laisse pendre la cuisse, relâche tout.', L: ['Allongé au bord d\'une table, dos plaqué, un genou serré contre toi.', 'L\'autre cuisse pend. Téléphone dessus, haut vers le genou.', 'Relâche tout. Tiens 2 secondes.'], ex: 'fente basse, bassin rentré, 3 × 45 s', what: 'l\'avant de la hanche'},
-  rot: {n: 'Rotation de hanche', h: 'Assis, le pied part dehors', z: 10, ok: 35, lo: 28, max: 60, gap: 8, min: 10, tries: 3, ang: (x, y) => oDeg(Math.acos(Math.min(1, Math.abs(y)))), inv: a => [Math.sin(a), Math.cos(a), 0], do: 'Écarte le pied vers l\'extérieur, le genou ne bouge pas.', L: ['Assis, jambes pendantes, téléphone sur le tibia.', 'Le pied part vers l\'extérieur.', 'La cuisse ne bouge pas. Tiens 2 secondes.'], ex: 'assis en 90-90, 3 × 45 s', what: 'la rotation de hanche'},
-  epl: {n: 'Épaule levée', h: 'Allongé, bras derrière la tête', z: 120, ok: 170, lo: 155, max: 185, gap: 8, min: 90, tries: 3, ang: (x, y, z) => oDeg(Math.atan2(Math.abs(y), Math.sign(z || 1) * Math.hypot(x, z))), inv: a => [0, Math.sin(a), Math.cos(a)], do: 'Bras tendu, monte-le derrière la tête.', L: ['Allongé sur le dos, genoux pliés, bas du dos au sol.', 'Téléphone à plat sur le dessus du bras, écran vers toi.', 'Monte le bras tendu derrière la tête. Tiens 2 secondes.'], ex: 'à genoux, mains sur un banc, 3 × 45 s', what: 'l\'épaule'},
-  epi: {n: 'Rotation d\'épaule', h: 'Allongé, la main descend', z: 20, ok: 60, lo: 45, max: 95, gap: 10, min: 10, tries: 3, ang: (x, y) => oDeg(Math.acos(Math.min(1, Math.abs(y)))), inv: a => [Math.sin(a), Math.cos(a), 0], do: 'Descends la main vers les pieds, l\'épaule reste au sol.', L: ['Allongé sur le dos, bras écarté, coude plié, main vers le plafond.', 'Téléphone à plat le long de l\'avant-bras.', 'La main descend vers les pieds, épaule au sol. Tiens 2 secondes.'], ex: 'étirement du dormeur, 3 × 30 s', what: 'l\'épaule'}
+  chevc: {n: 'Cheville', h: 'Genou au mur', cm: 1, z: 2, ok: 12, max: 22, q: 'Distance entre l\'orteil et le mur', L: ['Pieds nus, face à un mur. Une règle au sol.', 'Le genou touche le mur, talon collé au sol.', 'Recule le pied tant que ça marche, puis lis.'], ex: 'genou vers le mur, 3 × 45 s'},
+  squat: {n: 'Squat profond', h: 'Le plus bas possible', uni: 1, q: 'Où t\'arrêtes-tu ?', L: ['Pieds largeur d\'épaules, bras devant.', 'Descends le plus bas possible.', 'Talons au sol. Tiens 2 secondes.'], O: [['Mes talons se lèvent', .7, 15, 1], ['Cuisses à l\'horizontale', .78, 50], ['Hanches sous les genoux', .89, 85], ['Tout en bas', 1, 100]], ex: 'squat profond tenu, 3 × 45 s'},
+  sol: {n: 'Chaîne arrière', h: 'Doigts vers le sol', uni: 1, q: 'Tes doigts touchent', L: ['Debout, pieds joints, jambes tendues.', 'Descends les mains vers le sol, sans à-coup.', 'Genoux tendus. Tiens 2 secondes.'], O: [['Le haut des tibias', .62, 10], ['Le milieu des tibias', .72, 35], ['Les chevilles', .82, 60], ['Le sol, bout des doigts', .9, 90], ['Le sol, paumes à plat', 1, 100]], ex: 'jambes tendues, buste penché, 3 × 45 s'},
+  jambe: {n: 'Ischios', h: 'Jambe tendue levée', q: 'Ton talon est à la hauteur de', L: ['Allongé sur le dos, jambes tendues.', 'Monte une jambe, genou bien tendu.', 'L\'autre jambe reste collée au sol.'], O: [['Sous le genou', .41, 15], ['Entre genou et mi-cuisse', .64, 50], ['Entre mi-cuisse et hanche', .78, 85], ['Au-dessus de la hanche', .9, 100]], ex: 'jambe tendue levée, 3 × 30 s'},
+  cuisse: {n: 'Avant de la hanche', h: 'La cuisse qui pend', q: 'La cuisse qui pend est', L: ['Allongé, fesses au bord du lit.', 'Serre un genou contre toi, bas du dos à plat.', 'Laisse pendre l\'autre cuisse, relâchée.'], O: [['Bien au-dessus du lit', .2, 15], ['Un peu au-dessus', .52, 50], ['À la hauteur du lit', .74, 85], ['Plus bas que le lit', 1, 100]], ex: 'fente basse, bassin rentré, 3 × 45 s'},
+  rote: {n: 'Hanche vers l\'extérieur', h: 'Cheville sur le genou', q: 'Le genou plié est', L: ['Assis sur une chaise, dos droit.', 'Pose une cheville sur l\'autre genou.', 'Laisse descendre le genou, sans appuyer.'], O: [['Très haut', .1, 15], ['À mi-hauteur', .48, 50], ['À la hauteur de la cheville', .86, 85], ['Plus bas que la cheville', 1.05, 100]], ex: 'cheville sur le genou, penché devant, 3 × 45 s'},
+  roti: {n: 'Hanche vers l\'intérieur', h: 'Le genou tombe dedans', q: 'Entre le genou et le sol', L: ['Assis au sol, mains derrière, pieds écartés.', 'Laisse tomber un genou vers l\'intérieur.', 'Les deux fesses restent au sol.'], O: [['Plus de 2 poings', .5, 15], ['2 poings', .76, 50], ['1 poing', .89, 85], ['Il touche le sol', 1, 100]], ex: 'assis en 90-90, 3 × 45 s'},
+  thor: {n: 'Haut du dos', h: 'Le livre ouvert', q: 'De ce côté, la main est', L: ['Allongé sur le côté, genoux pliés et serrés.', 'Ouvre le bras du dessus derrière toi.', 'Les genoux restent collés au sol.'], O: [['À plus de 2 poings du sol', .8, 15], ['À 1 ou 2 poings du sol', .93, 50], ['Au sol, épaule en l\'air', 1, 85], ['Au sol, épaule aussi', 1.15, 100]], ex: 'livre ouvert, 8 par côté'},
+  epm: {n: 'Épaules levées', h: 'Dos au mur, bras en haut', q: 'Entre le pouce et le mur', L: ['Dos au mur : fesses, dos et tête touchent.', 'Monte un bras tendu, pouce vers le mur.', 'Le bas du dos ne se creuse pas.'], O: [['Plus de 2 poings', .55, 15], ['1 ou 2 poings', .83, 50], ['Le pouce touche', 1, 85], ['Tout le bras touche', 1.06, 100]], ex: 'à genoux, mains sur un banc, 3 × 45 s'},
+  epd: {n: 'Rotation d\'épaule', h: 'Les mains dans le dos', q: 'Côté = le bras du haut', L: ['Une main passe par-dessus l\'épaule.', 'L\'autre remonte dans le bas du dos.', 'Rapproche les doigts, sans tirer.'], O: [['Plus d\'une main d\'écart', .3, 15], ['Moins d\'une main d\'écart', .65, 50], ['Les doigts se touchent', 1, 85], ['Les doigts se chevauchent', 1.35, 100]], ex: 'serviette dans le dos, 3 × 30 s'}
 };
-function mobName(k) { return MOB_T[k]?.n || ''; }
-const MOB_SVG = {
-  chev: '<path d="M138 12v88M14 100h132" class="g"/><circle cx="84" cy="18" r="8"/><path d="M85 27 88 56M88 56l38 6M126 62 104 97M104 97h20M88 56 64 76 44 97M44 97H28"/><path d="M104 97V58" class="a"/><path d="M104 72a25 25 0 0 1 13 4" class="a"/><rect x="108.500" y="69" width="9" height="19" rx="2.500" transform="rotate(32 113 78.500)" class="ph"/>',
-  isch: '<path d="M10 98h140" class="g"/><circle cx="24" cy="86" r="8"/><path d="M33 88h42M75 88h66M75 88l14-34 13-34M102 20l9 3"/><path d="M75 88h30" class="a"/><path d="M103 88a28 28 0 0 0-17-26" class="a"/><rect x="91" y="26" width="9" height="19" rx="2.500" transform="rotate(21 95.500 35.500)" class="ph"/>',
-  hanche: '<path d="M12 64h76M22 64v36M80 64v36" class="g"/><circle cx="24" cy="50" r="8"/><path d="M33 53h50M83 53 66 26 86 36M83 53l36 14 4 32M123 99h12"/><path d="M83 53h38" class="a"/><path d="M111 53a28 28 0 0 1-2 10" class="a"/><rect x="96.500" y="46.500" width="9" height="19" rx="2.500" transform="rotate(-69 101 56)" class="ph"/>',
-  rot: '<path d="M34 40h92" class="g"/><path d="M62 16h36M66 16v26M94 16v26M66 42v50M66 92H56M94 42l26 46M120 88l10-3"/><path d="M94 42v44" class="a"/><path d="M94 76a34 34 0 0 0 17-5" class="a"/><rect x="102" y="55" width="9" height="19" rx="2.500" transform="rotate(-29 106.500 64.500)" class="ph"/>',
-  epl: '<path d="M10 98h140" class="g"/><circle cx="58" cy="86" r="8"/><path d="M68 90h42M110 90l16-26 14 32M70 86 46 64 24 52"/><path d="M70 86h34" class="a"/><path d="M98 84a30 30 0 0 0-46-18" class="a"/><rect x="42" y="50" width="9" height="19" rx="2.500" transform="rotate(-55 46.500 59.500)" class="ph"/>',
-  epi: '<path d="M10 98h140" class="g"/><circle cx="30" cy="86" r="8"/><path d="M40 90h62M102 90l16-26 14 32M50 88 62 88M62 88l26-32"/><path d="M62 88V44" class="a"/><path d="M62 54a34 34 0 0 1 20 8" class="a"/><rect x="75" y="58" width="9" height="19" rx="2.500" transform="rotate(39 79.500 67.500)" class="ph"/>'
-};
-const MOB = {k: null, phase: 'list', side: 'G', res: {G: [], D: []}, a: null, g: null, s0: 0, ref: null, t: 0};
-const mobAvg = s => MOB.res[s].length ? Math.round(oMean(MOB.res[s])) : null;
-function mobAsk(T, G, D) {
-  const d = Math.abs(G - D), w = G < D ? 'gauche' : 'droit', m = Math.min(G, D);
-  return m < T.lo && d < T.gap ? `Des deux côtés, c'est raide. À faire : ${T.ex}.` : d >= T.gap ? `${d}° d'écart : le côté ${w} est plus raide. À faire de ce côté : ${T.ex}.` : m < T.ok ? `Correct et équilibré. Pour gagner encore : ${T.ex}.` : 'Souple et équilibré. Rien à corriger.';
-}
-// Une barre graduée : la bonne zone en vert, G et D posés dessus.
-function mobGauge(T, G, D) { const lo = Math.min(0, T.lo - 10), X = v => (Math.max(lo, Math.min(T.max, v)) - lo) / (T.max - lo) * 100;
-  return `<div class="otgauge"><i style="left:${X(T.ok)}%;right:0"></i>${[['G', G], ['D', D]].filter(x => x[1] != null).map(([s, v]) => `<b class="${s}" style="left:${X(v)}%">${s}</b>`).join('')}<small style="left:${X(T.ok)}%">${T.ok}°</small></div>`; }
+// Les noms des anciennes mesures (en degrés, avant la v234), encore visibles dans l'historique.
+const MOB_OLD = {chev: 'Cheville', isch: 'Ischios', hanche: 'Avant de la hanche', rot: 'Rotation de hanche', epl: 'Épaule levée', epi: 'Rotation d\'épaule'};
+function mobName(k) { return MOB_T[k]?.n || MOB_OLD[k] || ''; }
+// Ce qu'on lit : « 9 cm », ou le nom du palier.
+function mobVal(k, v) { const T = MOB_T[k]; return v == null ? '–' : !T ? fx(v) + '°' : T.cm ? fx(v) + ' cm' : T.O[v]?.[0] || '–'; }
+function mobTxt(t) { const T = MOB_T[t.k]; return T?.uni || (T && t.G === t.D) ? mobVal(t.k, t.G) + (T.uni ? '' : ' · G et D') : `G ${mobVal(t.k, t.G)} · D ${mobVal(t.k, t.D)}`; }
+const MOB = {k: null, phase: 'list', G: null, D: null};
+const mobMini = (k, m, i) => `<svg viewBox="0 0 320 196" class="mbm" aria-hidden="true">${MV_K[k].d(m, 0, i)}</svg>`;
+function mobPick(k) { Object.assign(MOB, {k, phase: k ? 'ready' : 'list', G: null, D: null}); }
 function mobPane() {
-  Object.assign(MOB, {k: null, phase: 'list'}); OT.demo = false;
-  openPane({title: 'Souplesse', onClose: () => { moStop(); oHush(); oWake(false); }, render: mobHtml});
+  mobPick(null); OT.demo = false;
+  openPane({title: 'Souplesse', render: mobHtml});
 }
+function mobAsk() {
+  const T = MOB_T[MOB.k];
+  if (T.cm) return `<div class="card mbq"><b>${esc(T.q)}</b><div class="mbcm">${[['G', 'Gauche'], ['D', 'Droite']].map(([s, n]) => `<div><span>${n}</span><div><button type="button" data-mbcm="${s}|-1" aria-label="${n} : 1 cm de moins">−</button><b>${MOB[s] ?? '–'}<small>cm</small></b><button type="button" data-mbcm="${s}|1" aria-label="${n} : 1 cm de plus">+</button></div></div>`).join('')}</div></div>`;
+  return `<div class="card mbq"><b>${esc(T.q)}</b>${T.O.map(([t, m, , v], i) => T.uni ? `<button type="button" class="mbo" data-mbo="U|${i}" aria-pressed="${MOB.G === i}">${mobMini(MOB.k, m, v)}<span>${esc(t)}</span></button>`
+    : `<div class="mbo">${mobMini(MOB.k, m, v)}<span>${esc(t)}</span>${[['G', 'gauche'], ['D', 'droite']].map(([s, n]) => `<button type="button" data-mbo="${s}|${i}" aria-pressed="${MOB[s] === i}" aria-label="${esc(t)}, ${n}">${s}</button>`).join('')}</div>`).join('')}</div>`;
+}
+const mobOk = () => MOB.G != null && MOB.D != null;
 function mobHtml() {
   const T = MOB_T[MOB.k];
-  if (!T) return `<div class="mobl">${Object.entries(MOB_T).map(([k, t]) => { const l = xLastT('mob', x => x.k === k); return `<button type="button" class="card" data-mob="${k}"><svg viewBox="0 0 160 110" class="otfig" aria-hidden="true">${MOB_SVG[k]}</svg><span><b>${esc(t.n)}</b><small>${l ? `G ${fx(l.G)}° · D ${fx(l.D)}° · ${esc(xAgo(l.date))}` : esc(t.h)}</small></span></button>`; }).join('')}</div>`;
-  if (MOB.phase === 'ready') { const H = tests().filter(t => t.type === 'mob' && t.k === MOB.k).sort((a, b) => b.date.localeCompare(a.date));
-    return `${mobClip(MOB.k)}
-      ${oGo('mobgo', 'Commencer', MOB.cant)}
-      ${H.length ? `<div class="sec-label">Mes mesures</div><div class="list">${H.slice(0, 8).map(h => `<div class="row xhist"><span class="l">${esc(cap(fmtShort(h.date)))}</span><b class="num">G ${fx(h.G)}° · D ${fx(h.D)}°</b>${oX(h)}</div>`).join('')}</div>` : ''}`; }
-  if (MOB.phase === 'done') { const G = mobAvg('G'), D = mobAvg('D');
-    return `<div class="card otcard">${oDemoTag()}<div class="xtwo"><div><b>${G}°</b><span>gauche</span></div><div><b>${D}°</b><span>droite</span></div></div>${mobGauge(T, G, D)}<p class="otsay">${esc(mobAsk(T, G, D))}</p></div>
-      ${MBF.on ? `<button type="button" class="btn" data-mbnext>${MBF.i + 1 < MOB_ALL.length ? 'Mouvement suivant' : 'Voir mon résultat'}</button>` : `<button type="button" class="btn" data-mobsave ${OT.demo ? 'disabled' : ''}>Enregistrer</button>`}<button type="button" class="btn ghost" style="margin-top:8px" data-mob="${MOB.k}">Refaire</button>`; }
-  const n = MOB.res[MOB.side].length;
-  return `<div class="card otcard run">${oDemoTag()}<p class="otside">${MOB.side === 'G' ? 'Gauche' : 'Droite'}</p>${oRing('mobr', '–', esc(T.n.toLowerCase()))}<p class="otmsg" id="mobm">${esc(MOB.msg || '')}</p><div class="otdots">${[...Array(T.tries)].map((_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</div></div>
-    <button type="button" class="btn ghost" data-mobstop>Arrêter</button>`;
+  if (!T) return `<div class="mobl">${Object.entries(MOB_T).map(([k, t]) => { const l = xLastT('mob', x => x.k === k); return `<button type="button" class="card" data-mob="${k}">${mobMini(k, 1)}<span><b>${esc(t.n)}</b><small>${l ? `${esc(mobTxt(l))} · ${esc(xAgo(l.date))}` : esc(t.h)}</small></span></button>`; }).join('')}</div>`;
+  const H = tests().filter(t => t.type === 'mob' && t.k === MOB.k).sort((a, b) => b.date.localeCompare(a.date));
+  return `${mobClip(MOB.k)}${mobAsk()}<button type="button" class="btn" style="margin-top:12px" data-mobsave ${mobOk() ? '' : 'disabled'}>Enregistrer</button>
+    ${H.length ? `<div class="sec-label">Mes mesures</div><div class="list">${H.slice(0, 8).map(h => `<div class="row xhist"><span class="l">${esc(cap(fmtShort(h.date)))}<span class="xsub">${esc(mobTxt(h))}</span></span>${oX(h)}</div>`).join('')}</div>` : ''}`;
 }
-const mobMsg = (m, say) => { MOB.msg = m; const e = document.getElementById('mobm'); if (e) e.textContent = m; if (say) oSay(say); };
-async function mobStart(demo) {
-  const T = MOB_T[MOB.k]; OT.demo = demo; rcAudio(); Object.assign(MOB, {phase: 'wait', side: 'G', res: {G: [], D: []}, a: null, g: null, s0: 0, ref: null, cant: false, t0: performance.now(), until: performance.now() + (demo ? 1200 : (T.wait || 4) * 1000)});
-  paneRender(); $('#pane-scroll').scrollTop = 0; mobMsg('Installe-toi…', `Côté gauche. ${T.do}`); oWake(true);
-  // La fausse main : elle va jusqu'à l'angle, tient, relâche ; le côté droit est un peu plus raide.
-  let q = 4; const aim = {chev: [42, 36], isch: [84, 78], hanche: [12, 5], rot: [38, 33], epl: [168, 158], epi: [55, 46]}[MOB.k];
-  const sig = demo ? () => { const go = MOB.phase === 'go', to = go ? aim[MOB.side === 'G' ? 0 : 1] + (MOB.res[MOB.side].length - 1) : 4; q += (to - q) * .045; const v = T.inv((q + (Math.random() - .5) * .5) * Math.PI / 180); return v.map(c => c * 9.81); } : null;
-  const r = await moStart(mobFeed, sig); if (r !== 'ok' && r !== 'off') { MOB.phase = 'ready'; MOB.cant = true; oWake(false); moFail(r); paneRender(); }
-}
-function mobFeed(t, x, y, z) {
-  const M = MOB, T = MOB_T[M.k]; if (!T) return;
-  // La gravité, lissée (les tremblements de la main s'effacent), puis l'angle de l'os.
-  M.g = M.g ? M.g.map((v, i) => v + ([x, y, z][i] - v) * .2) : [x, y, z]; const n = Math.hypot(...M.g) || 9.81, a = T.ang(M.g[0] / n, M.g[1] / n, M.g[2] / n); M.a = a;
-  if (M.phase === 'wait') { oRingSet('mobr', Math.round(a) + '°', null, 0); if (performance.now() >= M.until) { M.phase = 'go'; M.s0 = t; M.ref = a; mobMsg('Va au plus loin, puis tiens'); oBeep(660, .1); } return; }
-  if (M.phase === 'rel') { oRingSet('mobr', Math.round(a) + '°', null, 0); if (Math.abs(a - M.last) > 8) { M.phase = 'go'; M.s0 = t; M.ref = a; mobMsg('Encore', 'Encore.'); } return; }
-  if (M.phase !== 'go') return;
-  if (Math.abs(a - M.ref) > 1.6 || a < T.min) { M.ref = a; M.s0 = t; M.sum = []; }
-  (M.sum ||= []).push(a); const p = (t - M.s0) / 1600; oRingSet('mobr', Math.round(a) + '°', null, p);
-  if (p < 1) return;
-  const v = oMean(M.sum.slice(-70)); M.res[M.side].push(v); M.last = v; M.sum = []; oBeep(1180, .16); oVib([30, 40, 30]);
-  const done = M.res[M.side].length >= T.tries, txt = Math.round(v) + ' degrés.';
-  if (!done) { M.phase = 'rel'; paneRender(); mobMsg('Relâche', txt + ' Relâche.'); return; }
-  if (M.side === 'G') { M.phase = 'swap'; paneRender(); mobMsg('Change de côté', txt + ' Change de côté.'); setTimeout(() => { if (M.phase !== 'swap') return; M.side = 'D'; M.phase = 'wait'; M.until = performance.now() + (OT.demo ? 900 : (T.wait || 5) * 1000); paneRender(); mobMsg('Installe-toi…', 'Côté droit.'); }, OT.demo ? 1200 : 2600); return; }
-  M.phase = 'done'; moStop(); oWake(false); paneRender(); oSay(`Terminé. Gauche ${mobAvg('G')}, droite ${mobAvg('D')}.`);
-}
+// Redessine sans bouger la page : la vidéo garde sa place et sa lecture.
+function mobSet(s, v) { if (s === 'U') MOB.G = MOB.D = v; else MOB[s] = v; oVib(8); const q = document.querySelector('.mbq'); if (q) q.outerHTML = mobAsk(); const b = document.querySelector('[data-mobsave],[data-mbnext]'); if (b) b.disabled = !mobOk(); }
 
 /* ================= ÉQUILIBRE : une jambe, 20 secondes, téléphone contre la poitrine =================
    Le téléphone sent de combien le buste penche : mesure valable sur une jambe, moins fine qu'une plateforme. On compare
@@ -337,10 +309,10 @@ document.addEventListener('input', e => { const i = e.target.closest?.('[data-su
 document.addEventListener('click', async e => {
   const at = q => e.target.closest?.(q); let b;
   if ((b = at('[data-otdel]'))) { oDel(b.dataset.otdel); return; }
-  if ((b = at('[data-mob]'))) { MOB.k = b.dataset.mob; MOB.phase = 'ready'; MOB.cant = false; if (!MBF.on) OT.demo = false; paneRender(); $('#pane-scroll').scrollTop = 0; return; }
-  if ((b = at('[data-mobgo]'))) { mobStart(b.dataset.mobgo === 'demo'); return; }
-  if (at('[data-mobstop]')) { moStop(); oHush(); oWake(false); MOB.phase = 'ready'; paneRender(); return; }
-  if (at('[data-mobsave]')) { if (await oSaveT({type: 'mob', k: MOB.k, G: mobAvg('G'), D: mobAvg('D')})) { MOB.k = null; MOB.phase = 'list'; paneRender(); } return; }
+  if ((b = at('[data-mob]'))) { mobPick(b.dataset.mob); paneRender(); $('#pane-scroll').scrollTop = 0; return; }
+  if ((b = at('[data-mbo]'))) { const [s, i] = b.dataset.mbo.split('|'); mobSet(s, +i); return; }
+  if ((b = at('[data-mbcm]'))) { const [s, d] = b.dataset.mbcm.split('|'), v = MOB[s]; mobSet(s, v == null ? 8 : Math.max(0, Math.min(MOB_T[MOB.k].max, v + +d))); return; }
+  if (at('[data-mobsave]')) { if (mobOk() && await oSaveT({type: 'mob', k: MOB.k, G: MOB.G, D: MOB.D})) { mobPick(null); paneRender(); } return; }
   if ((b = at('[data-eqeyes]'))) { EQ.eyes = b.dataset.eqeyes; paneRender(); return; }
   if ((b = at('[data-eqgo]'))) { eqStart(b.dataset.eqgo === 'demo'); return; }
   if (at('[data-eqstop]')) { moStop(); oHush(); oWake(false); EQ.phase = 'idle'; paneRender(); return; }

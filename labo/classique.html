@@ -2865,9 +2865,8 @@ function musPeriod(gran) {
 }
 function musFigure(view, per, sel) {
   let s = silBase(view).replace(/id="(silg|soft|silc)"/g, `id="$1${view}m"`).replace(/url\(#(silg|soft|silc)\)/g, `url(#$1${view}m)`), glow = '', hit = '';
-  const col = {good: '#30D158', mid: '#FFD60A', bad: '#FF453A'};
   for (const [k, dx, cy, rx, ry] of MZ[view]) {
-    const x = per[k], op = x.load ? Math.min(.95, .35 + x.pct / 140) : 0, c = col[musZone(x.pct)];
+    const x = per[k], op = x.load ? Math.min(.95, .35 + x.pct / 140) : 0, c = musCol(x.pct);
     for (const sx of dx ? [-1, 1] : [0]) {
       if (x.load) glow += `<ellipse cx="${100 + sx * dx}" cy="${cy}" rx="${rx + 2}" ry="${ry + 2}" fill="${c}" opacity="${op.toFixed(2)}" filter="url(#soft${view}m)"/>`;
       hit += `<ellipse class="mz${sel === k ? ' sel' : ''}" data-mz="${k}" cx="${100 + sx * dx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="transparent"><title>${esc(MUSI[k].n)}</title></ellipse>`;
@@ -2891,7 +2890,7 @@ function bodyCard() {
     ${msrcSeg()}
     <div class="seg" role="group" aria-label="Période" style="margin-top:8px">${[['day', 'Jour'], ['week', 'Semaine'], ['month', 'Mois'], ['year', 'Année'], ['all', 'Tout']].map(([v, l]) => `<button type="button" data-mgran="${v}" aria-pressed="${gran === v}">${l}</button>`).join('')}</div>
     <div class="mbody">${musFigure('front', per, sel)}${musFigure('back', per, sel)}</div>
-    <div class="mlegend"><span><i style="background:var(--good)"></i>sous 75 %</span><span><i style="background:var(--warn)"></i>75 à 100 %</span><span><i style="background:var(--bad)"></i>au-delà</span></div>
+    <div class="mlegend">${[[0, 'sous 50 %'], [50, '50 à 70 %'], [70, '70 à 100 %'], [100, 'au-delà']].map(([v, t]) => `<span><i style="background:${musCol(v)}"></i>${t}</span>`).join('')}</div>
     ${d ? `<p class="small" style="margin:10px 4px 0"><b>${esc(MUSI[sel].n)}</b> · ${Math.round(d.pct)} % de ta limite${d.ex.length ? ' · ' + d.ex.slice(0, 4).map(e => esc(exOf(e).n)).join(', ') : ' · pas travaillé sur la période'}</p>` : '<p class="small muted" style="margin:10px 4px 0;text-align:center">Touche un muscle pour le détail.</p>'}
     ${al.slice(0, 3).map(a => `<p class="malert ${a.z}">${esc(a.t)}</p>`).join('')}</div>`;
 }
@@ -6973,7 +6972,9 @@ const SPRINT_CATS = ['Accélération', 'Vitesse max', 'Endurance de vitesse', 'R
 // Pied : muscles du pied et fléchisseurs des orteils (Farris 2019). Fatigue : une part rapide (½ jour) et une part lente.
 const MCHG = {"abwheel":{"abs":1,"lats":0.25},"addsqueeze":{"adduct":1},"adductor":{"adduct":1},"alfredson":{"calves":0.8,"soleus":0.8,"foot":0.4,"pero":0.3},"anklealph":{"pero":0.75,"tib":0.75,"foot":0.6},"ankleh":{"soleus":1,"calves":0.8,"foot":0.8,"pero":0.4,"tib":0.4,"quads":0.15},"approach":{"quads":1,"glutes":1,"calves":1,"hams":0.5},"back45sl":{"glutes":0.9,"hams":0.75,"erect":0.75,"gmed":0.4},"balance":{"foot":0.6,"pero":0.6,"tib":0.4,"gmed":0.4,"soleus":0.3},"ballcurl":{"hams":0.9,"glutes":0.5,"calves":0.2,"transv":0.3},"bandevert":{"pero":1,"foot":0.2},"bandinv":{"tib":0.75,"foot":0.5,"soleus":0.2},"bench":{"pecs":1,"tri":0.75,"shoul":0.5,"serr":0.25,"rotat":0.15},"birddog":{"erect":0.75,"glutes":0.5,"abs":0.5},"blockclean":{"glutes":1,"quads":0.7,"hams":0.6,"erect":0.7,"traps":0.8,"soleus":0.5,"calves":0.5,"foot":0.3},"bounds":{"glutes":1,"hams":0.75,"quads":0.7,"soleus":1,"calves":0.8,"foot":0.9,"psoas":0.6,"pero":0.5,"adduct":0.4},"boxjump":{"quads":1,"glutes":1,"calves":0.6,"soleus":0.5,"foot":0.4,"hams":0.25},"boxsquat":{"quads":1,"glutes":1,"hams":0.3,"adduct":0.5,"erect":0.5,"transv":0.3,"gmed":0.3},"broad3":{"glutes":1,"quads":0.9,"hams":0.6,"calves":0.7,"soleus":0.8,"foot":0.7},"broadjump":{"glutes":1,"quads":0.9,"hams":0.5,"calves":0.6,"soleus":0.6,"foot":0.6},"bss":{"quads":1,"glutes":1,"adduct":0.5,"hams":0.25,"gmed":0.75,"piri":0.3,"soleus":0.3,"foot":0.3,"pero":0.3,"tib":0.15},"cableadd":{"adduct":1,"gmed":0.2},"calf":{"calves":1,"soleus":0.75,"foot":0.4,"pero":0.3},"chair":{"abs":1,"psoas":0.75},"chinup":{"lats":1.0,"bi":1.0,"rhomb":0.5},"clam":{"piri":1,"gmed":0.75},"clean":{"glutes":1,"quads":1,"hams":0.6,"erect":0.75,"traps":0.8,"shoul":0.4,"soleus":0.5,"calves":0.5,"foot":0.3,"adduct":0.4},"cleanpull":{"glutes":1,"hams":0.7,"quads":0.6,"erect":0.9,"traps":1,"soleus":0.5,"calves":0.6,"foot":0.35,"forearm":0.5},"cmj":{"quads":1,"glutes":1,"calves":0.6,"soleus":0.6,"foot":0.5},"copen":{"adduct":1,"obl":0.5,"abs":0.3,"gmed":0.4,"ql":0.3},"copenshort":{"adduct":1,"obl":0.4,"gmed":0.3},"cossack":{"adduct":1,"quads":0.7,"glutes":0.6,"gmed":0.5,"pero":0.35,"foot":0.25},"dbrdl":{"hams":1,"glutes":0.9,"erect":0.7,"adduct":0.4,"forearm":0.5},"deadbug":{"abs":1,"transv":0.75,"obl":0.5},"deadlift":{"glutes":1,"hams":0.6,"erect":1,"quads":0.5,"lats":0.3,"traps":0.5,"forearm":0.6,"adduct":0.4,"ql":0.4,"transv":0.4},"depthbroad":{"glutes":1,"quads":0.9,"soleus":1,"calves":0.9,"foot":0.9,"hams":0.5},"depthjump":{"soleus":1,"calves":0.9,"foot":0.8,"quads":0.9,"glutes":0.8,"tib":0.4,"pero":0.4},"dips":{"pecs":1,"tri":1,"shoul":0.5},"dropjump":{"soleus":1,"calves":0.9,"foot":0.8,"quads":0.8,"glutes":0.7,"tib":0.4,"pero":0.4},"farmer":{"forearm":1,"traps":0.75,"ql":0.5,"obl":0.5,"abs":0.5,"foot":0.2},"fsquat":{"quads":1,"glutes":0.6,"adduct":0.5,"erect":0.5,"abs":0.5,"transv":0.4,"soleus":0.2,"foot":0.15,"gmed":0.25},"ghr":{"hams":1,"glutes":0.4,"calves":0.3},"glutebridge":{"glutes":1,"hams":0.4},"glutecable":{"glutes":1,"gmed":0.4,"hams":0.25},"goodmorning":{"hams":1,"erect":0.9,"glutes":0.7,"adduct":0.3,"ql":0.3},"hacksquat":{"quads":1,"glutes":0.6,"adduct":0.4},"halfsquat":{"quads":1,"glutes":0.8,"adduct":0.4,"erect":0.4,"hams":0.15,"transv":0.3,"soleus":0.25,"calves":0.1,"foot":0.2,"gmed":0.25},"hamiso":{"hams":1,"glutes":0.4,"calves":0.2},"hangsnatch":{"glutes":1,"quads":0.6,"hams":0.7,"erect":0.75,"traps":0.8,"shoul":0.8,"rotat":0.4,"soleus":0.5,"calves":0.5,"foot":0.3},"hbdl":{"glutes":1,"quads":0.75,"hams":0.5,"erect":0.75,"traps":0.5,"forearm":0.6,"adduct":0.4,"ql":0.3},"hclean":{"glutes":1,"quads":0.6,"hams":0.7,"erect":0.75,"traps":0.8,"shoul":0.4,"soleus":0.5,"calves":0.5,"foot":0.3,"forearm":0.4},"hipabd":{"gmed":1,"piri":0.5},"hipairplane":{"gmed":1,"piri":0.75,"glutes":0.5,"foot":0.3,"pero":0.3},"hipflex":{"psoas":1,"quads":0.3},"hipthrust":{"glutes":1,"hams":0.35,"quads":0.3,"adduct":0.3,"gmed":0.3},"hipthrust_m":{"glutes":1,"hams":0.3,"quads":0.3,"gmed":0.3},"hollow":{"abs":1.0,"psoas":0.5},"hurdlehop":{"soleus":1,"calves":0.9,"foot":0.8,"quads":0.6,"glutes":0.6,"psoas":0.4,"pero":0.4,"tib":0.4},"isoabd_chair":{"gmed":1,"piri":0.4},"isoadd_chair":{"adduct":1,"quads":0.3},"isocalf":{"calves":0.8,"soleus":0.8,"foot":0.4,"pero":0.3},"isodl_rack":{"glutes":1,"hams":0.75,"erect":1,"lats":0.5},"isosquat_rack":{"quads":1,"glutes":1,"erect":0.5,"adduct":0.4,"transv":0.4,"soleus":0.2,"foot":0.2},"jsquat":{"quads":1,"glutes":1,"calves":0.6,"soleus":0.6,"foot":0.5,"erect":0.3},"jumpshrug":{"traps":1,"glutes":0.8,"quads":0.5,"soleus":0.6,"calves":0.6,"foot":0.4},"kbswing":{"glutes":1,"hams":0.75,"erect":0.5,"forearm":0.4,"abs":0.3},"kickback_m":{"glutes":1,"hams":0.4},"latbound":{"glutes":0.8,"gmed":0.9,"adduct":0.8,"pero":0.8,"foot":0.7,"soleus":0.7,"quads":0.6},"lathurdle":{"soleus":0.9,"calves":0.8,"foot":0.8,"pero":0.8,"adduct":0.6,"gmed":0.6,"quads":0.5},"latlunge":{"adduct":1,"quads":0.8,"glutes":0.8,"gmed":0.6,"pero":0.4,"foot":0.3},"legcurl":{"hams":1,"calves":0.3},"legcurl1":{"hams":1,"calves":0.3},"legcurl_iso1":{"hams":1,"calves":0.2},"legext":{"quads":1},"legext1":{"quads":1},"legext_iso1":{"quads":1},"legpress":{"quads":1,"glutes":0.7,"adduct":0.4},"legpress1":{"quads":1,"glutes":0.7,"adduct":0.3,"gmed":0.3},"legpresscalf":{"calves":1,"soleus":0.7,"foot":0.3},"legraise":{"abs":1,"psoas":0.75},"linehops":{"soleus":1,"calves":0.8,"foot":0.8,"pero":0.5,"tib":0.4},"lumbar":{"erect":1,"glutes":0.75,"hams":0.6,"ql":0.3},"lunge":{"quads":1,"glutes":1,"adduct":0.5,"hams":0.2,"gmed":0.6,"soleus":0.3,"foot":0.3,"pero":0.3},"mbback":{"glutes":1,"hams":0.5,"quads":0.5,"erect":0.6,"shoul":0.5,"calves":0.3,"soleus":0.3,"foot":0.2},"mbchest":{"pecs":1,"tri":0.8,"shoul":0.6},"mbrot":{"obl":1,"abs":0.5,"glutes":0.5,"shoul":0.5,"gmed":0.3},"mbscoop":{"glutes":1,"hams":0.5,"quads":0.5,"erect":0.5,"shoul":0.4},"mbslam":{"lats":0.8,"abs":0.8,"shoul":0.6},"mbstart":{"glutes":0.8,"quads":0.8,"shoul":0.6,"pecs":0.4,"tri":0.4,"foot":0.3,"soleus":0.3},"medball":{"glutes":0.6,"abs":0.6,"obl":0.6,"shoul":0.6,"quads":0.4,"lats":0.3},"monster":{"gmed":1,"piri":0.4,"glutes":0.3,"foot":0.2},"multihip_ext":{"glutes":1,"hams":0.5,"gmed":0.3},"multihip_flex":{"psoas":1,"quads":0.4,"adduct":0.3,"abs":0.3},"nordic":{"hams":1,"calves":0.2},"ohp":{"shoul":1,"tri":0.75,"traps":0.4,"serr":0.4,"abs":0.3},"pallof":{"obl":1,"abs":0.5,"transv":0.75,"ql":0.3},"pausesquat":{"quads":1,"glutes":1,"adduct":0.6,"erect":0.5,"transv":0.4,"soleus":0.2,"foot":0.15,"gmed":0.3},"pclean":{"glutes":1,"quads":0.8,"hams":0.6,"erect":0.75,"traps":0.8,"shoul":0.4,"soleus":0.5,"calves":0.5,"foot":0.3,"forearm":0.4},"pendulum":{"quads":1,"glutes":0.75,"adduct":0.5},"petersen":{"quads":1,"soleus":0.3,"foot":0.3},"pistol":{"quads":1,"glutes":0.9,"gmed":0.75,"soleus":0.4,"foot":0.5,"pero":0.5,"tib":0.3},"plank":{"abs":1,"transv":1,"obl":0.5},"pogo":{"soleus":1,"calves":0.8,"foot":0.8,"pero":0.4,"tib":0.4,"quads":0.15},"psnatch":{"glutes":1,"quads":0.7,"hams":0.6,"erect":0.75,"traps":0.8,"shoul":0.8,"rotat":0.4,"soleus":0.5,"calves":0.5,"foot":0.3},"psoasmarch":{"psoas":1,"abs":0.3,"gmed":0.3,"foot":0.2},"pullthrough":{"glutes":1,"hams":0.6},"pullup":{"lats":1,"bi":0.75,"rhomb":0.5,"forearm":0.5,"abs":0.2},"pushjerk":{"shoul":1,"tri":0.75,"quads":0.7,"glutes":0.5,"soleus":0.3,"abs":0.3,"serr":0.4},"pushpress":{"shoul":1,"tri":0.75,"quads":0.6,"glutes":0.4,"soleus":0.3,"abs":0.3,"serr":0.4},"pushup":{"pecs":1.0,"tri":0.75,"shoul":0.5,"abs":0.25},"razor":{"hams":1,"calves":0.2},"rdl":{"hams":1,"glutes":0.9,"erect":0.75,"adduct":0.4,"forearm":0.5,"traps":0.3,"ql":0.3},"rebound":{"soleus":1,"calves":0.9,"foot":0.8,"quads":0.5,"tib":0.4,"pero":0.4},"reversehyper":{"glutes":1,"hams":0.6,"erect":0.6},"revlunge":{"quads":1,"glutes":1,"adduct":0.5,"hams":0.25,"gmed":0.6,"foot":0.25,"pero":0.25},"row":{"lats":1,"rhomb":1,"bi":0.5,"erect":0.4,"traps":0.5,"forearm":0.3},"sbound":{"glutes":1,"hams":0.75,"quads":0.8,"soleus":1,"calves":0.9,"foot":1,"pero":0.6,"gmed":0.6,"psoas":0.5},"seatbox":{"quads":1,"glutes":1,"calves":0.5,"soleus":0.4,"foot":0.35},"seatcalf":{"soleus":1,"calves":0.3,"foot":0.3,"pero":0.25},"seatcurl":{"hams":1,"calves":0.25},"shortfoot":{"foot":1},"sideabd":{"gmed":1,"piri":0.3},"sideplank":{"obl":1,"ql":0.75,"gmed":0.5,"transv":0.5},"sissy":{"quads":1.0},"skips":{"glutes":0.6,"calves":0.8,"soleus":0.8,"foot":0.6,"psoas":0.5,"quads":0.4,"hams":0.3},"slbox":{"quads":1,"glutes":1,"gmed":0.6,"calves":0.6,"soleus":0.6,"foot":0.6,"pero":0.5},"slbridge":{"glutes":1,"hams":0.5,"gmed":0.5},"slcalf":{"calves":1,"soleus":0.75,"foot":0.5,"pero":0.45,"tib":0.15},"sldl":{"hams":1,"glutes":1,"erect":0.5,"gmed":0.75,"adduct":0.3,"foot":0.4,"pero":0.4,"soleus":0.2,"piri":0.3},"sldrop":{"soleus":1,"calves":0.9,"foot":1,"quads":0.9,"glutes":0.8,"gmed":0.6,"pero":0.6,"tib":0.4},"sleddrag":{"quads":1,"soleus":0.5,"calves":0.5,"foot":0.4,"tib":0.3},"sledpush":{"quads":1,"glutes":1,"soleus":0.75,"calves":0.6,"foot":0.6,"hams":0.3,"psoas":0.3,"abs":0.4,"transv":0.4,"pero":0.3},"slhipthrust":{"glutes":1,"hams":0.4,"gmed":0.6,"quads":0.25},"slhop":{"soleus":1,"calves":0.9,"foot":1,"quads":0.7,"glutes":0.7,"pero":0.6,"gmed":0.6},"slider":{"hams":1,"glutes":0.5,"calves":0.2},"snatchpull":{"glutes":1,"hams":0.7,"quads":0.5,"erect":0.9,"traps":1,"soleus":0.5,"calves":0.6,"foot":0.35,"forearm":0.5},"soleusbent":{"soleus":1,"calves":0.3,"foot":0.3,"pero":0.3},"spanish":{"quads":1},"splitjump":{"quads":1,"glutes":1,"adduct":0.4,"calves":0.6,"soleus":0.6,"foot":0.6},"splitsquat":{"quads":1,"glutes":0.8,"adduct":0.5,"gmed":0.6,"piri":0.25,"soleus":0.25,"foot":0.25,"pero":0.25},"sqjump":{"quads":1,"glutes":1,"calves":0.5,"soleus":0.5,"foot":0.4},"squat":{"quads":1,"glutes":1,"adduct":0.6,"erect":0.5,"hams":0.2,"abs":0.3,"transv":0.4,"soleus":0.2,"foot":0.15,"gmed":0.3},"stepup":{"quads":1,"glutes":1,"hams":0.2,"gmed":0.75,"piri":0.3,"soleus":0.35,"calves":0.2,"foot":0.3,"pero":0.3},"stepuphi":{"quads":1,"glutes":1,"psoas":0.4,"gmed":0.75,"soleus":0.4,"calves":0.25,"foot":0.35,"pero":0.3},"suitcase":{"ql":1,"obl":1,"forearm":0.75,"gmed":0.3,"foot":0.2},"tib":{"tib":1,"foot":0.2},"tibkb":{"tib":1,"foot":0.2,"pero":0.2},"toeyoga":{"foot":1},"towel":{"foot":1},"trapjump":{"quads":1,"glutes":1,"hams":0.4,"calves":0.6,"soleus":0.6,"foot":0.5,"traps":0.4},"triplejump":{"glutes":1,"quads":0.9,"hams":0.6,"soleus":1,"calves":0.9,"foot":1,"pero":0.5},"tuckjump":{"quads":0.9,"glutes":0.8,"psoas":0.6,"calves":0.7,"soleus":0.8,"foot":0.7,"abs":0.3},"wallsit":{"quads":1.0,"glutes":0.25}};
 const EXP = {"abwheel":{"I0":0.6},"addsqueeze":{"I0":0.6},"alfredson":{"I0":0.7,"fatf":1.3},"anklealph":{"I0":0.25},"ankleh":{"fatf":1.04,"Ic":0.35,"apr":1,"aps":2.5,"plio":1},"approach":{"fatf":1.14,"Ic":0.6,"apr":1,"plio":1},"back45sl":{"I0":0.6},"balance":{"I0":0.3,"fatf":0.5},"ballcurl":{"I0":0.5},"bandevert":{"I0":0.35},"bandinv":{"I0":0.35},"birddog":{"I0":0.25},"bounds":{"fatf":1.24,"Ic":0.85,"apr":1,"plio":1},"boxjump":{"fatf":1.06,"Ic":0.4,"apr":1,"plio":1},"broad3":{"fatf":1.18,"Ic":0.7,"apr":3,"plio":1},"broadjump":{"fatf":1.14,"Ic":0.6,"apr":1,"plio":1},"bss":{"fatf":1.2},"chair":{"I0":0.5},"chinup":{"I0":0.85},"clam":{"I0":0.3},"cmj":{"fatf":1.1,"Ic":0.5,"apr":1,"plio":1},"copen":{"I0":0.75},"copenshort":{"I0":0.6},"dbrdl":{"fatf":1.3},"deadbug":{"I0":0.3,"fatf":0.6},"deadlift":{"fatf":1.25},"depthbroad":{"fatf":1.3,"Ic":1.0,"apr":1,"plio":1},"depthjump":{"fatf":1.3,"Ic":1.0,"apr":1,"plio":1},"dips":{"I0":0.8},"dropjump":{"fatf":1.22,"Ic":0.8,"apr":1,"plio":1},"ghr":{"I0":0.85,"fatf":1.4},"goodmorning":{"fatf":1.3},"hamiso":{"I0":0.6,"fatf":0.7},"hclean":{"fatf":0.9},"hipairplane":{"I0":0.4},"hipflex":{"I0":0.4},"hipthrust":{"fatf":0.85},"hollow":{"I0":0.35},"hurdlehop":{"fatf":1.18,"Ic":0.7,"apr":1,"plio":1},"isocalf":{"I0":0.7,"fatf":0.7},"isodl_rack":{"I0":1.0},"isosquat_rack":{"I0":1.0,"fatf":0.7},"jsquat":{"fatf":1.14,"Ic":0.6,"apr":1,"plio":1},"latbound":{"fatf":1.14,"Ic":0.6,"apr":1,"plio":1},"lathurdle":{"fatf":1.16,"Ic":0.65,"apr":1,"plio":1},"legcurl_iso1":{"I0":0.8,"fatf":0.7},"legext":{"fatf":0.9},"legpress":{"fatf":0.95},"legraise":{"I0":0.6},"linehops":{"fatf":1.02,"Ic":0.3,"apr":1,"aps":3.0,"plio":1},"lumbar":{"I0":0.45},"lunge":{"fatf":1.2},"mbback":{"fatf":0.7},"medball":{"fatf":0.7},"monster":{"I0":0.35},"nordic":{"I0":1.0,"fatf":1.5},"pallof":{"fatf":0.6},"pclean":{"fatf":0.9},"petersen":{"I0":0.5},"pistol":{"I0":0.85},"plank":{"I0":0.35,"fatf":0.6},"pogo":{"fatf":1.04,"Ic":0.35,"apr":1,"aps":2.5,"plio":1},"psnatch":{"fatf":0.9},"psoasmarch":{"I0":0.4},"pullup":{"I0":0.85},"pushup":{"I0":0.5},"razor":{"I0":0.9,"fatf":1.4},"rdl":{"fatf":1.3},"rebound":{"fatf":1.1,"Ic":0.5,"apr":1,"plio":1},"sbound":{"fatf":1.3,"Ic":1.0,"apr":1,"plio":1},"seatbox":{"fatf":1.04,"Ic":0.35,"apr":1,"plio":1},"seatcurl":{"fatf":1.15},"shortfoot":{"I0":0.3,"fatf":0.5},"sideabd":{"I0":0.3},"sideplank":{"I0":0.35,"fatf":0.6},"sissy":{"I0":0.6},"skips":{"fatf":1.08,"Ic":0.45,"apr":1,"plio":1},"slbox":{"fatf":1.14,"Ic":0.6,"apr":1,"plio":1},"slbridge":{"I0":0.5},"sldl":{"fatf":1.3},"sldrop":{"fatf":1.3,"Ic":1.0,"apr":1,"plio":1},"sledpush":{"fatf":0.8},"slhop":{"fatf":1.26,"Ic":0.9,"apr":1,"plio":1},"slider":{"I0":0.6},"spanish":{"I0":0.5},"splitjump":{"fatf":1.12,"Ic":0.55,"apr":1,"plio":1},"sqjump":{"fatf":1.08,"Ic":0.45,"apr":1,"plio":1},"tib":{"I0":0.4},"toeyoga":{"I0":0.2,"fatf":0.5},"towel":{"I0":0.2,"fatf":0.5},"trapjump":{"fatf":1.14,"Ic":0.6,"apr":1,"plio":1},"triplejump":{"fatf":1.26,"Ic":0.9,"apr":3,"plio":1},"tuckjump":{"fatf":1.14,"Ic":0.6,"apr":1,"plio":1},"wallsit":{"I0":0.4}};
-const MLIM = {"glutes":[980,2.5],"hams":[800,3.0],"quads":[610,2.5],"calves":[760,2.0],"soleus":[810,2.0],"foot":[760,1.75],"pero":[360,1.75],"tib":[320,1.75],"adduct":[580,2.5],"psoas":[900,2.0],"gmed":[450,2.0],"piri":[260,2.0],"erect":[280,2.5],"ql":[160,2.0],"abs":[210,1.5],"obl":[240,1.5],"transv":[180,1.0],"lats":[100,2.0],"rhomb":[70,2.0],"traps":[70,2.0],"shoul":[110,2.0],"rotat":[50,2.0],"serr":[50,1.5],"pecs":[70,2.0],"tri":[70,1.5],"bi":[70,1.5],"forearm":[50,1.5]};
+// Haut du corps (v234) : le plafond passe de 12 à 20 séries dures par semaine. 12 à 20 est la bonne zone chez l'homme entraîné
+// (Baz-Valle 2022) : 12 était donc le bas de la zone, pas une limite, et les épaules passaient à tort devant les ischios.
+const MLIM = {"glutes":[980,2.5],"hams":[800,3.0],"quads":[610,2.5],"calves":[760,2.0],"soleus":[810,2.0],"foot":[760,1.75],"pero":[360,1.75],"tib":[320,1.75],"adduct":[580,2.5],"psoas":[900,2.0],"gmed":[450,2.0],"piri":[260,2.0],"erect":[280,2.5],"ql":[160,2.0],"abs":[210,1.5],"obl":[240,1.5],"transv":[180,1.0],"lats":[115,2.0],"rhomb":[115,2.0],"traps":[115,2.0],"shoul":[130,2.0],"rotat":[85,2.0],"serr":[85,1.5],"pecs":[115,2.0],"tri":[115,1.5],"bi":[115,1.5],"forearm":[85,1.5]};
 const SPR = {"acc":{"glutes":0.45,"quads":0.42,"hams":0.3,"psoas":0.28,"adduct":0.25,"calves":0.4,"soleus":0.5,"foot":0.4,"pero":0.2,"tib":0.2,"gmed":0.25,"piri":0.15,"erect":0.2,"ql":0.1,"abs":0.12,"obl":0.12,"transv":0.1,"shoul":0.08,"lats":0.06,"rhomb":0.03,"traps":0.03,"tri":0.03,"bi":0.03,"pecs":0.03,"rotat":0.02,"forearm":0.01,"serr":0.02},"vmax":{"hams":0.65,"psoas":0.6,"glutes":0.5,"adduct":0.4,"calves":0.45,"soleus":0.45,"foot":0.45,"pero":0.25,"quads":0.3,"tib":0.2,"gmed":0.25,"piri":0.15,"erect":0.15,"ql":0.1,"abs":0.12,"obl":0.15,"transv":0.1,"shoul":0.08,"lats":0.06,"rhomb":0.03,"traps":0.03,"tri":0.03,"bi":0.03,"pecs":0.03,"rotat":0.02,"forearm":0.01,"serr":0.02},"ex":{"glutes":2.5,"hams":3.5,"quads":2.5,"calves":3.0,"soleus":3.0,"foot":3.0,"pero":3.0,"tib":3.0,"adduct":3.0,"psoas":3.0,"gmed":2.5,"piri":2.5,"erect":3.0,"ql":3.0,"abs":3.0,"obl":3.0,"transv":3.0,"lats":3.5,"rhomb":3.5,"traps":3.5,"shoul":3.5,"rotat":3.5,"serr":3.5,"pecs":3.5,"tri":3.5,"bi":3.5,"forearm":3.5},"rpe":{"10":1.0,"9":0.97,"8":0.93,"7":0.88,"6":0.83,"5":0.78,"4":0.72,"3":0.66},"fatf":{"Vitesse max":1.3,"Accélération":1.15,"Endurance de vitesse":1.2,"Résistance":1.1,"Tempo":0.8,"Échauffement et gammes":0.7},"drills":{"askip":{"apm":1.4,"Ic":0.3,"m":{"psoas":0.8,"soleus":0.8,"calves":0.7,"foot":0.7,"glutes":0.4,"hams":0.3,"quads":0.3}},"bskip":{"apm":1.4,"Ic":0.35,"m":{"hams":0.8,"psoas":0.7,"soleus":0.7,"calves":0.6,"foot":0.6,"glutes":0.5}},"highknees":{"apm":2.0,"Ic":0.3,"m":{"psoas":1,"soleus":0.7,"calves":0.6,"foot":0.7,"quads":0.3}},"buttkicks":{"apm":2.0,"Ic":0.25,"m":{"hams":0.6,"soleus":0.6,"calves":0.5,"foot":0.6}},"dribble":{"apm":2.5,"Ic":0.25,"m":{"soleus":0.8,"calves":0.7,"foot":0.8,"tib":0.4}},"ankling":{"apm":2.5,"Ic":0.25,"m":{"soleus":0.8,"calves":0.7,"foot":0.8,"tib":0.5,"pero":0.3}},"carioca":{"apm":1.6,"Ic":0.3,"m":{"adduct":0.7,"gmed":0.7,"obl":0.5,"pero":0.6,"foot":0.6,"soleus":0.5}}}};
 const MUS = [['glutes', 'Fessiers', 950, 2.5], ['hams', 'Ischio-jambiers', 650, 2.5], ['quads', 'Quadriceps', 500, 2.5], ['calves', 'Mollets', 450, 1.5],
   ['adduct', 'Adducteurs', 550, 2], ['psoas', 'Psoas', 320, 2], ['tib', 'Tibial antérieur', 250, 1.5], ['erect', 'Érecteurs du rachis', 250, 2.5],
@@ -7019,10 +7020,11 @@ Object.assign(MUSC.sideplank ||= {}, {ql: .75, gmed: .5}); Object.assign(MUSC.fa
 Object.assign(MUSC.pogo, {foot: .75, soleus: .5}); Object.assign(MUSC.tibkb, {pero: .25});
 // Running: Oscar's own coefficients (sheet "Charge en Athlétisme"), shifted by the kind of running:
 // starts load the quads and glutes more, top speed the hamstrings, calves and psoas.
-const RUN_BASE = {hams: 1, glutes: 1, calves: 1, psoas: .9, quads: .8, adduct: .8, tib: .7, shoul: .7, obl: .6, abs: .6, erect: .6, lats: .5, tri: .3, bi: .3, pecs: .3, rhomb: .3};
-Object.assign(RUN_BASE, {gmed: .6, piri: .5, soleus: .9, pero: .6, foot: .9, transv: .4, ql: .4, traps: .2, rotat: .1, serr: .1, forearm: .1});
+const RUN_BASE = {hams: 1, glutes: 1, calves: 1, psoas: .9, quads: .8, adduct: .7, tib: .35, shoul: .15, obl: .25, abs: .2, erect: .3, lats: .1, tri: .05, bi: .05, pecs: .05, rhomb: .05};
+// v234 : bras, tronc et tibial ramenés aux parts du calcul par appui (SPR) ; avant, une course chargeait les épaules à 70 %.
+Object.assign(RUN_BASE, {gmed: .4, piri: .25, soleus: .9, pero: .4, foot: .9, transv: .2, ql: .2, traps: .05, rotat: .03, serr: .03, forearm: .02});
 const RUN_SHIFT = {'Accélération': {quads: 1, glutes: 1, hams: .85, psoas: .8, calves: .9}, 'Vitesse max': {hams: 1, calves: 1, psoas: 1, quads: .7, glutes: .9},
-  'Résistance': {quads: 1, glutes: 1, hams: .8, calves: .9, erect: .7}, 'Tempo': {quads: .7, hams: .8}, 'Technique': {calves: 1, psoas: .9, hams: .75, glutes: .75, quads: .6, tib: .8}, 'Haies': {psoas: 1, adduct: .9, glutes: .8, hams: .8, calves: .8, gmed: .7, piri: .5}};
+  'Résistance': {quads: 1, glutes: 1, hams: .8, calves: .9, erect: .7}, 'Tempo': {quads: .7, hams: .8}, 'Technique': {calves: 1, psoas: .9, hams: .75, glutes: .75, quads: .6}, 'Haies': {psoas: 1, adduct: .9, glutes: .8, hams: .8, calves: .8, gmed: .7, piri: .5}};
 // Stress factor and usual intensity per kind of running. 10 m = 1 heavy rep (Oscar's rule, after Bannister and Foster).
 // Sprint résisté : chaque appui demande plus de force horizontale qu'un sprint libre (Petrakos 2016 ; Cross 2017).
 // Traîneau : + 1 % par kg jusqu'à + 50 % ; retenu par un partenaire : + 1 % par % de freinage jusqu'à + 50 %.
@@ -7073,6 +7075,8 @@ async function saveRm(key, kg) {
 }
 
 /* ---------- load per muscle: reps × intensity × share, and for running metres ÷ 10 × intensity × stress factor × share ---------- */
+// Un traîneau ou un frein charge les jambes et le tronc, pas les bras.
+const ARM_K = new Set(['shoul', 'pecs', 'tri', 'bi', 'forearm', 'rotat', 'serr', 'traps', 'rhomb', 'lats']);
 function logMuscle(l) {
   const out = {}, fo = {}, pw = {}, add = (k, v) => { out[k] = (out[k] || 0) + v; };
   const addF = (k, f, ff) => { fo[k] = (fo[k] || 0) + f; pw[k] = (pw[k] || 0) + f * Math.min(.65, Math.max(.15, .35 + .5 * ((ff || 1) - 1))); };
@@ -7081,7 +7085,7 @@ function logMuscle(l) {
   // Un sprint, appui par appui : 0-10 m = 7 appuis d'accélération, 10-30 m = 1,9 m par appui (moitié accélération), ensuite la foulée.
   const run = (d, s, fly, res, cat, it) => {
     const st = 2.2 * (.55 + .45 * s), ph = fly ? [[d / st, 0]] : [[Math.min(d, 10) / 10 * 7, 1], [Math.max(0, Math.min(d, 30) - 10) / 1.9, .5], [Math.max(0, d - 30) / st, 0]], ff = fatF(it.ex);
-    for (const k in SPR.vmax) { let L = 0; for (const [n, fa] of ph) if (n > 0) L += n * (fa * (SPR.acc[k] || 0) + (1 - fa) * SPR.vmax[k]) * (1 + (res - 1) * fa); L *= Math.pow(s, SPR.ex[k] || 3); if (L > 0) { add(k, L); addF(k, L * ff, ff); } }
+    for (const k in SPR.vmax) { let L = 0; for (const [n, fa] of ph) if (n > 0) L += n * (fa * (SPR.acc[k] || 0) + (1 - fa) * SPR.vmax[k]) * (1 + (ARM_K.has(k) ? 0 : res - 1) * fa); L *= Math.pow(s, SPR.ex[k] || 3); if (L > 0) { add(k, L); addF(k, L * ff, ff); } }
   };
   for (const it of l.items || []) {
     const e = exOf(it.ex), c = musCoef(it.ex), X = EXP[it.ex] || {};
@@ -7090,13 +7094,16 @@ function logMuscle(l) {
       for (const st of it.sets) {
         const n = +st.reps || 0, r = st.rpe !== undefined && st.rpe !== '' ? +st.rpe : st.rir !== undefined && st.rir !== '' ? 10 - +st.rir : null;
         if (X.plio) { // pliométrie : par appui, × intensité de l'appui (et la charge portée)
-          const ap = secs ? n * (X.aps || 2.5) : n * (X.apr || 1), w = ap * (X.Ic || .5) * .6 * (+st.kg > 0 && e.u === 'kg' ? 1 + +st.kg / bw() : 1);
+          const ap = secs ? n * (X.aps || 2.5) : n * (X.apr || 1), w = ap * (X.Ic || .5) * .6 * (+st.kg > 0 && e.u === 'kg' ? 1 + +st.kg / bw() : 1) * (st.side ? .5 : 1);
           for (const k in c) { add(k, w * c[k]); addF(k, w * c[k] * ff, ff); } continue;
         }
         const reps = secs ? n / 3 : n, rir = r != null ? Math.max(0, 10 - r) : tgR ? Math.max(0, 10 - tgR) : 3, rho = reps > 0 ? reps / (reps + rir) : 0, E = .5 + .7 * rho * rho;
         const I = +st.kg > 0 && rm && e.u === 'kg' ? Math.min(1.05, +st.kg / rm) : r != null && !secs ? pctFor(reps, r) : X.I0 ?? .5;
-        for (const k in c) { add(k, reps * I * E * c[k]); addF(k, reps * I * Math.pow(E, 1.5) * c[k] * ff * cf, ff); }
+        // Une série d'un seul côté (D ou G) : chaque jambe n'en fait qu'une sur deux. Avant la v234, elle comptait double.
+        const u1 = st.side ? .5 : 1; for (const k in c) { add(k, u1 * reps * I * E * c[k]); addF(k, u1 * reps * I * Math.pow(E, 1.5) * c[k] * ff * cf, ff); }
       }
+    } else if (it.ex === 'tw_course' && +it.min > 0) {
+      run(+it.min * 16, .75, true, 1, 'Technique', it);   // 25 min de course technique ≈ 400 m à 75 %
     } else if (TW_LOAD[it.ex] && +it.min > 0) {
       const [pm, cw] = TW_LOAD[it.ex], w = +it.min * pm; for (const k in cw) { add(k, w * cw[k]); addF(k, w * cw[k], 1); }
     } else if (it.ex === 'warmup' && +it.min > 0) {
@@ -7104,7 +7111,7 @@ function logMuscle(l) {
       run(+it.min * 120, .45, true, 1, 'Échauffement et gammes', it);
     } else if (it.reps && SPR.drills[it.ex]) {
       const g = SPR.drills[it.ex], ff = fatF(it.ex); for (const r of it.reps) { const w = (+r.dist || 0) * g.apm * g.Ic * .6; for (const k in g.m) { add(k, w * g.m[k]); addF(k, w * g.m[k] * ff, ff); } }
-    } else if (it.reps && RUN_FS[e.cat] && !['Échauffement et gammes', 'Haies', 'Technique'].includes(e.cat)) {
+    } else if (it.reps && RUN_FS[e.cat] && !['Échauffement et gammes', 'Haies'].includes(e.cat)) {
       const di = RUN_FS[e.cat][1], fly = (it.start || it.p?.start) === 'fly' || it.ex === 'fly', res = resF(it), ru = +it.run || 0, ri = (+it.runp || 70) / 100;
       for (const r of it.reps) { const s0 = (+it.pct || +it.p?.pct || 0) / 100 || (r.rpe ? SPR.rpe[Math.round(+r.rpe)] : 0) || di; run(+r.dist || 0, Math.min(1.05, s0), fly, res, e.cat, it); if (ru) run(ru, ri, true, 1, e.cat, it); }
     } else if (it.reps) {
@@ -7161,6 +7168,8 @@ function musState(end = TODAY) {
   }
   return MUS.map(([k, n]) => { const w = week[k] || 0, lim = musLimit(k); return {k, n, week: w, lim, pct: w / lim * 100, fat: fat[k] || 0, fatPct: (fat[k] || 0) / (lim / 3) * 100}; });
 }
+// Les 4 couleurs du corps (demande d'Oscar, v234) : vert sous 50 %, jaune 50 à 70, orange 70 à 100, rouge au-delà de la limite.
+function musCol(pct) { return pct >= 100 ? '#FF453A' : pct >= 70 ? '#FF8A00' : pct >= 50 ? '#FFD60A' : '#30D158'; }
 const musZone = pct => pct >= 100 ? 'bad' : pct >= 75 ? 'mid' : 'good';
 // Balance between opposite groups over 7 days (sprinter: the back chain should not lag behind the front).
 // Muscle against its antagonist. Ranges: what keeps a sprinter healthy (ischios at least 0,6 of the quadriceps; adductors at
@@ -8814,40 +8823,35 @@ function tBuckets(gran) {
   else { const mon = monday(TODAY); for (let i = 11; i >= 0; i--) { const m = addDays(mon, -7 * i); out.push({a: m, b: addDays(m, 6), lab: 'S' + seasonWeek(m), tip: 'Semaine ' + seasonWeek(m)}); } }
   return out;
 }
-// Each log split into muscu and sprint: volume, intensity, and per muscle the load and the load at full intensity.
+// Tendances › Chaque muscle : le même calcul et les mêmes jours glissants que Mon corps (musEvents, % de la limite), pour
+// que les deux pages disent toujours la même chose. Avant la v234, cette liste gardait un ancien calcul et un autre classement.
+function musTrend(gran, end) {
+  const [d, n] = {day: [1, 14], week: [7, 12], month: [30, 12], year: [365, 3]}[gran] || [7, 12], V = {}; let any = false;
+  for (const ev of musEvents(addDays(end, 1 - d * n), end, 'all')) { const i = n - 1 - Math.floor(daysBetween(ev.date, end) / d); if (i >= 0) for (const k in ev.m) { (V[k] ||= Array(n).fill(0))[i] += ev.m[k]; any = true; } }
+  return any ? MUS.filter(([k]) => V[k]).map(([k, nm]) => ({k, n: nm, v: V[k], pct: V[k][n - 1] / (musLimit(k) * d / 7) * 100})).sort((a, b) => b.pct - a.pct || a.n.localeCompare(b.n)) : [];
+}
+// Each log split into muscu and sprint: volume and intensity.
 function logSplit(l) {
-  const r = {ton: 0, gW: 0, gR: 0, m: 0, mW: 0, mD: 0, gL: 0, sL: 0, mus: {}};
-  const add = (k, v, full) => { const x = r.mus[k] ||= {v: 0, f: 0}; x.v += v; x.f += full; };
+  const r = {ton: 0, gW: 0, gR: 0, m: 0, mW: 0, mD: 0};
   for (const it of l.items || []) {
-    const e = exOf(it.ex), c = musCoef(it.ex);
+    const e = exOf(it.ex);
     if (it.sets) {
       const rm = rmOf(it.ex)?.kg, secs = it.ct === 'iso' || it.u === 's' || (!it.u && e.u === 's');
       for (const st of it.sets) {
         const reps = secs ? (+st.reps || 0) / 3 : (+st.reps || 0), inten = +st.kg > 0 && rm && e.u === 'kg' ? Math.min(1.05, +st.kg / rm) : +l.rpe > 0 ? clamp(.35 + .06 * +l.rpe, .4, .95) : .6;
         r.ton += (+st.kg || 0) * (+st.reps || 0); if (rm && +st.kg > 0 && !ACCESSORY(e)) { r.gW += inten * reps; r.gR += reps; }
-        for (const k in c) { add(k, reps * inten * c[k], reps * c[k]); r.gL += reps * inten * c[k]; }
       }
-    } else if (TW_LOAD[it.ex] && +it.min > 0) {
-      const [pm, cw] = TW_LOAD[it.ex], w = +it.min * pm, gym = it.ex === 'tw_renfo' || it.ex === 'tw_plio'; for (const k in cw) { add(k, w * cw[k], w * cw[k]); if (gym) r.gL += w * cw[k]; else r.sL += w * cw[k]; }
-    } else if (it.ex === 'warmup' && +it.min > 0) {
-      // The warm-up is never written in the coach's sheet but takes 45 min to 1 h of a 2 h session: easy running and
-      // drills. Per metre, a sprint loads the muscles far more than jogging (hamstring force rises steeply with speed,
-      // Schache et al. 2012), so a minute of warm-up counts like ~12 m of fast running at 45 %: 50 min ≈ half a sprint session.
-      // Session-RPE (Foster et al. 2001) also counts the whole session, warm-up included.
-      const d = +it.min * 12, inten = .45, cw = musCoef('strides');
-      for (const k in cw) { add(k, d / 10 * inten * cw[k], d / 10 * cw[k]); r.sL += d / 10 * inten * cw[k]; }
     } else if (it.reps) {
-      const [fs, di] = RUN_FS[e.cat] || [1, .8], inten = (+it.pct || 0) / 100 || di, sprint = e.cat !== 'Échauffement et gammes' && it.ex !== 'warmup';
-      const ru = +it.run || 0, ri = (+it.runp || 70) / 100, rf = resF(it) * (+it.feet ? Math.min(1.5, Math.max(1, 2 / (+it.feet * FOOT_M))) : 1), hk = (+it.hn || 0) * (it.ex === 'h_rhythm' ? .3 : .1);
-      for (const x of it.reps) { const d = +x.dist || 0, w = (d * inten * rf + ru * ri) / 10 + hk, wf = (d * rf + ru) / 10; if (sprint) { r.m += d; r.mW += inten * d; r.mD += d; } for (const k in c) { add(k, w * fs * c[k], wf * fs * c[k]); r.sL += w * fs * c[k]; } }
+      const di = (RUN_FS[e.cat] || [1, .8])[1], inten = (+it.pct || 0) / 100 || di;
+      if (e.cat !== 'Échauffement et gammes' && it.ex !== 'warmup') for (const x of it.reps) { const d = +x.dist || 0; r.m += d; r.mW += inten * d; r.mD += d; }
     }
   }
   return r;
 }
 function bucketStats(B) {
   return B.map(b => {
-    const t = {ton: 0, gW: 0, gR: 0, m: 0, mW: 0, mD: 0, gL: 0, sL: 0, mus: {}};
-    for (const l of logs()) if (l.date >= b.a && l.date <= b.b) { const r = logSplit(l); for (const k of ['ton', 'gW', 'gR', 'm', 'mW', 'mD', 'gL', 'sL']) t[k] += r[k]; for (const k in r.mus) { const x = t.mus[k] ||= {v: 0, f: 0}; x.v += r.mus[k].v; x.f += r.mus[k].f; } }
+    const t = {ton: 0, gW: 0, gR: 0, m: 0, mW: 0, mD: 0, gL: 0, sL: 0};
+    for (const l of logs()) if (l.date >= b.a && l.date <= b.b) { const r = logSplit(l), m = logMuscle(l); for (const k in r) t[k] += r[k]; for (const k in m) t[l.kind === 'track' ? 'sL' : 'gL'] += m[k]; }
     const gI = t.gR ? t.gW / t.gR * 100 : null, sI = t.mD ? t.mW / t.mD * 100 : null, L = t.gL + t.sL;
     return {...b, ...t, gI, sI, vol: L, int: L ? ((gI ?? 60) * t.gL + (sI ?? 80) * t.sL) / L : null};
   });
@@ -8873,8 +8877,7 @@ function tProgress() {
   const kv = (lab, a, b, n, u) => `<div><b>${a == null ? '–' : fx(a, n) + (u ? ' ' + u : '')}</b><span>${lab}${a != null && b ? ' · ' + sgn(pct(a, b)) : ''}</span></div>`;
   const bests = {};
   for (const l of L) for (const it of l.items) if (it.reps) for (const r of it.reps) if (+r.t > 0 && +r.dist > 0) { const kk = it.ex + '|' + r.dist; if (!bests[kk] || +r.t < bests[kk].t) bests[kk] = {ex: it.ex, dist: +r.dist, t: +r.t, date: l.date, shoes: l.shoes, cond: l.cond}; }
-  const inten = k => { const x = last.mus[k]; return x ? x.v / x.f : -1; };
-  const musRows = MUS.filter(([k]) => B.some(b => b.mus[k]?.v)).sort((a, b) => inten(b[0]) - inten(a[0])).map(([k, n]) => { const v = B.map(b => b.mus[k]?.v || 0), x = last.mus[k], y = prev?.mus[k]; return `<div class="mrow"><span>${esc(n)}</span>${spark(v)}<b>${x ? Math.round(x.v / x.f * 100) + ' %' : '–'}</b><small>${x && y?.v ? sgn(pct(x.v, y.v)) : '–'}</small></div>`; }).join('');
+  const musRows = musTrend(S.gran === 'all' ? 'year' : gran, typeof oneTo === 'function' ? oneTo() : TODAY).map(x => { const y = x.v.at(-2); return `<div class="mrow"><span>${esc(x.n)}</span>${spark(x.v)}<b><i class="mdot" style="background:${musCol(x.pct)}"></i>${Math.round(x.pct)} %</b><small>${y ? sgn(pct(x.v.at(-1), y)) : '–'}</small></div>`; }).join('');
   return `
     <header class="top"><div class="sub">Intensité et volume</div><h1>Tendance</h1></header>
     ${seg}
@@ -8889,7 +8892,7 @@ function tProgress() {
       <div class="pc6 tsx2"><div class="card"><span class="eyebrow">Tonnage en musculation</span><p class="small muted" style="margin:4px 0 0">Charge × répétitions de toutes tes séries, en tonnes.</p>${chart(B.map(b => ({k: b.a, v: b.ton / 1000, lab: b.lab, tip: b.tip})), {color: 'var(--accent)', bars: true, dec: 1, unit: 't', w: typeof isPC === 'function' && isPC() ? 340 : 180})}</div>
       <div class="card"><span class="eyebrow">Sprint</span><p class="small muted" style="margin:4px 0 0">Mètres de sprint, sans les gammes ni l'échauffement. Règle : pas plus de +15 % d'une semaine à l'autre.</p>${chart(B.map(b => ({k: b.a, v: b.m, lab: b.lab, tip: b.tip})), {color: 'var(--accent)', bars: true, dec: 0, unit: 'm', w: typeof isPC === 'function' && isPC() ? 340 : 180})}</div></div>
       ${typeof mobTrend === 'function' ? mobTrend(B) : ''}
-      ${musRows ? `<div class="card pc6"><div class="chead"><span class="eyebrow">Chaque muscle</span><span class="small muted">volume · intensité · évolution</span></div><div class="mrows">${musRows}</div></div>` : ''}
+      ${musRows ? `<div class="card pc6"><div class="chead"><span class="eyebrow">Chaque muscle</span><span class="small muted">% de ta limite · évolution</span></div><div class="mrows">${musRows}</div></div>` : ''}
       ${Object.keys(bests).length ? `<div class="card"><span class="eyebrow">Meilleurs chronos</span><ul class="exl">${Object.values(bests).sort((a, b) => a.dist - b.dist).map(b => `<li><span>${esc(exOf(b.ex).n)} ${b.dist} m</span><span>${fx(b.t, 2)} s · ${fx(b.dist / b.t * 3.6, 1)} km/h${b.shoes ? ' · ' + esc(b.shoes) : ''}${b.cond ? ' · ' + esc(b.cond) : ''}</span></li>`).join('')}</ul></div>` : ''}
       ${(() => { const km = {}; for (const l of L) if (l.shoes) for (const it of l.items || []) for (const r of it.reps || []) km[l.shoes] = (km[l.shoes] || 0) + (+r.dist || 0) / 1000; const e = Object.entries(km); return e.length ? `<div class="card"><span class="eyebrow">Chaussures</span><ul class="exl">${e.map(([n, v]) => `<li><span>${esc(n)}</span><span>${fx(v, 1)} km${/Pointes/.test(n) && v > 300 ? ' · à surveiller' : /Running/.test(n) && v > 600 ? ' · à changer bientôt' : ''}</span></li>`).join('')}</ul></div>` : ''; })()}
     </div>`;
@@ -10202,7 +10205,7 @@ function liveBodyCard() {
   const per = musPeriod('week'), m = logMuscle({items: L.items.filter(it => !it.test).map(it => it.sets ? {ex: it.ex, u: it.u, sets: it.sets.filter(x => x.done)} : {ex: it.ex, ...(it.p || {}), cones: it.tg?.cones, feet: it.tg?.feet, hn: it.tg?.hn, pct: it.p?.pct ?? it.tg?.pct, reps: (it.reps || []).filter(x => x.done)})});
   for (const k in m) if (per[k]) { per[k].load += m[k]; per[k].pct = per[k].load / musLimit(k) * 100; }
   return `<div class="card livebody"><span class="eyebrow">Ton corps cette semaine, séance comprise</span><div class="mbody nohit">${musFigure('front', per, null)}${musFigure('back', per, null)}</div>
-    <div class="mlegend"><span><i style="background:var(--good)"></i>sous 75 %</span><span><i style="background:var(--warn)"></i>75 à 100 %</span><span><i style="background:var(--bad)"></i>au-delà</span></div></div>`;
+    <div class="mlegend">${[[0, 'sous 50 %'], [50, '50 à 70 %'], [70, '70 à 100 %'], [100, 'au-delà']].map(([v, t]) => `<span><i style="background:${musCol(v)}"></i>${t}</span>`).join('')}</div></div>`;
 }
 // Sous le corps : les mètres courus et l'intensité moyenne (pondérée par les mètres), pour la séance et pour les 7 derniers jours séance comprise.
 function liveVolCard() {
@@ -10349,7 +10352,7 @@ function plyoCard() {
   const by = {}; for (const l of L) if (l.date >= from && l.date <= TODAY) { const c = plyoContacts(l); if (c) by[l.date] = (by[l.date] || 0) + c; }
   const n = Object.values(by).reduce((a, x) => a + x, 0), lim = g === 'day' ? PLYO_DAY : Math.round(PLYO_WEEK * days / 7), pct = n / lim * 100;
   const ds = Object.keys(by).sort(), close = ds.some((d, i) => i && daysBetween(ds[i - 1], d) < 2), over = Object.entries(by).filter(([, c]) => c > PLYO_DAY);
-  const col = {good: 'var(--good)', mid: 'var(--warn)', bad: 'var(--bad)'}[musZone(pct)];
+  const col = musCol(pct);
   return `<div class="card"><span class="eyebrow">Charge de pliométrie max · ${GRAN_TXT[g]}</span>
     <div class="musrow"><span>Appuis au sol</span><span class="bar"><i style="width:${Math.min(100, pct).toFixed(0)}%;background:${col}"></i></span><b>${Math.round(pct)} %</b></div>
     <p class="small" style="margin:4px 0 0">${fx(n)} appuis sur ${fx(lim)} au maximum · ${ds.length} jour${ds.length > 1 ? 's' : ''} de pliométrie</p>
@@ -10359,11 +10362,11 @@ function plyoCard() {
 }
 function musCard(st = musPer()) {
   const any = st.some(x => x.week > 0); if (!any) return '';
-  const col = {good: 'var(--good)', mid: 'var(--warn)', bad: 'var(--bad)'}, bal = musBalance(st);
-  return `<div class="card"><div class="chead"><span class="eyebrow">Charge par muscle · ${GRAN_TXT[S.mgran || 'week']}</span><button class="small" style="color:var(--accent);font-weight:600" data-mlims>Limites</button></div>
-    ${st.slice().sort((a, b) => b.pct - a.pct || a.n.localeCompare(b.n)).map(x => `<div class="musrow"><span>${esc(x.n)}</span><span class="bar"><i style="width:${Math.min(100, x.pct).toFixed(0)}%;background:${col[musZone(x.pct)]}"></i></span><b>${Math.round(x.pct)} %</b></div>`).join('')}
+  const bal = musBalance(st);
+  return `<div class="card"><div class="chead"><span class="eyebrow">Charge par muscle · ${GRAN_TXT[S.mgran || 'week']} · % de ta limite</span><button class="small" style="color:var(--accent);font-weight:600" data-mlims>Limites</button></div>
+    ${st.slice().sort((a, b) => b.pct - a.pct || a.n.localeCompare(b.n)).map(x => `<div class="musrow"><span>${esc(x.n)}</span><span class="bar"><i style="width:${Math.min(100, x.pct).toFixed(0)}%;background:${musCol(x.pct)}"></i></span><b>${Math.round(x.pct)} %</b></div>`).join('')}
     ${bal.length ? `<div class="sec-label" style="margin-top:8px">Équilibre</div>${bal.map(b => `<p class="small" style="margin:4px 0;${b.off ? 'color:var(--bad)' : ''}">${esc(b.n)} : ${fx(b.r, 2)} ${b.off ? '· déséquilibré' : '· correct'}</p>`).join('')}` : ''}
-    ${detailsBox('Muscu, par série : répétitions × intensité (charge ÷ ton max, ou % tiré du RPE) × proximité de l\'échec (RIR 3 = 1, RIR 0-1 = 1,15, RIR 5 = 0,7) × part du muscle (1 muscle principal, 0,5 à 0,75 aide, 0,25 stabilisateur). C\'est la charge relative de Scott et al. (2016) corrigée par l\'effort ressenti (Helms 2016, Refalo 2023). Sprint : mètres ÷ 10 × intensité × facteur de stress × part du muscle, tes coefficients. Les autres activités : TRIMP de la montre ou RPE × minutes (Foster 2001).')}</div>`;
+    ${detailsBox('Chaque muscle est comparé à sa propre limite : un petit muscle à 70 % a moins travaillé, en tout, qu\'un gros à 50 %. Muscu : répétitions × intensité × proximité de l\'échec × part du muscle (un muscle d\'appoint compte environ la moitié, Pelland 2024) ; une série d\'un seul côté compte pour moitié. Sauts : par appui. Sprint : par appui, avec la vitesse (Dorn 2012, Schache 2012). Autres activités : fréquence cardiaque ou RPE × minutes (Foster 2001). Les limites viennent d\'une semaine type de sprint et de muscu : c\'est notre modèle, pas une norme.')}</div>`;
 }
 function musLimits() {
   openPane({title: 'Limites par muscle', render: () => `<p class="small muted" style="margin:16px 4px 6px">Charge maximale sur 7 jours pour chaque muscle. Au-delà, l'appli te prévient.</p>

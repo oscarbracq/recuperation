@@ -256,7 +256,7 @@ function xForCoach() {
   const bad = Q.flatMap(q => q.T).map(t => [t, hxDoubt(t.id)]).filter(x => x[1]).map(([t, d]) => `${t.n} ${d.txt} (${d.why})`); if (bad.length) L.push('À ne pas utiliser, résultats douteux : ' + bad.join(' ; ') + '.');
   const M = xrKnown(false).concat(xrKnown(true)).slice(0, 40).map(x => `${x.n} ${xKg(x.m.v)} kg${x.g || xrWhere(x.id, x.m) ? ' à ' + xrGymS(x.g || xrWhere(x.id, x.m)) : ''} (${x.m.ok ? 'test' : 'calculé'}${x.m.d ? ' ' + x.m.d : ''})`); if (M.length) L.push('Max par exercice et par salle : ' + M.join(' ; ') + '.');
   const xm = xmReview(); if (xm.length) L.push('Max que ses dernières séances font bouger, pas encore validés : ' + xm.map(x => `${exOf(x.id).n} ${xKg(x.old)} → ${xKg(x.v)} kg (${x.d}, ${x.s})`).join(' ; ') + '.');
-  const mo = mobState(); if (mo) L.push(`Mobilité (${mo.date}) : ${mo.s} % · ` + mo.Z.map(z => `${z.n} G ${fx(z.G)}° (${z.pG} %) D ${fx(z.D)}° (${z.pD} %)`).join(' ; ') + '.');
+  const mo = mobState(); if (mo) L.push(`Mobilité (${mo.date}) : ${mo.s} % · ` + mo.Z.map(z => `${z.n} ${mobTxt(z)} (${z.pG === z.pD ? z.pG : z.pG + ' / ' + z.pD} %)`).join(' ; ') + '.');
   const u = ['G', 'D'].map(s => jLast('cmju', s)); if (u.every(Boolean)) L.push(`CMJ une jambe : gauche ${fx(+u[0].h, 1)} cm, droite ${fx(+u[1].h, 1)} cm.`);
   const eq = xLastT('equi'), fr = xLastT('frais'), jeu = xLastT('jeu'); if (eq) L.push(`Équilibre (${eq.date}) : gauche ${fx(eq.G, 1)}°, droite ${fx(eq.D, 1)}° d'oscillation.`); if (fr) L.push(`Fraîcheur (${fr.date}) : ${fx(fr.h, 1)} cm, ${fraWord(fr).toLowerCase()}.`); if (jeu) L.push(`Réaction (${jeu.date}) : ${Math.round(jeu.med)} ms.`);
   const p = xPlan(); L.push('Prochains tests prévus par l\'appli : ' + (XES.map(e => p[e] && `${p[e].k} ${p[e].n} (id « ${p[e].id} », ${xWhere(p[e])})`).filter(Boolean).join(' ; ') || 'aucun') + '.');
@@ -282,7 +282,7 @@ function xBody() {
   const mob = mobState(), eq = xLastT('equi'), fr = xLastT('frais');
   return [xLine('data-xo="frais"', 'frais', 'Fraîcheur', fr ? esc(cap(xAgo(fr.date))) : '3 sauts, 30 secondes', fr ? `<b>${esc(fraWord(fr))}</b>` : ''),
     xLine('data-tsymstart', 'sym', 'Force gauche / droite', sym ? esc((G ? G.n + ' · ' : '') + xAgo(sym.date)) : 'mollets, quadriceps, ischios…', G ? `<b>${fx(G.p)} %</b>` : ''),
-    xLine('data-xo="mbf"', 'mob', 'Test de mobilité', mob ? esc(cap(xAgo(mob.date))) : '6 mouvements, gauche et droite', mob ? `<b>${mob.s} %</b>` : ''),
+    xLine('data-xo="mbf"', 'mob', 'Test de mobilité', mob ? esc(cap(xAgo(mob.date))) : '10 positions faciles', mob ? `<b>${mob.s} %</b>` : ''),
     xLine('data-xo="equi"', 'equi', 'Équilibre', eq ? esc(cap(xAgo(eq.date))) : 'sur une jambe, 20 secondes', eq ? `<b>${fx(eq.G, 1)}° · ${fx(eq.D, 1)}°</b>` : '')];
 }
 // Tous les autres max, avec leur salle : la musculation dans Force, l'haltérophilie dans Explosivité.
@@ -349,7 +349,7 @@ function xAllRes() {
   for (const t of tests()) {
     const T = t.type, o = T === '5rm' ? {n: exOf(t.ex).n + ' · ' + (t.reps || 5) + 'RM' + (t.gym ? ' · ' + xrGymS(t.gym) : ''), v: xKg(t.kg) + ' kg', f: xfRm(t), a: `data-xrm="${t.ex}${t.gym && machineEx(t.ex) ? '@' + t.gym : ''}"`} : T === 'olym' ? {n: xrName('bg' + t.n) + ' · ' + (t.reps || 1) + 'RM', v: xKg(t.kg) + ' kg', a: `data-xrm="bg${t.n}"`} : T === 'hfv' ? {n: 'Sprint 30 m, profil', v: fx(+t.vmax, 2) + ' m/s', f: xfHfv(t)} : T === 'fv' ? {n: 'Profil force-vitesse en saut', v: (r => r ? fx(r.Pmax, 1) + ' W/kg' : '–')(fvProfile(t)), f: xfFv(t)}
       : T === 'fly' ? {n: fx(+t.d) + ' m lancés, cellule photo', v: fx(+t.v, 2) + ' m/s', f: xfFly(t)} : T === 'react' ? {n: 'Réaction ' + (M1[t.mode || 'son'] || ''), v: rcMs(t.best)} : T === 'jeu' ? {n: 'Jeu de réaction · ' + reaName(t.mode), v: rcMs(t.med)} : T === 'sym' ? {n: 'Force gauche / droite', v: 'fait'}
-      : T === 'mob' ? {n: 'Souplesse · ' + mobName(t.k), v: `${fx(t.G)}° · ${fx(t.D)}°`} : T === 'equi' ? {n: 'Équilibre', v: `${fx(t.G, 1)}° · ${fx(t.D, 1)}°`} : T === 'frais' ? {n: 'Fraîcheur', v: fx(t.h, 1) + ' cm'} : T === 'pos' ? {n: 'Position dans les blocs', v: `épaules ${fx(t.sh).replace('-', '−')} %`} : T === 'sueur' ? {n: 'Eau perdue', v: fx(t.rate, 1) + ' L/h'} : null;
+      : T === 'mob' ? {n: 'Souplesse · ' + mobName(t.k), v: MOB_T[t.k] ? mobPct(t.k, t.G) === mobPct(t.k, t.D) ? mobPct(t.k, t.G) + ' %' : `${mobPct(t.k, t.G)} % · ${mobPct(t.k, t.D)} %` : `${fx(t.G)}° · ${fx(t.D)}°`} : T === 'equi' ? {n: 'Équilibre', v: `${fx(t.G, 1)}° · ${fx(t.D, 1)}°`} : T === 'frais' ? {n: 'Fraîcheur', v: fx(t.h, 1) + ' cm'} : T === 'pos' ? {n: 'Position dans les blocs', v: `épaules ${fx(t.sh).replace('-', '−')} %`} : T === 'sueur' ? {n: 'Eau perdue', v: fx(t.rate, 1) + ' L/h'} : null;
     if (o) L.push({d: t.date, a: XLOGO[T] || '', ...o});
   }
   for (const v of TV.list()) L.push({d: v.d, n: 'Vidéo · ' + TV.title(v), v: TV.line(v), id: v.id});
@@ -375,7 +375,7 @@ const XNEWS = [
   ['Tes max dans Force', 'Tous tes exercices, avec la salle et leur courbe.', 'data-xq="force"'],
   ['Max haltérophilie', 'Rangés dans Explosivité.', 'data-xq="explo"'],
   ['Max qui suivent tes séances', 'Une série lourde propose un nouveau max : tu choisis.', 'data-xq="force"'],
-  ['Test de mobilité', '6 mouvements, chacun avec sa petite vidéo.', 'data-xo="mbf"'],
+  ['Test de mobilité', '10 positions faciles, chacune avec sa petite vidéo.', 'data-xo="mbf"'],
   ['Voix coupée', 'Des bips seulement. Un bouton la rallume.', ''],
   ['Prochain test', 'Le bon test, le bon jour, au bon endroit.', 'data-xplan'],
   ['Adapter mes séances', 'Tes tests partent chez ton préparateur physique.', 'data-xadapt'],
