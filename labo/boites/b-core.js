@@ -9,6 +9,10 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '
 const QS = new URLSearchParams(location.search);
 const LOCAL = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
 const TEST = LOCAL && QS.has('test');
+/* Mode essai : tes vraies données sont lues, mais rien de ce que tu fais n'est envoyé (tout reste sur ce téléphone).
+   Allumé d'office dans TNR Athletics 2 (le script d'export met ESSAI_DEF à true). */
+const ESSAI_DEF = false;
+const ESSAI = TEST ? QS.has('essai') : (() => { try { const v = localStorage.getItem('bx-essai'); return v == null ? ESSAI_DEF : JSON.parse(v) !== false; } catch (e) { return ESSAI_DEF; } })();
 const key = d => { const z = new Date(d.getTime() - d.getTimezoneOffset() * 60000); return z.toISOString().slice(0, 10); };
 let TODAY = TEST && /^\d{4}-\d\d-\d\d$/.test(QS.get('day') || '') ? QS.get('day') : key(new Date());
 const kDate = k => new Date(k + 'T12:00:00');

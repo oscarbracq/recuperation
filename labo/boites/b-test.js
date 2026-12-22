@@ -24,3 +24,41 @@ async function testBoot() {
   return db;
 }
 ACT.testReset = () => { store.set('testdb', {}); store.set('outbox', []); toast('Données de test remises à zéro'); setTimeout(() => location.reload(), 600); };
+
+/* Mode essai (ESSAI, voir b-core) : la vraie base est lue (tes données, à jour), mais chaque écriture reste dans ce
+   téléphone (localStorage 'bx-essaidb') et passe devant la vraie donnée. Rien n'est envoyé : TNR Athletics ne voit rien. */
+function makeEssaiDb(real) {
+  const over = store.get('essaidb', {}), L = new Set();
+  const snapDoc = (path, v) => ({id: path.slice(path.indexOf('/') + 1), exists: v != null, data: () => v == null ? undefined : structuredClone(v), metadata: {fromCache: false}});
+  const mineOf = c => Object.keys(over).filter(p => p.startsWith(c + '/'));
+  const mix = (c, s) => { const docs = (s?.docs || []).filter(d => !((c + '/' + d.id) in over)).concat(mineOf(c).filter(p => over[p] != null).map(p => snapDoc(p, over[p])));
+    return {docs, size: docs.length, empty: !docs.length, metadata: s?.metadata || {fromCache: false}}; };
+  const notify = path => { for (const l of L) if (l.path === path || l.col === path.split('/')[0]) l.fire(); };
+  const api = {
+    collection: c => ({path: c,
+      onSnapshot(fn, err) { let last = null; const l = {col: c, fire: () => { if (last) fn(mix(c, last)); }}; L.add(l);
+        const un = real.collection(c).onSnapshot(s => { last = s; l.fire(); }, err); return () => { L.delete(l); un?.(); }; },
+      async get() { return mix(c, await real.collection(c).get()); },
+      doc: id => api.doc(c + '/' + id)}),
+    doc: path => ({path,
+      onSnapshot(fn, err) { let last = null; const l = {path, fire: () => { if (path in over) fn(snapDoc(path, over[path])); else if (last) fn(last); }}; L.add(l);
+        if (path in over) setTimeout(l.fire, 0);
+        const un = real.doc(path).onSnapshot(s => { last = s; l.fire(); }, err); return () => { L.delete(l); un?.(); }; },
+      async get() { return path in over ? snapDoc(path, over[path]) : real.doc(path).get(); },
+      async one() { return path in over ? structuredClone(over[path]) : real.doc(path).one(); },
+      async set(data) { over[path] = structuredClone(data);
+        try { store.set('essaidb', over); } catch (e) { toast('Mémoire du mode essai pleine : touche « Effacer mes essais » dans Réglages'); }
+        notify(path); }})
+  };
+  return api;
+}
+const essaiCount = () => Object.keys(store.get('essaidb', {})).length;
+ACT.essaiReset = el => {
+  if (!el.dataset.sure) { el.dataset.sure = '1'; el.querySelector('b').textContent = 'Touche encore pour tout effacer'; setTimeout(() => { if (el.isConnected) { delete el.dataset.sure; sheetRender(SH.at(-1)); } }, 4000); return; }
+  store.set('essaidb', {}); toast('Essais effacés : tu repars de tes vraies données'); setTimeout(() => location.reload(), 700);
+};
+ACT.essaiSet = el => {
+  const on = el.dataset.arg === '1'; if (on === ESSAI) return;
+  if (!on && !el.dataset.sure) { el.dataset.sure = '1'; el.textContent = 'Sûr ? Touche encore'; setTimeout(() => { if (el.isConnected) sheetRender(SH.at(-1)); }, 4000); return; }
+  store.set('essai', on); toast(on ? 'Mode essai allumé' : 'Mode réel : tes choix seront enregistrés pour de vrai'); setTimeout(() => location.reload(), 800);
+};

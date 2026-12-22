@@ -466,3 +466,7 @@ html[data-app="corbeille"] #bg{background:radial-gradient(120% 60% at 50% -10%,r
   .card,.list{background:#141b28} #dock{background:#0e131d} #top{background:#0a0e15}
 }
 @media (prefers-contrast:more){ :root{--ln:rgba(255,255,255,.22);--ink2:#d3d9e3;--ink3:#aeb7c6} }
+/* Mode essai : une pastille dans l'en-tête, pour savoir que rien n'est envoyé. */
+.essai-pill{align-self:center;margin-right:6px;padding:4px 10px;border:0;border-radius:999px;font:600 .75rem/1.2 inherit;letter-spacing:.02em;background:rgba(243,194,122,.18);color:#f3c27a;cursor:pointer;transition:transform .1s ease-out}
+.essai-pill:active{transform:scale(.95)}
+@media (prefers-contrast:more){.essai-pill{background:#3a2a10;border:1px solid #f3c27a}}

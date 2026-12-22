@@ -7,7 +7,7 @@
 let VEP = null;
 function veLoad() {
   if (typeof VE !== 'undefined') return Promise.resolve(VE);
-  return VEP ||= new Promise((ok, ko) => { const s = document.createElement('script'); s.src = 'b-veng.js?v=1'; s.onload = () => ok(VE); s.onerror = () => { VEP = null; ko(new Error('Le moteur vidéo ne se charge pas (connexion ?)')); }; document.head.appendChild(s); });
+  return VEP ||= new Promise((ok, ko) => { const s = document.createElement('script'); s.src = 'b-veng.js?v=2'; s.onload = () => ok(VE); s.onerror = () => { VEP = null; ko(new Error('Le moteur vidéo ne se charge pas (connexion ?)')); }; document.head.appendChild(s); });
 }
 const vlist = () => (D.app?.videos || []).filter(v => v && v.id).slice().sort((a, b) => (b.taken || b.at || 0) - (a.taken || a.at || 0));
 const vById = id => VP.cur?.id === id ? VP.cur : (D.app?.videos || []).find(v => v.id === id);

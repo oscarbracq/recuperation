@@ -38,7 +38,7 @@ for n in os.listdir(DST):
     p = os.path.join(DST, n)
     shutil.rmtree(p) if os.path.isdir(p) else os.remove(p)
 
-skip = {'export-tnr2.py', 'b.css', 'index.html', 'sw.js', 'b.webmanifest', 'b-boot.js'}
+skip = {'export-tnr2.py', 'b-core.js', 'b.css', 'index.html', 'sw.js', 'b.webmanifest', 'b-boot.js'}
 for n in os.listdir(B):
     if n in skip or n.startswith('.'):
         continue
@@ -59,7 +59,7 @@ s = rd(os.path.join(B, 'b.webmanifest'))
 s = sub(s, [('"name": "TNR Boîtes"', f'"name": "{NAME}"'), ('"short_name": "Boîtes"', f'"short_name": "{SHORT}"')], 'b.webmanifest')
 wr(os.path.join(DST, 'b.webmanifest'), s)
 wr(os.path.join(DST, 'sw.js'), sub(rd(os.path.join(B, 'sw.js')), [
-    ("'boites-v1', LIB = 'boites-lib-1'", "'tnr2-v1', LIB = 'tnr2-lib-1'"), ("k.startsWith('boites-')", "k.startsWith('tnr2-')"),
+    ("'boites-v2', LIB = 'boites-lib-1'", "'tnr2-v2', LIB = 'tnr2-lib-1'"), ("k.startsWith('boites-')", "k.startsWith('tnr2-')"),
     ("'../../supabase-db.js?v=68'", "'supabase-db.js?v=68'"),
     ("u.pathname.includes('/labo/boites/') || u.pathname.endsWith('/supabase-db.js') || u.pathname.endsWith('/icon-192.png')",
      "u.pathname.startsWith('/tnr-athletics-2/') && !u.pathname.startsWith('/tnr-athletics-2/corbeille/')")], 'sw.js'))
@@ -76,10 +76,11 @@ wr(os.path.join(DST, 'corbeille', 'index.html'), sub(rd(os.path.join(C, 'index.h
 wr(os.path.join(DST, 'corbeille', 'c.webmanifest'), sub(rd(os.path.join(C, 'c.webmanifest')), [
     ('"name": "TNR Corbeille"', '"name": "TNR Athletics 2 · Corbeille"'), ('TNR Boîtes', NAME)], 'c.webmanifest'))
 wr(os.path.join(DST, 'corbeille', 'sw.js'), sub(rd(os.path.join(C, 'sw.js')), [
-    ('`../boites/b-${f}', '`../b-${f}'), ("'../boites/b.css?v=1'", "'../b.css?v=1'"), ("'../boites/wu.json?v=1'", "'../wu.json?v=1'"),
+    ('`../boites/b-${f}', '`../b-${f}'), ("'../boites/b.css?v=2'", "'../b.css?v=2'"), ("'../boites/wu.json?v=1'", "'../wu.json?v=1'"),
     ("'../../supabase-db.js?v=68'", "'../supabase-db.js?v=68'"),
     ("u.pathname.includes('/labo/corbeille/') || u.pathname.includes('/labo/boites/') || u.pathname.endsWith('/supabase-db.js') || u.pathname.endsWith('/icon-192.png')",
      "u.pathname.startsWith('/tnr-athletics-2/')")], 'corbeille sw.js'))
+wr(os.path.join(DST, 'b-core.js'), sub(rd(os.path.join(B, 'b-core.js')), [('const ESSAI_DEF = false;', 'const ESSAI_DEF = true;')], 'b-core.js'))
 css = rd(os.path.join(B, 'b.css'))
 if css.count('url(../../icon-192.png?v=tnr)') != 2:
     raise SystemExit('b.css : logo introuvable')

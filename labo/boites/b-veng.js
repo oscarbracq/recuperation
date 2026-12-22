@@ -12,9 +12,14 @@ const VE = (() => {
   const rcPoseStat = () => {};
 /* ---- one-video.js ---- */
 const VDB = {db: null};
-function vdb() { return VDB.db ||= new Promise((ok, ko) => { const r = indexedDB.open('tnr-videos', 1); r.onupgradeneeded = () => r.result.createObjectStore('v'); r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error); }); }
+/* Mode essai : ce qui est ajouté, refait ou effacé va dans une base à part ; les vraies vidéos restent lues mais jamais touchées. */
+const VESSAI = typeof ESSAI !== 'undefined' && ESSAI;
+const vdbOpen = n => new Promise((ok, ko) => { const r = indexedDB.open(n, 1); r.onupgradeneeded = () => r.result.createObjectStore('v'); r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error); });
+function vdb() { return VDB.db ||= vdbOpen(VESSAI ? 'tnr2-essai-videos' : 'tnr-videos'); }
+function vdbReal() { return VDB.real ||= vdbOpen('tnr-videos'); }
 async function vdbPut(id, val) { const d = await vdb(); return new Promise((ok, ko) => { const t = d.transaction('v', 'readwrite'); t.objectStore('v').put(val, id); t.oncomplete = ok; t.onerror = () => ko(t.error); }); }
-async function vdbGet(id) { const d = await vdb(); return new Promise(ok => { const r = d.transaction('v').objectStore('v').get(id); r.onsuccess = () => ok(r.result || null); r.onerror = () => ok(null); }); }
+const vdbRead = (d, id) => new Promise(ok => { const r = d.transaction('v').objectStore('v').get(id); r.onsuccess = () => ok(r.result || null); r.onerror = () => ok(null); });
+async function vdbGet(id) { const m = await vdbRead(await vdb(), id); if (m || !VESSAI) return m; try { return await vdbRead(await vdbReal(), id); } catch (e) { return null; } }
 async function vdbDel(id) { const d = await vdb(); return new Promise(ok => { const t = d.transaction('v', 'readwrite'); t.objectStore('v').delete(id); t.oncomplete = ok; t.onerror = ok; }); }
 async function vidMeta(f) {
   const out = {}, N = f.size, s4 = (d, p) => String.fromCharCode(d.getUint8(p), d.getUint8(p + 1), d.getUint8(p + 2), d.getUint8(p + 3));

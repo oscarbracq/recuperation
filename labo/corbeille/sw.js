@@ -1,8 +1,8 @@
 'use strict';
 /* TNR Corbeille · hors ligne : le réseau d'abord, la copie si le réseau manque (les fichiers viennent de ../boites/). */
-const CACHE = 'corbeille-v1';
-const JS = ['core', 'body', 'calc', 'bilan', 'quest', 'terrain', 'video', 'assiette', 'recup', 'corb', 'test', 'boot'].map(f => `../boites/b-${f}.js?v=1`);
-const SHELL = ['./', '../boites/b.css?v=1', ...JS, 'c.webmanifest', 'icon-192.png', '../boites/wu.json?v=1', '../../supabase-db.js?v=68'];
+const CACHE = 'corbeille-v2';
+const JS = ['core', 'body', 'calc', 'bilan', 'quest', 'terrain', 'video', 'assiette', 'recup', 'corb', 'test', 'boot'].map(f => `../boites/b-${f}.js?v=2`);
+const SHELL = ['./', '../boites/b.css?v=2', ...JS, 'c.webmanifest', 'icon-192.png', '../boites/wu.json?v=1', '../../supabase-db.js?v=68'];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).catch(() => {})); });
 self.addEventListener('activate', e => e.waitUntil((async () => {
   for (const k of await caches.keys()) if (k.startsWith('corbeille-') && k !== CACHE) await caches.delete(k);
