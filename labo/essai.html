@@ -2873,8 +2873,10 @@ html.one.one-x[data-theme="light"] .one-mods button b{color:#1c1c1e}
 .rpb .f{display:block;width:100%;height:5px;overflow:visible}.rpb .f path{fill:none;stroke:color-mix(in srgb,var(--fg) 28%,transparent);stroke-width:1px;vector-effect:non-scaling-stroke}
 .rpb .l{position:relative;height:24px;font-size:.6563rem;line-height:1.12;color:var(--fg2);font-variant-numeric:tabular-nums}.rpb .l span{position:absolute;top:0;transform:translateX(-50%);text-align:center;white-space:nowrap}
 html.one :is(#f-view,.gv-f-view)>header.top:not(:has(.pmsg,h1,h2)){height:24px!important}
-.rptop{display:grid;gap:6px;font-size:1rem}.rptop div{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:baseline}.rptop span{color:var(--fg2);text-align:right}.rptop b{font-variant-numeric:tabular-nums;white-space:nowrap}.rptop i{font-style:normal;color:#FF3B30}.rpk{--mc:var(--accent);margin:14px 0 4px}.rpk .t{height:10px;border-radius:5px}
-.mtl-i .rpopen .mtl-dot{top:17px}.mtl-i .rpopen .mtl-h{align-items:center;margin:0 0 8px;min-height:48px;padding:0 16px;border-radius:24px;background:var(--fg);color:var(--bg,#000);border:0;transition:transform .12s ease}.mtl-i .rpopen .mtl-h :is(b,.mtl-t){color:inherit}.mtl-i .rpopen .mtl-h small{color:inherit;opacity:.72}.mtl-i .rpopen .mtl-h>svg{color:inherit;opacity:.72}.rpopen:active .mtl-h{transform:scale(.98)}
+.rptop{text-align:center;padding:6px 0 0}.rptop span{display:block;font-size:.9375rem;font-weight:500;color:var(--fg2)}.rptop b{display:block;margin-top:4px;font:700 3rem/1.05 var(--display);letter-spacing:-.04em;font-variant-numeric:tabular-nums;white-space:nowrap}.rptop b i{font-style:normal;font-size:1.75rem;letter-spacing:-.02em;color:#FF3B30}.rptop b small{font:600 1rem/1 var(--font);letter-spacing:0;color:var(--fg2)}
+.rpk{--mc:var(--accent);margin:10px 0 30px}.rpk .n{height:30px}.rpk .n span{bottom:9px;font-size:1.0625rem;font-weight:700;white-space:nowrap}.rpk .n small{font-size:.8125rem;font-weight:500;color:var(--fg2)}.rpk .n i{height:6px}.rpk .t{height:14px;border-radius:7px}.rpk .t .v{border-radius:7px 2px 2px 7px}
+.rpday .daynav b{font:700 1.75rem/1.2 var(--display);letter-spacing:-.03em}.rpday .daynav button:disabled{opacity:.35}.rpday .daynav button{width:40px;height:40px;border-radius:50%;color:var(--fg);background:color-mix(in srgb,var(--card) 60%,transparent)}
+.mtl-i .rpopen .mtl-dot{top:17px}.mtl-i .rpopen .mtl-h{align-items:center;margin:0 0 8px;min-height:48px;padding:0 16px;border-radius:24px;background:color-mix(in srgb,var(--fg) 17%,var(--card));color:var(--fg);border:1px solid color-mix(in srgb,var(--fg) 12%,transparent);transition:transform .12s ease}.mtl-i .rpopen .mtl-h :is(b,.mtl-t){color:inherit}.mtl-i .rpopen .mtl-h small{color:inherit;opacity:.72}.mtl-i .rpopen .mtl-h>svg{color:inherit;opacity:.72}.rpopen:active .mtl-h{transform:scale(.98)}
 .card.rpcard{margin-top:14px}.rph{display:flex;align-items:baseline;justify-content:space-between;gap:12px}.rph b{font:700 2.25rem/1.1 var(--display);letter-spacing:-.03em;font-variant-numeric:tabular-nums}.rph small{font-size:1rem;letter-spacing:0;color:var(--fg2)}.rph span{color:var(--fg2);font-size:.9375rem;text-align:right}.rpwhy,.rplate{margin:14px 0 0;font-size:.9375rem;line-height:1.4;color:var(--fg2)}.rplate{margin-top:6px}
 .rph2{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}.rph2 .sec-label{flex:1}.rpall{border:0;background:none;color:var(--bad);font-family:inherit;font-weight:600;font-size:.9375rem;padding:14px 6px 10px;min-height:44px;cursor:pointer}
 .rprow{display:flex;align-items:stretch}.rprow+.rprow{border-top:1px solid var(--line)}.rprow>.rowbtn{flex:1;min-width:0;padding-right:4px;border:0!important}.rpx{flex:none;width:44px;border:0;background:none;color:var(--fg2);display:grid;place-items:start center;padding-top:12px;cursor:pointer}.rpx svg{width:20px;height:20px;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;fill:none}.rpx:active{color:var(--bad)}
@@ -12097,8 +12099,8 @@ function energyWeek(k) {
 function planTotals() { const L = planItems(); return L.length ? L.reduce((t, x) => ({kcal: t.kcal + x.kcal, p: t.p + x.p, c: t.c + x.c, f: t.f + x.f}), {kcal: 0, p: 0, c: 0, f: 0}) : null; }
 function fuelGoal(k, train = trainDay(k)) {
   // Depuis le 22 décembre 2026 : l'objectif suit la journée (jour normal + ce que coûtent les séances), plus le total fixe du plan.
-  if (k >= '2026-12-22' && typeof repDay === 'function') { const D = repDay(k), E = energyWeek(k), o = D.hot || {p: D.p[1], c: D.c[1], f: D.f[1]}, wl = D.tr ? 2 + TB_L * 1.5 : 2;
-    return {kcal: D.kcal, base: D.base, extra: D.extra, p: Math.round(o.p), c: Math.round(o.c), f: Math.round(o.f), w: E.w, h: E.h, age: E.age, bmr: E.bmr, rest: E.rest, active: E.aR + D.extra, total: E.rest + E.aR + D.extra, lbm: E.lbm, fp: E.fp, katch: E.katch, train: D.tr, goal: S.fset.goal || 'maintain', waterL: wl, water: wl * 4}; }
+  if (k >= '2026-12-22' && typeof repDay === 'function') try { const D = repDay(k), E = energyWeek(k), o = D.hot || {p: D.p[1], c: D.c[1], f: D.f[1]}, wl = D.tr ? 2 + TB_L * 1.5 : 2;
+    return {kcal: D.kcal, base: D.base, extra: D.extra, p: Math.round(o.p), c: Math.round(o.c), f: Math.round(o.f), w: E.w, h: E.h, age: E.age, bmr: E.bmr, rest: E.rest, active: E.aR + D.extra, total: E.rest + E.aR + D.extra, lbm: E.lbm, fp: E.fp, katch: E.katch, train: D.tr, goal: S.fset.goal || 'maintain', waterL: wl, water: wl * 4}; } catch (e) { console.error(e); }
   const E = energyWeek(k), goal = S.fset.goal || 'maintain', adj = {cut: -400, maintain: 0, gain: 250}[goal];
   const PT = S.fset.planFill !== false ? planTotals() : null;
   if (PT) { const wl = train ? 2 + TB_L * 1.5 : 2; return {kcal: Math.round(PT.kcal / 10) * 10, p: Math.round(PT.p), c: Math.round(PT.c), f: Math.round(PT.f), w: E.w, h: E.h, age: E.age, bmr: E.bmr, rest: E.rest, active: train ? E.aT : E.aR, total: E.rest + (train ? E.aT : E.aR), lbm: E.lbm, fp: E.fp, katch: E.katch, train, goal, fromPlan: true, waterL: wl, water: wl * 4}; }
@@ -12217,7 +12219,7 @@ function fJournal() {
   const y = fday(addDays(k, -1)).items || [];
   return `
     <header class="top"><div class="sub">${fmtDay(TODAY)} · semaine ${seasonWeek(TODAY)}</div></header>
-    <div class="card" style="padding:8px 12px"><div class="daynav"><button data-fdayoff="-1" aria-label="Jour précédent">‹</button><b>${esc(title)}</b><button data-fdayoff="1" aria-label="Jour suivant" ${k >= TODAY ? 'disabled' : ''}>›</button></div></div>
+    <div class="rpday"><div class="daynav"><button data-fdayoff="-1" aria-label="Jour précédent">‹</button><b>${esc(title)}</b><button data-fdayoff="1" aria-label="Jour suivant" ${k >= TODAY ? 'disabled' : ''}>›</button></div></div>
     <div class="stack" style="margin-top:12px">
       <article class="card">
         ${typeof repTop === 'function' ? repTop(k, t) : `<div class="calring"><div class="rw">${ring(t.kcal, g.kcal, 'var(--accent)', 'lg')}<b>${fx(Math.abs(left))}<small>${left >= 0 ? 'kcal restantes' : 'kcal en trop'}</small></b></div>
@@ -17408,7 +17410,7 @@ async function osSaveApp(patch) {
 // La version de cette page, écrite à la construction. Une appli restée ouverte en arrière-plan ne se recharge jamais seule :
 // au retour dans l'appli (et 4 s après l'ouverture), on regarde la version en ligne. Plus récente : on recharge, une seule fois
 // par version, et jamais quand une page est ouverte, qu'on filme ou qu'on écrit (même règle que le changement de jour).
-const OS_VER = '229'; let OS_CHK = 0;
+const OS_VER = '230'; let OS_CHK = 0;
 async function osFresh() {
   if (document.hidden || !/^\d+$/.test(OS_VER) || Date.now() - OS_CHK < 6e4) return; OS_CHK = Date.now();
   try {
@@ -21960,16 +21962,37 @@ document.addEventListener('click', async e => {
 const RP_URL = 'https://claude.ai/artifact/EtcK6Ap7C7QZsBrvcXDbZZ';
 const RPS = {m: null, L: []};
 const RPC = {p: ['Protéines', '#E0352B'], c: ['Glucides', '#2F7BF5'], f: ['Lipides', '#E8900A']};
-// Les kcal d'une séance : la montre si elle est faite, sinon ta moyenne de la montre pour ce type de séance (90 jours), sinon 4,5 kcal/kg/h.
-function repKcalSes(k, kind) {
-  const E = energyWeek(k), bm = E.bmr / 1440, act = kind === 'gym' ? gymAct : trackAct, M1 = kind === 'gym' ? 'gym' : 'track', of = d => { const a = act(d); return a?.min ? actNet(a, E.w, E.age, bm) : 0; };
-  const cl = v => Math.max(120, Math.min(1100, v)), real = kindDone(k, kind) ? of(k) : 0; if (real > 0) return cl(real);
-  const rpe = kindDone(k, kind) && M(k, M1 + 'Rpe'); if (rpe) return cl((1 + .6 * rpe) * E.w / 60 * (M(k, M1 + 'Min') || 75));
-  const L = []; for (let i = 1; i <= 90 && L.length < 8; i++) { const d = addDays(k, -i), v = kindDone(d, kind) ? of(d) : 0; if (v > 0) L.push(v); }
-  return cl(L.length >= 2 ? mean(L) : 4.5 * E.w * (kind === 'gym' ? 1.25 : 1.4));
+// Ce qu'une séance FAITE a coûté : la montre, sinon son ressenti et sa durée (carnet ou note du jour). 0 = rien de mesuré.
+function repReal(k, kind) {
+  const E = energyWeek(k), a = (kind === 'gym' ? gymAct : trackAct)(k), v = a?.min ? actNet(a, E.w, E.age, E.bmr / 1440) : 0; if (v > 0) return v;
+  const l = logsOn(k).filter(x => x.kind === kind && x.rpe && x.min), met = r => (1 + .6 * r) * E.w / 60, q = kind === 'gym' ? 'gym' : 'track';
+  return l.length ? l.reduce((t, x) => t + met(x.rpe) * x.min, 0) : M(k, q + 'Rpe') ? met(M(k, q + 'Rpe')) * (M(k, q + 'Min') || (kind === 'gym' ? 90 : 75)) : 0;
 }
-// Les entraînements du jour : prévus au planning (aujourd'hui et après), ou vraiment faits (jours passés).
-function repTrain(k) { return [['gym', 'muscu'], ['track', 'athle']].map(([kind, c]) => { const b = dayPlan(k).find(x => x.c === c), on = k < TODAY ? kindDone(k, kind) : b || kindDone(k, kind); return on ? {n: c === 'muscu' ? 'muscu' : 'piste', at: b?.a, a: b ? tmin(b.a) : null, b: b ? tmin(b.b) : null, kcal: repKcalSes(k, kind)} : null; }).filter(Boolean); }
+function repDid(k, kind) { return kindDone(k, kind) || ((kind === 'gym' ? gymAct : trackAct)(k)?.min || 0) >= 10; }
+// Une séance à venir, ou faite sans mesure : la moyenne de ses séances du même type (90 jours), sinon 4,5 kcal/kg/h.
+function repKcalSes(k, kind) {
+  const real = repDid(k, kind) ? repReal(k, kind) : 0, w = energyWeek(k).w, cl = v => Math.max(120, Math.min(1100, v)); if (real > 0) return Math.min(1500, real);
+  const L = []; for (let i = 1; i <= 90 && L.length < 8; i++) { const d = addDays(k, -i), v = repDid(d, kind) ? repReal(d, kind) : 0; if (v > 0) L.push(v); }
+  return cl(L.length >= 2 ? mean(L) : 4.5 * w * (kind === 'gym' ? 1.25 : 1.4));
+}
+// Tout ce qui fait bouger la journée : les séances faites, celles encore prévues (sauf si elle a déjà été faite un jour d'avant),
+// et les autres activités (montre, vélo, activité notée) au-dessus de son activité habituelle, déjà comptée dans le jour normal.
+function repTrain(k) {
+  const E = energyWeek(k), T = []; let seen = 0;
+  for (const [kind, c, n] of [['gym', 'muscu', 'muscu'], ['track', 'athle', 'piste']]) {
+    const did = repDid(k, kind), b = dayPlan(k).find(x => x.c === c), pl = planForK(k, kind), before = pl && !did && logs().some(l => l.plan && l.plan === pl.id && l.date < k && l.date >= addDays(k, -6));
+    if (did ? false : k < TODAY || !b && !pl || before) continue;
+    const a = did && (kind === 'gym' ? gymAct : trackAct)(k), at = a?.start && /^\d\d:\d\d/.test(a.start) ? a.start.slice(0, 5) : b?.a, t0 = at ? tmin(at) : null;
+    if (did) seen += a && actNet(a, E.w, E.age, E.bmr / 1440) || (M(k, kind + 'Rpe') ? repReal(k, kind) : 0);
+    T.push({n, d: 'ta', at, a: t0, b: t0 == null ? null : a?.min && at === a.start?.slice(0, 5) ? t0 + a.min : b ? tmin(b.b) : t0 + 90, kcal: repKcalSes(k, kind)});
+  }
+  const more = Math.min(2500, activeKcal(k, E.w, E.age, E.bmr) - seen - E.aR);
+  if (k <= TODAY && more >= 60) {
+    const g = repDid(k, 'gym') && gymAct(k), r = repDid(k, 'track') && trackAct(k), A = (G(k, 'acts') || []).filter(a => a !== g && a !== r && a.min && /^\d\d:\d\d/.test(a.start || '')).sort((x, y) => y.min - x.min)[0], t0 = A ? tmin(A.start.slice(0, 5)) : null;
+    T.push({n: 'activité', d: 'ton', at: A?.start.slice(0, 5), a: t0, b: A ? t0 + A.min : null, kcal: more});
+  }
+  return T;
+}
 // Le jour : « normal » (sans entraînement) = Min, Opti, Max ; hot = l'optimal avec les séances du jour (le trait rouge).
 // Le plus que coûtent les séances : +0,2 g/kg de protéines, 15 % en lipides, tout le reste en glucides (Burke 2019, Thomas 2016).
 function repDay(k) {
@@ -21990,7 +22013,7 @@ function repGoal(k, m) {
   }
   const wf = x => B[x] * (pre[x] ? (gap[x] < 150 ? .55 : .8) : 1), sf = N.reduce((a, x) => a + wf(x), 0), o = {pre: pre[m], post: post[m]}, sh = B[m] / sb;
   const r = {p: [0, D.p[1] / N.length, 0], c: D.c.map(v => v * sh), f: D.f.map(v => v * sh), hot: D.hot ? {p: D.hot.p / N.length, c: D.c[1] * sh + (D.hot.c - D.c[1]) * add[m], f: D.hot.f * wf(m) / sf} : null};
-  r.why = o.pre && o.post ? 'Entre deux séances : des glucides, peu de gras.' : o.pre ? `Avant ta ${o.pre.n} de ${tfr(o.pre.at)} : des glucides, peu de gras.` : o.post ? `Après ta ${o.post.n} : glucides et protéines pour récupérer.` : D.tr ? 'Loin de tes séances : un repas équilibré.' : 'Jour sans séance : un peu moins de glucides.'; return r;
+  r.why = o.pre && o.post ? 'Entre deux séances : des glucides, peu de gras.' : o.pre ? `Avant ${o.pre.d} ${o.pre.n} de ${tfr(o.pre.at)} : des glucides, peu de gras.` : o.post ? `Après ${o.post.d} ${o.post.n} : glucides et protéines pour récupérer.` : D.tr ? 'Loin de tes séances : un repas équilibré.' : 'Jour sans séance : un peu moins de glucides.'; return r;
 }
 // Une jauge, comme Oscar l'a demandée : au-dessus, un petit trait et les grammes où il en est ; dans la barre, des traits discrets ;
 // dessous, en petit et en gris, Min / Opti / Max pour la journée, ou Opti seul pour un repas (one). Rien d'autre, pas même « g ».
@@ -22006,11 +22029,11 @@ function repBar(k, v, G, mx, hot, add = 0, plan = false, one = false) {
     <svg class="f" viewBox="0 0 100 6" preserveAspectRatio="none" aria-hidden="true">${L.map(([, x], i) => `<path d="M${X(x)} 0 ${at[i].toFixed(1)} 6"/>`).join('')}</svg>
     <div class="l">${L.map(([n, x], i) => `<span style="left:${at[i].toFixed(1)}%">${n}<br>${fx(x)}</span>`).join('')}</div></div>`;
 }
-// Le haut de la page Nutrition : objectif, mangé, reste, l'un sous l'autre, puis la barre des calories avec les mêmes repères.
+// Le haut de la page Nutrition : l'objectif du jour en grand, puis la barre des calories ; ce qui est mangé se lit au-dessus de son petit trait.
 function repTop(k, t) {
-  const D = repDay(k), left = D.kcal - t.kcal, mx = Math.max(D.kcal * 1.06, t.kcal * 1.02), X = x => Math.min(100, x / mx * 100).toFixed(1), row = (n, v) => `<div><span>${n}</span><b>${v}</b></div>`;
-  return `<div class="rptop">${row('Objectif du jour', `${fx(D.base)}${D.extra ? ` <i>+ ${fx(D.extra)}</i>` : ''} kcal`)}${row('Déjà mangé', fx(t.kcal) + ' kcal')}${row(left >= 0 ? 'Reste à manger' : 'En trop', fx(Math.abs(left)) + ' kcal')}</div>
-    <div class="rpb rpk" role="img" aria-label="${fx(t.kcal)} kcal mangées sur ${fx(D.kcal)}"><div class="tw"><div class="t"><u class="v" style="width:${X(t.kcal)}%"></u><em style="left:${X(D.base)}%"></em></div>${D.extra ? `<em class="r" style="left:${X(D.kcal)}%"></em>` : ''}</div></div>`;
+  const D = repDay(k), mx = Math.max(D.kcal * 1.06, t.kcal * 1.02), X = x => Math.min(100, x / mx * 100).toFixed(1);
+  return `<div class="rptop"><span>Objectif du jour</span><b>${fx(D.base)}${D.extra ? `<i> + ${fx(D.extra)}</i>` : ''}<small> kcal</small></b></div>
+    <div class="rpb rpk" role="img" aria-label="${fx(t.kcal)} calories mangées sur ${fx(D.kcal)}"><div class="n"><i style="left:${X(t.kcal)}%"></i><span style="left:clamp(48px,${X(t.kcal)}%,calc(100% - 52px))">${fx(t.kcal)} <small>calories</small></span></div><div class="tw"><div class="t"><u class="v" style="width:${X(t.kcal)}%"></u><em style="left:${X(D.base)}%"></em></div>${D.extra ? `<em class="r" style="left:${X(D.kcal)}%"></em>` : ''}</div></div>`;
 }
 const repSum = L => L.reduce((t, x) => ({kcal: t.kcal + +x.kcal, p: t.p + +x.p, c: t.c + +x.c, f: t.f + +x.f}), {kcal: 0, p: 0, c: 0, f: 0});
 function repBars(t, G, add, plan, one) {

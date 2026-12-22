@@ -10678,8 +10678,8 @@ function energyWeek(k) {
 function planTotals() { const L = planItems(); return L.length ? L.reduce((t, x) => ({kcal: t.kcal + x.kcal, p: t.p + x.p, c: t.c + x.c, f: t.f + x.f}), {kcal: 0, p: 0, c: 0, f: 0}) : null; }
 function fuelGoal(k, train = trainDay(k)) {
   // Depuis le 22 décembre 2026 : l'objectif suit la journée (jour normal + ce que coûtent les séances), plus le total fixe du plan.
-  if (k >= '2026-12-22' && typeof repDay === 'function') { const D = repDay(k), E = energyWeek(k), o = D.hot || {p: D.p[1], c: D.c[1], f: D.f[1]}, wl = D.tr ? 2 + TB_L * 1.5 : 2;
-    return {kcal: D.kcal, base: D.base, extra: D.extra, p: Math.round(o.p), c: Math.round(o.c), f: Math.round(o.f), w: E.w, h: E.h, age: E.age, bmr: E.bmr, rest: E.rest, active: E.aR + D.extra, total: E.rest + E.aR + D.extra, lbm: E.lbm, fp: E.fp, katch: E.katch, train: D.tr, goal: S.fset.goal || 'maintain', waterL: wl, water: wl * 4}; }
+  if (k >= '2026-12-22' && typeof repDay === 'function') try { const D = repDay(k), E = energyWeek(k), o = D.hot || {p: D.p[1], c: D.c[1], f: D.f[1]}, wl = D.tr ? 2 + TB_L * 1.5 : 2;
+    return {kcal: D.kcal, base: D.base, extra: D.extra, p: Math.round(o.p), c: Math.round(o.c), f: Math.round(o.f), w: E.w, h: E.h, age: E.age, bmr: E.bmr, rest: E.rest, active: E.aR + D.extra, total: E.rest + E.aR + D.extra, lbm: E.lbm, fp: E.fp, katch: E.katch, train: D.tr, goal: S.fset.goal || 'maintain', waterL: wl, water: wl * 4}; } catch (e) { console.error(e); }
   const E = energyWeek(k), goal = S.fset.goal || 'maintain', adj = {cut: -400, maintain: 0, gain: 250}[goal];
   const PT = S.fset.planFill !== false ? planTotals() : null;
   if (PT) { const wl = train ? 2 + TB_L * 1.5 : 2; return {kcal: Math.round(PT.kcal / 10) * 10, p: Math.round(PT.p), c: Math.round(PT.c), f: Math.round(PT.f), w: E.w, h: E.h, age: E.age, bmr: E.bmr, rest: E.rest, active: train ? E.aT : E.aR, total: E.rest + (train ? E.aT : E.aR), lbm: E.lbm, fp: E.fp, katch: E.katch, train, goal, fromPlan: true, waterL: wl, water: wl * 4}; }
@@ -10798,7 +10798,7 @@ function fJournal() {
   const y = fday(addDays(k, -1)).items || [];
   return `
     <header class="top"><div class="sub">${fmtDay(TODAY)} · semaine ${seasonWeek(TODAY)}</div></header>
-    <div class="card" style="padding:8px 12px"><div class="daynav"><button data-fdayoff="-1" aria-label="Jour précédent">‹</button><b>${esc(title)}</b><button data-fdayoff="1" aria-label="Jour suivant" ${k >= TODAY ? 'disabled' : ''}>›</button></div></div>
+    <div class="rpday"><div class="daynav"><button data-fdayoff="-1" aria-label="Jour précédent">‹</button><b>${esc(title)}</b><button data-fdayoff="1" aria-label="Jour suivant" ${k >= TODAY ? 'disabled' : ''}>›</button></div></div>
     <div class="stack" style="margin-top:12px">
       <article class="card">
         ${typeof repTop === 'function' ? repTop(k, t) : `<div class="calring"><div class="rw">${ring(t.kcal, g.kcal, 'var(--accent)', 'lg')}<b>${fx(Math.abs(left))}<small>${left >= 0 ? 'kcal restantes' : 'kcal en trop'}</small></b></div>
