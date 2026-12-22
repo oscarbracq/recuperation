@@ -2773,7 +2773,8 @@ function musAlerts() {
   const st = musState(), out = [];
   for (const x of st.filter(x => x.pct >= 100).sort((a, b) => b.pct - a.pct)) out.push({z: 'bad', k: x.k, t: `${x.n} à ${Math.round(x.pct)} % de ta limite sur 7 jours : allège ${x.k === 'hams' || x.k === 'calves' || x.k === 'psoas' ? 'la vitesse max et la pliométrie' : 'les exercices qui le chargent'} jusqu'à ce qu'il redescende.`});
   for (const x of st.filter(x => x.pct >= 75 && x.pct < 100 && x.fatPct >= 80)) out.push({z: 'mid', k: x.k, t: `${x.n} encore chargés des derniers jours (${Math.round(x.pct)} %) : pas de séance lourde dessus demain.`});
-  for (const b of musBalance(st).filter(b => b.off)) out.push({z: 'mid', t: `Déséquilibre ${b.n.toLowerCase()} (${fx(b.r, 2)}) : rééquilibre dans les prochaines séances.`});
+  if (typeof rqList === 'function') out.push(...rqList().map(a => ({z: 'mid', rq: a, t: a.t})));
+  else for (const b of musBalance(st).filter(b => b.off)) out.push({z: 'mid', t: `Déséquilibre ${b.n.toLowerCase()} (${fx(b.r, 2)}) : rééquilibre dans les prochaines séances.`});
   return out;
 }
 function bodyCard() {
@@ -2786,7 +2787,7 @@ function bodyCard() {
     <div class="mbody">${musFigure('front', per, sel)}${musFigure('back', per, sel)}</div>
     <div class="mlegend">${[[0, 'sous 50 %'], [50, '50 à 70 %'], [70, '70 à 100 %'], [100, 'au-delà']].map(([v, t]) => `<span><i style="background:${musCol(v)}"></i>${t}</span>`).join('')}</div>
     ${d ? `<p class="small" style="margin:10px 4px 0"><b>${esc(MUSI[sel].n)}</b> · ${Math.round(d.pct)} % de ta limite${d.ex.length ? ' · ' + d.ex.slice(0, 4).map(e => esc(exOf(e).n)).join(', ') : ' · pas travaillé sur la période'}</p>` : '<p class="small muted" style="margin:10px 4px 0;text-align:center">Touche un muscle pour le détail.</p>'}
-    ${al.slice(0, 3).map(a => `<p class="malert ${a.z}">${esc(a.t)}</p>`).join('')}</div>`;
+    ${al.slice(0, 3).map(a => a.rq ? rqBtn(a.rq) : `<p class="malert ${a.z}">${esc(a.t)}</p>`).join('')}</div>`;
 }
 
 /* ---------- home: where the three parts meet, in six short lines; each one says why ---------- */
