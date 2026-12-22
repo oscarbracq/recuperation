@@ -2866,6 +2866,10 @@ html.one.one-x[data-theme="light"] .one-mods button b{color:#1c1c1e}
 .card.xdue{display:flex;align-items:center;gap:12px;width:100%;text-align:left;font:inherit;color:inherit;padding:12px 16px;border:0;cursor:pointer}.xdue>span:nth-child(2){flex:1;min-width:0}.xdue small{display:block;font-size:.8125rem;color:var(--fg2)}.xdue b{font-size:1rem}.xdue i{font-style:normal;font-size:.875rem;color:var(--fg2);white-space:nowrap}.card.xdue:active{transform:scale(.985)}
 .xpre{white-space:pre-wrap}.mtrv small{font-size:1.5rem;letter-spacing:0;color:var(--fg2)}
 .mbz{display:grid;gap:14px;margin-top:16px;text-align:left}.mbz b{display:block;font-size:.9375rem;margin-bottom:5px}.mbz span{display:flex;align-items:center;gap:9px;margin-top:4px;color:var(--fg)}.mbz i{font-style:normal;font-size:.8125rem;font-weight:700;color:var(--fg2);width:12px}.mbz em{flex:1;height:8px;border-radius:4px;background:var(--card2);overflow:hidden}.mbz u{display:block;height:100%;border-radius:4px}.mbz small{width:46px;text-align:right;font-size:.8125rem;font-variant-numeric:tabular-nums;color:var(--fg)}
+.mdot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:.1em}.mlegend{flex-wrap:wrap}.mbq{margin-top:12px;padding:14px 12px 10px}.mbq>b{display:block;text-align:center;font-size:1.0625rem;margin:0 0 8px}.mbo{display:flex;align-items:center;gap:8px;width:100%;min-height:62px;padding:4px 0;border:0;border-top:1px solid var(--line);background:none;color:var(--fg);font:inherit;text-align:left}.mbo span{flex:1;min-width:0;font-size:.9375rem;line-height:1.25}.mbo>button{flex:none;width:46px;height:46px;border:0;border-radius:50%;background:color-mix(in srgb,var(--fg) 13%,transparent);color:var(--fg);font:inherit;font-weight:700;cursor:pointer}.mbo>button[aria-pressed=true]{background:var(--fg);color:var(--bg)}button.mbo{cursor:pointer}button.mbo[aria-pressed=true]{background:var(--fg);color:var(--bg);border-radius:14px;border-color:transparent}
+svg.mbm{flex:none;display:block;width:88px;height:auto;border-radius:10px;background:var(--card2)}.mbm polyline,.mbm .gr,.mbm .ok,.mbm .ref{fill:none;stroke-linecap:round;stroke-linejoin:round}.mbm .gr{stroke:var(--fg3);stroke-width:3}.mbm .ok{stroke:var(--good);stroke-width:4}.mbm .ref{stroke:var(--fg2);stroke-width:3;stroke-dasharray:4 6}.mbm .bx{fill:var(--fg3)}.mbm text{fill:var(--fg2);font-size:16px;font-weight:700}.mvid text{font-size:16px}
+.mbcm{display:grid;grid-template-columns:1fr 1fr;gap:10px;text-align:center}.mbcm>div>span{color:var(--fg2);font-size:.9375rem}.mbcm>div>div{display:flex;align-items:center;justify-content:space-between;margin-top:6px}.mbcm button{width:46px;height:46px;border:0;border-radius:50%;background:color-mix(in srgb,var(--fg) 13%,transparent);color:var(--fg);font:inherit;font-size:1.375rem;cursor:pointer}.mbcm b{font-size:1.625rem;font-variant-numeric:tabular-nums}.mbcm small{font-size:.8125rem;color:var(--fg2);margin-left:3px;font-weight:500}
+.mbnav{display:flex;gap:8px;margin-top:8px}.mbnav .btn{flex:1;margin:0}.xacts.two{grid-template-columns:1fr 1fr}
 .mbtop{display:flex;align-items:center;justify-content:space-between;margin:14px 4px 0;font-size:.9375rem;color:var(--fg2)}.mbtop .otdots{margin:0}.otdots i.on{background:var(--good)!important}.otdots i.cur{background:var(--accent)!important}
 .rpbs{display:grid;gap:5px;margin-top:12px}.rpb{position:relative}.rpb>b{position:absolute;left:0;top:0;font-size:.875rem;font-weight:600;line-height:1.1}
 .rpb .n{position:relative;height:37px}.rpb .n span{position:absolute;bottom:6px;transform:translateX(-50%);font-size:.8125rem;font-weight:600;line-height:1;font-variant-numeric:tabular-nums}.rpb .n i{position:absolute;bottom:0;width:2px;height:4px;margin-left:-1px;border-radius:1px;background:var(--fg)}
@@ -4300,9 +4304,8 @@ function musPeriod(gran) {
 }
 function musFigure(view, per, sel) {
   let s = silBase(view).replace(/id="(silg|soft|silc)"/g, `id="$1${view}m"`).replace(/url\(#(silg|soft|silc)\)/g, `url(#$1${view}m)`), glow = '', hit = '';
-  const col = {good: '#30D158', mid: '#FFD60A', bad: '#FF453A'};
   for (const [k, dx, cy, rx, ry] of MZ[view]) {
-    const x = per[k], op = x.load ? Math.min(.95, .35 + x.pct / 140) : 0, c = col[musZone(x.pct)];
+    const x = per[k], op = x.load ? Math.min(.95, .35 + x.pct / 140) : 0, c = musCol(x.pct);
     for (const sx of dx ? [-1, 1] : [0]) {
       if (x.load) glow += `<ellipse cx="${100 + sx * dx}" cy="${cy}" rx="${rx + 2}" ry="${ry + 2}" fill="${c}" opacity="${op.toFixed(2)}" filter="url(#soft${view}m)"/>`;
       hit += `<ellipse class="mz${sel === k ? ' sel' : ''}" data-mz="${k}" cx="${100 + sx * dx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="transparent"><title>${esc(MUSI[k].n)}</title></ellipse>`;
@@ -4326,7 +4329,7 @@ function bodyCard() {
     ${msrcSeg()}
     <div class="seg" role="group" aria-label="Période" style="margin-top:8px">${[['day', 'Jour'], ['week', 'Semaine'], ['month', 'Mois'], ['year', 'Année'], ['all', 'Tout']].map(([v, l]) => `<button type="button" data-mgran="${v}" aria-pressed="${gran === v}">${l}</button>`).join('')}</div>
     <div class="mbody">${musFigure('front', per, sel)}${musFigure('back', per, sel)}</div>
-    <div class="mlegend"><span><i style="background:var(--good)"></i>sous 75 %</span><span><i style="background:var(--warn)"></i>75 à 100 %</span><span><i style="background:var(--bad)"></i>au-delà</span></div>
+    <div class="mlegend">${[[0, 'sous 50 %'], [50, '50 à 70 %'], [70, '70 à 100 %'], [100, 'au-delà']].map(([v, t]) => `<span><i style="background:${musCol(v)}"></i>${t}</span>`).join('')}</div>
     ${d ? `<p class="small" style="margin:10px 4px 0"><b>${esc(MUSI[sel].n)}</b> · ${Math.round(d.pct)} % de ta limite${d.ex.length ? ' · ' + d.ex.slice(0, 4).map(e => esc(exOf(e).n)).join(', ') : ' · pas travaillé sur la période'}</p>` : '<p class="small muted" style="margin:10px 4px 0;text-align:center">Touche un muscle pour le détail.</p>'}
     ${al.slice(0, 3).map(a => `<p class="malert ${a.z}">${esc(a.t)}</p>`).join('')}</div>`;
 }
@@ -8408,7 +8411,9 @@ const SPRINT_CATS = ['Accélération', 'Vitesse max', 'Endurance de vitesse', 'R
 // Pied : muscles du pied et fléchisseurs des orteils (Farris 2019). Fatigue : une part rapide (½ jour) et une part lente.
 const MCHG = {"abwheel":{"abs":1,"lats":0.25},"addsqueeze":{"adduct":1},"adductor":{"adduct":1},"alfredson":{"calves":0.8,"soleus":0.8,"foot":0.4,"pero":0.3},"anklealph":{"pero":0.75,"tib":0.75,"foot":0.6},"ankleh":{"soleus":1,"calves":0.8,"foot":0.8,"pero":0.4,"tib":0.4,"quads":0.15},"approach":{"quads":1,"glutes":1,"calves":1,"hams":0.5},"back45sl":{"glutes":0.9,"hams":0.75,"erect":0.75,"gmed":0.4},"balance":{"foot":0.6,"pero":0.6,"tib":0.4,"gmed":0.4,"soleus":0.3},"ballcurl":{"hams":0.9,"glutes":0.5,"calves":0.2,"transv":0.3},"bandevert":{"pero":1,"foot":0.2},"bandinv":{"tib":0.75,"foot":0.5,"soleus":0.2},"bench":{"pecs":1,"tri":0.75,"shoul":0.5,"serr":0.25,"rotat":0.15},"birddog":{"erect":0.75,"glutes":0.5,"abs":0.5},"blockclean":{"glutes":1,"quads":0.7,"hams":0.6,"erect":0.7,"traps":0.8,"soleus":0.5,"calves":0.5,"foot":0.3},"bounds":{"glutes":1,"hams":0.75,"quads":0.7,"soleus":1,"calves":0.8,"foot":0.9,"psoas":0.6,"pero":0.5,"adduct":0.4},"boxjump":{"quads":1,"glutes":1,"calves":0.6,"soleus":0.5,"foot":0.4,"hams":0.25},"boxsquat":{"quads":1,"glutes":1,"hams":0.3,"adduct":0.5,"erect":0.5,"transv":0.3,"gmed":0.3},"broad3":{"glutes":1,"quads":0.9,"hams":0.6,"calves":0.7,"soleus":0.8,"foot":0.7},"broadjump":{"glutes":1,"quads":0.9,"hams":0.5,"calves":0.6,"soleus":0.6,"foot":0.6},"bss":{"quads":1,"glutes":1,"adduct":0.5,"hams":0.25,"gmed":0.75,"piri":0.3,"soleus":0.3,"foot":0.3,"pero":0.3,"tib":0.15},"cableadd":{"adduct":1,"gmed":0.2},"calf":{"calves":1,"soleus":0.75,"foot":0.4,"pero":0.3},"chair":{"abs":1,"psoas":0.75},"chinup":{"lats":1.0,"bi":1.0,"rhomb":0.5},"clam":{"piri":1,"gmed":0.75},"clean":{"glutes":1,"quads":1,"hams":0.6,"erect":0.75,"traps":0.8,"shoul":0.4,"soleus":0.5,"calves":0.5,"foot":0.3,"adduct":0.4},"cleanpull":{"glutes":1,"hams":0.7,"quads":0.6,"erect":0.9,"traps":1,"soleus":0.5,"calves":0.6,"foot":0.35,"forearm":0.5},"cmj":{"quads":1,"glutes":1,"calves":0.6,"soleus":0.6,"foot":0.5},"copen":{"adduct":1,"obl":0.5,"abs":0.3,"gmed":0.4,"ql":0.3},"copenshort":{"adduct":1,"obl":0.4,"gmed":0.3},"cossack":{"adduct":1,"quads":0.7,"glutes":0.6,"gmed":0.5,"pero":0.35,"foot":0.25},"dbrdl":{"hams":1,"glutes":0.9,"erect":0.7,"adduct":0.4,"forearm":0.5},"deadbug":{"abs":1,"transv":0.75,"obl":0.5},"deadlift":{"glutes":1,"hams":0.6,"erect":1,"quads":0.5,"lats":0.3,"traps":0.5,"forearm":0.6,"adduct":0.4,"ql":0.4,"transv":0.4},"depthbroad":{"glutes":1,"quads":0.9,"soleus":1,"calves":0.9,"foot":0.9,"hams":0.5},"depthjump":{"soleus":1,"calves":0.9,"foot":0.8,"quads":0.9,"glutes":0.8,"tib":0.4,"pero":0.4},"dips":{"pecs":1,"tri":1,"shoul":0.5},"dropjump":{"soleus":1,"calves":0.9,"foot":0.8,"quads":0.8,"glutes":0.7,"tib":0.4,"pero":0.4},"farmer":{"forearm":1,"traps":0.75,"ql":0.5,"obl":0.5,"abs":0.5,"foot":0.2},"fsquat":{"quads":1,"glutes":0.6,"adduct":0.5,"erect":0.5,"abs":0.5,"transv":0.4,"soleus":0.2,"foot":0.15,"gmed":0.25},"ghr":{"hams":1,"glutes":0.4,"calves":0.3},"glutebridge":{"glutes":1,"hams":0.4},"glutecable":{"glutes":1,"gmed":0.4,"hams":0.25},"goodmorning":{"hams":1,"erect":0.9,"glutes":0.7,"adduct":0.3,"ql":0.3},"hacksquat":{"quads":1,"glutes":0.6,"adduct":0.4},"halfsquat":{"quads":1,"glutes":0.8,"adduct":0.4,"erect":0.4,"hams":0.15,"transv":0.3,"soleus":0.25,"calves":0.1,"foot":0.2,"gmed":0.25},"hamiso":{"hams":1,"glutes":0.4,"calves":0.2},"hangsnatch":{"glutes":1,"quads":0.6,"hams":0.7,"erect":0.75,"traps":0.8,"shoul":0.8,"rotat":0.4,"soleus":0.5,"calves":0.5,"foot":0.3},"hbdl":{"glutes":1,"quads":0.75,"hams":0.5,"erect":0.75,"traps":0.5,"forearm":0.6,"adduct":0.4,"ql":0.3},"hclean":{"glutes":1,"quads":0.6,"hams":0.7,"erect":0.75,"traps":0.8,"shoul":0.4,"soleus":0.5,"calves":0.5,"foot":0.3,"forearm":0.4},"hipabd":{"gmed":1,"piri":0.5},"hipairplane":{"gmed":1,"piri":0.75,"glutes":0.5,"foot":0.3,"pero":0.3},"hipflex":{"psoas":1,"quads":0.3},"hipthrust":{"glutes":1,"hams":0.35,"quads":0.3,"adduct":0.3,"gmed":0.3},"hipthrust_m":{"glutes":1,"hams":0.3,"quads":0.3,"gmed":0.3},"hollow":{"abs":1.0,"psoas":0.5},"hurdlehop":{"soleus":1,"calves":0.9,"foot":0.8,"quads":0.6,"glutes":0.6,"psoas":0.4,"pero":0.4,"tib":0.4},"isoabd_chair":{"gmed":1,"piri":0.4},"isoadd_chair":{"adduct":1,"quads":0.3},"isocalf":{"calves":0.8,"soleus":0.8,"foot":0.4,"pero":0.3},"isodl_rack":{"glutes":1,"hams":0.75,"erect":1,"lats":0.5},"isosquat_rack":{"quads":1,"glutes":1,"erect":0.5,"adduct":0.4,"transv":0.4,"soleus":0.2,"foot":0.2},"jsquat":{"quads":1,"glutes":1,"calves":0.6,"soleus":0.6,"foot":0.5,"erect":0.3},"jumpshrug":{"traps":1,"glutes":0.8,"quads":0.5,"soleus":0.6,"calves":0.6,"foot":0.4},"kbswing":{"glutes":1,"hams":0.75,"erect":0.5,"forearm":0.4,"abs":0.3},"kickback_m":{"glutes":1,"hams":0.4},"latbound":{"glutes":0.8,"gmed":0.9,"adduct":0.8,"pero":0.8,"foot":0.7,"soleus":0.7,"quads":0.6},"lathurdle":{"soleus":0.9,"calves":0.8,"foot":0.8,"pero":0.8,"adduct":0.6,"gmed":0.6,"quads":0.5},"latlunge":{"adduct":1,"quads":0.8,"glutes":0.8,"gmed":0.6,"pero":0.4,"foot":0.3},"legcurl":{"hams":1,"calves":0.3},"legcurl1":{"hams":1,"calves":0.3},"legcurl_iso1":{"hams":1,"calves":0.2},"legext":{"quads":1},"legext1":{"quads":1},"legext_iso1":{"quads":1},"legpress":{"quads":1,"glutes":0.7,"adduct":0.4},"legpress1":{"quads":1,"glutes":0.7,"adduct":0.3,"gmed":0.3},"legpresscalf":{"calves":1,"soleus":0.7,"foot":0.3},"legraise":{"abs":1,"psoas":0.75},"linehops":{"soleus":1,"calves":0.8,"foot":0.8,"pero":0.5,"tib":0.4},"lumbar":{"erect":1,"glutes":0.75,"hams":0.6,"ql":0.3},"lunge":{"quads":1,"glutes":1,"adduct":0.5,"hams":0.2,"gmed":0.6,"soleus":0.3,"foot":0.3,"pero":0.3},"mbback":{"glutes":1,"hams":0.5,"quads":0.5,"erect":0.6,"shoul":0.5,"calves":0.3,"soleus":0.3,"foot":0.2},"mbchest":{"pecs":1,"tri":0.8,"shoul":0.6},"mbrot":{"obl":1,"abs":0.5,"glutes":0.5,"shoul":0.5,"gmed":0.3},"mbscoop":{"glutes":1,"hams":0.5,"quads":0.5,"erect":0.5,"shoul":0.4},"mbslam":{"lats":0.8,"abs":0.8,"shoul":0.6},"mbstart":{"glutes":0.8,"quads":0.8,"shoul":0.6,"pecs":0.4,"tri":0.4,"foot":0.3,"soleus":0.3},"medball":{"glutes":0.6,"abs":0.6,"obl":0.6,"shoul":0.6,"quads":0.4,"lats":0.3},"monster":{"gmed":1,"piri":0.4,"glutes":0.3,"foot":0.2},"multihip_ext":{"glutes":1,"hams":0.5,"gmed":0.3},"multihip_flex":{"psoas":1,"quads":0.4,"adduct":0.3,"abs":0.3},"nordic":{"hams":1,"calves":0.2},"ohp":{"shoul":1,"tri":0.75,"traps":0.4,"serr":0.4,"abs":0.3},"pallof":{"obl":1,"abs":0.5,"transv":0.75,"ql":0.3},"pausesquat":{"quads":1,"glutes":1,"adduct":0.6,"erect":0.5,"transv":0.4,"soleus":0.2,"foot":0.15,"gmed":0.3},"pclean":{"glutes":1,"quads":0.8,"hams":0.6,"erect":0.75,"traps":0.8,"shoul":0.4,"soleus":0.5,"calves":0.5,"foot":0.3,"forearm":0.4},"pendulum":{"quads":1,"glutes":0.75,"adduct":0.5},"petersen":{"quads":1,"soleus":0.3,"foot":0.3},"pistol":{"quads":1,"glutes":0.9,"gmed":0.75,"soleus":0.4,"foot":0.5,"pero":0.5,"tib":0.3},"plank":{"abs":1,"transv":1,"obl":0.5},"pogo":{"soleus":1,"calves":0.8,"foot":0.8,"pero":0.4,"tib":0.4,"quads":0.15},"psnatch":{"glutes":1,"quads":0.7,"hams":0.6,"erect":0.75,"traps":0.8,"shoul":0.8,"rotat":0.4,"soleus":0.5,"calves":0.5,"foot":0.3},"psoasmarch":{"psoas":1,"abs":0.3,"gmed":0.3,"foot":0.2},"pullthrough":{"glutes":1,"hams":0.6},"pullup":{"lats":1,"bi":0.75,"rhomb":0.5,"forearm":0.5,"abs":0.2},"pushjerk":{"shoul":1,"tri":0.75,"quads":0.7,"glutes":0.5,"soleus":0.3,"abs":0.3,"serr":0.4},"pushpress":{"shoul":1,"tri":0.75,"quads":0.6,"glutes":0.4,"soleus":0.3,"abs":0.3,"serr":0.4},"pushup":{"pecs":1.0,"tri":0.75,"shoul":0.5,"abs":0.25},"razor":{"hams":1,"calves":0.2},"rdl":{"hams":1,"glutes":0.9,"erect":0.75,"adduct":0.4,"forearm":0.5,"traps":0.3,"ql":0.3},"rebound":{"soleus":1,"calves":0.9,"foot":0.8,"quads":0.5,"tib":0.4,"pero":0.4},"reversehyper":{"glutes":1,"hams":0.6,"erect":0.6},"revlunge":{"quads":1,"glutes":1,"adduct":0.5,"hams":0.25,"gmed":0.6,"foot":0.25,"pero":0.25},"row":{"lats":1,"rhomb":1,"bi":0.5,"erect":0.4,"traps":0.5,"forearm":0.3},"sbound":{"glutes":1,"hams":0.75,"quads":0.8,"soleus":1,"calves":0.9,"foot":1,"pero":0.6,"gmed":0.6,"psoas":0.5},"seatbox":{"quads":1,"glutes":1,"calves":0.5,"soleus":0.4,"foot":0.35},"seatcalf":{"soleus":1,"calves":0.3,"foot":0.3,"pero":0.25},"seatcurl":{"hams":1,"calves":0.25},"shortfoot":{"foot":1},"sideabd":{"gmed":1,"piri":0.3},"sideplank":{"obl":1,"ql":0.75,"gmed":0.5,"transv":0.5},"sissy":{"quads":1.0},"skips":{"glutes":0.6,"calves":0.8,"soleus":0.8,"foot":0.6,"psoas":0.5,"quads":0.4,"hams":0.3},"slbox":{"quads":1,"glutes":1,"gmed":0.6,"calves":0.6,"soleus":0.6,"foot":0.6,"pero":0.5},"slbridge":{"glutes":1,"hams":0.5,"gmed":0.5},"slcalf":{"calves":1,"soleus":0.75,"foot":0.5,"pero":0.45,"tib":0.15},"sldl":{"hams":1,"glutes":1,"erect":0.5,"gmed":0.75,"adduct":0.3,"foot":0.4,"pero":0.4,"soleus":0.2,"piri":0.3},"sldrop":{"soleus":1,"calves":0.9,"foot":1,"quads":0.9,"glutes":0.8,"gmed":0.6,"pero":0.6,"tib":0.4},"sleddrag":{"quads":1,"soleus":0.5,"calves":0.5,"foot":0.4,"tib":0.3},"sledpush":{"quads":1,"glutes":1,"soleus":0.75,"calves":0.6,"foot":0.6,"hams":0.3,"psoas":0.3,"abs":0.4,"transv":0.4,"pero":0.3},"slhipthrust":{"glutes":1,"hams":0.4,"gmed":0.6,"quads":0.25},"slhop":{"soleus":1,"calves":0.9,"foot":1,"quads":0.7,"glutes":0.7,"pero":0.6,"gmed":0.6},"slider":{"hams":1,"glutes":0.5,"calves":0.2},"snatchpull":{"glutes":1,"hams":0.7,"quads":0.5,"erect":0.9,"traps":1,"soleus":0.5,"calves":0.6,"foot":0.35,"forearm":0.5},"soleusbent":{"soleus":1,"calves":0.3,"foot":0.3,"pero":0.3},"spanish":{"quads":1},"splitjump":{"quads":1,"glutes":1,"adduct":0.4,"calves":0.6,"soleus":0.6,"foot":0.6},"splitsquat":{"quads":1,"glutes":0.8,"adduct":0.5,"gmed":0.6,"piri":0.25,"soleus":0.25,"foot":0.25,"pero":0.25},"sqjump":{"quads":1,"glutes":1,"calves":0.5,"soleus":0.5,"foot":0.4},"squat":{"quads":1,"glutes":1,"adduct":0.6,"erect":0.5,"hams":0.2,"abs":0.3,"transv":0.4,"soleus":0.2,"foot":0.15,"gmed":0.3},"stepup":{"quads":1,"glutes":1,"hams":0.2,"gmed":0.75,"piri":0.3,"soleus":0.35,"calves":0.2,"foot":0.3,"pero":0.3},"stepuphi":{"quads":1,"glutes":1,"psoas":0.4,"gmed":0.75,"soleus":0.4,"calves":0.25,"foot":0.35,"pero":0.3},"suitcase":{"ql":1,"obl":1,"forearm":0.75,"gmed":0.3,"foot":0.2},"tib":{"tib":1,"foot":0.2},"tibkb":{"tib":1,"foot":0.2,"pero":0.2},"toeyoga":{"foot":1},"towel":{"foot":1},"trapjump":{"quads":1,"glutes":1,"hams":0.4,"calves":0.6,"soleus":0.6,"foot":0.5,"traps":0.4},"triplejump":{"glutes":1,"quads":0.9,"hams":0.6,"soleus":1,"calves":0.9,"foot":1,"pero":0.5},"tuckjump":{"quads":0.9,"glutes":0.8,"psoas":0.6,"calves":0.7,"soleus":0.8,"foot":0.7,"abs":0.3},"wallsit":{"quads":1.0,"glutes":0.25}};
 const EXP = {"abwheel":{"I0":0.6},"addsqueeze":{"I0":0.6},"alfredson":{"I0":0.7,"fatf":1.3},"anklealph":{"I0":0.25},"ankleh":{"fatf":1.04,"Ic":0.35,"apr":1,"aps":2.5,"plio":1},"approach":{"fatf":1.14,"Ic":0.6,"apr":1,"plio":1},"back45sl":{"I0":0.6},"balance":{"I0":0.3,"fatf":0.5},"ballcurl":{"I0":0.5},"bandevert":{"I0":0.35},"bandinv":{"I0":0.35},"birddog":{"I0":0.25},"bounds":{"fatf":1.24,"Ic":0.85,"apr":1,"plio":1},"boxjump":{"fatf":1.06,"Ic":0.4,"apr":1,"plio":1},"broad3":{"fatf":1.18,"Ic":0.7,"apr":3,"plio":1},"broadjump":{"fatf":1.14,"Ic":0.6,"apr":1,"plio":1},"bss":{"fatf":1.2},"chair":{"I0":0.5},"chinup":{"I0":0.85},"clam":{"I0":0.3},"cmj":{"fatf":1.1,"Ic":0.5,"apr":1,"plio":1},"copen":{"I0":0.75},"copenshort":{"I0":0.6},"dbrdl":{"fatf":1.3},"deadbug":{"I0":0.3,"fatf":0.6},"deadlift":{"fatf":1.25},"depthbroad":{"fatf":1.3,"Ic":1.0,"apr":1,"plio":1},"depthjump":{"fatf":1.3,"Ic":1.0,"apr":1,"plio":1},"dips":{"I0":0.8},"dropjump":{"fatf":1.22,"Ic":0.8,"apr":1,"plio":1},"ghr":{"I0":0.85,"fatf":1.4},"goodmorning":{"fatf":1.3},"hamiso":{"I0":0.6,"fatf":0.7},"hclean":{"fatf":0.9},"hipairplane":{"I0":0.4},"hipflex":{"I0":0.4},"hipthrust":{"fatf":0.85},"hollow":{"I0":0.35},"hurdlehop":{"fatf":1.18,"Ic":0.7,"apr":1,"plio":1},"isocalf":{"I0":0.7,"fatf":0.7},"isodl_rack":{"I0":1.0},"isosquat_rack":{"I0":1.0,"fatf":0.7},"jsquat":{"fatf":1.14,"Ic":0.6,"apr":1,"plio":1},"latbound":{"fatf":1.14,"Ic":0.6,"apr":1,"plio":1},"lathurdle":{"fatf":1.16,"Ic":0.65,"apr":1,"plio":1},"legcurl_iso1":{"I0":0.8,"fatf":0.7},"legext":{"fatf":0.9},"legpress":{"fatf":0.95},"legraise":{"I0":0.6},"linehops":{"fatf":1.02,"Ic":0.3,"apr":1,"aps":3.0,"plio":1},"lumbar":{"I0":0.45},"lunge":{"fatf":1.2},"mbback":{"fatf":0.7},"medball":{"fatf":0.7},"monster":{"I0":0.35},"nordic":{"I0":1.0,"fatf":1.5},"pallof":{"fatf":0.6},"pclean":{"fatf":0.9},"petersen":{"I0":0.5},"pistol":{"I0":0.85},"plank":{"I0":0.35,"fatf":0.6},"pogo":{"fatf":1.04,"Ic":0.35,"apr":1,"aps":2.5,"plio":1},"psnatch":{"fatf":0.9},"psoasmarch":{"I0":0.4},"pullup":{"I0":0.85},"pushup":{"I0":0.5},"razor":{"I0":0.9,"fatf":1.4},"rdl":{"fatf":1.3},"rebound":{"fatf":1.1,"Ic":0.5,"apr":1,"plio":1},"sbound":{"fatf":1.3,"Ic":1.0,"apr":1,"plio":1},"seatbox":{"fatf":1.04,"Ic":0.35,"apr":1,"plio":1},"seatcurl":{"fatf":1.15},"shortfoot":{"I0":0.3,"fatf":0.5},"sideabd":{"I0":0.3},"sideplank":{"I0":0.35,"fatf":0.6},"sissy":{"I0":0.6},"skips":{"fatf":1.08,"Ic":0.45,"apr":1,"plio":1},"slbox":{"fatf":1.14,"Ic":0.6,"apr":1,"plio":1},"slbridge":{"I0":0.5},"sldl":{"fatf":1.3},"sldrop":{"fatf":1.3,"Ic":1.0,"apr":1,"plio":1},"sledpush":{"fatf":0.8},"slhop":{"fatf":1.26,"Ic":0.9,"apr":1,"plio":1},"slider":{"I0":0.6},"spanish":{"I0":0.5},"splitjump":{"fatf":1.12,"Ic":0.55,"apr":1,"plio":1},"sqjump":{"fatf":1.08,"Ic":0.45,"apr":1,"plio":1},"tib":{"I0":0.4},"toeyoga":{"I0":0.2,"fatf":0.5},"towel":{"I0":0.2,"fatf":0.5},"trapjump":{"fatf":1.14,"Ic":0.6,"apr":1,"plio":1},"triplejump":{"fatf":1.26,"Ic":0.9,"apr":3,"plio":1},"tuckjump":{"fatf":1.14,"Ic":0.6,"apr":1,"plio":1},"wallsit":{"I0":0.4}};
-const MLIM = {"glutes":[980,2.5],"hams":[800,3.0],"quads":[610,2.5],"calves":[760,2.0],"soleus":[810,2.0],"foot":[760,1.75],"pero":[360,1.75],"tib":[320,1.75],"adduct":[580,2.5],"psoas":[900,2.0],"gmed":[450,2.0],"piri":[260,2.0],"erect":[280,2.5],"ql":[160,2.0],"abs":[210,1.5],"obl":[240,1.5],"transv":[180,1.0],"lats":[100,2.0],"rhomb":[70,2.0],"traps":[70,2.0],"shoul":[110,2.0],"rotat":[50,2.0],"serr":[50,1.5],"pecs":[70,2.0],"tri":[70,1.5],"bi":[70,1.5],"forearm":[50,1.5]};
+// Haut du corps (v234) : le plafond passe de 12 à 20 séries dures par semaine. 12 à 20 est la bonne zone chez l'homme entraîné
+// (Baz-Valle 2022) : 12 était donc le bas de la zone, pas une limite, et les épaules passaient à tort devant les ischios.
+const MLIM = {"glutes":[980,2.5],"hams":[800,3.0],"quads":[610,2.5],"calves":[760,2.0],"soleus":[810,2.0],"foot":[760,1.75],"pero":[360,1.75],"tib":[320,1.75],"adduct":[580,2.5],"psoas":[900,2.0],"gmed":[450,2.0],"piri":[260,2.0],"erect":[280,2.5],"ql":[160,2.0],"abs":[210,1.5],"obl":[240,1.5],"transv":[180,1.0],"lats":[115,2.0],"rhomb":[115,2.0],"traps":[115,2.0],"shoul":[130,2.0],"rotat":[85,2.0],"serr":[85,1.5],"pecs":[115,2.0],"tri":[115,1.5],"bi":[115,1.5],"forearm":[85,1.5]};
 const SPR = {"acc":{"glutes":0.45,"quads":0.42,"hams":0.3,"psoas":0.28,"adduct":0.25,"calves":0.4,"soleus":0.5,"foot":0.4,"pero":0.2,"tib":0.2,"gmed":0.25,"piri":0.15,"erect":0.2,"ql":0.1,"abs":0.12,"obl":0.12,"transv":0.1,"shoul":0.08,"lats":0.06,"rhomb":0.03,"traps":0.03,"tri":0.03,"bi":0.03,"pecs":0.03,"rotat":0.02,"forearm":0.01,"serr":0.02},"vmax":{"hams":0.65,"psoas":0.6,"glutes":0.5,"adduct":0.4,"calves":0.45,"soleus":0.45,"foot":0.45,"pero":0.25,"quads":0.3,"tib":0.2,"gmed":0.25,"piri":0.15,"erect":0.15,"ql":0.1,"abs":0.12,"obl":0.15,"transv":0.1,"shoul":0.08,"lats":0.06,"rhomb":0.03,"traps":0.03,"tri":0.03,"bi":0.03,"pecs":0.03,"rotat":0.02,"forearm":0.01,"serr":0.02},"ex":{"glutes":2.5,"hams":3.5,"quads":2.5,"calves":3.0,"soleus":3.0,"foot":3.0,"pero":3.0,"tib":3.0,"adduct":3.0,"psoas":3.0,"gmed":2.5,"piri":2.5,"erect":3.0,"ql":3.0,"abs":3.0,"obl":3.0,"transv":3.0,"lats":3.5,"rhomb":3.5,"traps":3.5,"shoul":3.5,"rotat":3.5,"serr":3.5,"pecs":3.5,"tri":3.5,"bi":3.5,"forearm":3.5},"rpe":{"10":1.0,"9":0.97,"8":0.93,"7":0.88,"6":0.83,"5":0.78,"4":0.72,"3":0.66},"fatf":{"Vitesse max":1.3,"Accélération":1.15,"Endurance de vitesse":1.2,"Résistance":1.1,"Tempo":0.8,"Échauffement et gammes":0.7},"drills":{"askip":{"apm":1.4,"Ic":0.3,"m":{"psoas":0.8,"soleus":0.8,"calves":0.7,"foot":0.7,"glutes":0.4,"hams":0.3,"quads":0.3}},"bskip":{"apm":1.4,"Ic":0.35,"m":{"hams":0.8,"psoas":0.7,"soleus":0.7,"calves":0.6,"foot":0.6,"glutes":0.5}},"highknees":{"apm":2.0,"Ic":0.3,"m":{"psoas":1,"soleus":0.7,"calves":0.6,"foot":0.7,"quads":0.3}},"buttkicks":{"apm":2.0,"Ic":0.25,"m":{"hams":0.6,"soleus":0.6,"calves":0.5,"foot":0.6}},"dribble":{"apm":2.5,"Ic":0.25,"m":{"soleus":0.8,"calves":0.7,"foot":0.8,"tib":0.4}},"ankling":{"apm":2.5,"Ic":0.25,"m":{"soleus":0.8,"calves":0.7,"foot":0.8,"tib":0.5,"pero":0.3}},"carioca":{"apm":1.6,"Ic":0.3,"m":{"adduct":0.7,"gmed":0.7,"obl":0.5,"pero":0.6,"foot":0.6,"soleus":0.5}}}};
 const MUS = [['glutes', 'Fessiers', 950, 2.5], ['hams', 'Ischio-jambiers', 650, 2.5], ['quads', 'Quadriceps', 500, 2.5], ['calves', 'Mollets', 450, 1.5],
   ['adduct', 'Adducteurs', 550, 2], ['psoas', 'Psoas', 320, 2], ['tib', 'Tibial antérieur', 250, 1.5], ['erect', 'Érecteurs du rachis', 250, 2.5],
@@ -8454,10 +8459,11 @@ Object.assign(MUSC.sideplank ||= {}, {ql: .75, gmed: .5}); Object.assign(MUSC.fa
 Object.assign(MUSC.pogo, {foot: .75, soleus: .5}); Object.assign(MUSC.tibkb, {pero: .25});
 // Running: Oscar's own coefficients (sheet "Charge en Athlétisme"), shifted by the kind of running:
 // starts load the quads and glutes more, top speed the hamstrings, calves and psoas.
-const RUN_BASE = {hams: 1, glutes: 1, calves: 1, psoas: .9, quads: .8, adduct: .8, tib: .7, shoul: .7, obl: .6, abs: .6, erect: .6, lats: .5, tri: .3, bi: .3, pecs: .3, rhomb: .3};
-Object.assign(RUN_BASE, {gmed: .6, piri: .5, soleus: .9, pero: .6, foot: .9, transv: .4, ql: .4, traps: .2, rotat: .1, serr: .1, forearm: .1});
+const RUN_BASE = {hams: 1, glutes: 1, calves: 1, psoas: .9, quads: .8, adduct: .7, tib: .35, shoul: .15, obl: .25, abs: .2, erect: .3, lats: .1, tri: .05, bi: .05, pecs: .05, rhomb: .05};
+// v234 : bras, tronc et tibial ramenés aux parts du calcul par appui (SPR) ; avant, une course chargeait les épaules à 70 %.
+Object.assign(RUN_BASE, {gmed: .4, piri: .25, soleus: .9, pero: .4, foot: .9, transv: .2, ql: .2, traps: .05, rotat: .03, serr: .03, forearm: .02});
 const RUN_SHIFT = {'Accélération': {quads: 1, glutes: 1, hams: .85, psoas: .8, calves: .9}, 'Vitesse max': {hams: 1, calves: 1, psoas: 1, quads: .7, glutes: .9},
-  'Résistance': {quads: 1, glutes: 1, hams: .8, calves: .9, erect: .7}, 'Tempo': {quads: .7, hams: .8}, 'Technique': {calves: 1, psoas: .9, hams: .75, glutes: .75, quads: .6, tib: .8}, 'Haies': {psoas: 1, adduct: .9, glutes: .8, hams: .8, calves: .8, gmed: .7, piri: .5}};
+  'Résistance': {quads: 1, glutes: 1, hams: .8, calves: .9, erect: .7}, 'Tempo': {quads: .7, hams: .8}, 'Technique': {calves: 1, psoas: .9, hams: .75, glutes: .75, quads: .6}, 'Haies': {psoas: 1, adduct: .9, glutes: .8, hams: .8, calves: .8, gmed: .7, piri: .5}};
 // Stress factor and usual intensity per kind of running. 10 m = 1 heavy rep (Oscar's rule, after Bannister and Foster).
 // Sprint résisté : chaque appui demande plus de force horizontale qu'un sprint libre (Petrakos 2016 ; Cross 2017).
 // Traîneau : + 1 % par kg jusqu'à + 50 % ; retenu par un partenaire : + 1 % par % de freinage jusqu'à + 50 %.
@@ -8508,6 +8514,8 @@ async function saveRm(key, kg) {
 }
 
 /* ---------- load per muscle: reps × intensity × share, and for running metres ÷ 10 × intensity × stress factor × share ---------- */
+// Un traîneau ou un frein charge les jambes et le tronc, pas les bras.
+const ARM_K = new Set(['shoul', 'pecs', 'tri', 'bi', 'forearm', 'rotat', 'serr', 'traps', 'rhomb', 'lats']);
 function logMuscle(l) {
   const out = {}, fo = {}, pw = {}, add = (k, v) => { out[k] = (out[k] || 0) + v; };
   const addF = (k, f, ff) => { fo[k] = (fo[k] || 0) + f; pw[k] = (pw[k] || 0) + f * Math.min(.65, Math.max(.15, .35 + .5 * ((ff || 1) - 1))); };
@@ -8516,7 +8524,7 @@ function logMuscle(l) {
   // Un sprint, appui par appui : 0-10 m = 7 appuis d'accélération, 10-30 m = 1,9 m par appui (moitié accélération), ensuite la foulée.
   const run = (d, s, fly, res, cat, it) => {
     const st = 2.2 * (.55 + .45 * s), ph = fly ? [[d / st, 0]] : [[Math.min(d, 10) / 10 * 7, 1], [Math.max(0, Math.min(d, 30) - 10) / 1.9, .5], [Math.max(0, d - 30) / st, 0]], ff = fatF(it.ex);
-    for (const k in SPR.vmax) { let L = 0; for (const [n, fa] of ph) if (n > 0) L += n * (fa * (SPR.acc[k] || 0) + (1 - fa) * SPR.vmax[k]) * (1 + (res - 1) * fa); L *= Math.pow(s, SPR.ex[k] || 3); if (L > 0) { add(k, L); addF(k, L * ff, ff); } }
+    for (const k in SPR.vmax) { let L = 0; for (const [n, fa] of ph) if (n > 0) L += n * (fa * (SPR.acc[k] || 0) + (1 - fa) * SPR.vmax[k]) * (1 + (ARM_K.has(k) ? 0 : res - 1) * fa); L *= Math.pow(s, SPR.ex[k] || 3); if (L > 0) { add(k, L); addF(k, L * ff, ff); } }
   };
   for (const it of l.items || []) {
     const e = exOf(it.ex), c = musCoef(it.ex), X = EXP[it.ex] || {};
@@ -8525,13 +8533,16 @@ function logMuscle(l) {
       for (const st of it.sets) {
         const n = +st.reps || 0, r = st.rpe !== undefined && st.rpe !== '' ? +st.rpe : st.rir !== undefined && st.rir !== '' ? 10 - +st.rir : null;
         if (X.plio) { // pliométrie : par appui, × intensité de l'appui (et la charge portée)
-          const ap = secs ? n * (X.aps || 2.5) : n * (X.apr || 1), w = ap * (X.Ic || .5) * .6 * (+st.kg > 0 && e.u === 'kg' ? 1 + +st.kg / bw() : 1);
+          const ap = secs ? n * (X.aps || 2.5) : n * (X.apr || 1), w = ap * (X.Ic || .5) * .6 * (+st.kg > 0 && e.u === 'kg' ? 1 + +st.kg / bw() : 1) * (st.side ? .5 : 1);
           for (const k in c) { add(k, w * c[k]); addF(k, w * c[k] * ff, ff); } continue;
         }
         const reps = secs ? n / 3 : n, rir = r != null ? Math.max(0, 10 - r) : tgR ? Math.max(0, 10 - tgR) : 3, rho = reps > 0 ? reps / (reps + rir) : 0, E = .5 + .7 * rho * rho;
         const I = +st.kg > 0 && rm && e.u === 'kg' ? Math.min(1.05, +st.kg / rm) : r != null && !secs ? pctFor(reps, r) : X.I0 ?? .5;
-        for (const k in c) { add(k, reps * I * E * c[k]); addF(k, reps * I * Math.pow(E, 1.5) * c[k] * ff * cf, ff); }
+        // Une série d'un seul côté (D ou G) : chaque jambe n'en fait qu'une sur deux. Avant la v234, elle comptait double.
+        const u1 = st.side ? .5 : 1; for (const k in c) { add(k, u1 * reps * I * E * c[k]); addF(k, u1 * reps * I * Math.pow(E, 1.5) * c[k] * ff * cf, ff); }
       }
+    } else if (it.ex === 'tw_course' && +it.min > 0) {
+      run(+it.min * 16, .75, true, 1, 'Technique', it);   // 25 min de course technique ≈ 400 m à 75 %
     } else if (TW_LOAD[it.ex] && +it.min > 0) {
       const [pm, cw] = TW_LOAD[it.ex], w = +it.min * pm; for (const k in cw) { add(k, w * cw[k]); addF(k, w * cw[k], 1); }
     } else if (it.ex === 'warmup' && +it.min > 0) {
@@ -8539,7 +8550,7 @@ function logMuscle(l) {
       run(+it.min * 120, .45, true, 1, 'Échauffement et gammes', it);
     } else if (it.reps && SPR.drills[it.ex]) {
       const g = SPR.drills[it.ex], ff = fatF(it.ex); for (const r of it.reps) { const w = (+r.dist || 0) * g.apm * g.Ic * .6; for (const k in g.m) { add(k, w * g.m[k]); addF(k, w * g.m[k] * ff, ff); } }
-    } else if (it.reps && RUN_FS[e.cat] && !['Échauffement et gammes', 'Haies', 'Technique'].includes(e.cat)) {
+    } else if (it.reps && RUN_FS[e.cat] && !['Échauffement et gammes', 'Haies'].includes(e.cat)) {
       const di = RUN_FS[e.cat][1], fly = (it.start || it.p?.start) === 'fly' || it.ex === 'fly', res = resF(it), ru = +it.run || 0, ri = (+it.runp || 70) / 100;
       for (const r of it.reps) { const s0 = (+it.pct || +it.p?.pct || 0) / 100 || (r.rpe ? SPR.rpe[Math.round(+r.rpe)] : 0) || di; run(+r.dist || 0, Math.min(1.05, s0), fly, res, e.cat, it); if (ru) run(ru, ri, true, 1, e.cat, it); }
     } else if (it.reps) {
@@ -8596,6 +8607,8 @@ function musState(end = TODAY) {
   }
   return MUS.map(([k, n]) => { const w = week[k] || 0, lim = musLimit(k); return {k, n, week: w, lim, pct: w / lim * 100, fat: fat[k] || 0, fatPct: (fat[k] || 0) / (lim / 3) * 100}; });
 }
+// Les 4 couleurs du corps (demande d'Oscar, v234) : vert sous 50 %, jaune 50 à 70, orange 70 à 100, rouge au-delà de la limite.
+function musCol(pct) { return pct >= 100 ? '#FF453A' : pct >= 70 ? '#FF8A00' : pct >= 50 ? '#FFD60A' : '#30D158'; }
 const musZone = pct => pct >= 100 ? 'bad' : pct >= 75 ? 'mid' : 'good';
 // Balance between opposite groups over 7 days (sprinter: the back chain should not lag behind the front).
 // Muscle against its antagonist. Ranges: what keeps a sprinter healthy (ischios at least 0,6 of the quadriceps; adductors at
@@ -10249,40 +10262,35 @@ function tBuckets(gran) {
   else { const mon = monday(TODAY); for (let i = 11; i >= 0; i--) { const m = addDays(mon, -7 * i); out.push({a: m, b: addDays(m, 6), lab: 'S' + seasonWeek(m), tip: 'Semaine ' + seasonWeek(m)}); } }
   return out;
 }
-// Each log split into muscu and sprint: volume, intensity, and per muscle the load and the load at full intensity.
+// Tendances › Chaque muscle : le même calcul et les mêmes jours glissants que Mon corps (musEvents, % de la limite), pour
+// que les deux pages disent toujours la même chose. Avant la v234, cette liste gardait un ancien calcul et un autre classement.
+function musTrend(gran, end) {
+  const [d, n] = {day: [1, 14], week: [7, 12], month: [30, 12], year: [365, 3]}[gran] || [7, 12], V = {}; let any = false;
+  for (const ev of musEvents(addDays(end, 1 - d * n), end, 'all')) { const i = n - 1 - Math.floor(daysBetween(ev.date, end) / d); if (i >= 0) for (const k in ev.m) { (V[k] ||= Array(n).fill(0))[i] += ev.m[k]; any = true; } }
+  return any ? MUS.filter(([k]) => V[k]).map(([k, nm]) => ({k, n: nm, v: V[k], pct: V[k][n - 1] / (musLimit(k) * d / 7) * 100})).sort((a, b) => b.pct - a.pct || a.n.localeCompare(b.n)) : [];
+}
+// Each log split into muscu and sprint: volume and intensity.
 function logSplit(l) {
-  const r = {ton: 0, gW: 0, gR: 0, m: 0, mW: 0, mD: 0, gL: 0, sL: 0, mus: {}};
-  const add = (k, v, full) => { const x = r.mus[k] ||= {v: 0, f: 0}; x.v += v; x.f += full; };
+  const r = {ton: 0, gW: 0, gR: 0, m: 0, mW: 0, mD: 0};
   for (const it of l.items || []) {
-    const e = exOf(it.ex), c = musCoef(it.ex);
+    const e = exOf(it.ex);
     if (it.sets) {
       const rm = rmOf(it.ex)?.kg, secs = it.ct === 'iso' || it.u === 's' || (!it.u && e.u === 's');
       for (const st of it.sets) {
         const reps = secs ? (+st.reps || 0) / 3 : (+st.reps || 0), inten = +st.kg > 0 && rm && e.u === 'kg' ? Math.min(1.05, +st.kg / rm) : +l.rpe > 0 ? clamp(.35 + .06 * +l.rpe, .4, .95) : .6;
         r.ton += (+st.kg || 0) * (+st.reps || 0); if (rm && +st.kg > 0 && !ACCESSORY(e)) { r.gW += inten * reps; r.gR += reps; }
-        for (const k in c) { add(k, reps * inten * c[k], reps * c[k]); r.gL += reps * inten * c[k]; }
       }
-    } else if (TW_LOAD[it.ex] && +it.min > 0) {
-      const [pm, cw] = TW_LOAD[it.ex], w = +it.min * pm, gym = it.ex === 'tw_renfo' || it.ex === 'tw_plio'; for (const k in cw) { add(k, w * cw[k], w * cw[k]); if (gym) r.gL += w * cw[k]; else r.sL += w * cw[k]; }
-    } else if (it.ex === 'warmup' && +it.min > 0) {
-      // The warm-up is never written in the coach's sheet but takes 45 min to 1 h of a 2 h session: easy running and
-      // drills. Per metre, a sprint loads the muscles far more than jogging (hamstring force rises steeply with speed,
-      // Schache et al. 2012), so a minute of warm-up counts like ~12 m of fast running at 45 %: 50 min ≈ half a sprint session.
-      // Session-RPE (Foster et al. 2001) also counts the whole session, warm-up included.
-      const d = +it.min * 12, inten = .45, cw = musCoef('strides');
-      for (const k in cw) { add(k, d / 10 * inten * cw[k], d / 10 * cw[k]); r.sL += d / 10 * inten * cw[k]; }
     } else if (it.reps) {
-      const [fs, di] = RUN_FS[e.cat] || [1, .8], inten = (+it.pct || 0) / 100 || di, sprint = e.cat !== 'Échauffement et gammes' && it.ex !== 'warmup';
-      const ru = +it.run || 0, ri = (+it.runp || 70) / 100, rf = resF(it) * (+it.feet ? Math.min(1.5, Math.max(1, 2 / (+it.feet * FOOT_M))) : 1), hk = (+it.hn || 0) * (it.ex === 'h_rhythm' ? .3 : .1);
-      for (const x of it.reps) { const d = +x.dist || 0, w = (d * inten * rf + ru * ri) / 10 + hk, wf = (d * rf + ru) / 10; if (sprint) { r.m += d; r.mW += inten * d; r.mD += d; } for (const k in c) { add(k, w * fs * c[k], wf * fs * c[k]); r.sL += w * fs * c[k]; } }
+      const di = (RUN_FS[e.cat] || [1, .8])[1], inten = (+it.pct || 0) / 100 || di;
+      if (e.cat !== 'Échauffement et gammes' && it.ex !== 'warmup') for (const x of it.reps) { const d = +x.dist || 0; r.m += d; r.mW += inten * d; r.mD += d; }
     }
   }
   return r;
 }
 function bucketStats(B) {
   return B.map(b => {
-    const t = {ton: 0, gW: 0, gR: 0, m: 0, mW: 0, mD: 0, gL: 0, sL: 0, mus: {}};
-    for (const l of logs()) if (l.date >= b.a && l.date <= b.b) { const r = logSplit(l); for (const k of ['ton', 'gW', 'gR', 'm', 'mW', 'mD', 'gL', 'sL']) t[k] += r[k]; for (const k in r.mus) { const x = t.mus[k] ||= {v: 0, f: 0}; x.v += r.mus[k].v; x.f += r.mus[k].f; } }
+    const t = {ton: 0, gW: 0, gR: 0, m: 0, mW: 0, mD: 0, gL: 0, sL: 0};
+    for (const l of logs()) if (l.date >= b.a && l.date <= b.b) { const r = logSplit(l), m = logMuscle(l); for (const k in r) t[k] += r[k]; for (const k in m) t[l.kind === 'track' ? 'sL' : 'gL'] += m[k]; }
     const gI = t.gR ? t.gW / t.gR * 100 : null, sI = t.mD ? t.mW / t.mD * 100 : null, L = t.gL + t.sL;
     return {...b, ...t, gI, sI, vol: L, int: L ? ((gI ?? 60) * t.gL + (sI ?? 80) * t.sL) / L : null};
   });
@@ -10308,8 +10316,7 @@ function tProgress() {
   const kv = (lab, a, b, n, u) => `<div><b>${a == null ? '–' : fx(a, n) + (u ? ' ' + u : '')}</b><span>${lab}${a != null && b ? ' · ' + sgn(pct(a, b)) : ''}</span></div>`;
   const bests = {};
   for (const l of L) for (const it of l.items) if (it.reps) for (const r of it.reps) if (+r.t > 0 && +r.dist > 0) { const kk = it.ex + '|' + r.dist; if (!bests[kk] || +r.t < bests[kk].t) bests[kk] = {ex: it.ex, dist: +r.dist, t: +r.t, date: l.date, shoes: l.shoes, cond: l.cond}; }
-  const inten = k => { const x = last.mus[k]; return x ? x.v / x.f : -1; };
-  const musRows = MUS.filter(([k]) => B.some(b => b.mus[k]?.v)).sort((a, b) => inten(b[0]) - inten(a[0])).map(([k, n]) => { const v = B.map(b => b.mus[k]?.v || 0), x = last.mus[k], y = prev?.mus[k]; return `<div class="mrow"><span>${esc(n)}</span>${spark(v)}<b>${x ? Math.round(x.v / x.f * 100) + ' %' : '–'}</b><small>${x && y?.v ? sgn(pct(x.v, y.v)) : '–'}</small></div>`; }).join('');
+  const musRows = musTrend(S.gran === 'all' ? 'year' : gran, typeof oneTo === 'function' ? oneTo() : TODAY).map(x => { const y = x.v.at(-2); return `<div class="mrow"><span>${esc(x.n)}</span>${spark(x.v)}<b><i class="mdot" style="background:${musCol(x.pct)}"></i>${Math.round(x.pct)} %</b><small>${y ? sgn(pct(x.v.at(-1), y)) : '–'}</small></div>`; }).join('');
   return `
     <header class="top"><div class="sub">Intensité et volume</div><h1>Tendance</h1></header>
     ${seg}
@@ -10324,7 +10331,7 @@ function tProgress() {
       <div class="pc6 tsx2"><div class="card"><span class="eyebrow">Tonnage en musculation</span><p class="small muted" style="margin:4px 0 0">Charge × répétitions de toutes tes séries, en tonnes.</p>${chart(B.map(b => ({k: b.a, v: b.ton / 1000, lab: b.lab, tip: b.tip})), {color: 'var(--accent)', bars: true, dec: 1, unit: 't', w: typeof isPC === 'function' && isPC() ? 340 : 180})}</div>
       <div class="card"><span class="eyebrow">Sprint</span><p class="small muted" style="margin:4px 0 0">Mètres de sprint, sans les gammes ni l'échauffement. Règle : pas plus de +15 % d'une semaine à l'autre.</p>${chart(B.map(b => ({k: b.a, v: b.m, lab: b.lab, tip: b.tip})), {color: 'var(--accent)', bars: true, dec: 0, unit: 'm', w: typeof isPC === 'function' && isPC() ? 340 : 180})}</div></div>
       ${typeof mobTrend === 'function' ? mobTrend(B) : ''}
-      ${musRows ? `<div class="card pc6"><div class="chead"><span class="eyebrow">Chaque muscle</span><span class="small muted">volume · intensité · évolution</span></div><div class="mrows">${musRows}</div></div>` : ''}
+      ${musRows ? `<div class="card pc6"><div class="chead"><span class="eyebrow">Chaque muscle</span><span class="small muted">% de ta limite · évolution</span></div><div class="mrows">${musRows}</div></div>` : ''}
       ${Object.keys(bests).length ? `<div class="card"><span class="eyebrow">Meilleurs chronos</span><ul class="exl">${Object.values(bests).sort((a, b) => a.dist - b.dist).map(b => `<li><span>${esc(exOf(b.ex).n)} ${b.dist} m</span><span>${fx(b.t, 2)} s · ${fx(b.dist / b.t * 3.6, 1)} km/h${b.shoes ? ' · ' + esc(b.shoes) : ''}${b.cond ? ' · ' + esc(b.cond) : ''}</span></li>`).join('')}</ul></div>` : ''}
       ${(() => { const km = {}; for (const l of L) if (l.shoes) for (const it of l.items || []) for (const r of it.reps || []) km[l.shoes] = (km[l.shoes] || 0) + (+r.dist || 0) / 1000; const e = Object.entries(km); return e.length ? `<div class="card"><span class="eyebrow">Chaussures</span><ul class="exl">${e.map(([n, v]) => `<li><span>${esc(n)}</span><span>${fx(v, 1)} km${/Pointes/.test(n) && v > 300 ? ' · à surveiller' : /Running/.test(n) && v > 600 ? ' · à changer bientôt' : ''}</span></li>`).join('')}</ul></div>` : ''; })()}
     </div>`;
@@ -11637,7 +11644,7 @@ function liveBodyCard() {
   const per = musPeriod('week'), m = logMuscle({items: L.items.filter(it => !it.test).map(it => it.sets ? {ex: it.ex, u: it.u, sets: it.sets.filter(x => x.done)} : {ex: it.ex, ...(it.p || {}), cones: it.tg?.cones, feet: it.tg?.feet, hn: it.tg?.hn, pct: it.p?.pct ?? it.tg?.pct, reps: (it.reps || []).filter(x => x.done)})});
   for (const k in m) if (per[k]) { per[k].load += m[k]; per[k].pct = per[k].load / musLimit(k) * 100; }
   return `<div class="card livebody"><span class="eyebrow">Ton corps cette semaine, séance comprise</span><div class="mbody nohit">${musFigure('front', per, null)}${musFigure('back', per, null)}</div>
-    <div class="mlegend"><span><i style="background:var(--good)"></i>sous 75 %</span><span><i style="background:var(--warn)"></i>75 à 100 %</span><span><i style="background:var(--bad)"></i>au-delà</span></div></div>`;
+    <div class="mlegend">${[[0, 'sous 50 %'], [50, '50 à 70 %'], [70, '70 à 100 %'], [100, 'au-delà']].map(([v, t]) => `<span><i style="background:${musCol(v)}"></i>${t}</span>`).join('')}</div></div>`;
 }
 // Sous le corps : les mètres courus et l'intensité moyenne (pondérée par les mètres), pour la séance et pour les 7 derniers jours séance comprise.
 function liveVolCard() {
@@ -11784,7 +11791,7 @@ function plyoCard() {
   const by = {}; for (const l of L) if (l.date >= from && l.date <= TODAY) { const c = plyoContacts(l); if (c) by[l.date] = (by[l.date] || 0) + c; }
   const n = Object.values(by).reduce((a, x) => a + x, 0), lim = g === 'day' ? PLYO_DAY : Math.round(PLYO_WEEK * days / 7), pct = n / lim * 100;
   const ds = Object.keys(by).sort(), close = ds.some((d, i) => i && daysBetween(ds[i - 1], d) < 2), over = Object.entries(by).filter(([, c]) => c > PLYO_DAY);
-  const col = {good: 'var(--good)', mid: 'var(--warn)', bad: 'var(--bad)'}[musZone(pct)];
+  const col = musCol(pct);
   return `<div class="card"><span class="eyebrow">Charge de pliométrie max · ${GRAN_TXT[g]}</span>
     <div class="musrow"><span>Appuis au sol</span><span class="bar"><i style="width:${Math.min(100, pct).toFixed(0)}%;background:${col}"></i></span><b>${Math.round(pct)} %</b></div>
     <p class="small" style="margin:4px 0 0">${fx(n)} appuis sur ${fx(lim)} au maximum · ${ds.length} jour${ds.length > 1 ? 's' : ''} de pliométrie</p>
@@ -11794,11 +11801,11 @@ function plyoCard() {
 }
 function musCard(st = musPer()) {
   const any = st.some(x => x.week > 0); if (!any) return '';
-  const col = {good: 'var(--good)', mid: 'var(--warn)', bad: 'var(--bad)'}, bal = musBalance(st);
-  return `<div class="card"><div class="chead"><span class="eyebrow">Charge par muscle · ${GRAN_TXT[S.mgran || 'week']}</span><button class="small" style="color:var(--accent);font-weight:600" data-mlims>Limites</button></div>
-    ${st.slice().sort((a, b) => b.pct - a.pct || a.n.localeCompare(b.n)).map(x => `<div class="musrow"><span>${esc(x.n)}</span><span class="bar"><i style="width:${Math.min(100, x.pct).toFixed(0)}%;background:${col[musZone(x.pct)]}"></i></span><b>${Math.round(x.pct)} %</b></div>`).join('')}
+  const bal = musBalance(st);
+  return `<div class="card"><div class="chead"><span class="eyebrow">Charge par muscle · ${GRAN_TXT[S.mgran || 'week']} · % de ta limite</span><button class="small" style="color:var(--accent);font-weight:600" data-mlims>Limites</button></div>
+    ${st.slice().sort((a, b) => b.pct - a.pct || a.n.localeCompare(b.n)).map(x => `<div class="musrow"><span>${esc(x.n)}</span><span class="bar"><i style="width:${Math.min(100, x.pct).toFixed(0)}%;background:${musCol(x.pct)}"></i></span><b>${Math.round(x.pct)} %</b></div>`).join('')}
     ${bal.length ? `<div class="sec-label" style="margin-top:8px">Équilibre</div>${bal.map(b => `<p class="small" style="margin:4px 0;${b.off ? 'color:var(--bad)' : ''}">${esc(b.n)} : ${fx(b.r, 2)} ${b.off ? '· déséquilibré' : '· correct'}</p>`).join('')}` : ''}
-    ${detailsBox('Muscu, par série : répétitions × intensité (charge ÷ ton max, ou % tiré du RPE) × proximité de l\'échec (RIR 3 = 1, RIR 0-1 = 1,15, RIR 5 = 0,7) × part du muscle (1 muscle principal, 0,5 à 0,75 aide, 0,25 stabilisateur). C\'est la charge relative de Scott et al. (2016) corrigée par l\'effort ressenti (Helms 2016, Refalo 2023). Sprint : mètres ÷ 10 × intensité × facteur de stress × part du muscle, tes coefficients. Les autres activités : TRIMP de la montre ou RPE × minutes (Foster 2001).')}</div>`;
+    ${detailsBox('Chaque muscle est comparé à sa propre limite : un petit muscle à 70 % a moins travaillé, en tout, qu\'un gros à 50 %. Muscu : répétitions × intensité × proximité de l\'échec × part du muscle (un muscle d\'appoint compte environ la moitié, Pelland 2024) ; une série d\'un seul côté compte pour moitié. Sauts : par appui. Sprint : par appui, avec la vitesse (Dorn 2012, Schache 2012). Autres activités : fréquence cardiaque ou RPE × minutes (Foster 2001). Les limites viennent d\'une semaine type de sprint et de muscu : c\'est notre modèle, pas une norme.')}</div>`;
 }
 function musLimits() {
   openPane({title: 'Limites par muscle', render: () => `<p class="small muted" style="margin:16px 4px 6px">Charge maximale sur 7 jours pour chaque muscle. Au-delà, l'appli te prévient.</p>
@@ -14538,11 +14545,11 @@ function b3Fit(view) {
 const b3In200 = (view, layer, paint) => `<g transform="${b3Fit(view)}">${b3Inner(view, layer, paint)}</g>`;
 
 /* ---------- Training · Mon corps ---------- */
-const MZONE_C = {good: '#30D158', mid: '#FFD60A', bad: '#FF453A'};
+
 musFigure = function (view, per, sel) {
   const lay = S.mlay === 'deep' ? 'deep' : 'm', sub = S.msub || '';
   const paint = key => { if (!key || !per[key]) return {fill: B3C.none}; const x = per[key];
-    const f = x.load ? MZONE_C[musZone(x.pct)] : B3C.zero, on = sel === key && (!sub || true);
+    const f = x.load ? musCol(x.pct) : B3C.zero, on = sel === key && (!sub || true);
     return {fill: f, cls: sel ? (on ? 'on' : 'off') : (x.load ? '' : 'idle')}; };
   let svg = b3Svg(view, lay, paint, sel ? 'dim' : '');
   if (sel && sub) svg = svg.replace(/class="m3 on"([^>]*data-sub="([^"]*)")/g, (m, rest, sb) => sb === sub ? `class="m3 on pick"${rest}` : `class="m3 on soft"${rest}`);
@@ -17467,7 +17474,7 @@ async function osSaveApp(patch) {
 // La version de cette page, écrite à la construction. Une appli restée ouverte en arrière-plan ne se recharge jamais seule :
 // au retour dans l'appli (et 4 s après l'ouverture), on regarde la version en ligne. Plus récente : on recharge, une seule fois
 // par version, et jamais quand une page est ouverte, qu'on filme ou qu'on écrit (même règle que le changement de jour).
-const OS_VER = '233'; let OS_CHK = 0;
+const OS_VER = '234'; let OS_CHK = 0;
 async function osFresh() {
   if (document.hidden || !/^\d+$/.test(OS_VER) || Date.now() - OS_CHK < 6e4) return; OS_CHK = Date.now();
   try {
@@ -19242,7 +19249,7 @@ plyoCard = function () {
   const nJ = Object.values(J).reduce((a, x) => a + x, 0), nR = Object.values(R).reduce((a, x) => a + x, 0);
   if (!nJ && !nR) return '';
   const limJ = g === 'day' ? PLYO_DAY : Math.round(PLYO_WEEK * days / 7), limR = g === 'day' ? Math.round(SPR_WEEK / 2) : Math.round(SPR_WEEK * days / 7), lim = limJ + limR;
-  const pct = (nJ + nR) / lim * 100, col = {good: 'var(--good)', mid: 'var(--warn)', bad: 'var(--bad)'}[musZone(pct)];
+  const pct = (nJ + nR) / lim * 100, col = musCol(pct);
   const ds = [...new Set([...Object.keys(J), ...Object.keys(R)])].sort(), close = ds.some((d, i) => i && daysBetween(ds[i - 1], d) < 2);
   const over = Object.entries(J).filter(([, c]) => c > PLYO_DAY);
   const w = x => (x / lim * 100).toFixed(1);
@@ -21094,7 +21101,7 @@ return {add: vidNew, open: vidOpen, list: vlist, title: vTitle, line, points, pr
 })();
 
 /* ================= Les outils du téléphone (bêta, décembre 2026) =================
-   Ce que mesurent les capteurs d'un téléphone, sans rien acheter : souplesse (inclinomètre), équilibre, fraîcheur (temps
+   Ce que mesurent les capteurs d'un téléphone, sans rien acheter : équilibre, fraîcheur (temps
    de vol à l'accéléromètre), métronome, jeux de réaction, eau perdue. La cellule photo et la position dans les blocs
    (caméra) sont dans labo/one-cellule.js.
    · Tout se fait les mains libres : une voix guide, un bip valide, l'écran montre un seul grand chiffre.
@@ -21121,7 +21128,7 @@ const oRing = (id, txt, sub, p = 0) => `<div class="otring" id="${id}"><svg view
 function oRingSet(id, txt, sub, p) { const e = document.getElementById(id); if (!e) return; const b = e.querySelector('b'), s = e.querySelector('span'); if (txt != null && b.textContent !== txt) b.textContent = txt; if (sub != null && s.textContent !== sub) s.textContent = sub; if (p != null) e.querySelector('.p').style.strokeDasharray = `${(Math.max(0, Math.min(1, p)) * 100).toFixed(1)} 100`; }
 const oDemoTag = () => OT.demo ? '<p class="otdemo">Démonstration · rien n\'est enregistré</p>' : '';
 // Les deux boutons du départ : pour de vrai, ou la démonstration quand il n'y a pas de capteur.
-const oGo = (act, label, cant) => (act === 'mobgo' && oPhone() && !cant ? `<button type="button" class="btn otgo" data-mobgo="go">${label}</button>` : oGo0(act, label, cant)) + `<button type="button" class="chip ovx" data-ovoix aria-pressed="${oVoix()}">${oVoix() ? 'Voix allumée' : 'Voix coupée, bips seuls'}</button>`;
+const oGo = (act, label, cant) => oGo0(act, label, cant) + `<button type="button" class="chip ovx" data-ovoix aria-pressed="${oVoix()}">${oVoix() ? 'Voix allumée' : 'Voix coupée, bips seuls'}</button>`;
 document.addEventListener('click', e => { if (!e.target.closest?.('[data-ovoix]')) return; try { localStorage.setItem('tnr-voix', oVoix() ? '0' : '1'); } catch (er) {} oHush(); paneRender(); });
 const oGo0 = (act, label, cant) => cant || !oPhone() ? `<p class="xnote">Cet outil se sert des capteurs de ton téléphone.</p><button type="button" class="btn" data-${act}="demo">Voir la démonstration</button>${cant ? '' : `<button type="button" class="btn ghost" style="margin-top:8px" data-${act}="go">${label}</button>`}` : `<button type="button" class="btn otgo" data-${act}="go">${label}</button><button type="button" class="btn ghost" style="margin-top:8px" data-${act}="demo">Voir la démonstration</button>`;
 
@@ -21140,81 +21147,53 @@ async function moStart(fn, sig) {
 }
 const moFail = r => toast(r === 'no' ? 'Capteur refusé : autorise le mouvement pour ce site' : 'Pas de capteur ici : ouvre la bêta sur ton téléphone', 4200);
 
-/* ================= SOUPLESSE : le téléphone posé sur l'os devient un inclinomètre =================
-   Cheville, genou vers le mur : très fiable avec un inclinomètre (accord 0,96 à 0,97 ; un changement compte à partir de 4° ;
-   moyenne 39° : Konor 2012, 20 personnes). Ischios, jambe tendue levée, et rotation de hanche : repères usuels, on regarde
-   surtout l'écart gauche / droite. Hanche, test de Thomas : la cuisse descend au moins à l'horizontale (0°) ; peu fiable si
-   le bas du dos se creuse, d'où « dos plaqué ». Le 10° de la zone verte est une marge choisie par nous, pas une norme. */
 const oDeg = r => r * 180 / Math.PI;
+/* ================= SOUPLESSE : 10 positions faciles, sans rien poser sur soi (v234) =================
+   Même principe que les tests guidés des applis de mobilité : une vidéo, une position, puis on touche ce qu'on voit.
+   Le téléphone reste posé à côté. Le repère est toujours simple : le sol, un mur, un poing, une main, ou des centimètres.
+   Cheville : distance orteil-mur, très fiable (Konor 2012). Doigts vers le sol : accord 0,89 (Ayala 2012).
+   Les % de chaque palier sont notre choix : ils servent à se comparer à soi-même. uni : pas de côté gauche / droit. */
 const MOB_T = {
-  chev: {n: 'Cheville', h: 'Genou vers le mur', z: 15, ok: 38, lo: 33, max: 55, gap: 5, min: 15, tries: 3, ang: (x, y) => oDeg(Math.acos(Math.min(1, Math.abs(y)))), inv: a => [0, Math.cos(a), Math.sin(a)], do: 'Avance le genou, talon collé au sol.', L: ['Téléphone à plat sur le tibia, dans l\'axe.', 'Avance le genou le plus loin possible.', 'Talon au sol. Tiens 2 secondes.'], ex: 'genou vers le mur, 3 × 45 s par jour', what: 'la cheville'},
-  isch: {n: 'Ischios', h: 'Jambe tendue levée', z: 40, ok: 80, lo: 70, max: 110, gap: 8, min: 30, tries: 3, ang: (x, y, z) => oDeg(Math.atan2(Math.abs(y), Math.sign(z || 1) * Math.hypot(x, z))), inv: a => [0, Math.sin(a), Math.cos(a)], do: 'Lève la jambe tendue, l\'autre reste au sol.', L: ['Allongé sur le dos, téléphone sur le tibia.', 'Lève la jambe, genou bien tendu.', 'L\'autre jambe reste au sol. Tiens 2 secondes.'], ex: 'jambe tendue levée, 3 × 30 s', what: 'l\'arrière de la cuisse'},
-  hanche: {n: 'Avant de la hanche', h: 'La cuisse qui pend', z: -20, ok: 10, lo: 0, max: 30, gap: 5, min: -45, tries: 1, wait: 7, ang: (x, y) => oDeg(Math.asin(Math.max(-1, Math.min(1, -y)))), inv: a => [0, -Math.sin(a), Math.cos(a)], do: 'Laisse pendre la cuisse, relâche tout.', L: ['Allongé au bord d\'une table, dos plaqué, un genou serré contre toi.', 'L\'autre cuisse pend. Téléphone dessus, haut vers le genou.', 'Relâche tout. Tiens 2 secondes.'], ex: 'fente basse, bassin rentré, 3 × 45 s', what: 'l\'avant de la hanche'},
-  rot: {n: 'Rotation de hanche', h: 'Assis, le pied part dehors', z: 10, ok: 35, lo: 28, max: 60, gap: 8, min: 10, tries: 3, ang: (x, y) => oDeg(Math.acos(Math.min(1, Math.abs(y)))), inv: a => [Math.sin(a), Math.cos(a), 0], do: 'Écarte le pied vers l\'extérieur, le genou ne bouge pas.', L: ['Assis, jambes pendantes, téléphone sur le tibia.', 'Le pied part vers l\'extérieur.', 'La cuisse ne bouge pas. Tiens 2 secondes.'], ex: 'assis en 90-90, 3 × 45 s', what: 'la rotation de hanche'},
-  epl: {n: 'Épaule levée', h: 'Allongé, bras derrière la tête', z: 120, ok: 170, lo: 155, max: 185, gap: 8, min: 90, tries: 3, ang: (x, y, z) => oDeg(Math.atan2(Math.abs(y), Math.sign(z || 1) * Math.hypot(x, z))), inv: a => [0, Math.sin(a), Math.cos(a)], do: 'Bras tendu, monte-le derrière la tête.', L: ['Allongé sur le dos, genoux pliés, bas du dos au sol.', 'Téléphone à plat sur le dessus du bras, écran vers toi.', 'Monte le bras tendu derrière la tête. Tiens 2 secondes.'], ex: 'à genoux, mains sur un banc, 3 × 45 s', what: 'l\'épaule'},
-  epi: {n: 'Rotation d\'épaule', h: 'Allongé, la main descend', z: 20, ok: 60, lo: 45, max: 95, gap: 10, min: 10, tries: 3, ang: (x, y) => oDeg(Math.acos(Math.min(1, Math.abs(y)))), inv: a => [Math.sin(a), Math.cos(a), 0], do: 'Descends la main vers les pieds, l\'épaule reste au sol.', L: ['Allongé sur le dos, bras écarté, coude plié, main vers le plafond.', 'Téléphone à plat le long de l\'avant-bras.', 'La main descend vers les pieds, épaule au sol. Tiens 2 secondes.'], ex: 'étirement du dormeur, 3 × 30 s', what: 'l\'épaule'}
+  chevc: {n: 'Cheville', h: 'Genou au mur', cm: 1, z: 2, ok: 12, max: 22, q: 'Distance entre l\'orteil et le mur', L: ['Pieds nus, face à un mur. Une règle au sol.', 'Le genou touche le mur, talon collé au sol.', 'Recule le pied tant que ça marche, puis lis.'], ex: 'genou vers le mur, 3 × 45 s'},
+  squat: {n: 'Squat profond', h: 'Le plus bas possible', uni: 1, q: 'Où t\'arrêtes-tu ?', L: ['Pieds largeur d\'épaules, bras devant.', 'Descends le plus bas possible.', 'Talons au sol. Tiens 2 secondes.'], O: [['Mes talons se lèvent', .7, 15, 1], ['Cuisses à l\'horizontale', .78, 50], ['Hanches sous les genoux', .89, 85], ['Tout en bas', 1, 100]], ex: 'squat profond tenu, 3 × 45 s'},
+  sol: {n: 'Chaîne arrière', h: 'Doigts vers le sol', uni: 1, q: 'Tes doigts touchent', L: ['Debout, pieds joints, jambes tendues.', 'Descends les mains vers le sol, sans à-coup.', 'Genoux tendus. Tiens 2 secondes.'], O: [['Le haut des tibias', .62, 10], ['Le milieu des tibias', .72, 35], ['Les chevilles', .82, 60], ['Le sol, bout des doigts', .9, 90], ['Le sol, paumes à plat', 1, 100]], ex: 'jambes tendues, buste penché, 3 × 45 s'},
+  jambe: {n: 'Ischios', h: 'Jambe tendue levée', q: 'Ton talon est à la hauteur de', L: ['Allongé sur le dos, jambes tendues.', 'Monte une jambe, genou bien tendu.', 'L\'autre jambe reste collée au sol.'], O: [['Sous le genou', .41, 15], ['Entre genou et mi-cuisse', .64, 50], ['Entre mi-cuisse et hanche', .78, 85], ['Au-dessus de la hanche', .9, 100]], ex: 'jambe tendue levée, 3 × 30 s'},
+  cuisse: {n: 'Avant de la hanche', h: 'La cuisse qui pend', q: 'La cuisse qui pend est', L: ['Allongé, fesses au bord du lit.', 'Serre un genou contre toi, bas du dos à plat.', 'Laisse pendre l\'autre cuisse, relâchée.'], O: [['Bien au-dessus du lit', .2, 15], ['Un peu au-dessus', .52, 50], ['À la hauteur du lit', .74, 85], ['Plus bas que le lit', 1, 100]], ex: 'fente basse, bassin rentré, 3 × 45 s'},
+  rote: {n: 'Hanche vers l\'extérieur', h: 'Cheville sur le genou', q: 'Le genou plié est', L: ['Assis sur une chaise, dos droit.', 'Pose une cheville sur l\'autre genou.', 'Laisse descendre le genou, sans appuyer.'], O: [['Très haut', .1, 15], ['À mi-hauteur', .48, 50], ['À la hauteur de la cheville', .86, 85], ['Plus bas que la cheville', 1.05, 100]], ex: 'cheville sur le genou, penché devant, 3 × 45 s'},
+  roti: {n: 'Hanche vers l\'intérieur', h: 'Le genou tombe dedans', q: 'Entre le genou et le sol', L: ['Assis au sol, mains derrière, pieds écartés.', 'Laisse tomber un genou vers l\'intérieur.', 'Les deux fesses restent au sol.'], O: [['Plus de 2 poings', .5, 15], ['2 poings', .76, 50], ['1 poing', .89, 85], ['Il touche le sol', 1, 100]], ex: 'assis en 90-90, 3 × 45 s'},
+  thor: {n: 'Haut du dos', h: 'Le livre ouvert', q: 'De ce côté, la main est', L: ['Allongé sur le côté, genoux pliés et serrés.', 'Ouvre le bras du dessus derrière toi.', 'Les genoux restent collés au sol.'], O: [['À plus de 2 poings du sol', .8, 15], ['À 1 ou 2 poings du sol', .93, 50], ['Au sol, épaule en l\'air', 1, 85], ['Au sol, épaule aussi', 1.15, 100]], ex: 'livre ouvert, 8 par côté'},
+  epm: {n: 'Épaules levées', h: 'Dos au mur, bras en haut', q: 'Entre le pouce et le mur', L: ['Dos au mur : fesses, dos et tête touchent.', 'Monte un bras tendu, pouce vers le mur.', 'Le bas du dos ne se creuse pas.'], O: [['Plus de 2 poings', .55, 15], ['1 ou 2 poings', .83, 50], ['Le pouce touche', 1, 85], ['Tout le bras touche', 1.06, 100]], ex: 'à genoux, mains sur un banc, 3 × 45 s'},
+  epd: {n: 'Rotation d\'épaule', h: 'Les mains dans le dos', q: 'Côté = le bras du haut', L: ['Une main passe par-dessus l\'épaule.', 'L\'autre remonte dans le bas du dos.', 'Rapproche les doigts, sans tirer.'], O: [['Plus d\'une main d\'écart', .3, 15], ['Moins d\'une main d\'écart', .65, 50], ['Les doigts se touchent', 1, 85], ['Les doigts se chevauchent', 1.35, 100]], ex: 'serviette dans le dos, 3 × 30 s'}
 };
-function mobName(k) { return MOB_T[k]?.n || ''; }
-const MOB_SVG = {
-  chev: '<path d="M138 12v88M14 100h132" class="g"/><circle cx="84" cy="18" r="8"/><path d="M85 27 88 56M88 56l38 6M126 62 104 97M104 97h20M88 56 64 76 44 97M44 97H28"/><path d="M104 97V58" class="a"/><path d="M104 72a25 25 0 0 1 13 4" class="a"/><rect x="108.500" y="69" width="9" height="19" rx="2.500" transform="rotate(32 113 78.500)" class="ph"/>',
-  isch: '<path d="M10 98h140" class="g"/><circle cx="24" cy="86" r="8"/><path d="M33 88h42M75 88h66M75 88l14-34 13-34M102 20l9 3"/><path d="M75 88h30" class="a"/><path d="M103 88a28 28 0 0 0-17-26" class="a"/><rect x="91" y="26" width="9" height="19" rx="2.500" transform="rotate(21 95.500 35.500)" class="ph"/>',
-  hanche: '<path d="M12 64h76M22 64v36M80 64v36" class="g"/><circle cx="24" cy="50" r="8"/><path d="M33 53h50M83 53 66 26 86 36M83 53l36 14 4 32M123 99h12"/><path d="M83 53h38" class="a"/><path d="M111 53a28 28 0 0 1-2 10" class="a"/><rect x="96.500" y="46.500" width="9" height="19" rx="2.500" transform="rotate(-69 101 56)" class="ph"/>',
-  rot: '<path d="M34 40h92" class="g"/><path d="M62 16h36M66 16v26M94 16v26M66 42v50M66 92H56M94 42l26 46M120 88l10-3"/><path d="M94 42v44" class="a"/><path d="M94 76a34 34 0 0 0 17-5" class="a"/><rect x="102" y="55" width="9" height="19" rx="2.500" transform="rotate(-29 106.500 64.500)" class="ph"/>',
-  epl: '<path d="M10 98h140" class="g"/><circle cx="58" cy="86" r="8"/><path d="M68 90h42M110 90l16-26 14 32M70 86 46 64 24 52"/><path d="M70 86h34" class="a"/><path d="M98 84a30 30 0 0 0-46-18" class="a"/><rect x="42" y="50" width="9" height="19" rx="2.500" transform="rotate(-55 46.500 59.500)" class="ph"/>',
-  epi: '<path d="M10 98h140" class="g"/><circle cx="30" cy="86" r="8"/><path d="M40 90h62M102 90l16-26 14 32M50 88 62 88M62 88l26-32"/><path d="M62 88V44" class="a"/><path d="M62 54a34 34 0 0 1 20 8" class="a"/><rect x="75" y="58" width="9" height="19" rx="2.500" transform="rotate(39 79.500 67.500)" class="ph"/>'
-};
-const MOB = {k: null, phase: 'list', side: 'G', res: {G: [], D: []}, a: null, g: null, s0: 0, ref: null, t: 0};
-const mobAvg = s => MOB.res[s].length ? Math.round(oMean(MOB.res[s])) : null;
-function mobAsk(T, G, D) {
-  const d = Math.abs(G - D), w = G < D ? 'gauche' : 'droit', m = Math.min(G, D);
-  return m < T.lo && d < T.gap ? `Des deux côtés, c'est raide. À faire : ${T.ex}.` : d >= T.gap ? `${d}° d'écart : le côté ${w} est plus raide. À faire de ce côté : ${T.ex}.` : m < T.ok ? `Correct et équilibré. Pour gagner encore : ${T.ex}.` : 'Souple et équilibré. Rien à corriger.';
-}
-// Une barre graduée : la bonne zone en vert, G et D posés dessus.
-function mobGauge(T, G, D) { const lo = Math.min(0, T.lo - 10), X = v => (Math.max(lo, Math.min(T.max, v)) - lo) / (T.max - lo) * 100;
-  return `<div class="otgauge"><i style="left:${X(T.ok)}%;right:0"></i>${[['G', G], ['D', D]].filter(x => x[1] != null).map(([s, v]) => `<b class="${s}" style="left:${X(v)}%">${s}</b>`).join('')}<small style="left:${X(T.ok)}%">${T.ok}°</small></div>`; }
+// Les noms des anciennes mesures (en degrés, avant la v234), encore visibles dans l'historique.
+const MOB_OLD = {chev: 'Cheville', isch: 'Ischios', hanche: 'Avant de la hanche', rot: 'Rotation de hanche', epl: 'Épaule levée', epi: 'Rotation d\'épaule'};
+function mobName(k) { return MOB_T[k]?.n || MOB_OLD[k] || ''; }
+// Ce qu'on lit : « 9 cm », ou le nom du palier.
+function mobVal(k, v) { const T = MOB_T[k]; return v == null ? '–' : !T ? fx(v) + '°' : T.cm ? fx(v) + ' cm' : T.O[v]?.[0] || '–'; }
+function mobTxt(t) { const T = MOB_T[t.k]; return T?.uni || (T && t.G === t.D) ? mobVal(t.k, t.G) + (T.uni ? '' : ' · G et D') : `G ${mobVal(t.k, t.G)} · D ${mobVal(t.k, t.D)}`; }
+const MOB = {k: null, phase: 'list', G: null, D: null};
+const mobMini = (k, m, i) => `<svg viewBox="0 0 320 196" class="mbm" aria-hidden="true">${MV_K[k].d(m, 0, i)}</svg>`;
+function mobPick(k) { Object.assign(MOB, {k, phase: k ? 'ready' : 'list', G: null, D: null}); }
 function mobPane() {
-  Object.assign(MOB, {k: null, phase: 'list'}); OT.demo = false;
-  openPane({title: 'Souplesse', onClose: () => { moStop(); oHush(); oWake(false); }, render: mobHtml});
+  mobPick(null); OT.demo = false;
+  openPane({title: 'Souplesse', render: mobHtml});
 }
+function mobAsk() {
+  const T = MOB_T[MOB.k];
+  if (T.cm) return `<div class="card mbq"><b>${esc(T.q)}</b><div class="mbcm">${[['G', 'Gauche'], ['D', 'Droite']].map(([s, n]) => `<div><span>${n}</span><div><button type="button" data-mbcm="${s}|-1" aria-label="${n} : 1 cm de moins">−</button><b>${MOB[s] ?? '–'}<small>cm</small></b><button type="button" data-mbcm="${s}|1" aria-label="${n} : 1 cm de plus">+</button></div></div>`).join('')}</div></div>`;
+  return `<div class="card mbq"><b>${esc(T.q)}</b>${T.O.map(([t, m, , v], i) => T.uni ? `<button type="button" class="mbo" data-mbo="U|${i}" aria-pressed="${MOB.G === i}">${mobMini(MOB.k, m, v)}<span>${esc(t)}</span></button>`
+    : `<div class="mbo">${mobMini(MOB.k, m, v)}<span>${esc(t)}</span>${[['G', 'gauche'], ['D', 'droite']].map(([s, n]) => `<button type="button" data-mbo="${s}|${i}" aria-pressed="${MOB[s] === i}" aria-label="${esc(t)}, ${n}">${s}</button>`).join('')}</div>`).join('')}</div>`;
+}
+const mobOk = () => MOB.G != null && MOB.D != null;
 function mobHtml() {
   const T = MOB_T[MOB.k];
-  if (!T) return `<div class="mobl">${Object.entries(MOB_T).map(([k, t]) => { const l = xLastT('mob', x => x.k === k); return `<button type="button" class="card" data-mob="${k}"><svg viewBox="0 0 160 110" class="otfig" aria-hidden="true">${MOB_SVG[k]}</svg><span><b>${esc(t.n)}</b><small>${l ? `G ${fx(l.G)}° · D ${fx(l.D)}° · ${esc(xAgo(l.date))}` : esc(t.h)}</small></span></button>`; }).join('')}</div>`;
-  if (MOB.phase === 'ready') { const H = tests().filter(t => t.type === 'mob' && t.k === MOB.k).sort((a, b) => b.date.localeCompare(a.date));
-    return `${mobClip(MOB.k)}
-      ${oGo('mobgo', 'Commencer', MOB.cant)}
-      ${H.length ? `<div class="sec-label">Mes mesures</div><div class="list">${H.slice(0, 8).map(h => `<div class="row xhist"><span class="l">${esc(cap(fmtShort(h.date)))}</span><b class="num">G ${fx(h.G)}° · D ${fx(h.D)}°</b>${oX(h)}</div>`).join('')}</div>` : ''}`; }
-  if (MOB.phase === 'done') { const G = mobAvg('G'), D = mobAvg('D');
-    return `<div class="card otcard">${oDemoTag()}<div class="xtwo"><div><b>${G}°</b><span>gauche</span></div><div><b>${D}°</b><span>droite</span></div></div>${mobGauge(T, G, D)}<p class="otsay">${esc(mobAsk(T, G, D))}</p></div>
-      ${MBF.on ? `<button type="button" class="btn" data-mbnext>${MBF.i + 1 < MOB_ALL.length ? 'Mouvement suivant' : 'Voir mon résultat'}</button>` : `<button type="button" class="btn" data-mobsave ${OT.demo ? 'disabled' : ''}>Enregistrer</button>`}<button type="button" class="btn ghost" style="margin-top:8px" data-mob="${MOB.k}">Refaire</button>`; }
-  const n = MOB.res[MOB.side].length;
-  return `<div class="card otcard run">${oDemoTag()}<p class="otside">${MOB.side === 'G' ? 'Gauche' : 'Droite'}</p>${oRing('mobr', '–', esc(T.n.toLowerCase()))}<p class="otmsg" id="mobm">${esc(MOB.msg || '')}</p><div class="otdots">${[...Array(T.tries)].map((_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</div></div>
-    <button type="button" class="btn ghost" data-mobstop>Arrêter</button>`;
+  if (!T) return `<div class="mobl">${Object.entries(MOB_T).map(([k, t]) => { const l = xLastT('mob', x => x.k === k); return `<button type="button" class="card" data-mob="${k}">${mobMini(k, 1)}<span><b>${esc(t.n)}</b><small>${l ? `${esc(mobTxt(l))} · ${esc(xAgo(l.date))}` : esc(t.h)}</small></span></button>`; }).join('')}</div>`;
+  const H = tests().filter(t => t.type === 'mob' && t.k === MOB.k).sort((a, b) => b.date.localeCompare(a.date));
+  return `${mobClip(MOB.k)}${mobAsk()}<button type="button" class="btn" style="margin-top:12px" data-mobsave ${mobOk() ? '' : 'disabled'}>Enregistrer</button>
+    ${H.length ? `<div class="sec-label">Mes mesures</div><div class="list">${H.slice(0, 8).map(h => `<div class="row xhist"><span class="l">${esc(cap(fmtShort(h.date)))}<span class="xsub">${esc(mobTxt(h))}</span></span>${oX(h)}</div>`).join('')}</div>` : ''}`;
 }
-const mobMsg = (m, say) => { MOB.msg = m; const e = document.getElementById('mobm'); if (e) e.textContent = m; if (say) oSay(say); };
-async function mobStart(demo) {
-  const T = MOB_T[MOB.k]; OT.demo = demo; rcAudio(); Object.assign(MOB, {phase: 'wait', side: 'G', res: {G: [], D: []}, a: null, g: null, s0: 0, ref: null, cant: false, t0: performance.now(), until: performance.now() + (demo ? 1200 : (T.wait || 4) * 1000)});
-  paneRender(); $('#pane-scroll').scrollTop = 0; mobMsg('Installe-toi…', `Côté gauche. ${T.do}`); oWake(true);
-  // La fausse main : elle va jusqu'à l'angle, tient, relâche ; le côté droit est un peu plus raide.
-  let q = 4; const aim = {chev: [42, 36], isch: [84, 78], hanche: [12, 5], rot: [38, 33], epl: [168, 158], epi: [55, 46]}[MOB.k];
-  const sig = demo ? () => { const go = MOB.phase === 'go', to = go ? aim[MOB.side === 'G' ? 0 : 1] + (MOB.res[MOB.side].length - 1) : 4; q += (to - q) * .045; const v = T.inv((q + (Math.random() - .5) * .5) * Math.PI / 180); return v.map(c => c * 9.81); } : null;
-  const r = await moStart(mobFeed, sig); if (r !== 'ok' && r !== 'off') { MOB.phase = 'ready'; MOB.cant = true; oWake(false); moFail(r); paneRender(); }
-}
-function mobFeed(t, x, y, z) {
-  const M = MOB, T = MOB_T[M.k]; if (!T) return;
-  // La gravité, lissée (les tremblements de la main s'effacent), puis l'angle de l'os.
-  M.g = M.g ? M.g.map((v, i) => v + ([x, y, z][i] - v) * .2) : [x, y, z]; const n = Math.hypot(...M.g) || 9.81, a = T.ang(M.g[0] / n, M.g[1] / n, M.g[2] / n); M.a = a;
-  if (M.phase === 'wait') { oRingSet('mobr', Math.round(a) + '°', null, 0); if (performance.now() >= M.until) { M.phase = 'go'; M.s0 = t; M.ref = a; mobMsg('Va au plus loin, puis tiens'); oBeep(660, .1); } return; }
-  if (M.phase === 'rel') { oRingSet('mobr', Math.round(a) + '°', null, 0); if (Math.abs(a - M.last) > 8) { M.phase = 'go'; M.s0 = t; M.ref = a; mobMsg('Encore', 'Encore.'); } return; }
-  if (M.phase !== 'go') return;
-  if (Math.abs(a - M.ref) > 1.6 || a < T.min) { M.ref = a; M.s0 = t; M.sum = []; }
-  (M.sum ||= []).push(a); const p = (t - M.s0) / 1600; oRingSet('mobr', Math.round(a) + '°', null, p);
-  if (p < 1) return;
-  const v = oMean(M.sum.slice(-70)); M.res[M.side].push(v); M.last = v; M.sum = []; oBeep(1180, .16); oVib([30, 40, 30]);
-  const done = M.res[M.side].length >= T.tries, txt = Math.round(v) + ' degrés.';
-  if (!done) { M.phase = 'rel'; paneRender(); mobMsg('Relâche', txt + ' Relâche.'); return; }
-  if (M.side === 'G') { M.phase = 'swap'; paneRender(); mobMsg('Change de côté', txt + ' Change de côté.'); setTimeout(() => { if (M.phase !== 'swap') return; M.side = 'D'; M.phase = 'wait'; M.until = performance.now() + (OT.demo ? 900 : (T.wait || 5) * 1000); paneRender(); mobMsg('Installe-toi…', 'Côté droit.'); }, OT.demo ? 1200 : 2600); return; }
-  M.phase = 'done'; moStop(); oWake(false); paneRender(); oSay(`Terminé. Gauche ${mobAvg('G')}, droite ${mobAvg('D')}.`);
-}
+// Redessine sans bouger la page : la vidéo garde sa place et sa lecture.
+function mobSet(s, v) { if (s === 'U') MOB.G = MOB.D = v; else MOB[s] = v; oVib(8); const q = document.querySelector('.mbq'); if (q) q.outerHTML = mobAsk(); const b = document.querySelector('[data-mobsave],[data-mbnext]'); if (b) b.disabled = !mobOk(); }
 
 /* ================= ÉQUILIBRE : une jambe, 20 secondes, téléphone contre la poitrine =================
    Le téléphone sent de combien le buste penche : mesure valable sur une jambe, moins fine qu'une plateforme. On compare
@@ -21432,10 +21411,10 @@ document.addEventListener('input', e => { const i = e.target.closest?.('[data-su
 document.addEventListener('click', async e => {
   const at = q => e.target.closest?.(q); let b;
   if ((b = at('[data-otdel]'))) { oDel(b.dataset.otdel); return; }
-  if ((b = at('[data-mob]'))) { MOB.k = b.dataset.mob; MOB.phase = 'ready'; MOB.cant = false; if (!MBF.on) OT.demo = false; paneRender(); $('#pane-scroll').scrollTop = 0; return; }
-  if ((b = at('[data-mobgo]'))) { mobStart(b.dataset.mobgo === 'demo'); return; }
-  if (at('[data-mobstop]')) { moStop(); oHush(); oWake(false); MOB.phase = 'ready'; paneRender(); return; }
-  if (at('[data-mobsave]')) { if (await oSaveT({type: 'mob', k: MOB.k, G: mobAvg('G'), D: mobAvg('D')})) { MOB.k = null; MOB.phase = 'list'; paneRender(); } return; }
+  if ((b = at('[data-mob]'))) { mobPick(b.dataset.mob); paneRender(); $('#pane-scroll').scrollTop = 0; return; }
+  if ((b = at('[data-mbo]'))) { const [s, i] = b.dataset.mbo.split('|'); mobSet(s, +i); return; }
+  if ((b = at('[data-mbcm]'))) { const [s, d] = b.dataset.mbcm.split('|'), v = MOB[s]; mobSet(s, v == null ? 8 : Math.max(0, Math.min(MOB_T[MOB.k].max, v + +d))); return; }
+  if (at('[data-mobsave]')) { if (mobOk() && await oSaveT({type: 'mob', k: MOB.k, G: MOB.G, D: MOB.D})) { mobPick(null); paneRender(); } return; }
   if ((b = at('[data-eqeyes]'))) { EQ.eyes = b.dataset.eqeyes; paneRender(); return; }
   if ((b = at('[data-eqgo]'))) { eqStart(b.dataset.eqgo === 'demo'); return; }
   if (at('[data-eqstop]')) { moStop(); oHush(); oWake(false); EQ.phase = 'idle'; paneRender(); return; }
@@ -21908,7 +21887,7 @@ document.addEventListener('click', async e => {
 
 /* ================= Les petites vidéos des mouvements (bêta v225) =================
    Une démonstration animée par mouvement, dessinée par nous (aucune vidéo d'une autre appli) : un corps articulé, le
-   téléphone posé au bon endroit, l'angle qui se mesure, et l'étape en cours allumée dessous. Elle tourne en boucle, sans son ;
+   repère à regarder, et l'étape en cours allumée dessous. Elle tourne en boucle, sans son ;
    un toucher la met en pause. Les os gardent leur longueur : on ne change que les angles (0° = vers la droite, 90° = vers le bas). */
 const MV = {raf: 0, t0: 0, pause: null}, MV_L = {to: 62, th: 48, sh: 46, ft: 17, ua: 36, fa: 34}, MV_S = 3;
 const MV_C = {sk: '#D8A07C', sk2: '#A97656', to: 'var(--accent)', sh: '#4A515C', sh2: '#343A43', so: '#F2B33D', so2: '#B5822A'};
@@ -21921,77 +21900,81 @@ const mvArm = (s, e, h, far) => mvB(far ? MV_C.sk2 : MV_C.sk, 9, s, e, h) + mvB(
 const mvTo = (h, s) => mvB(MV_C.to, 25, mvM(h, s, .12), mvM(h, s, .9)) + mvB(MV_C.sh, 23, h, mvM(h, s, .14));
 const mvHead = (x, y) => `<circle cx="${x}" cy="${y}" r="13" fill="${MV_C.sk}"/><path d="M${x - 13} ${y - 2}a13 13 0 0 1 26 0q-13-9-26 0z" fill="#2B2320"/>`;
 const mvHeadL = (x, y) => `<circle cx="${x}" cy="${y}" r="13" fill="${MV_C.sk}"/><path d="M${x + 1} ${y - 13}a13 13 0 0 0 0 26q-9-13 0-26z" fill="#2B2320"/>`;
-// Le téléphone, à plat sur le segment p → q, du côté n ; il arrive avec un petit saut.
-function mvTel(p, q, off, o) { if (o <= 0) return ''; const m = mvM(p, q, .5), g = Math.atan2(q[1] - p[1], q[0] - p[0]), x = m[0] - Math.sin(g) * off, y = m[1] + Math.cos(g) * off, z = .6 + .4 * o; return `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${(g * 180 / Math.PI).toFixed(1)}) scale(${z.toFixed(2)})" opacity="${o.toFixed(2)}"><rect x="-14" y="-4" width="28" height="8" rx="3" fill="#0B0D10" stroke="#fff" stroke-width="2"/></g>`; }
-function mvArc(c, r, a0, a1, txt, o, tx, ty) { if (o <= 0) return ''; const p = mvD(c, r, a0), q = mvD(c, r, a1), big = Math.abs(a1 - a0) > 180 ? 1 : 0; return `<g opacity="${o.toFixed(2)}"><path d="M${c.map(v => v.toFixed(1))}L${mvD(c, r + 12, a0).map(v => v.toFixed(1))}" class="ref"/><path d="M${p.map(v => v.toFixed(1))}A${r} ${r} 0 ${big} ${a1 > a0 ? 1 : 0} ${q.map(v => v.toFixed(1))}" class="arc"/><text x="${tx}" y="${ty}">${Math.round(txt)}°</text></g>`; }
 const mvGr = (y, a = 14, b = 306) => `<path d="M${a} ${y}H${b}" class="gr"/>`;
-// Chaque dessin reçoit m (0 : départ, 1 : au plus loin) et o (le téléphone est là).
+// Chaque dessin reçoit m (0 : départ, 1 : au plus loin) et v (une variante, par exemple les talons levés).
+const mvS = (x, y, k, h) => `<g transform="translate(${x} ${y}) scale(${k})">${h}</g>`, mvDot = (a, b) => `<path d="M${a.map(v => v.toFixed(1))}L${b.map(v => v.toFixed(1))}" class="ref"/>`;
 const MV_K = {
-  chev: {ph: 0, mv: 1, no: 'le talon qui se lève', d: (m, o) => { const L = MV_L, an = [196, 170], a = 8 + 32 * m, k = mvD(an, L.sh, -90 + a), h = mvD(k, L.th, 216 - 16 * m), an2 = [106, 164], k2 = mvIK(h, an2, L.th, L.sh, -1), s = mvD(h, L.to, 274 + 6 * m), ha = [236, 62 + 10 * m], e = mvIK(s, ha, L.ua, L.fa, 1);
-    return `<g transform="translate(18 20) scale(.89)"><path d="M244 4V179" class="gr"/>${mvGr(179)}${mvArm(s, mvIK(s, [235, 74 + 10 * m], L.ua, L.fa, 1), [235, 74 + 10 * m], 1)}${mvLeg(h, k2, an2, [122, 173], 1)}${mvTo(h, s)}${mvHead(s[0] + 3, s[1] - 24)}${mvLeg(h, k, an, [217, 173])}${mvArm(s, e, ha)}<path d="M184 186h16" class="ok" opacity="${m}"/>${mvTel(k, an, -10, o)}${mvArc(an, 34, -90, -90 + a, a, o * (.3 + .7 * m), 282, 142)}</g>`; }},
-  isch: {ph: 0, mv: 1, no: 'le genou qui plie, l\'autre jambe qui monte', d: (m, o) => { const L = MV_L, h = [146, 160], s = [86, 160], a = -4 - 78 * m, k = mvD(h, L.th, a), n = mvD(h, L.th + L.sh, a), f = mvD(n, L.ft, a - 82);
-    return `${mvGr(174)}${mvArm([90, 162], [122, 168], [152, 168], 1)}${mvLeg(h, [194, 164], [240, 165], [242, 148], 1)}${mvTo(h, s)}${mvHeadL(62, 156)}${mvLeg(h, k, n, f)}${mvArm([88, 158], [118, 166], [148, 167])}${mvTel(k, n, -10, o)}${mvArc(h, 40, 0, a, -a, o * (.3 + .7 * m), 278, 116)}`; }},
-  hanche: {ph: 1, mv: 1, no: 'le bas du dos qui se creuse', d: (m, o) => { const L = MV_L, h = [158, 92], s = [96, 92], a = -34 + 46 * m, k = mvD(h, L.th, a), n = mvD(k, L.sh, 84), k2 = mvD(h, L.th, 232), n2 = mvD(k2, L.sh, 28), ha = [k2[0] + 3, k2[1] + 12];
-    return `<path d="M30 109H172M44 109V184M158 109V184" class="gr"/>${mvGr(184)}${mvLeg(h, k2, n2, mvD(n2, L.ft, -40), 1)}${mvTo(h, s)}${mvHeadL(72, 88)}${mvLeg(h, k, n, mvD(n, L.ft, 8))}${mvArm(s, mvIK(s, ha, L.ua, L.fa, 1), ha)}${mvTel(h, k, -13, o)}${mvArc(h, 62, 0, a, Math.abs(a), o * (.3 + .7 * m), 252, 92)}`; }},
-  rot: {ph: 0, mv: 1, no: 'la cuisse qui se décolle ou le bassin qui bascule', d: (m, o) => { const k = [186, 100], k2 = [134, 100], a = 90 - 42 * m, n = mvD(k, 52, a), n2 = [134, 152];
-    return `${mvGr(184)}<rect x="84" y="88" width="152" height="12" rx="4" class="bx"/><path d="M96 100V184M224 100V184" class="gr"/>${mvB(MV_C.sk, 9, [142, 38], [116, 62], [112, 86])}${mvB(MV_C.sk, 9, [178, 38], [204, 62], [208, 86])}${mvB(MV_C.to, 38, [160, 48], [160, 72])}${mvHead(160, 16)}${mvB(MV_C.sh, 22, [148, 84], k2)}${mvB(MV_C.sh, 22, [172, 84], k)}${mvB(MV_C.sk, 13, k2, n2)}${mvB(MV_C.so, 11, n2, [134, 160])}${mvB(MV_C.sk, 13, k, n)}${mvB(MV_C.so, 11, n, mvD(n, 8, a))}${mvTel(k, n, 0, o)}${mvArc(k, 40, 90, a, 90 - a, o * (.3 + .7 * m), 266, 134)}`; }},
-  epl: {ph: 1, mv: 2, no: 'le bas du dos qui se décolle', d: (m, o) => { const L = MV_L, h = [196, 160], s = [136, 160], a = 90 + 76 * m, e = mvD(s, L.ua, -a), n = mvD(s, L.ua + L.fa, -a), k = mvD(h, L.th, -58), an = [250, 164], k2 = [k[0] + 6, k[1] + 3];
-    return `${mvGr(174)}${mvArm([138, 162], [168, 168], [196, 168], 1)}${mvLeg(h, k2, [256, 165], [272, 169], 1)}${mvTo(h, s)}${mvHeadL(110, 157)}${mvLeg(h, k, an, [266, 168])}${mvArm(s, e, n)}${mvTel(s, e, -9, o)}${mvArc(s, 46, 0, -a, a, o * (.3 + .7 * m), 152, 92)}`; }},
-  epi: {ph: 1, mv: 2, no: 'l\'épaule qui se lève du sol', d: (m, o) => { const L = MV_L, h = [190, 156], s = [128, 156], a = -90 + 56 * m, e = [130, 164], n = mvD(e, 46, a), k = mvD(h, L.th, -58);
-    return `${mvGr(176)}${mvLeg(h, [k[0] + 6, k[1] + 3], [250, 165], [266, 169], 1)}${mvTo(h, s)}${mvHeadL(102, 153)}${mvLeg(h, k, [244, 164], [260, 168])}${mvB(MV_C.sk, 11, e, n)}<circle cx="${e[0]}" cy="${e[1]}" r="9" fill="${MV_C.sk}"/>${mvB(MV_C.to, 15, [128, 154], [129, 159])}${mvTel(e, n, -9, o)}${mvArc(e, 58, -90, a, a + 90, o * (.3 + .7 * m), 176, 88)}`; }}
+  chevc: {mv: 1, no: 'le talon qui se lève', d: m => { const L = MV_L, an = [196, 170], a = 8 + 42 * m, k = mvD(an, L.sh, -90 + a), h = mvD(k, L.th, 216 - 16 * m), an2 = [106, 164], k2 = mvIK(h, an2, L.th, L.sh, -1), s = mvD(h, L.to, 274 + 6 * m), ha = [236, 62 + 10 * m], f = [235, 74 + 10 * m];
+    return mvS(18, 14, .89, `<path d="M244 4V179" class="gr"/>${mvGr(179)}${mvArm(s, mvIK(s, f, L.ua, L.fa, 1), f, 1)}${mvLeg(h, k2, an2, [122, 173], 1)}${mvTo(h, s)}${mvHead(s[0] + 3, s[1] - 24)}${mvLeg(h, k, an, [217, 173])}${mvArm(s, mvIK(s, ha, L.ua, L.fa, 1), ha)}<path d="M221 184V194M244 184V194M221 189H244" class="ok"/><text x="262" y="195">cm</text>`); }},
+  squat: {mv: 1, no: 'le dos qui s\'arrondit fort', d: (m, o, v) => { const L = MV_L, up = v ? 11 : 0, an = [168, 168 - up], k = mvD(an, L.sh, -90 + 32 * m), h = mvD(k, L.th, -90 - 115 * m), s = mvD(h, L.to, -90 + 36 * m), n = mvD(s, 68, 90 - 88 * m);
+    return mvS(24, 28, .86, `${mvGr(176, -6, 312)}${mvArm(s, mvM(s, n), n, 1)}${mvLeg([h[0] - 3, h[1]], [k[0] - 4, k[1]], [an[0] - 4, an[1]], [188, 171], 1)}${mvTo(h, s)}${mvHead(s[0] + 5, s[1] - 24)}${mvLeg(h, k, an, [192, 172])}${mvArm(s, mvM(s, n), n)}${v ? '<path d="M158 171V160M153 165l5-6 5 6" class="ok"/>' : ''}`); }},
+  sol: {mv: 1, no: 'les genoux qui plient', d: m => { const L = MV_L, an = [150, 168], k = [149, 122], h = [147 - 12 * m, 75], ta = -90 + 130 * m, s = mvD(h, L.to, ta), y = Math.min(172, s[1] + 68), n = [s[0] - 10 * m, y], hd = mvD(s, 23, ta + 6);
+    return mvS(24, 28, .86, `${mvGr(176, -6, 312)}${mvArm(s, mvM(s, n), n, 1)}${mvLeg([h[0] - 3, h[1]], [k[0] - 4, k[1]], [an[0] - 4, an[1]], [170, 172], 1)}${mvLeg(h, k, an, [173, 172])}${mvTo(h, s)}${mvHead(...hd)}${mvArm(s, mvIK(s, n, L.ua, L.fa, -1), n)}`); }},
+  jambe: {mv: 1, no: 'le genou qui plie, l\'autre jambe qui monte', d: m => { const L = MV_L, h = [146, 160], s = [86, 160], a = -4 - 100 * m, k = mvD(h, L.th, a), n = mvD(h, L.th + L.sh, a), f = mvD(n, L.ft, a - 82);
+    return `${mvGr(174)}${mvArm([90, 162], [122, 168], [152, 168], 1)}${mvLeg(h, [194, 164], [240, 165], [242, 148], 1)}${mvTo(h, s)}${mvHeadL(62, 156)}${mvLeg(h, k, n, f)}${mvArm([88, 158], [118, 166], [148, 167])}${m > .3 ? mvDot(n, [n[0], 172]) : ''}`; }},
+  cuisse: {mv: 2, no: 'le bas du dos qui se creuse', d: m => { const L = MV_L, h = [158, 92], s = [96, 92], a = -34 + 46 * m, k = mvD(h, L.th, a), n = mvD(k, L.sh, 84), k2 = mvD(h, L.th, 232), n2 = mvD(k2, L.sh, 28), ha = [k2[0] + 3, k2[1] + 12];
+    return `<path d="M30 109H172M44 109V184M158 109V184" class="gr"/>${mvGr(184)}${mvLeg(h, k2, n2, mvD(n2, L.ft, -40), 1)}${mvTo(h, s)}${mvHeadL(72, 88)}${mvDot([172, 92], [262, 92])}${mvLeg(h, k, n, mvD(n, L.ft, 8))}${mvArm(s, mvIK(s, ha, L.ua, L.fa, 1), ha)}`; }},
+  rote: {mv: 2, no: 'appuyer sur le genou, le dos qui s\'arrondit', d: m => { const an = [132, 92], k = mvD(an, 66, -50 + 58 * m);
+    return `${mvGr(184)}<rect x="96" y="98" width="128" height="10" rx="4" class="bx"/><path d="M106 108V184M214 108V184" class="gr"/>${mvB(MV_C.sk, 9, [142, 40], [116, 62], [110, 88])}${mvB(MV_C.to, 38, [160, 50], [160, 74])}${mvHead(160, 18)}${mvB(MV_C.sh2, 22, [148, 86], [130, 102])}${mvB(MV_C.sk2, 13, [130, 108], [130, 160])}${mvB(MV_C.so2, 11, [130, 162], [130, 172])}${mvDot([132, 92], [236, 92])}${mvB(MV_C.sh, 21, [172, 86], mvM([172, 86], k, .85))}${mvB(MV_C.sk, 13, k, an)}${mvB(MV_C.so, 11, an, [116, 90])}${mvB(MV_C.sk, 9, [178, 40], [206, 58], [214, 84])}`; }},
+  roti: {mv: 1, no: 'la fesse qui se décolle', d: m => { const f = [226, 166], k = mvD(f, 50, -100 - 73 * m), f2 = [94, 166], k2 = mvD(f2, 50, -80);
+    return `${mvGr(176)}${mvB(MV_C.sk2, 9, [140, 78], [118, 116], [116, 160])}${mvB(MV_C.sk2, 9, [180, 78], [202, 116], [204, 160])}${mvB(MV_C.to, 38, [160, 86], [160, 132])}${mvHead(160, 50)}${mvB(MV_C.sh, 23, [148, 152], mvM([148, 152], k2, .8))}${mvB(MV_C.sk, 13, k2, f2)}${mvB(MV_C.so, 11, f2, [82, 169])}${mvB(MV_C.sh, 23, [172, 152], mvM([172, 152], k, .8))}${mvB(MV_C.sk, 13, k, f)}${mvB(MV_C.so, 11, f, [238, 169])}${m > .3 && m < .97 ? mvDot([k[0], k[1] + 8], [k[0], 175]) : ''}`; }},
+  thor: {mv: 1, no: 'les genoux qui se décollent', d: m => { const b = [160, 160], u = mvD(b, 34, -90 - 62 * m), a = m < 1 ? -202 * m : -180 - Math.asin(Math.min(1, (170 - u[1]) / 74)) * 180 / Math.PI, e = mvD(u, 38, a), n = mvD(u, 74, a);
+    return `${mvGr(176)}${mvB(MV_C.sk2, 9, [170, 166], [204, 169], [238, 169])}${mvB(MV_C.sh2, 22, [172, 162], [232, 163])}${mvB(MV_C.sh, 22, [170, 148], [234, 148])}${mvB(MV_C.sk, 13, [236, 148], [268, 160])}${mvB(MV_C.to, 32, b, u)}${mvHead(166 - 10 * Math.min(1, m), 122)}${mvB(MV_C.sk, 9, u, e, n)}${mvB(MV_C.to, 12, u, mvM(u, e, .8))}${m > .5 && m < .97 ? mvDot([n[0], n[1] + 6], [n[0], 175]) : ''}`; }},
+  epm: {mv: 1, no: 'le bas du dos qui se creuse', d: m => { const L = MV_L, h = [140, 78], s = [140, 18], an = [160, 168], k = [156, 122], a = 80 - 184 * m, n = mvD(s, 70, a), n2 = [148, 84];
+    return mvS(44, 57, .73, `<path d="M122 -72V178" class="gr"/>${mvGr(178, 60, 280)}${mvArm(s, [146, 52], n2, 1)}${mvLeg([h[0] - 2, h[1]], [k[0] - 4, k[1]], [an[0] - 4, an[1]], [180, 172], 1)}${mvLeg(h, k, an, [184, 172])}${mvTo(h, s)}${mvHead(140, -8)}${mvArm(s, mvM(s, n), n)}`); }},
+  epd: {mv: 2, no: 'le dos qui se cambre', d: m => { const u = [163, 68 + 15 * m], l = [157, 128 - 38 * m];
+    return `${mvB(MV_C.sh, 40, [160, 158], [160, 190])}${mvB(MV_C.to, 50, [160, 76], [160, 140])}<circle cx="160" cy="28" r="14" fill="#2B2320"/>${mvB(MV_C.sk, 11, [186, 62], [198, 26], u)}${mvB(MV_C.to, 14, [184, 64], [191, 46])}${mvB(MV_C.sk, 11, [134, 64], [112, 112], l)}${mvB(MV_C.to, 14, [136, 62], [125, 86])}<circle cx="${u[0]}" cy="${u[1].toFixed(1)}" r="7" fill="${MV_C.sk}"/><circle cx="${l[0]}" cy="${l[1].toFixed(1)}" r="7" fill="${MV_C.sk2}"/>`; }}
 };
 const mvE = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
-function mvAt(k, t) { const C = MV_K[k], i = Math.min(2, Math.floor(t / MV_S)), T0 = C.mv * MV_S, end = 3 * MV_S, m = mvE((t - T0 - .4) / 1.7) * (1 - mvE((t - end + .5) / .5)), o = mvE((t - C.ph * MV_S - .5) / .5); return {i, m: k === 'hanche' && t < T0 ? 0 : m, o: o * (1 - mvE((t - end + .25) / .25) * (C.ph ? 1 : 0))}; }
-const mobClip = k => { const T = MOB_T[k]; return `<div class="card mvc"><div class="mvs" aria-hidden="true">${T.L.map(() => '<i><u></u></i>').join('')}</div><button type="button" class="mvid" data-mvid="${k}" aria-label="Démonstration : ${esc(T.n)}. Toucher pour mettre en pause."><svg viewBox="0 0 320 196" aria-hidden="true">${MV_K[k].d(1, 1)}</svg><span class="mvp">${ICON.play || '▶'}</span></button>
+function mvAt(k, t) { const T0 = MV_K[k].mv * MV_S, end = 3 * MV_S; return {i: Math.min(2, Math.floor(t / MV_S)), m: mvE((t - T0 - .4) / 1.7) * (1 - mvE((t - end + .5) / .5))}; }
+const mobClip = k => { const T = MOB_T[k]; return `<div class="card mvc"><div class="mvs" aria-hidden="true">${T.L.map(() => '<i><u></u></i>').join('')}</div><button type="button" class="mvid" data-mvid="${k}" aria-label="Démonstration : ${esc(T.n)}. Toucher pour mettre en pause."><svg viewBox="0 0 320 196" aria-hidden="true">${MV_K[k].d(1)}</svg><span class="mvp">${ICON.play || '▶'}</span></button>
   <b class="ott">${esc(T.n)}</b><ol class="otl mvl">${T.L.map(x => `<li>${esc(x)}</li>`).join('')}</ol><p class="mvno"><b>À éviter :</b> ${esc(MV_K[k].no)}.</p></div>`; };
 function mvTick(now) {
   const v = document.querySelector('.mvid[data-mvid]'); if (!v) { MV.raf = 0; return; } MV.raf = requestAnimationFrame(mvTick);
   if (v.dataset.on !== '1') { v.dataset.on = '1'; MV.t0 = now; MV.pause = matchMedia('(prefers-reduced-motion: reduce)').matches ? MV_S * 2.6 : null; }
-  const t = MV.pause ?? (now - MV.t0) / 1000 % (MV_S * 3), k = v.dataset.mvid, A = mvAt(k, t); v.classList.toggle('off', MV.pause != null); v.firstElementChild.innerHTML = MV_K[k].d(A.m, A.o);
+  const t = MV.pause ?? (now - MV.t0) / 1000 % (MV_S * 3), k = v.dataset.mvid, A = mvAt(k, t); v.classList.toggle('off', MV.pause != null); v.firstElementChild.innerHTML = MV_K[k].d(A.m);
   const c = v.closest('.mvc'); c.querySelectorAll('.mvs u').forEach((u, i) => { u.style.width = Math.max(0, Math.min(1, t / MV_S - i)) * 100 + '%'; }); c.querySelectorAll('.mvl li').forEach((l, i) => l.classList.toggle('on', i === A.i));
 }
 new MutationObserver(() => { if (!MV.raf && document.querySelector('.mvid[data-mvid]')) MV.raf = requestAnimationFrame(mvTick); }).observe(document.documentElement, {childList: true, subtree: true});
 document.addEventListener('click', e => { if (!e.target.closest?.('[data-mvid]')) return; const now = performance.now(); if (MV.pause == null) MV.pause = (now - MV.t0) / 1000 % (MV_S * 3); else { MV.t0 = now - MV.pause * 1000; MV.pause = null; } });
 
-/* ================= Test de mobilité complet (bêta v225, décembre 2026) =================
-   6 mouvements, à gauche et à droite, mesurés au téléphone posé sur l'os (labo/one-outils.js) : 100 % = le repère de
-   souplesse du mouvement. On obtient une note par zone, par côté, et une note globale ; puis les 3 zones à travailler.
-   Le même test chaque mois donne la tendance (Training › Tendances). L'échelle en % est la nôtre : elle sert à se
-   comparer à soi-même. Repères d'angle : Konor 2012 (cheville) ; les autres sont des repères usuels de bilan. */
-const MOB_ALL = ['chev', 'isch', 'hanche', 'rot', 'epl', 'epi'];
+/* ================= Test de mobilité complet (v234, décembre 2026) =================
+   10 positions faciles (labo/one-outils.js), sans rien poser sur soi : on regarde la vidéo, on prend la position, on touche
+   ce qu'on voit. Une note par zone, par côté, et une note globale ; puis les 3 zones à travailler. Le même test chaque mois
+   donne la tendance (Training › Tendances). L'échelle en % est la nôtre : elle sert à se comparer à soi-même. */
+const MOB_ALL = ['chevc', 'squat', 'sol', 'jambe', 'cuisse', 'rote', 'roti', 'thor', 'epm', 'epd'];
 const MBF = {on: false, i: 0, R: {}};
-const mobPct = (k, v) => { const T = MOB_T[k]; return v == null || !T ? null : Math.max(0, Math.min(100, Math.round((v - T.z) / (T.ok - T.z) * 100))); };
+const mobPct = (k, v) => { const T = MOB_T[k]; return v == null || !T ? null : T.cm ? Math.max(0, Math.min(100, Math.round((v - T.z) / (T.ok - T.z) * 100))) : T.O[v]?.[2] ?? null; };
 // L'état à la date D : la dernière mesure de chaque mouvement (6 mois au plus), chaque côté en %, et la note globale.
 function mobState(D = TODAY, R) {
   const Z = MOB_ALL.map(k => { const l = R ? (R[k] ? {...R[k], date: TODAY} : null) : tests().filter(t => t.type === 'mob' && t.k === k && t.date <= D && t.date > addDays(D, -182)).sort((a, b) => b.date.localeCompare(a.date))[0]; return l ? {k, n: MOB_T[k].n, G: l.G, D: l.D, pG: mobPct(k, l.G), pD: mobPct(k, l.D), date: l.date} : null; }).filter(Boolean);
   return Z.length ? {Z, n: Z.length, s: Math.round(oMean(Z.flatMap(z => [z.pG, z.pD]))), date: Z.map(z => z.date).sort().at(-1)} : null;
 }
 const mobCol = p => p >= 85 ? 'var(--good)' : p >= 60 ? 'var(--warn)' : 'var(--bad)';
-const mobBars = Z => `<div class="mbz">${Z.map(z => `<div><b>${esc(z.n)}</b>${[['G', z.pG, z.G], ['D', z.pD, z.D]].map(([s, p, v]) => `<span><i>${s}</i><em><u style="width:${p}%;background:${mobCol(p)}"></u></em><small>${p} %</small></span>`).join('')}</div>`).join('')}</div>`;
+const mobBars = Z => `<div class="mbz">${Z.map(z => `<div><b>${esc(z.n)}</b>${(MOB_T[z.k].uni ? [['', z.pG]] : [['G', z.pG], ['D', z.pD]]).map(([s, p]) => `<span>${s ? `<i>${s}</i>` : ''}<em><u style="width:${p}%;background:${mobCol(p)}"></u></em><small>${p} %</small></span>`).join('')}</div>`).join('')}</div>`;
 const mobTodo = Z => [...Z].sort((a, b) => Math.min(a.pG, a.pD) - Math.min(b.pG, b.pD)).filter(z => Math.min(z.pG, z.pD) < 95 || Math.abs(z.pG - z.pD) >= 12).slice(0, 3);
-function mobPlan(Z) { const L = mobTodo(Z); return `<div class="sec-label">À travailler en premier</div>${L.length ? `<div class="list">${L.map(z => { const d = z.pG - z.pD, s = Math.abs(d) >= 12 ? (d < 0 ? 'surtout à gauche' : 'surtout à droite') : 'des deux côtés'; return `<div class="row"><span class="l"><b>${esc(z.n)}</b><span class="xsub">${esc(MOB_T[z.k].ex)}, ${s}</span></span></div>`; }).join('')}</div>` : '<div class="card"><p style="margin:0">Tout est souple et équilibré. Entretiens, c\'est tout.</p></div>'}`; }
-const mobHist = () => { const days = [...new Set(tests().filter(t => t.type === 'mob').map(t => t.date))].sort(); return days.map(d => ({d, v: mobState(d).s, ok: true})); };
+function mobPlan(Z) { const L = mobTodo(Z); return `<div class="sec-label">À travailler en premier</div>${L.length ? `<div class="list">${L.map(z => { const d = z.pG - z.pD, s = MOB_T[z.k].uni ? '' : Math.abs(d) >= 12 ? (d < 0 ? ', surtout à gauche' : ', surtout à droite') : ', des deux côtés'; return `<div class="row"><span class="l"><b>${esc(z.n)}</b><span class="xsub">${esc(MOB_T[z.k].ex)}${s}</span></span></div>`; }).join('')}</div>` : '<div class="card"><p style="margin:0">Tout est souple et équilibré. Entretiens, c\'est tout.</p></div>'}`; }
+const mobHist = () => { const days = [...new Set(tests().filter(t => t.type === 'mob' && MOB_T[t.k]).map(t => t.date))].sort(); return days.map(d => ({d, v: mobState(d).s, ok: true})); };
 function mobFull() {
-  Object.assign(MBF, {on: false, i: 0, R: {}}); Object.assign(MOB, {k: null, phase: 'list'}); OT.demo = false;
-  openPane({title: 'Test de mobilité', onClose: () => { MBF.on = false; moStop(); oHush(); oWake(false); }, render: mbfHtml});
+  Object.assign(MBF, {on: false, i: 0, R: {}}); mobPick(null); OT.demo = false;
+  openPane({title: 'Test de mobilité', onClose: () => { MBF.on = false; }, render: mbfHtml});
 }
 function mbfHtml() {
   if (MBF.on && MOB.k) {
-    const top = `<div class="mbtop"><span>${MBF.i + 1} sur ${MOB_ALL.length}</span><div class="otdots">${MOB_ALL.map((k, i) => `<i class="${i < MBF.i ? 'on' : i === MBF.i ? 'cur' : ''}"></i>`).join('')}</div></div>`, T = MOB_T[MOB.k];
-    if (MOB.phase === 'ready') return `${top}${mobClip(MOB.k)}
-      ${OT.demo ? '<button type="button" class="btn" data-mobgo="demo">Voir ce mouvement</button>' : oGo('mobgo', 'Commencer', MOB.cant)}<button type="button" class="btn ghost" style="margin-top:8px" data-mbskip>Passer</button>`;
-    return top + mobHtml();
+    const top = `<div class="mbtop"><span>${MBF.i + 1} sur ${MOB_ALL.length}</span><div class="otdots">${MOB_ALL.map((k, i) => `<i class="${i < MBF.i ? 'on' : i === MBF.i ? 'cur' : ''}"></i>`).join('')}</div></div>`;
+    return `${top}${mobClip(MOB.k)}${mobAsk()}<button type="button" class="btn" style="margin-top:12px" data-mbnext ${mobOk() ? '' : 'disabled'}>${MBF.i + 1 < MOB_ALL.length ? 'Suivant' : 'Voir mon résultat'}</button>
+      <div class="mbnav">${MBF.i ? '<button type="button" class="btn ghost" data-mbback>Retour</button>' : ''}<button type="button" class="btn ghost" data-mbskip>Passer</button></div>`;
   }
   if (MBF.on) { const st = mobState(TODAY, MBF.R); if (!st) return '<div class="card" style="margin-top:14px"><p style="margin:0">Aucun mouvement mesuré.</p></div>';
-    return `<div class="card xlast">${oDemoTag()}<b class="xbigv">${st.s} %</b><p>${st.n === MOB_ALL.length ? 'Ta mobilité' : `Ta mobilité sur ${st.n} mouvement${st.n > 1 ? 's' : ''}`}</p>${mobBars(st.Z)}</div>
-      <button type="button" class="btn" data-mbsave ${OT.demo ? 'disabled' : ''} style="margin-top:12px">Enregistrer</button>${mobPlan(st.Z)}`; }
+    return `<div class="card xlast"><b class="xbigv">${st.s} %</b><p>${st.n === MOB_ALL.length ? 'Ta mobilité' : `Ta mobilité sur ${st.n} mouvement${st.n > 1 ? 's' : ''}`}</p>${mobBars(st.Z)}</div>
+      <button type="button" class="btn" data-mbsave style="margin-top:12px">Enregistrer</button>${mobPlan(st.Z)}`; }
   const st = mobState(), H = mobHist();
-  return `<div class="card xlast">${st ? `<b class="xbigv">${st.s} %</b><p>${esc(cap(xAgo(st.date)))}${st.n < MOB_ALL.length ? ` · ${st.n} mouvements sur ${MOB_ALL.length}` : ''}</p>${H.length > 1 ? xCurve(H.slice(-12), v => Math.round(v) + ' %') : ''}${mobBars(st.Z)}` : `<b class="xbigv no">Pas encore testé</b><p>6 mouvements, à gauche et à droite.</p>`}</div>
-    <div class="xacts"><button type="button" data-mbgo="go">${xIc('mob')}<b>Test complet</b><small>8 min</small></button><button type="button" data-xo="mob">${xIc('list')}<b>Un seul</b><small>1 min</small></button><button type="button" data-mbgo="demo">${xIc('vid')}<b>Démo</b><small>sans capteur</small></button></div>
+  return `<div class="card xlast">${st ? `<b class="xbigv">${st.s} %</b><p>${esc(cap(xAgo(st.date)))}${st.n < MOB_ALL.length ? ` · ${st.n} mouvements sur ${MOB_ALL.length}` : ''}</p>${H.length > 1 ? xCurve(H.slice(-12), v => Math.round(v) + ' %') : ''}${mobBars(st.Z)}` : `<b class="xbigv no">Pas encore testé</b><p>10 positions faciles.</p>`}</div>
+    <div class="xacts two"><button type="button" data-mbgo="go">${xIc('mob')}<b>Test complet</b><small>10 min</small></button><button type="button" data-xo="mob">${xIc('list')}<b>Un seul</b><small>1 min</small></button></div>
     ${st ? mobPlan(st.Z) : ''}
-    <div class="sec-label">Comprendre</div><div class="card xfilm"><table><tr><td>À quoi ça sert</td><td>voir ce qui te bloque, et le côté le plus raide</td></tr><tr><td>Quand</td><td>chaque mois, à la maison, même échauffement</td></tr><tr><td>100 %</td><td>le repère de souplesse du mouvement, pas un record</td></tr><tr><td>Vrai progrès</td><td>4° au moins à la cheville, 5 à 8° ailleurs</td></tr><tr><td>Matériel</td><td>un tapis, une table, un mur</td></tr></table></div>`;
+    <div class="sec-label">Comprendre</div><div class="card xfilm"><table><tr><td>À quoi ça sert</td><td>voir ce qui te bloque, et le côté le plus raide</td></tr><tr><td>Quand</td><td>chaque mois, à la maison, à froid, à la même heure</td></tr><tr><td>100 %</td><td>le repère de souplesse du mouvement, pas un record</td></tr><tr><td>Vrai progrès</td><td>2 cm à la cheville, un palier ailleurs</td></tr><tr><td>Matériel</td><td>un mur, une chaise, un lit, une règle</td></tr></table></div>`;
 }
-function mbfNext(k0) { MBF.i = k0; if (k0 >= MOB_ALL.length) { MOB.k = null; MOB.phase = 'list'; const s = mobState(TODAY, MBF.R); if (s) oSay(`Test terminé. Ta mobilité : ${s.s} pour cent.`); } else Object.assign(MOB, {k: MOB_ALL[k0], phase: 'ready', cant: false}); paneRender(); $('#pane-scroll').scrollTop = 0; }
+function mbfNext(k0) { MBF.i = k0; const k = MOB_ALL[k0]; mobPick(k || null); if (k && MBF.R[k]) Object.assign(MOB, MBF.R[k]); if (!k) { oBeep(660, .12); oBeep(880, .12, .5, .16); oBeep(1180, .2, .5, .32); } paneRender(); $('#pane-scroll').scrollTop = 0; }
 /* La tendance, pour Training › Tendances : un point par période où un test a été fait. */
 function mobTrend(B) {
   try {
@@ -22003,10 +21986,11 @@ function mobTrend(B) {
 }
 document.addEventListener('click', async e => {
   const at = q => e.target.closest?.(q); let b;
-  if ((b = at('[data-mbgo]'))) { OT.demo = b.dataset.mbgo === 'demo'; MBF.on = true; MBF.R = {}; mbfNext(0); return; }
-  if (at('[data-mbskip]')) { mbfNext(MBF.i + 1); return; }
-  if (at('[data-mbnext]')) { MBF.R[MOB.k] = {G: mobAvg('G'), D: mobAvg('D')}; mbfNext(MBF.i + 1); return; }
-  if (at('[data-mbsave]')) { if (OT.demo) return; if (!S.tsetReady) { toast('Tes données ne sont pas encore chargées : réessaie'); return; }
+  if ((b = at('[data-mbgo]'))) { rcAudio(); MBF.on = true; MBF.R = {}; mbfNext(0); return; }
+  if (at('[data-mbback]')) { mbfNext(MBF.i - 1); return; }
+  if (at('[data-mbskip]')) { delete MBF.R[MOB.k]; mbfNext(MBF.i + 1); return; }
+  if (at('[data-mbnext]')) { if (!mobOk()) return; MBF.R[MOB.k] = {G: MOB.G, D: MOB.D}; mbfNext(MBF.i + 1); return; }
+  if (at('[data-mbsave]')) { if (!S.tsetReady) { toast('Tes données ne sont pas encore chargées : réessaie'); return; }
     const R = Object.entries(MBF.R).map(([k, v]) => ({date: TODAY, type: 'mob', k, ...v, full: true})), ks = new Set(Object.keys(MBF.R)); await saveTset({tests: [...tests().filter(t => !(t.type === 'mob' && t.date === TODAY && ks.has(t.k))), ...R]}); toast('Test enregistré'); MBF.on = false; paneRender(); }
 });
 
@@ -22526,7 +22510,7 @@ function xForCoach() {
   const bad = Q.flatMap(q => q.T).map(t => [t, hxDoubt(t.id)]).filter(x => x[1]).map(([t, d]) => `${t.n} ${d.txt} (${d.why})`); if (bad.length) L.push('À ne pas utiliser, résultats douteux : ' + bad.join(' ; ') + '.');
   const M = xrKnown(false).concat(xrKnown(true)).slice(0, 40).map(x => `${x.n} ${xKg(x.m.v)} kg${x.g || xrWhere(x.id, x.m) ? ' à ' + xrGymS(x.g || xrWhere(x.id, x.m)) : ''} (${x.m.ok ? 'test' : 'calculé'}${x.m.d ? ' ' + x.m.d : ''})`); if (M.length) L.push('Max par exercice et par salle : ' + M.join(' ; ') + '.');
   const xm = xmReview(); if (xm.length) L.push('Max que ses dernières séances font bouger, pas encore validés : ' + xm.map(x => `${exOf(x.id).n} ${xKg(x.old)} → ${xKg(x.v)} kg (${x.d}, ${x.s})`).join(' ; ') + '.');
-  const mo = mobState(); if (mo) L.push(`Mobilité (${mo.date}) : ${mo.s} % · ` + mo.Z.map(z => `${z.n} G ${fx(z.G)}° (${z.pG} %) D ${fx(z.D)}° (${z.pD} %)`).join(' ; ') + '.');
+  const mo = mobState(); if (mo) L.push(`Mobilité (${mo.date}) : ${mo.s} % · ` + mo.Z.map(z => `${z.n} ${mobTxt(z)} (${z.pG === z.pD ? z.pG : z.pG + ' / ' + z.pD} %)`).join(' ; ') + '.');
   const u = ['G', 'D'].map(s => jLast('cmju', s)); if (u.every(Boolean)) L.push(`CMJ une jambe : gauche ${fx(+u[0].h, 1)} cm, droite ${fx(+u[1].h, 1)} cm.`);
   const eq = xLastT('equi'), fr = xLastT('frais'), jeu = xLastT('jeu'); if (eq) L.push(`Équilibre (${eq.date}) : gauche ${fx(eq.G, 1)}°, droite ${fx(eq.D, 1)}° d'oscillation.`); if (fr) L.push(`Fraîcheur (${fr.date}) : ${fx(fr.h, 1)} cm, ${fraWord(fr).toLowerCase()}.`); if (jeu) L.push(`Réaction (${jeu.date}) : ${Math.round(jeu.med)} ms.`);
   const p = xPlan(); L.push('Prochains tests prévus par l\'appli : ' + (XES.map(e => p[e] && `${p[e].k} ${p[e].n} (id « ${p[e].id} », ${xWhere(p[e])})`).filter(Boolean).join(' ; ') || 'aucun') + '.');
@@ -22552,7 +22536,7 @@ function xBody() {
   const mob = mobState(), eq = xLastT('equi'), fr = xLastT('frais');
   return [xLine('data-xo="frais"', 'frais', 'Fraîcheur', fr ? esc(cap(xAgo(fr.date))) : '3 sauts, 30 secondes', fr ? `<b>${esc(fraWord(fr))}</b>` : ''),
     xLine('data-tsymstart', 'sym', 'Force gauche / droite', sym ? esc((G ? G.n + ' · ' : '') + xAgo(sym.date)) : 'mollets, quadriceps, ischios…', G ? `<b>${fx(G.p)} %</b>` : ''),
-    xLine('data-xo="mbf"', 'mob', 'Test de mobilité', mob ? esc(cap(xAgo(mob.date))) : '6 mouvements, gauche et droite', mob ? `<b>${mob.s} %</b>` : ''),
+    xLine('data-xo="mbf"', 'mob', 'Test de mobilité', mob ? esc(cap(xAgo(mob.date))) : '10 positions faciles', mob ? `<b>${mob.s} %</b>` : ''),
     xLine('data-xo="equi"', 'equi', 'Équilibre', eq ? esc(cap(xAgo(eq.date))) : 'sur une jambe, 20 secondes', eq ? `<b>${fx(eq.G, 1)}° · ${fx(eq.D, 1)}°</b>` : '')];
 }
 // Tous les autres max, avec leur salle : la musculation dans Force, l'haltérophilie dans Explosivité.
@@ -22619,7 +22603,7 @@ function xAllRes() {
   for (const t of tests()) {
     const T = t.type, o = T === '5rm' ? {n: exOf(t.ex).n + ' · ' + (t.reps || 5) + 'RM' + (t.gym ? ' · ' + xrGymS(t.gym) : ''), v: xKg(t.kg) + ' kg', f: xfRm(t), a: `data-xrm="${t.ex}${t.gym && machineEx(t.ex) ? '@' + t.gym : ''}"`} : T === 'olym' ? {n: xrName('bg' + t.n) + ' · ' + (t.reps || 1) + 'RM', v: xKg(t.kg) + ' kg', a: `data-xrm="bg${t.n}"`} : T === 'hfv' ? {n: 'Sprint 30 m, profil', v: fx(+t.vmax, 2) + ' m/s', f: xfHfv(t)} : T === 'fv' ? {n: 'Profil force-vitesse en saut', v: (r => r ? fx(r.Pmax, 1) + ' W/kg' : '–')(fvProfile(t)), f: xfFv(t)}
       : T === 'fly' ? {n: fx(+t.d) + ' m lancés, cellule photo', v: fx(+t.v, 2) + ' m/s', f: xfFly(t)} : T === 'react' ? {n: 'Réaction ' + (M1[t.mode || 'son'] || ''), v: rcMs(t.best)} : T === 'jeu' ? {n: 'Jeu de réaction · ' + reaName(t.mode), v: rcMs(t.med)} : T === 'sym' ? {n: 'Force gauche / droite', v: 'fait'}
-      : T === 'mob' ? {n: 'Souplesse · ' + mobName(t.k), v: `${fx(t.G)}° · ${fx(t.D)}°`} : T === 'equi' ? {n: 'Équilibre', v: `${fx(t.G, 1)}° · ${fx(t.D, 1)}°`} : T === 'frais' ? {n: 'Fraîcheur', v: fx(t.h, 1) + ' cm'} : T === 'pos' ? {n: 'Position dans les blocs', v: `épaules ${fx(t.sh).replace('-', '−')} %`} : T === 'sueur' ? {n: 'Eau perdue', v: fx(t.rate, 1) + ' L/h'} : null;
+      : T === 'mob' ? {n: 'Souplesse · ' + mobName(t.k), v: MOB_T[t.k] ? mobPct(t.k, t.G) === mobPct(t.k, t.D) ? mobPct(t.k, t.G) + ' %' : `${mobPct(t.k, t.G)} % · ${mobPct(t.k, t.D)} %` : `${fx(t.G)}° · ${fx(t.D)}°`} : T === 'equi' ? {n: 'Équilibre', v: `${fx(t.G, 1)}° · ${fx(t.D, 1)}°`} : T === 'frais' ? {n: 'Fraîcheur', v: fx(t.h, 1) + ' cm'} : T === 'pos' ? {n: 'Position dans les blocs', v: `épaules ${fx(t.sh).replace('-', '−')} %`} : T === 'sueur' ? {n: 'Eau perdue', v: fx(t.rate, 1) + ' L/h'} : null;
     if (o) L.push({d: t.date, a: XLOGO[T] || '', ...o});
   }
   for (const v of TV.list()) L.push({d: v.d, n: 'Vidéo · ' + TV.title(v), v: TV.line(v), id: v.id});
@@ -22645,7 +22629,7 @@ const XNEWS = [
   ['Tes max dans Force', 'Tous tes exercices, avec la salle et leur courbe.', 'data-xq="force"'],
   ['Max haltérophilie', 'Rangés dans Explosivité.', 'data-xq="explo"'],
   ['Max qui suivent tes séances', 'Une série lourde propose un nouveau max : tu choisis.', 'data-xq="force"'],
-  ['Test de mobilité', '6 mouvements, chacun avec sa petite vidéo.', 'data-xo="mbf"'],
+  ['Test de mobilité', '10 positions faciles, chacune avec sa petite vidéo.', 'data-xo="mbf"'],
   ['Voix coupée', 'Des bips seulement. Un bouton la rallume.', ''],
   ['Prochain test', 'Le bon test, le bon jour, au bon endroit.', 'data-xplan'],
   ['Adapter mes séances', 'Tes tests partent chez ton préparateur physique.', 'data-xadapt'],

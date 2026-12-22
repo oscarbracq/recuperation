@@ -72,11 +72,11 @@ function b3Fit(view) {
 const b3In200 = (view, layer, paint) => `<g transform="${b3Fit(view)}">${b3Inner(view, layer, paint)}</g>`;
 
 /* ---------- Training · Mon corps ---------- */
-const MZONE_C = {good: '#30D158', mid: '#FFD60A', bad: '#FF453A'};
+
 musFigure = function (view, per, sel) {
   const lay = S.mlay === 'deep' ? 'deep' : 'm', sub = S.msub || '';
   const paint = key => { if (!key || !per[key]) return {fill: B3C.none}; const x = per[key];
-    const f = x.load ? MZONE_C[musZone(x.pct)] : B3C.zero, on = sel === key && (!sub || true);
+    const f = x.load ? musCol(x.pct) : B3C.zero, on = sel === key && (!sub || true);
     return {fill: f, cls: sel ? (on ? 'on' : 'off') : (x.load ? '' : 'idle')}; };
   let svg = b3Svg(view, lay, paint, sel ? 'dim' : '');
   if (sel && sub) svg = svg.replace(/class="m3 on"([^>]*data-sub="([^"]*)")/g, (m, rest, sb) => sb === sub ? `class="m3 on pick"${rest}` : `class="m3 on soft"${rest}`);
