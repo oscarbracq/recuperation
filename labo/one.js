@@ -5,11 +5,13 @@
    · en haut : « + » (questionnaire du jour) · T · N · R (même onglet, autre module) · « IA » (ouvre l'appli Claude, projet TNR) ;
    · les chiffres, courbes, blocs et anneaux s'animent quand une page arrive ou quand on change de période. */
 const ONE_EXT = 4; const ONE_G = 1.9;
-const ONE = {mods: ['T', 'N', 'R'], keys: {T: ['today', 'progress', 'sessions', 'library', 'body', 'profile'], N: ['journal', 'progress', 'menu', 'foods', 'nbody', 'goals'], R: ['today', 'trends', 'rsess', 'rlib', 'reports', 'profile']},
+const ONE = {mods: ['T', 'N', 'R'], keys: {T: ['today', 'sessions', 'library', 'progress', 'body', 'profile'], N: ['journal', 'menu', 'foods', 'progress', 'nbody', 'goals'], R: ['today', 'rsess', 'rlib', 'trends', 'reports', 'profile']},
   name: {T: 'Training', N: 'Nutrition', R: 'Recovery'}, col: Object.fromEntries(HOME_K), ready: false, act: 0, seen: new WeakSet()};
 const oneCur = () => S.mod === 'R' ? S.tab : S.mod === 'T' ? S.ttab : S.mod === 'N' ? S.ftab : null;
 const oneIdx = () => Math.max(0, (ONE.keys[S.mod] || []).indexOf(oneCur()));
 const oneView = () => S.mod === 'R' ? $('#v-' + S.tab) : S.mod === 'T' ? $('#t-view') : S.mod === 'N' ? $('#f-view') : null;
+// L'Accueil et la page Tests (à sa gauche) : pages noires, sans module, la barre du haut fermée en TNR.
+const oneSolo = () => S.mod === 'home' || S.mod === 'X';
 const oneHap = (ms = 6) => { try { if (PREFS.haptic !== false) navigator.vibrate?.(ms); } catch (e) {} };
 const oneCalm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 // L'accueil n'existe plus : tout ce qui y menait ramène au module en cours.
@@ -31,7 +33,7 @@ function oneSwitch(m, i = oneIdx()) {
   if (y0 > 0) { const y = Math.min(y0, document.documentElement.scrollHeight - innerHeight); window.scrollTo(0, Math.max(0, y)); }
 }
 function oneTab(i) {
-  if (S.mod === 'home') { if (!oneCalm()) oneFade(-1, 1, 650); oneSwitch(ONE.lm || 'T', i); return; }
+  if (oneSolo()) { if (S.mod === 'home' && !oneCalm()) oneFade(-1, 1, 650); oneSwitch(ONE.lm || 'T', i); return; }
   const k = ONE.keys[S.mod]?.[i]; if (!k) return;
   if (k === oneCur()) { window.scrollTo({top: 0, behavior: 'smooth'}); return; }
   // Le retour du téléphone depuis un onglet ramène à Aujourd'hui (une seule étape dans l'historique).
@@ -49,11 +51,12 @@ function oneMount() {
     <div class="one-mods" role="tablist" aria-label="Module"><span class="one-mp"></span>${ONE.mods.map(m => `<button role="tab" data-one-m="${m}" style="--c:${ONE.col[m]}"><b>${m}</b><span>${ONE.name[m]}</span></button>`).join('')}</div>
     <button class="one-sq" data-hplan aria-label="Planning" title="Planning">${oneIc('cal')}</button></div>
     <button class="one-sq one-aib one-hai" data-one-ai aria-label="Ouvrir Claude (projet TNR)" title="Ouvrir Claude (projet TNR)">${oneIc('ai')}<span>IA</span></button>
-    <nav id="one-tabs" class="one-tabs" aria-label="Sections"><span class="one-pill"></span><button data-one-h aria-label="Accueil"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11l8-6.5 8 6.5"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-5h4v5"/></svg><span class="lb">Accueil</span></button>${[0, 1, 2, 3, 4, 5].map(i => `<button data-one-t="${i}"></button>`).join('')}</nav>`);
+    <nav id="one-tabs" class="one-tabs" aria-label="Sections"><span class="one-pill"></span><button data-one-x aria-label="Tests">${XIC}<span class="lb">Tests</span></button><button data-one-h aria-label="Accueil"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11l8-6.5 8 6.5"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-5h4v5"/></svg><span class="lb">Accueil</span></button>${[0, 1, 2, 3, 4, 5].map(i => `<button data-one-t="${i}"></button>`).join('')}</nav>`);
   document.addEventListener('click', e => {
-    const m = e.target.closest('[data-one-m]'); if (m) { if (S.mod === 'home') { ONE.lm = m.dataset.oneM; if (!oneCalm()) oneFade(-1, 1, 650); oneSwitch(m.dataset.oneM, 0); } else if (m.dataset.oneM !== S.mod) oneSwitch(m.dataset.oneM); else window.scrollTo({top: 0, behavior: 'smooth'}); return; }
+    const m = e.target.closest('[data-one-m]'); if (m) { if (oneSolo()) { ONE.lm = m.dataset.oneM; if (S.mod === 'home' && !oneCalm()) oneFade(-1, 1, 650); oneSwitch(m.dataset.oneM, 0); } else if (m.dataset.oneM !== S.mod) oneSwitch(m.dataset.oneM); else window.scrollTo({top: 0, behavior: 'smooth'}); return; }
     const t = e.target.closest('[data-one-t]'); if (t) { oneTab(+t.dataset.oneT); return; }
     if (e.target.closest('[data-one-h]')) { oneHome(); return; }
+    if (e.target.closest('[data-one-x]')) { oneTests(); return; }
     if (e.target.closest('[data-one-ai]')) { oneAiGo(); return; }
   });
   for (const ev of ['pointerdown', 'keydown', 'touchstart']) addEventListener(ev, () => { ONE.act = performance.now(); }, {capture: true, passive: true});
@@ -94,15 +97,15 @@ function oneMag(box, p, ms) {
 }
 // Met la barre et le sélecteur à jour (noms, icônes, pastilles) ; appelée après chaque changement de page.
 function oneSync() {
-  const tabs = $('#one-tabs'), top = $('#one-top'), home = S.mod === 'home'; if (!tabs || (!home && !ONE.mods.includes(S.mod))) return;
+  const tabs = $('#one-tabs'), top = $('#one-top'), home = oneSolo(); if (!tabs || (!home && !ONE.mods.includes(S.mod))) return;
   if (!home) ONE.lm = S.mod; const m = home ? ONE.lm || 'T' : S.mod; document.documentElement.dataset.lm = ONE.lm || 'T';   // à l'Accueil, la barre montre déjà Training : c'est là qu'on arrive en glissant
-  document.documentElement.classList.toggle('one-home', home);
+  document.documentElement.classList.toggle('one-home', home); document.documentElement.classList.toggle('one-x', S.mod === 'X');
   // À l'Accueil, le haut de l'écran (heure, batterie) est toujours noir, comme la page.
   if (home && ONE.barTo !== '#000000' && !window.TNR_SPLASH_ON) syncBars();
   document.documentElement.style.setProperty('--one-c', home ? '#8E9BB5' : ONE.col[m]);
   const src = [...(pcBar(m)?.querySelectorAll('[role=tab]') || [])], i = home ? -1 : oneIdx();
   tabs.querySelectorAll('[data-one-t]').forEach((b, j) => { const s = src[j]; if (!s) return; const h = s.innerHTML; if (b._h !== h) { b.innerHTML = h.replace(/<\/svg>\s*([^<]+)$/, '</svg><span class="lb">$1</span>'); b._h = h; } b.setAttribute('aria-label', s.textContent.trim()); b.classList.toggle('on', j === i); });
-  tabs.querySelector('[data-one-h]').classList.toggle('on', home);
+  tabs.querySelector('[data-one-h]').classList.toggle('on', S.mod === 'home'); tabs.querySelector('[data-one-x]').classList.toggle('on', S.mod === 'X');
   top.querySelectorAll('[data-one-m]').forEach(b => b.classList.toggle('on', !home && b.dataset.oneM === S.mod));
   oneTabsTo(tabs, [...tabs.querySelectorAll('button')].indexOf(tabs.querySelector('button.on')));
   const box = top.querySelector('.one-mods'), mp = top.querySelector('.one-mp');
@@ -112,8 +115,16 @@ function oneSync() {
 // Accueil : la page d'accueil de l'appli ; en haut, les noms s'effacent et le T, le N et le R se rapprochent pour écrire TNR.
 function oneHome() {
   if (S.mod === 'home') { window.scrollTo({top: 0, behavior: 'smooth'}); return; }
-  ONE.lm = S.mod; if (S.sheet) closeSheet(); while (P.stack.length) closePane();
+  if (ONE.mods.includes(S.mod)) ONE.lm = S.mod; if (S.sheet) closeSheet(); while (P.stack.length) closePane();
+  if (S.mod === 'X') try { history.replaceState({mod: 'home'}, ''); } catch (e) {}
   ONE.act = performance.now(); oneCalmIn(); oneGo0('home', false); window.scrollTo(0, 0); oneSync(); oneHap(6);
+}
+// Tests : la page à gauche de l'Accueil (labo/one-tests.js). Le retour du téléphone ramène là d'où l'on vient.
+function oneTests() {
+  if (S.mod === 'X') { window.scrollTo({top: 0, behavior: 'smooth'}); return; }
+  if (S.sheet) closeSheet(); while (P.stack.length) closePane();
+  ONE.act = performance.now(); oneCalmIn(); oneGo0('X', false); try { history.pushState({mod: 'X'}, ''); } catch (e) {}
+  window.scrollTo(0, 0); oneSync(); oneHap(6);
 }
 // Pendant un changement de module, les petites entrées animées de l'appli d'origine (blocs qui montent de quelques pixels)
 // sont coupées : la page s'échange sur place, sans rebond. Les chiffres et courbes du labo s'animent toujours.
@@ -321,7 +332,9 @@ fBody = () => {
 
 /* ---------- au pouce, l'Accueil est la page juste à gauche d'Aujourd'hui (et Aujourd'hui juste à droite de l'Accueil) ---------- */
 window.TAB_XNB = (k, T, html) => {
-  if (T.home) { if (k < 0) return null; const m = ONE.lm || 'T', key = ONE.keys[m][0];
+  if (S.mod === 'X') return k < 0 ? null : {cls: '', box: $('#mod-X'), html: () => (ONE.hmc && Date.now() - ONE.hmc.at < 600000 ? ONE.hmc.html : vHome()), go: () => oneHome()};
+  if (T.home && k < 0) return {cls: '', vid: 'x-page', box: $('#home-view'), html: () => `<div class="wrap"><section class="gv-x-view">${ONE.xc && Date.now() - ONE.xc.at < 600000 ? ONE.xc.html : vTests()}</section></div>`, go: () => oneTests()};
+  if (T.home) { const m = ONE.lm || 'T', key = ONE.keys[m][0];
     return {cls: '', box: $('#home-view'), html: () => `<div class="wrap">${m === 'R' ? '<div class="mm-space"></div>' : ''}<section class="gv-${m === 'R' ? 'v-' + key : m === 'T' ? 't-view' : 'f-view'}">${html(m, key, true)}</section></div>`, go: () => oneSwitch(m, 0)}; }
   if (k < 0 && T.i === 0 && ONE.mods.includes(S.mod)) return {cls: '', box: $('#mod-' + S.mod), html: () => (ONE.hmc && Date.now() - ONE.hmc.at < 600000 ? ONE.hmc.html : vHome()), go: () => oneHome()};
   return null;
@@ -331,10 +344,12 @@ window.TAB_DRAG = (i, f, ms) => {
   oneCalmIn();
   if (ms && f) ONE.swiped = performance.now() + ms;
   const tabs = $('#one-tabs'); if (!tabs) return;
-  // Les boutons dans l'ordre : Accueil, puis les 6 onglets (Accueil = position -1).
-  const bs = [...tabs.querySelectorAll('button')], ia = i + 1; if (!bs[ia]) return;
+  // Les boutons dans l'ordre : Tests, Accueil, puis les 6 onglets (Tests = position -2, Accueil = position -1).
+  const bs = [...tabs.querySelectorAll('button')], ia = i + 2; if (!bs[ia]) return;
   const ib = bs[ia + Math.sign(f)] ? ia + Math.sign(f) : ia, q = ib === ia ? 0 : Math.abs(f);
   oneTabsSet(tabs, bs.map((_, j) => j === ia ? 1 - q : j === ib ? q : 0), ms, 'swipe');
+  // Entre l'Accueil et Tests : deux pages noires, aucune couleur à fondre ; les petits boutons de l'Accueil s'effacent ou reviennent au lâcher.
+  if (S.mod === 'X' || (S.mod === 'home' && f <= 0 && ONE_FADE.k == null)) { if (ms && f) document.documentElement.classList.toggle('one-x', S.mod === 'home'); return; }
   if (S.mod === 'home' && ms && f > 0 && !oneCalm()) { document.documentElement.classList.remove('one-home'); oneFade(i, f, Math.max(ms, 650)); return; }
   // Lâché vers l'Accueil : la barre du haut se referme déjà en TNR pendant que la page glisse (plus de saut à l'arrivée).
   if (ONE.mods.includes(S.mod) && i === 0 && ms && f < 0 && !oneCalm()) document.documentElement.classList.add('one-home');

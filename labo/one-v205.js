@@ -10,7 +10,8 @@
     try {
       window.tabWarmSoft?.();
       if (ONE.mods.includes(S.mod) && oneIdx() === 0) ONE.hmc = {html: vHome(), at: Date.now()};   // Aujourd'hui → Accueil
-      if (S.mod === 'home') { const m = ONE.lm || 'T'; window.tabPage?.(m, ONE.keys[m][0]); }      // Accueil → Aujourd'hui
+      if (S.mod === 'X') ONE.hmc = {html: vHome(), at: Date.now()};   // Tests → Accueil
+      if (S.mod === 'home') { ONE.xc = {html: vTests(), at: Date.now()}; const m = ONE.lm || 'T'; window.tabPage?.(m, ONE.keys[m][0]); }      // Accueil → Aujourd'hui
     } catch (e) { /* une copie manquante sera dessinée au besoin */ }
   }), 500); };
   const sync0 = oneSync; oneSync = function () { const r = sync0.apply(this, arguments); prep(); return r; };
