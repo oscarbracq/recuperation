@@ -1860,11 +1860,6 @@ function trainMsg(p, done) {
   if (p) return `Au programme : ${p.name}.`;
   return pick(['Jour sans séance : le corps se construit au repos.', 'Pas de séance prévue : récupère ou choisis-en une.'], 't');
 }
-function fuelMsg(k) {
-  const g = fuelGoal(k), today = k === TODAY;
-  if (!dayTotals(k).kcal) return today ? 'Ton menu est prêt : il se remplit tout seul.' : 'Rien de noté ce jour-là.';
-  return pick(['Ton menu est en place : corrige seulement ce qui change.', 'Ton journal suit ton plan.', 'Même plan tous les jours : tu notes juste les écarts.'], 'n');
-}
 // One word on the day and one thing to do, like the Recovery card. With a fixed menu, there is often little to say.
 function fuelAdvice(k) {
   const g = fuelGoal(k), h = new Date().getHours(), today = k === TODAY, dev = M(k, 'nutrition') || 0, wt = waterOf(k);
@@ -8184,9 +8179,6 @@ function coachNutrition(k) {
   if (nf.L.length) L.push(['mid', nf.diet ? `Je garde tes protéines au même niveau pour protéger le muscle, et on joue sur les glucides des jours sans séance.` : nf.light || nf.noGym ? `Semaine plus légère d'après ta note ${nf.q} : garde tes protéines, enlève un féculent les jours sans séance, et ton poids restera stable.` : nf.travel ? `Prévois des collations faciles : skyr, fruits, une poignée de noix, et une gourde toujours pleine.` : nf.sick ? `Mange à ta faim, des plats simples et chauds, et bois souvent.` : `J'ai ta note ${nf.q} : je l'intègre à tes repas.`]);
   const wNow = avgN('weight', 7), w3 = avgN('weight', 7, addDays(TODAY, -21));
   if (wNow && w3 && w3 - wNow > .8) L.push(['bad', `Tu as perdu ${fx(w3 - wNow, 1)} kg en 3 semaines sans le vouloir. On remet 200 à 300 kcal par jour, surtout des glucides autour des séances : du riz, des pâtes, des patates, tu as le choix.`]);
-  if (M(k, 'nutrition') > 0) L.push(['mid', 'Un petit écart aujourd\'hui ? Aucun souci, on n\'en fait pas un drame : ton menu reprend au prochain repas.']);
-  if (t.kcal) L.push([t.p >= g.p * .95 ? 'good' : today && h < 18 ? 'good' : 'mid', `${fx(t.kcal)} kcal sur ${fx(g.kcal)} et ${fx(t.p)} g de protéines sur ${fx(g.p)}${t.p >= g.p * .95 ? ' : les protéines sont là, tes muscles disent merci.' : today && h < 18 ? ' : la journée n\'est pas finie, on garde le rythme.' : ' : il manque des protéines, un skyr ou du fromage blanc et c\'est réglé.'}`]);
-  else L.push(['good', `Au menu aujourd'hui : ${fx(g.kcal)} kcal et ${fx(g.p)} g de protéines. Tout est déjà prévu dans ton plan, il n'y a plus qu'à se régaler.`]);
   if (today && !w.auto && h >= 16 && w.L < g.waterL * .6) L.push(['mid', `Seulement ${fx(w.L, 1)} L bus sur ${fx(g.waterL, 1)}. Une gourde maintenant, une autre au dîner, et on est bons.`]);
   for (const [z, x] of fuelDiag().filter(d => d[0] !== 'good')) L.push([z, x]);
   return coachBox('N', L);
@@ -10579,6 +10571,9 @@ function energyWeek(k) {
 }
 function planTotals() { const L = planItems(); return L.length ? L.reduce((t, x) => ({kcal: t.kcal + x.kcal, p: t.p + x.p, c: t.c + x.c, f: t.f + x.f}), {kcal: 0, p: 0, c: 0, f: 0}) : null; }
 function fuelGoal(k, train = trainDay(k)) {
+  // Depuis le 22 décembre 2026 : l'objectif suit la journée (jour normal + ce que coûtent les séances), plus le total fixe du plan.
+  if (k >= '2026-12-22' && typeof repDay === 'function') { const D = repDay(k), E = energyWeek(k), o = D.hot || {p: D.p[1], c: D.c[1], f: D.f[1]}, wl = D.tr ? 2 + TB_L * 1.5 : 2;
+    return {kcal: D.kcal, base: D.base, extra: D.extra, p: Math.round(o.p), c: Math.round(o.c), f: Math.round(o.f), w: E.w, h: E.h, age: E.age, bmr: E.bmr, rest: E.rest, active: E.aR + D.extra, total: E.rest + E.aR + D.extra, lbm: E.lbm, fp: E.fp, katch: E.katch, train: D.tr, goal: S.fset.goal || 'maintain', waterL: wl, water: wl * 4}; }
   const E = energyWeek(k), goal = S.fset.goal || 'maintain', adj = {cut: -400, maintain: 0, gain: 250}[goal];
   const PT = S.fset.planFill !== false ? planTotals() : null;
   if (PT) { const wl = train ? 2 + TB_L * 1.5 : 2; return {kcal: Math.round(PT.kcal / 10) * 10, p: Math.round(PT.p), c: Math.round(PT.c), f: Math.round(PT.f), w: E.w, h: E.h, age: E.age, bmr: E.bmr, rest: E.rest, active: train ? E.aT : E.aR, total: E.rest + (train ? E.aT : E.aR), lbm: E.lbm, fp: E.fp, katch: E.katch, train, goal, fromPlan: true, waterL: wl, water: wl * 4}; }
@@ -10696,17 +10691,15 @@ function fJournal() {
   const macro = (lab, v, goal, color) => `<div class="macro" style="--mc:${color}"><span>${lab}</span><b>${fx(v)}<small> / ${fx(goal)} g</small></b><div class="bar"><i style="width:${clamp(v / goal * 100, 0, 100)}%"></i></div></div>`;
   const y = fday(addDays(k, -1)).items || [];
   return `
-    <header class="top"><div class="sub">${fmtDay(TODAY)} · semaine ${seasonWeek(TODAY)}</div><p class="pmsg">${esc(fuelMsg(S.fday))}</p></header>
+    <header class="top"><div class="sub">${fmtDay(TODAY)} · semaine ${seasonWeek(TODAY)}</div></header>
     <div class="card" style="padding:8px 12px"><div class="daynav"><button data-fdayoff="-1" aria-label="Jour précédent">‹</button><b>${esc(title)}</b><button data-fdayoff="1" aria-label="Jour suivant" ${k >= TODAY ? 'disabled' : ''}>›</button></div></div>
     <div class="stack" style="margin-top:12px">
       <article class="card">
-        <div class="calring"><div class="rw">${ring(t.kcal, g.kcal, 'var(--accent)', 'lg')}<b>${fx(Math.abs(left))}<small>${left >= 0 ? 'kcal restantes' : 'kcal en trop'}</small></b></div>
-          <div class="calrows"><div><span class="muted">Objectif du jour</span><b>${fx(g.kcal)} kcal</b></div><div><span class="muted">Déjà mangé${k === TODAY ? ' à cette heure' : ''}</span><b>${fx(t.kcal)} kcal</b></div><div><span class="muted">${left >= 0 ? 'Reste à manger' : 'Au-dessus de l\'objectif'}</span><b style="color:${left >= 0 || left > -100 ? 'var(--accent)' : 'var(--warn)'}">${left >= 0 ? fx(left) : '+' + fx(-left)} kcal</b></div></div></div>
-        ${t.next ? `<p class="small muted fnext">Prochain repas : <b>${esc(mealLab(t.next.m, k))}</b> à ${tfr(t.next.a)} · ${fx(t.next.kcal)} kcal prévues</p>` : ''}
+        ${typeof repTop === 'function' ? repTop(k, t) : `<div class="calring"><div class="rw">${ring(t.kcal, g.kcal, 'var(--accent)', 'lg')}<b>${fx(Math.abs(left))}<small>${left >= 0 ? 'kcal restantes' : 'kcal en trop'}</small></b></div>
+          <div class="calrows"><div><span class="muted">Objectif du jour</span><b>${fx(g.kcal)} kcal</b></div><div><span class="muted">Déjà mangé</span><b>${fx(t.kcal)} kcal</b></div><div><span class="muted">${left >= 0 ? 'Reste à manger' : 'Au-dessus de l\'objectif'}</span><b style="color:${left >= 0 || left > -100 ? 'var(--accent)' : 'var(--warn)'}">${left >= 0 ? fx(left) : '+' + fx(-left)} kcal</b></div></div></div>`}
         ${typeof repDayBars === 'function' ? repDayBars(k, t) : `<div class="macros">${macro('Protéines', t.p, g.p, '#E0352B')}${macro('Glucides', t.c, g.c, '#2F7BF5')}${macro('Lipides', t.f, g.f, '#E8900A')}</div>`}
       </article>
       ${k === TODAY ? coachNutrition(k) : ''}
-      ${d.fromPlan ? '<p class="small muted" style="margin:0 4px">' + (d.hist ? `Rempli avec ton plan de la semaine ${seasonWeek(k)}.` : 'Rempli avec ton plan alimentaire.') + ' Change seulement ce qui diffère : touche un repas pour l\'ouvrir.</p>' : ''}
       ${(() => { const now = k === TODAY ? new Date().getHours() * 60 + new Date().getMinutes() : k < TODAY ? 9999 : -1;
         const L = MEALS.map(([m]) => ({m, a: mealBlk(m, k)?.a || null})), at = L.map(x => x.a ? tmin(x.a) : null);
         // Le repas en cours : le dernier dont l'heure est passée (jusqu'à l'heure du suivant).
@@ -10723,7 +10716,7 @@ function fJournal() {
       ${k === TODAY && typeof xEau === 'function' ? xEau() : ''}
       <div class="card wfood"><div><span class="eyebrow">Aliment de la semaine</span><p style="margin:6px 0 0"><b>${esc(weekFood()[0])}</b></p><p class="small muted" style="margin:4px 0 0">${esc(weekFood()[1])}.</p></div><button type="button" class="chip on" data-fweek>+ Ajouter</button></div>
     </div>
-    ${detailsBox(g.fromPlan ? 'Objectifs = les totaux de ton plan alimentaire, identiques chaque jour. Le calcul de ta dépense est dans Objectifs.' : `Objectifs de la semaine calculés sur ton poids Withings (${fx(g.w, 1)} kg) et ta dépense. Détail dans Objectifs.`)}${footer()}`;
+    ${detailsBox(g.fromPlan ? 'Objectifs = les totaux de ton plan alimentaire, identiques chaque jour. Le calcul de ta dépense est dans Objectifs.' : `Objectif = ta journée normale (poids ${fx(g.w, 1)} kg) + ce que coûtent tes séances du jour. En rouge : l'optimal avec l'entraînement.`)}${footer()}`;
 }
 Object.assign(VAL, {fatKgV: k => W(k, 'fatKg') ?? (W(k, 'weight') != null && W(k, 'fatPct') != null ? W(k, 'weight') * W(k, 'fatPct') / 100 : null),
   musPct: k => W(k, 'muscleKg') != null && W(k, 'weight') ? W(k, 'muscleKg') / W(k, 'weight') * 100 : null,
@@ -11558,7 +11551,7 @@ function fGoals() {
       <div class="row col"><span class="l">Remplir le journal avec mon menu<span class="hint">Ton journal se remplit chaque matin avec ton menu. Tu corriges seulement ce que tu as mangé en plus ou en moins.</span></span><div class="seg" role="group">${[['on', 'Oui'], ['off', 'Non']].map(([v, l]) => `<button type="button" data-fplanfill="${v}" aria-pressed="${(S.fset.planFill !== false) === (v === 'on')}">${l}</button>`).join('')}</div></div></div>
     <h2>Tes chiffres <small>${g.fromPlan ? 'ton plan, tous les jours' : 'par jour'}</small></h2>
     <div class="stats mac"><div><b>${fx(g.kcal)}</b><span>kcal par jour · dont ${fx(E.bmr)} au repos</span></div><div><b>${fx(g.p)} g</b><span>protéines</span></div><div><b>${fx(g.c)} g</b><span>glucides</span></div><div><b>${fx(g.f)} g</b><span>lipides</span></div></div>
-    ${detailsBox(`<p><b style="color:var(--fg)">Tes chiffres</b> : ${g.fromPlan ? 'les totaux de ton plan alimentaire, identiques chaque jour comme dans ton fichier.' : `protéines ${fx(S.fset.protein || 2, 1)} g/kg, lipides 1 g/kg (au moins 20 % des calories), les glucides complètent.`}</p>
+    ${detailsBox(`<p><b style="color:var(--fg)">Tes chiffres</b> : ${g.fromPlan ? 'les totaux de ton plan alimentaire, identiques chaque jour comme dans ton fichier.' : `ta journée normale plus tes séances du jour. Protéines 2 g/kg (2,2 un jour d'entraînement), lipides 28 % des calories, les glucides complètent.`}</p>
       <p><b style="color:var(--fg)">Ta dépense</b> : ${E.katch ? `formule de Katch-McArdle sur ta masse maigre (${fx(E.lbm, 1)} kg)` : `formule de Mifflin-St Jeor (${fx(E.w, 1)} kg, ${fx(E.h)} cm, ${fx(E.age)} ans)`}, soit ${fx(E.bmr)} kcal de base et ${fx(E.rest)} kcal au repos ; séances de la montre par la formule de Keytel. Elle sert à vérifier que ton plan couvre ta dépense : ${fx(E.rest + E.aT)} kcal un jour d'entraînement.</p>
       <p><b style="color:var(--fg)">Carences</b> : la dernière valeur de chaque prise de sang, comparée à la norme de son laboratoire et à la précédente, plus ton poids et ton menu.</p>`)}`;
 }
