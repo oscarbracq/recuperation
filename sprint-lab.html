@@ -10543,7 +10543,10 @@ function fuelSoFar(k) {
 const weekStart = k => addDays(k, -((wdOf(k) + 6) % 7));
 const EW = {g: null, w: null, f: null, c: {}};
 function actNet(a, w, age, bmrMin) {
-  if (a.avgHr && a.min) return Math.max(0, (-55.0969 + .6309 * a.avgHr + .1988 * w + .2017 * age) / 4.184 - bmrMin) * a.min;
+  // Les calories de la montre d'abord (moins le repos). Sur la piste, la montre ne donne que les minutes en mouvement : là, on calcule avec le coeur.
+  const r = a.avgHr ? (-55.0969 + .6309 * a.avgHr + .1988 * w + .2017 * age) / 4.184 : null;
+  if (a.kcal > 0 && a.min && (r == null || a.kcal / a.min <= 1.35 * r)) return Math.max(0, a.kcal - bmrMin * a.min);
+  if (r != null && a.min) return Math.max(0, r - bmrMin) * a.min;
   return 0;
 }
 function activeKcal(k, w, age, bmr) {
