@@ -21,6 +21,7 @@ function spContext() {
   if (typeof anaPts === 'function') { const W = anaPts('run').faibles.slice(0, 6); if (W.length) L.push('Points faibles vus en vidéo : ' + W.map(w => `${w.t}${w.axe ? ` (axe ${w.axe})` : ''}`).join(' ; ') + '.'); }
   const hf = tests().filter(x => x.type === 'hfv').sort((a, b) => b.date.localeCompare(a.date))[0]; if (hf) L.push(`Profil force-vitesse en sprint (${hf.date}) : F0 ${fx(hf.F0, 1)} N/kg, Vmax ${fx(hf.vmax, 2)} m/s.`);
   const fv = lastTest('fv'), fr = fv ? fvProfile(fv) : null; if (fr) L.push(`Profil force-vitesse au saut (${fv.date}) : ${Math.round(fr.imb * 100)} % de l'optimal.`);
+  if (typeof xForCoach === 'function') try { L.push('Tests faits dans l\'appli :\n' + xForCoach() + '\n' + xCoachRule); } catch (e) {}
   const slots = days.filter(k => planHas(k, 'athle')).map(k => { const b = dayPlan(k).find(x => x.c === 'athle'), has = planOf(S.tset?.dated?.[k + '|t']); return `${k} (${DAYS_FR?.[dow(k)] || ''} ${b ? b.a : ''}${has ? ` · déjà calée : « ${has.name} »` : ''})`; });
   L.push('Créneaux d\'athlé du planning : ' + (slots.join(', ') || 'aucun : propose lundi, mercredi, vendredi soir') + '.');
   const gy = days.filter(k => planHas(k, 'muscu')); if (gy.length) L.push('Muscu le matin : ' + gy.join(', ') + '.');
@@ -56,6 +57,7 @@ function spParse(txt) {
   const unk = new Set(), ses = (Array.isArray(j.sessions) ? j.sessions : []).filter(s => /^\d{4}-\d\d-\d\d$/.test(s.date || ''));
   for (const s of ses) { s.items = (s.items || []).filter(it => { const ok = EXI[it.ex] && exOf(it.ex).t === 'track'; if (!ok) unk.add(it.ex); return ok; });
     for (const it of s.items) if (it.seq) { it.seq = (Array.isArray(it.seq) ? it.seq : [it.seq]).map(Number).filter(x => x > 0); it.blocks = +it.blocks || 1; if (it.seq.length > 1 && it.blocks === 1 && it.seq.every(x => x === it.seq[0])) { it.blocks = it.seq.length; it.seq = [it.seq[0]]; } it.reps = it.seq.length * it.blocks; it.dist = Math.round(it.seq.reduce((a, b) => a + b, 0) / it.seq.length); } }
+  CSP.tests = (Array.isArray(j.tests) ? j.tests : []).filter(t => t && /^\d{4}-\d\d-\d\d$/.test(t.date || '') && typeof t.id === 'string').slice(0, 20).map(t => ({id: t.id.slice(0, 12), date: t.date, why: String(t.why || '').slice(0, 90)}));
   CSP.parsed = ses.filter(s => s.items.length); CSP.unk = [...unk]; if (!CSP.parsed.length) { CSP.parsed = null; CSP.err = 'Aucune séance de piste dans la réponse.'; }
 }
 async function spSend() {
@@ -67,7 +69,7 @@ async function spSend() {
     const p = {id, kind: 'track', name: String(s.name || 'Piste').slice(0, 40), title: s.title || '', desc: s.desc || '', cue: String(s.cue || '').slice(0, 60), axe: s.axe || null, tech: s.tech || '', twMin: +s.twMin || (s.tech ? 15 : 0),
       warm: s.warm?.sel?.length ? s.warm : TRACK_WARM, items: s.items, seqAuto: true, coach: true, updatedAt: now};
     S.plans = {...(S.plans || {}), [id]: p}; await dbSet('plans/' + id, p); dated[k] = id; put++; }
-  await saveTset({dated});
+  await saveTset({dated, ...(CSP.tests?.length ? {testPlan: [...(S.tset.testPlan || []).filter(x => !CSP.tests.some(y => y.id === x.id)), ...CSP.tests]} : {})});
   toast(`${put} séances de piste dans le planning${kept ? ` · ${kept} jours gardés (déjà calés)` : ''}`); CSP.parsed = null; CSP.paste = ''; closeAllPanes?.(); try { renderMod(true); } catch (e) {}
 }
 function spPane() {

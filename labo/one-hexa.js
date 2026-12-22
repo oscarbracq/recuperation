@@ -48,7 +48,7 @@ const hxJ = (type, D) => { const A = jumps(); return A.filter(j => j.type === ty
 // Le max connu à la date D (moins de 6 mois) : la fiche du max, sinon le dernier test de 1 à 5 répétitions.
 function hxRm(id, D) {
   const c = S.tset?.rm?.[id], L = [];
-  if (c?.kg && c.date && hxIn(c, D)) L.push({kg: +c.kg, date: c.date});
+  if (c?.kg && c.date && !c.est && hxIn(c, D)) L.push({kg: +c.kg, date: c.date});
   for (const t of tests()) if (t.type === '5rm' && t.ex === id && hxIn(t, D) && xfRm(t).ok) L.push({kg: Math.round(e1rm(+t.kg, +t.reps || 5)), date: t.date});
   return L.sort((a, b) => b.date.localeCompare(a.date))[0] || null;
 }

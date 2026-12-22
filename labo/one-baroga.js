@@ -58,6 +58,9 @@ document.addEventListener('change', async e => {
   const i = e.target.closest?.('[data-bgset]'); if (!i) return;
   const n = +i.dataset.bgset, v = +String(i.value).replace(',', '.'), o = {...bgData(), done: {...(bgData().done || {})}};
   if (v > 0) o.done[n] = v; else delete o.done[n];
-  o.date = TODAY; await saveTset({olym: o});
+  o.date = TODAY;
+  // Chaque max noté garde sa date : c'est ce qui dessine sa courbe (labo/one-rm.js).
+  const T = tests().filter(t => !(t.type === 'olym' && t.n === n && t.date === TODAY)); if (v > 0) T.push({type: 'olym', n, kg: v, reps: 1, date: TODAY});
+  await saveTset({olym: o, tests: T});
 });
 document.addEventListener('click', e => { if (e.target.closest?.('[data-baroga]')) baroPane(); });
