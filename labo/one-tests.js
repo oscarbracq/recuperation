@@ -96,16 +96,16 @@ async function xfSave() {
 const xActs = L => { const A = L.filter(Boolean); return `<div class="xacts" style="grid-template-columns:repeat(${A.length},1fr)">${A.map(([a, i, n, s]) => `<button type="button" ${a}>${xIc(i)}<b>${esc(n)}</b><small>${esc(s)}</small></button>`).join('')}</div>`; };
 // [à quoi ça sert, comment bien le faire, ce qui rend le chiffre fiable, vrai progrès, quand et où]
 const XINF = {
-  cmj: ['ta puissance de jambes, et ta fraîcheur', 'mains sur les hanches, descends vite, saute haut', '240 images/s et 2 essais proches, ou My Jump', '1,5 cm au moins', 'chaque mois, début de muscu'],
-  abk: ['la même chose, avec l\'aide des bras', 'bras libres, le reste comme le CMJ', '240 images/s et 2 essais proches', '1,5 cm au moins', 'tous les 2 mois, début de muscu'],
-  sj: ['ta force explosive sans élan', 'cuisses à 90°, 2 s d\'arrêt, puis saute sans redescendre', 'un petit rebond avant le saut fausse tout', '1,5 cm au moins', 'tous les 2 mois, début de muscu'],
-  cmju: ['l\'écart entre tes deux jambes', 'une jambe, mains sur les hanches, même chaussure', '2 essais proches par jambe', 'un écart de plus de 10 % se travaille', 'tous les 2 mois, début de muscu'],
+  cmj: ['ta puissance de jambes, et ta fraîcheur', 'mains sur les hanches, descends vite, saute haut', '240 images/s et 2 essais proches, ou My Jump', '1,5 cm au moins', 'chaque mois, bien frais'],
+  abk: ['la même chose, avec l\'aide des bras', 'bras libres, le reste comme le CMJ', '240 images/s et 2 essais proches', '1,5 cm au moins', 'tous les 2 mois, bien frais'],
+  sj: ['ta force explosive sans élan', 'cuisses à 90°, 2 s d\'arrêt, puis saute sans redescendre', 'un petit rebond avant le saut fausse tout', '1,5 cm au moins', 'tous les 2 mois, bien frais'],
+  cmju: ['l\'écart entre tes deux jambes', 'une jambe, mains sur les hanches, même chaussure', '2 essais proches par jambe', 'un écart de plus de 10 % se travaille', 'tous les 2 mois, bien frais'],
   dj: ['ta raideur de cheville au sol', 'box de 30 à 40 cm, contact le plus court possible', '240 images/s obligatoires', '0,2 d\'indice au moins', 'tous les 2 mois, jamais avec les tibias sensibles'],
   pogo: ['le rebond, chevilles raides', 'genoux presque tendus, 10 rebonds', '240 images/s obligatoires', '0,2 d\'indice au moins', 'tous les 2 mois, jamais avec les tibias sensibles'],
   rj105: ['ta raideur sur plusieurs rebonds', '10 rebonds, l\'appli garde les 5 meilleurs', '240 images/s obligatoires', '0,2 d\'indice au moins', 'tous les 2 mois, jamais avec les tibias sensibles'],
-  rsimod: ['la vitesse à laquelle tu produis ton saut', 'comme le CMJ, le plus vite possible', '240 images/s, du début de la descente au décollage', '0,05 au moins', 'tous les 2 mois, début de muscu'],
+  rsimod: ['la vitesse à laquelle tu produis ton saut', 'comme le CMJ, le plus vite possible', '240 images/s, du début de la descente au décollage', '0,05 au moins', 'tous les 2 mois, bien frais'],
   box: ['un défi, pas une mesure de ta puissance', 'monte sur la box, redescends à pied', 'dépend beaucoup de ta souplesse de hanche', 'non utilisé dans ta note', 'quand tu veux, en muscu'],
-  broad: ['ta puissance vers l\'avant', 'pieds joints, mesure du bout du pied au talon', 'au mètre, 3 essais, même sol', '5 cm au moins', 'tous les 2 mois, début de muscu'],
+  broad: ['ta puissance vers l\'avant', 'pieds joints, mesure du bout du pied au talon', 'au mètre, 3 essais, même sol', '5 cm au moins', 'tous les 2 mois, bien frais'],
   triple: ['ta puissance vers l\'avant, en 3 bonds', 'départ sans élan, sur sol souple', 'au mètre, 3 essais', '15 cm au moins', 'au printemps, jamais avec les tibias sensibles'],
   spr10: ['ton départ', 'départ debout, pied sur la ligne, pointes', 'cellule photo ou vidéo à 120 images/s, jamais à la main', '0,05 s au moins', 'tous les 2 mois, début de piste'],
   spr20: ['ton accélération', 'départ debout, pied sur la ligne, pointes', 'cellule photo ou vidéo à 120 images/s', '0,05 s au moins', 'tous les 2 mois, début de piste'],
@@ -129,9 +129,13 @@ function xProf(id) {
 }
 
 /* ---------- prochain test : peu de tests, au bon rythme, au bon endroit ----------
-   · Salle : au début de la muscu. Piste : au début de la séance de piste. Maison : un jour d'entraînement, mais en dehors.
+   · Salle : dans la séance de muscu la mieux placée (pas la plus dure, pas le lendemain d'une grosse séance). Piste : pareil.
+   · Sauts filmés (My Jump ou vidéo) : hors séance, un jour calme, car il faut préparer, filmer, puis monter la vidéo.
+     Réglage settings/training.testFilm = 'in' : au début de la muscu, comme les autres.
+   · Maison : un jour d'entraînement, mais en dehors.
    · Un seul test par lieu et par semaine. Rien dans les 2 jours avant une course ; pas de force lourde dans les 10 jours.
    · Tibias, mollets ou Achille sensibles : aucun test de rebond. Dos : le max se teste au hip thrust, jamais au squat.
+   · « Une autre fois » : settings/training.testLater = {id: date} ; le test passe à la bonne séance suivante.
    · Un test écrit par le préparateur (dans une séance, ou dans settings/training.testPlan) passe devant. */
 const XPL = [
   // [id, lieu, tous les x jours, minutes, bouton, nom, pour quoi, date du dernier résultat sûr]
@@ -151,39 +155,94 @@ const xLastJ = T => { const A = jumps(); return A.filter(j => T.includes(j.type)
 const XTST = {tst_cmj: 'cmj', tst_cmju: 'cmju', tst_dj: 'react', tst_rj105: 'react', tst_5rm: 'force', tst_hfv: 'acc', tst_sprint: 'acc'};
 const xIsRace = p => !!p && /comp[ée]t(?!.*s\d)|\bopen\b|championnat|r[ée]gionaux|meeting/i.test(p.name + ' ' + (p.title || ''));
 const xDay = k => k === TODAY ? 'aujourd\'hui' : k === addDays(TODAY, 1) ? 'demain' : fmtDay(k).split(' ').slice(0, 2).join(' ').toLowerCase();
+const XFILM = new Set(['cmj', 'cmju', 'react']);
+const xFilmIn = () => S.tset?.testFilm === 'in';
+const xEnvOf = (id, env) => XFILM.has(id) && !xFilmIn() ? 'film' : env;
+const xMinOf = (id, min) => XFILM.has(id) ? (xFilmIn() ? 10 : 15) : min;
+// La dureté d'une séance prévue, de 0 (facile) à 8 (très dure) : charges, nombre de séries, durée, type de course.
+function xHard(k, kind) {
+  const p = planForK(k, kind); if (!p) return 0; if (xIsRace(p)) return 8;
+  const x = p.name + ' ' + (p.title || ''), I = p.items || [], easy = /all[ée]g|court|r[ée]glage|facile|r[ée]cup|technique/i.test(x) ? 2 : 0;
+  if (kind === 'track') return Math.max(1, (/lactique|endur|c[ôo]te|sp[ée]cifique/i.test(x) ? 5 : /tempo/i.test(x) ? 3 : 3) - easy);
+  const n = I.reduce((a, it) => a + (+it.sets || 0), 0), pc = Math.max(0, ...I.map(it => +it.pct || 0));
+  return Math.max(1, 1 + (/lourd|force|contraste|max/i.test(x) ? 2 : 0) + (pc >= 85 ? 2 : pc >= 80 ? 1 : 0) + (n >= 21 ? 2 : n >= 17 ? 1 : 0) + (estMin(p) >= 70 ? 1 : 0) - easy);
+}
+// La note d'un jour pour un test : la plus basse gagne. Frais, séance pas trop dure, bon type de séance, pas trop loin.
+function xScore(t, k, H) {
+  const day = d => Math.max(H(d, 'gym'), H(d, 'track')), i = daysBetween(TODAY, k), r = k === TODAY ? recovery(TODAY)?.score : null;
+  let s = .2 * i + .5 * day(addDays(k, -1)) + (r != null && r < 50 ? 4 : 0);
+  for (const j of [1, 2]) if (xIsRace(planForK(addDays(k, -j), 'track'))) s += 4;
+  if (t.env === 'film') { const g = H(k, 'gym'), p = H(k, 'track'); return s + (g || p ? 1.5 + .5 * (g + p) : 0); }
+  if (t.env === 'trk') { const p = planForK(k, 'track'), x = p.name + ' ' + (p.title || ''), ok = t.id === 'vmax' ? /lanc|vitesse max/i : /d[ée]part|acc[ée]l|bloc/i; return s + (ok.test(x) ? 0 : /lanc|vitesse|d[ée]part|acc[ée]l|bloc/i.test(x) ? 2 : 7) + (/lactique|tempo|endur|c[ôo]te/i.test(x) ? 3 : 0) + .4 * H(k, 'gym'); }
+  const p = planForK(k, 'gym'), g = S.tset?.gymPlan?.[p.id] || null; s += H(k, 'gym');
+  if (t.id === 'force') { s += (p.items || []).some(it => /hipthrust/.test(it.ex)) ? -2 : 1; if (g && GYM_EQ[g] && !gymHas(g, 'hipthrust')) s += 50; }
+  return s;
+}
 function xPlan() {
   const race = [...Array(24)].map((_, i) => addDays(TODAY, i)).find(k => xIsRace(planForK(k, 'track'))), dr = k => race ? daysBetween(k, race) : 99;
   const sore = painNow().some(p => p.v >= 2 && /tibia|mollet|achille|cheville|pied/i.test(p.l)), back = painNow().some(p => p.v >= 2 && /dos|lomb|hanche|fess/i.test(p.l));
-  const T = XPL.map(([id, env, ev, min, attr, n, why, f]) => { const last = f() || null, late = last ? daysBetween(last, TODAY) / ev : 3; return {id, env, ev, min, attr, n, why, last, late}; }).filter(t => !(t.id === 'react' && sore) && !(t.id === 'force' && back));
-  const out = {race: race && dr(TODAY) <= 2 ? race : null, sore};
+  const T = XPL.map(([id, e0, ev, m0, attr, n, why, f]) => { const last = f() || null, late = last ? daysBetween(last, TODAY) / ev : 3; return {id, env: xEnvOf(id, e0), ev, min: xMinOf(id, m0), attr, n, why, last, late}; }).filter(t => !(t.id === 'react' && sore) && !(t.id === 'force' && back));
+  const out = {race: race && dr(TODAY) <= 2 ? race : null, sore}, hc = {}, H = (k, kind) => hc[k + kind] ??= xHard(k, kind), later = S.tset?.testLater || {}, used = new Set();
   const ask = (S.tset?.testPlan || []).filter(x => x.date >= TODAY && x.date <= addDays(TODAY, 21));
-  for (const env of ['gym', 'trk', 'home']) {
-    const kind = env === 'trk' ? 'track' : 'gym', E = T.filter(t => t.env === env), lastE = E.filter(t => t.ev > 7).map(t => t.last).filter(Boolean).sort().at(-1), free = lastE ? addDays(lastE, env === 'home' ? 1 : 6) : TODAY;
-    const days = [...Array(21)].map((_, i) => addDays(TODAY, i)).filter(k => env === 'home' ? trainDay(k) : planForK(k, kind) && !kindDone(k, kind));
+  for (const env of ['gym', 'trk', 'film', 'home']) {
+    const ses = env === 'gym' || env === 'trk', kind = env === 'trk' ? 'track' : 'gym', E = T.filter(t => t.env === env && !used.has(t.id)), lastE = E.filter(t => t.ev > 7).map(t => t.last).filter(Boolean).sort().at(-1), free = lastE ? addDays(lastE, env === 'home' ? 1 : 6) : TODAY;
+    const lt = E.map(t => later[t.id]).filter(Boolean).sort().at(-1) || '', open = k => k > lt;
+    const days = [...Array(21)].map((_, i) => addDays(TODAY, i)).filter(k => env === 'film' ? true : env === 'home' ? trainDay(k) : planForK(k, kind) && !kindDone(k, kind) && !kindSkip(k, kind));
+    const okDay = t => k => open(k) && (dr(k) > 2 || dr(k) < 0 || t.id === 'frais') && !(t.id === 'force' && dr(k) >= 0 && dr(k) <= 10);
+    // Le meilleur jour : la note la plus basse parmi les 14 premiers jours possibles.
+    const best = (t, from) => { const L = days.filter(k => k >= from && okDay(t)(k)); if (env === 'home') return L[0]; const end = L[0] && addDays(L[0], 13); return L.filter(k => k <= end).map(k => [xScore(t, k, H), k]).sort((a, b) => a[0] - b[0] || a[1].localeCompare(b[1]))[0]?.[1]; };
     // 1. Le préparateur l'a écrit dans une séance, ou dans sa liste de tests.
     let hit = null;
-    if (env !== 'home') for (const k of days) { const it = (planForK(k, kind)?.items || []).map(x => XTST[x.ex]).find(Boolean), t = it && T.find(x => x.id === it); if (t) { hit = {...t, k, coach: true}; break; } }
+    if (ses) for (const k of days) { const it = (planForK(k, kind)?.items || []).map(x => XTST[x.ex]).find(Boolean), t = it && T.find(x => x.id === it); if (t && !(later[t.id] >= k)) { hit = {...t, env, k, coach: true, inPlan: true}; break; } }
     const a = ask.map(x => ({x, t: E.find(t => t.id === x.id)})).filter(y => y.t && !(y.t.last >= addDays(y.x.date, -3))).sort((p, q) => p.x.date.localeCompare(q.x.date))[0];
-    if (a && (!hit || a.x.date < hit.k)) hit = {...a.t, k: days.find(k => k >= a.x.date) || a.x.date, coach: true, why: a.x.why ? String(a.x.why).slice(0, 90) : a.t.why};
-    // 2. Sinon, le plus en retard sur son rythme, le premier jour libre.
-    if (!hit) for (const t of E.filter(t => t.late >= .85).sort((p, q) => q.late - p.late)) { const good = env === 'trk' ? k => { const p = planForK(k, kind), x = p.name + ' ' + (p.title || ''); return (/lanc|vitesse|d[ée]part|acc[ée]l|bloc/i.test(x) ? 0 : 2) + (/lactique|tempo|endur|c[ôo]te/i.test(x) ? 1 : 0); } : () => 0; const k = [...days].sort((p, q) => good(p) - good(q) || p.localeCompare(q)).find(k => (t.ev <= 7 || k >= free) && (dr(k) > 2 || dr(k) < 0 || t.id === 'frais') && !(t.id === 'force' && dr(k) >= 0 && dr(k) <= 10)); if (k) { hit = {...t, k}; break; } }
-    out[env] = hit;
+    if (a && (!hit || a.x.date < hit.k)) hit = {...a.t, k: days.find(k => k >= a.x.date && open(k)) || a.x.date, coach: true, why: a.x.why ? String(a.x.why).slice(0, 90) : a.t.why};
+    // 2. Sinon, le plus en retard sur son rythme, dans la séance (ou le jour) la mieux placée.
+    if (!hit) for (const t of E.filter(t => t.late >= .85).sort((p, q) => q.late - p.late)) { const k = best(t, t.ev <= 7 ? TODAY : free > TODAY ? free : TODAY); if (k) { hit = {...t, k}; break; } }
+    out[env] = hit; if (hit) used.add(hit.id);
   }
   return out;
 }
-const XENV = {gym: ['lift', 'au début de ta muscu'], trk: ['run', 'au début de ta séance de piste'], home: ['equi', 'à la maison']};
+const XENV = {gym: ['lift', 'au début de ta muscu'], trk: ['run', 'au début de ta séance de piste'], film: ['vid', 'hors séance'], home: ['equi', 'à la maison']};
+const XES = ['gym', 'trk', 'film', 'home'];
+// « au début de Pré-compét. S1 · Force » : la séance choisie, par son nom.
+const xWhere = t => { const p = (t.env === 'gym' || t.env === 'trk') && planForK(t.k, t.env === 'trk' ? 'track' : 'gym'); return p ? 'dans « ' + p.name.split(' · ').slice(-1)[0] + ' »' : XENV[t.env][1]; };
+// Le test placé dans cette séance (le même programme, au jour choisi), sinon rien.
+function xTestOf(p) { try { const e = p?.kind === 'track' ? 'trk' : 'gym', P = xPlan(), t = P[e]; return t && !t.inPlan && !P.race && planForK(t.k, p.kind)?.id === p.id ? t : null; } catch (err) { return null; } }
+const xSesCard = p => { const t = xTestOf(p); return t ? `<button type="button" class="card xdue" ${t.attr}>${xIc(XENV[t.env][0])}<span><small>Test, juste après l'échauffement</small><b>${esc(t.n)}</b></span><i>${t.min} min</i></button>` : ''; };
+// Pendant la séance : faire le test, ou une autre fois. Le chrono de la séance ne s'arrête jamais.
+function xLiveTest() {
+  try {
+    const L = S.live; if (!L || L.fill || (L.kind !== 'gym' && L.kind !== 'track')) return '';
+    if (L.xt === undefined) { const t = xTestOf({id: L.plan, kind: L.kind}); L.xt = t ? {id: t.id, env: t.env, k: t.k} : null; saveLive(); }
+    const x = L.xt && XPL.find(r => r[0] === L.xt.id); if (!x) return '';
+    const ty = {cmj: ['cmj'], cmju: ['cmju'], react: ['dj', 'rj105'], broad: ['broad'], acc: ['spr10', 'spr30']}[x[0]] || [], ok = x[7]() === TODAY || jumps().some(j => j.date === TODAY && ty.includes(j.type)), ic = xIc(XENV[L.xt.env][0]);
+    if (ok) return `<div class="card xdue ok"><span class="xi">${TICK}</span><span><small>Test fait</small><b>${esc(x[5])}</b></span></div>`;
+    if (L.xt.later) return `<div class="card xdue off">${ic}<span><small>${L.xt.to ? 'Reporté à ' + esc(xDay(L.xt.to)) : 'Reporté'}</small><b>${esc(x[5])}</b></span><button type="button" class="chip" data-xback>Le faire</button></div>`;
+    return `<div class="card xlt"><div class="xdue">${ic}<span><small>Test, juste après l'échauffement</small><b>${esc(x[5])}</b></span><i>${xMinOf(x[0], x[3])} min</i></div><div class="btnrow two"><button type="button" class="btn" ${x[4]}>Faire le test</button><button type="button" class="btn ghost" data-xlater>Une autre fois</button></div></div>`;
+  } catch (e) { return ''; }
+}
+const xLiveMin = () => { try { const t = S.live?.xt, x = t && !t.later && XPL.find(r => r[0] === t.id); return x ? xMinOf(x[0], x[3]) : 0; } catch (e) { return 0; } };
+async function xLater(id, on, k = TODAY) { const L = {...(S.tset?.testLater || {})}; if (on) L[id] = k > TODAY ? k : TODAY; else delete L[id]; S.tset = {...S.tset, testLater: L}; const t = XES.map(e => xPlan()[e]).find(t => t?.id === id); return [t?.k || null, () => saveTset({testLater: L})]; }
+document.addEventListener('click', async e => {
+  const at = q => e.target.closest?.(q), L = S.live; let b;
+  if (at('[data-xlater]') && L?.xt) { const [to, save] = await xLater(L.xt.id, true, L.xt.k); L.xt.later = true; L.xt.to = to; saveLive(); paneRender(); toast(to ? 'Test reporté à ' + xDay(to) : 'Test reporté'); await save(); return; }
+  if (at('[data-xback]') && L?.xt) { const [, save] = await xLater(L.xt.id, false); delete L.xt.later; delete L.xt.to; saveLive(); paneRender(); await save(); return; }
+  if ((b = at('[data-xtrm]'))) { const id = XTST[b.dataset.xtrm]; if (id) { const [, save] = await xLater(id, true); await save(); } return; }
+  if ((b = at('[data-xfilm]'))) { await saveTset({testFilm: b.dataset.xfilm}); }
+});
 function xNextCard() {
-  const p = xPlan(), L = ['gym', 'trk', 'home'].map(e => p[e]).filter(Boolean).sort((a, b) => a.k.localeCompare(b.k)), m = L.find(t => t.env !== 'home') || L[0], o = L.filter(t => t !== m);
+  const p = xPlan(), L = XES.map(e => p[e]).filter(Boolean).sort((a, b) => a.k.localeCompare(b.k)), m = L.find(t => t.env !== 'home') || L[0], o = L.filter(t => t !== m);
   if (p.race) { return `<article class="card xnext"><span class="eyebrow">Prochain test</span><h3>Après ta course</h3><p>Compétition ${xDay(p.race)} : garde ton énergie.</p></article>`; }
   if (!m) return `<article class="card xnext"><span class="eyebrow">Prochain test</span><h3>Tout est à jour</h3><p>Rien à tester pour l'instant.</p></article>`;
-  return `<article class="card xnext"><span class="eyebrow">Prochain test</span><h3>${esc(m.n)}</h3><p>Pour ${esc(m.why)}.</p><p class="w">${esc(cap(xDay(m.k)))}, ${XENV[m.env][1]} · ${m.min} min</p>
+  return `<article class="card xnext"><span class="eyebrow">Prochain test</span><h3>${esc(m.n)}</h3><p>Pour ${esc(m.why)}.</p><p class="w">${esc(cap(xDay(m.k)))}, ${esc(xWhere(m))} · ${m.min} min</p>
     <button type="button" class="btn" ${m.attr}>Ouvrir le test</button>
-    ${o.map(t => `<button type="button" class="xoth" ${t.attr}>${xIc(XENV[t.env][0])}<span><b>${esc(t.n)}</b><small>${esc(cap(xDay(t.k)))}, ${XENV[t.env][1]} · ${t.min} min</small></span>${ICON.chev}</button>`).join('')}
+    ${o.map(t => `<button type="button" class="xoth" ${t.attr}>${xIc(XENV[t.env][0])}<span><b>${esc(t.n)}</b><small>${esc(cap(xDay(t.k)))}, ${esc(xWhere(t))} · ${t.min} min</small></span>${ICON.chev}</button>`).join('')}
     <button type="button" class="xoth all" data-xplan><span><b>Mon rythme de tests</b></span>${ICON.chev}</button><button type="button" class="xoth all" data-xadapt><span><b>Adapter mes séances à mes tests</b></span>${ICON.chev}</button></article>`;
 }
 function xPlanPane() {
-  openPane({title: 'Mon rythme de tests', render: () => { const p = xPlan(); return `${[['gym', 'En salle, au début de la muscu'], ['trk', 'Sur la piste, au début de la séance'], ['home', 'À la maison, un jour d\'entraînement']].map(([e, n]) => `<div class="sec-label">${n}</div><div class="list xlist">${XPL.filter(x => x[1] === e).map(([id, , ev, min, attr, nm, why, f]) => { const l = f(), t = p[e]?.id === id ? p[e] : null, no = id === 'react' && p.sore; return `<button type="button" class="rowbtn xr nx" ${attr}><span class="xm"><b>${esc(nm)}</b><span class="meta">${no ? 'en pause : tibias ou mollets sensibles' : `${ev === 7 ? 'chaque semaine' : ev === 28 ? 'chaque mois' : 'toutes les ' + ev / 7 + ' semaines'} · ${min} min`}</span></span><span class="xval">${t ? `<em>${esc(xDay(t.k))}</em>` : l ? esc(xAgo(l)) : '–'}</span>${ICON.chev}</button>`; }).join('')}</div>`).join('')}
-    <div class="sec-label">La règle</div><div class="card xfilm"><table><tr><td>Peu de tests</td><td>un par lieu et par semaine, au plus</td></tr><tr><td>Course</td><td>aucun test les 2 jours d'avant</td></tr><tr><td>Tibias</td><td>aucun rebond s'ils sont sensibles</td></tr><tr><td>Dos</td><td>le max se teste au hip thrust</td></tr></table></div>`; }});
+  openPane({title: 'Mon rythme de tests', render: () => { const p = xPlan(); return `${[['gym', 'En salle, au début de la muscu'], ['trk', 'Sur la piste, au début de la séance'], ['film', 'Sauts filmés, hors séance'], ['home', 'À la maison, un jour d\'entraînement']].map(([e, n]) => XPL.some(x => xEnvOf(x[0], x[1]) === e) ? `<div class="sec-label">${n}</div><div class="list xlist">${XPL.filter(x => xEnvOf(x[0], x[1]) === e).map(([id, , ev, m0, attr, nm, why, f]) => { const min = xMinOf(id, m0); const l = f(), t = p[e]?.id === id ? p[e] : null, no = id === 'react' && p.sore; return `<button type="button" class="rowbtn xr nx" ${attr}><span class="xm"><b>${esc(nm)}</b><span class="meta">${no ? 'en pause : tibias ou mollets sensibles' : `${ev === 7 ? 'chaque semaine' : ev === 28 ? 'chaque mois' : 'toutes les ' + ev / 7 + ' semaines'} · ${min} min`}</span></span><span class="xval">${t ? `<em>${esc(xDay(t.k))}</em>` : l ? esc(xAgo(l)) : '–'}</span>${ICON.chev}</button>`; }).join('')}</div>` : '').join('')}
+    <div class="sec-label">Sauts filmés, My Jump</div><div class="btnrow two">${[['out', 'Hors séance'], ['in', 'Dans la séance']].map(([v, n]) => `<button type="button" class="btn${(v === 'in') === xFilmIn() ? '' : ' ghost'}" data-xfilm="${v}" aria-pressed="${(v === 'in') === xFilmIn()}">${n}</button>`).join('')}</div>
+    <div class="sec-label">La règle</div><div class="card xfilm"><table><tr><td>Peu de tests</td><td>un par lieu et par semaine, au plus</td></tr><tr><td>Séance dure</td><td>le test va dans une séance plus légère</td></tr><tr><td>Course</td><td>aucun test les 2 jours d'avant</td></tr><tr><td>Tibias</td><td>aucun rebond s'ils sont sensibles</td></tr><tr><td>Dos</td><td>le max se teste au hip thrust</td></tr></table></div>`; }});
 }
 // Dans Training : le test du jour, au début de la bonne séance ; celui de la maison à part.
 function xDue(kind) { try { const e = kind === 'track' ? 'trk' : kind, t = xPlan()[e]; if (!t || t.k !== TODAY || xPlan().race) return ''; return `<button type="button" class="card xdue" ${t.attr}>${xIc(XENV[e][0])}<span><small>${e === 'home' ? 'Test à la maison, hors séance' : 'Test, juste après l\'échauffement'}</small><b>${esc(t.n)}</b></span><i>${t.min} min</i></button>`; } catch (e) { return ''; } }
@@ -200,10 +259,10 @@ function xForCoach() {
   const mo = mobState(); if (mo) L.push(`Mobilité (${mo.date}) : ${mo.s} % · ` + mo.Z.map(z => `${z.n} G ${fx(z.G)}° (${z.pG} %) D ${fx(z.D)}° (${z.pD} %)`).join(' ; ') + '.');
   const u = ['G', 'D'].map(s => jLast('cmju', s)); if (u.every(Boolean)) L.push(`CMJ une jambe : gauche ${fx(+u[0].h, 1)} cm, droite ${fx(+u[1].h, 1)} cm.`);
   const eq = xLastT('equi'), fr = xLastT('frais'), jeu = xLastT('jeu'); if (eq) L.push(`Équilibre (${eq.date}) : gauche ${fx(eq.G, 1)}°, droite ${fx(eq.D, 1)}° d'oscillation.`); if (fr) L.push(`Fraîcheur (${fr.date}) : ${fx(fr.h, 1)} cm, ${fraWord(fr).toLowerCase()}.`); if (jeu) L.push(`Réaction (${jeu.date}) : ${Math.round(jeu.med)} ms.`);
-  const p = xPlan(); L.push('Prochains tests prévus par l\'appli : ' + (['gym', 'trk', 'home'].map(e => p[e] && `${p[e].k} ${p[e].n} (id « ${p[e].id} »)`).filter(Boolean).join(' ; ') || 'aucun') + '.');
+  const p = xPlan(); L.push('Prochains tests prévus par l\'appli : ' + (XES.map(e => p[e] && `${p[e].k} ${p[e].n} (id « ${p[e].id} », ${xWhere(p[e])})`).filter(Boolean).join(' ; ') || 'aucun') + '.');
   return L.join('\n');
 }
-const xCoachRule = 'Sers-toi de ces tests : travaille d\'abord le point faible, entretiens le point fort, corrige les écarts gauche / droite et les zones raides. Tu peux demander des tests dans le bloc json, avec un champ "tests" : [{"id":"cmj","date":"AAAA-MM-JJ","why":"…"}]. Identifiants : ' + XPL.map(x => x[0]).join(', ') + '. Peu de tests : un par lieu et par semaine au plus.';
+const xCoachRule = 'Sers-toi de ces tests : travaille d\'abord le point faible, entretiens le point fort, corrige les écarts gauche / droite et les zones raides. Tu peux demander des tests dans le bloc json, avec un champ "tests" : [{"id":"cmj","date":"AAAA-MM-JJ","why":"…"}]. Identifiants : ' + XPL.map(x => x[0]).join(', ') + '. Peu de tests : un par lieu et par semaine au plus. Mets le test au début d\'une séance pas trop dure, jamais le lendemain d\'une grosse séance. Les sauts filmés (cmj, cmju, react) se font hors séance, un jour calme.';
 // Les séances déjà prévues, à revoir après des tests : la demande complète, à coller dans Claude (skill prepa-physique).
 function xFuture() { const out = []; for (let i = 1; i <= 60; i++) { const k = addDays(TODAY, i), p = planForK(k, 'gym'); if (p && (p.items || []).length) out.push(`${k} · salle ${S.tset?.gymPlan?.[p.id] || 'non notée'} · ${p.name} : ` + p.items.filter(it => it.ex !== 'warmup').map(it => `${it.ex} ${it.sets || ''}×${Array.isArray(it.reps) ? it.reps.join('/') : it.reps || ''}${it.u === 's' ? ' s' : ''}${it.pct ? ' à ' + it.pct + ' %' : it.kg ? ' à ' + it.kg + ' kg' : ''}`).join(', ')); } return out; }
 function xAdapt() {

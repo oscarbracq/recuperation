@@ -17,7 +17,7 @@ function liveItemMin(it, i) {
 }
 // Le plan minute par minute, depuis « Commencer la séance » : l'échauffement d'abord, puis chaque exercice.
 function livePlanT() {
-  const L = S.live; let t = L.warm ? warmMin(L.warm) : 0; const out = [];
+  const L = S.live; let t = (L.warm ? warmMin(L.warm) : 0) + (typeof xLiveMin === 'function' ? xLiveMin() : 0); const out = [];
   L.items.forEach((it, i) => { const a = t; t += liveItemMin(it, i); out.push({a, b: t}); });
   return {list: out, total: t + (L.cool?.min || 0)};
 }
