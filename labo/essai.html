@@ -2883,10 +2883,11 @@ html.one :is(#f-view,.gv-f-view,#t-view,.gv-t-view,#v-today,.gv-v-today)>header.
 .rpk{--mc:var(--accent);margin:10px 0 30px}.rpk .n{height:30px}.rpk .n span{bottom:9px;font-size:1.0625rem;font-weight:700;white-space:nowrap}.rpk .n small{font-size:.8125rem;font-weight:500;color:var(--fg2)}.rpk .n i{height:6px}.rpk .t{height:14px;border-radius:7px}.rpk .t .v{border-radius:7px 2px 2px 7px}
 .jr{display:grid;grid-template-columns:20px repeat(7,minmax(0,1fr)) 20px;gap:5px;align-items:center;margin:12px -8px 14px}
 .jrw{display:grid;place-items:center;width:32px;height:64px;margin:0 -6px;padding:0;border:0;background:none;color:var(--fg);cursor:pointer}.jrw:disabled{opacity:.25}.jrw svg,.rpday .daynav svg{display:block;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}.jrw svg{width:15px;height:15px}
-.jrc{position:relative;isolation:isolate;height:66px;min-width:0;padding:0;border:0;border-radius:14px;overflow:hidden;background:#17181b;color:#fff;font:inherit;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;cursor:pointer;transition:transform .12s ease}.jrc:active:not(:disabled){transform:scale(.94)}
+.jrc{position:relative;isolation:isolate;height:66px;min-width:0;padding:0;border:2px solid color-mix(in srgb,var(--fg) 42%,transparent);border-radius:14px;overflow:hidden;background:#17181b;background-clip:padding-box;color:#fff;font:inherit;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;cursor:pointer;transition:transform .12s ease}.jrc:active:not(:disabled){transform:scale(.94)}
 .jrc span{font-size:.75rem;font-weight:500;line-height:1;opacity:.86}.jrc b{font:700 .9375rem/1 var(--font);letter-spacing:-.02em;font-variant-numeric:tabular-nums}.jrc b small{font-size:.6875rem;margin-left:1px}.jrc.jrr b{font-size:.6875rem;font-weight:600;letter-spacing:0;opacity:.72}.jrc:disabled{opacity:.5;cursor:default}
 .jrc i{position:absolute;z-index:-1;left:0;right:0;bottom:0;height:var(--v);background:color-mix(in srgb,var(--accent) 74%,#000)}.jrc i svg{position:absolute;left:0;bottom:calc(100% - .5px);width:200%;height:5px}.jrc i path{fill:color-mix(in srgb,var(--accent) 74%,#000)}
-.jrc.now span{padding:3px 6px;margin:-3px 0;border-radius:8px;background:#fff;color:#111;opacity:1;font-weight:700}.jrc.sel{outline:2.5px solid var(--fg);outline-offset:1.5px}
+.jrc.now span{padding:3px 6px;margin:-3px 0;border-radius:8px;background:#fff;color:#111;opacity:1;font-weight:700}[data-theme="light"] .jrc{border-color:#fff}.jr .jrc.sel{border-color:var(--fg);border-width:3px}[data-theme="light"] .jr .jrc.sel{border-color:#fff;border-width:2px;box-shadow:0 0 0 2px var(--fg)}
+.rqb{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;border:0;color:var(--fg);font:inherit;font-size:.875rem;text-align:left;cursor:pointer}.rqb span{flex:1}.rqb b{display:block;margin-top:3px}.rqb svg{flex:none;width:16px;height:16px}.rqc{margin-top:0;margin-bottom:10px}.rqc>small{color:var(--fg2)}.rqc .ott{display:block;margin:4px 0}.rqc p{margin:4px 0 10px}
 .jrc.in i{animation:jrup 1.1s cubic-bezier(.25,.9,.3,1) var(--dl,0ms) both}.jrc.in i svg{animation:jrwv 1.5s cubic-bezier(.2,.6,.4,1) var(--dl,0ms) both}@keyframes jrup{from{height:var(--f)}}@keyframes jrwv{from{transform:translateX(-50%)}}
 @media (prefers-reduced-motion:reduce){.jrc.in :is(i,i svg){animation:none}}
 .gkc{display:grid;grid-template-columns:48px 1fr 48px;align-items:center;margin-top:16px;text-align:center}.gkc button{display:grid;place-items:center;width:48px;height:48px;padding:0;border:0;border-radius:50%;background:var(--card2);color:var(--fg);cursor:pointer}.gkc button:disabled{opacity:.3}.gkc svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}.gkc b{display:block;font:700 2rem/1.1 var(--display);letter-spacing:-.03em;font-variant-numeric:tabular-nums}.gkc span{font-size:.875rem;color:var(--fg2)}
@@ -4318,7 +4319,8 @@ function musAlerts() {
   const st = musState(), out = [];
   for (const x of st.filter(x => x.pct >= 100).sort((a, b) => b.pct - a.pct)) out.push({z: 'bad', k: x.k, t: `${x.n} à ${Math.round(x.pct)} % de ta limite sur 7 jours : allège ${x.k === 'hams' || x.k === 'calves' || x.k === 'psoas' ? 'la vitesse max et la pliométrie' : 'les exercices qui le chargent'} jusqu'à ce qu'il redescende.`});
   for (const x of st.filter(x => x.pct >= 75 && x.pct < 100 && x.fatPct >= 80)) out.push({z: 'mid', k: x.k, t: `${x.n} encore chargés des derniers jours (${Math.round(x.pct)} %) : pas de séance lourde dessus demain.`});
-  for (const b of musBalance(st).filter(b => b.off)) out.push({z: 'mid', t: `Déséquilibre ${b.n.toLowerCase()} (${fx(b.r, 2)}) : rééquilibre dans les prochaines séances.`});
+  if (typeof rqList === 'function') out.push(...rqList().map(a => ({z: 'mid', rq: a, t: a.t})));
+  else for (const b of musBalance(st).filter(b => b.off)) out.push({z: 'mid', t: `Déséquilibre ${b.n.toLowerCase()} (${fx(b.r, 2)}) : rééquilibre dans les prochaines séances.`});
   return out;
 }
 function bodyCard() {
@@ -4331,7 +4333,7 @@ function bodyCard() {
     <div class="mbody">${musFigure('front', per, sel)}${musFigure('back', per, sel)}</div>
     <div class="mlegend">${[[0, 'sous 50 %'], [50, '50 à 70 %'], [70, '70 à 100 %'], [100, 'au-delà']].map(([v, t]) => `<span><i style="background:${musCol(v)}"></i>${t}</span>`).join('')}</div>
     ${d ? `<p class="small" style="margin:10px 4px 0"><b>${esc(MUSI[sel].n)}</b> · ${Math.round(d.pct)} % de ta limite${d.ex.length ? ' · ' + d.ex.slice(0, 4).map(e => esc(exOf(e).n)).join(', ') : ' · pas travaillé sur la période'}</p>` : '<p class="small muted" style="margin:10px 4px 0;text-align:center">Touche un muscle pour le détail.</p>'}
-    ${al.slice(0, 3).map(a => `<p class="malert ${a.z}">${esc(a.t)}</p>`).join('')}</div>`;
+    ${al.slice(0, 3).map(a => a.rq ? rqBtn(a.rq) : `<p class="malert ${a.z}">${esc(a.t)}</p>`).join('')}</div>`;
 }
 
 /* ---------- home: where the three parts meet, in six short lines; each one says why ---------- */
@@ -17474,7 +17476,7 @@ async function osSaveApp(patch) {
 // La version de cette page, écrite à la construction. Une appli restée ouverte en arrière-plan ne se recharge jamais seule :
 // au retour dans l'appli (et 4 s après l'ouverture), on regarde la version en ligne. Plus récente : on recharge, une seule fois
 // par version, et jamais quand une page est ouverte, qu'on filme ou qu'on écrit (même règle que le changement de jour).
-const OS_VER = '234'; let OS_CHK = 0;
+const OS_VER = '235'; let OS_CHK = 0;
 async function osFresh() {
   if (document.hidden || !/^\d+$/.test(OS_VER) || Date.now() - OS_CHK < 6e4) return; OS_CHK = Date.now();
   try {
@@ -22250,6 +22252,72 @@ function jrTrain(k) {
 document.addEventListener('click', e => {
   const b = e.target.closest?.('[data-jr]'); if (!b || b.disabled) return; const [m, k] = b.dataset.jr.split('|');
   if (m === 'N') { S.fday = k > TODAY ? TODAY : k; renderMod(); } else if (m === 'T') { S.tday = k === TODAY ? null : k; renderMod(); } else { S.rday = k >= TODAY ? null : k; render(); }
+});
+
+/* ================= Rééquilibre et prévention (v235, décembre 2026) =================
+   Le message sous « Ton corps » dit ce qui penche et ce qui est prévu pour le corriger. Un toucher ouvre l'exercice : déjà
+   dans une séance à venir, ou à ajouter à la fin de la prochaine. Rien ne change sans qu'Oscar touche « Ajouter ».
+   Règles du skill prepa-physique (points-faibles.md, parties 2 et 3) : une donnée ou rien, 1 ou 2 exercices de fin, léger à
+   moyen, 2 à 3 répétitions en réserve, faisable dans la salle, rien sur une zone douloureuse ni sur un muscle déjà chargé. */
+var RQSEL = {m: null, src: ''};
+// Exercices de fin par muscle, du plus utile au moins utile.
+function rqEx(m) {
+  return ({hams: ['legcurl1', 'hamiso', 'hambridge', 'ballcurl'], quads: ['legext1', 'spanish', 'stepup'], glutes: ['slhipthrust', 'hipthrust', 'stepup'], adduct: ['copenshort', 'adductor', 'cableadd', 'addsqueeze'], gmed: ['hipabd', 'sideplankabd', 'monster'],
+    psoas: ['psoasmarch', 'psoashold', 'hipflex'], tib: ['tibkb', 'tib'], calves: ['slcalf', 'isocalf', 'seatcalf'], soleus: ['seatcalf', 'soleusbent'], erect: ['birddog'], abs: ['deadbug', 'pallofiso', 'sideplank'],
+    rhomb: ['chestrow', 'facepull', 'pullapart'], pecs: ['pushup', 'dbbench', 'machinechest'], bi: ['curl', 'chinup'], tri: ['triext', 'pushup']})[m] || [];
+}
+// Un muscle « visé » est travaillé par ces muscles de l'appli (le dos : rhomboïdes ou grand dorsal).
+function rqHit(ex, m) { const c = musCoef(ex); return (m === 'rhomb' ? Math.max(c.rhomb || 0, c.lats || 0) : m === 'calves' ? Math.max(c.calves || 0, c.soleus || 0) : m === 'abs' ? Math.max(c.abs || 0, c.transv || 0, c.obl || 0) : c[m] || 0) >= .75; }
+// Les deux côtés de chaque équilibre : [nom, muscle à travailler s'il est en retard].
+function rqPairs() {
+  return {'Ischios / quadriceps': [['Ischios', 'hams'], ['quadriceps', 'quads']], 'Fessiers / psoas': [['Fessiers', 'glutes'], ['psoas', 'psoas']], 'Adducteurs / moyen fessier': [['Adducteurs', 'adduct'], ['moyen fessier', 'gmed']], 'Mollets / tibial antérieur': [['Mollets', 'calves'], ['tibial antérieur', 'tib']],
+    'Lombaires / abdominaux': [['Lombaires', 'erect'], ['abdominaux', 'abs']], 'Dos / pectoraux': [['Dos', 'rhomb'], ['pectoraux', 'pecs']], 'Biceps / triceps': [['Biceps', 'bi'], ['triceps', 'tri']]};
+}
+// Toutes les activités comptent, même si la page est réglée sur « Muscu ».
+function rqAll(fn) { const sv = S.msrc; S.msrc = 'all'; try { return fn(); } finally { S.msrc = sv; } }
+function rqList() {
+  return rqAll(() => { const P = rqPairs(), lim = Object.fromEntries(MPAIRS.map(x => [x[0], x]));
+    return musBalance().filter(b => b.off && P[b.n]).map(b => { const [A, B] = P[b.n], low = b.r < lim[b.n][3], big = low ? B : A, sm = low ? A : B, r = low ? (b.r > 0 ? 1 / b.r : 9) : b.r;
+      return {m: sm[1], n: cap(sm[0]), r, t: `${cap(sm[0])} en retard : ${r >= 9 ? 'beaucoup' : fx(r, 1) + ' ×'} moins de travail que ${/^(dos|psoas|moyen|tibial)/i.test(big[0]) ? 'le' : 'les'} ${big[0].toLowerCase()} en 7 jours.`}; }).sort((a, b) => b.r - a.r); });
+}
+function rqDays() { return Array.from({length: 10}, (_, i) => addDays(TODAY, i)).map(k => ({k, p: kindDone(k, 'gym') ? null : planForK(k, 'gym')})).filter(x => x.p); }
+// Un exercice ciblé : de la liste, ou qui charge fort ce muscle et un autre au plus (un squat bulgare ne « rééquilibre » pas le moyen fessier).
+function rqAim(ex, m) { return rqHit(ex, m) && (rqEx(m).includes(ex) || Object.values(musCoef(ex)).filter(v => v >= .75).length <= 2); }
+// Déjà prévu dans les 7 jours ? La première séance qui travaille ce muscle.
+function rqPlanned(m) { for (const {k, p} of rqDays()) { if (k > addDays(TODAY, 6)) break; const it = (p.items || []).find(x => x.ex !== 'warmup' && rqAim(x.ex, m)); if (it) return {k, p, it}; } return null; }
+// La prochaine séance qu'on peut modifier, et les exercices possibles dans sa salle.
+function rqNext() { const x = rqDays().find(d => S.plans?.[d.p.id]); return x ? {...x, gym: S.tset?.gymPlan?.[x.p.id] || 'dmarcq'} : null; }
+// Deux ajouts au plus par séance : au-delà, la fin de séance prend trop de place.
+function rqFull(nx) { return (nx?.p.items || []).filter(i => i.rq).length >= 2; }
+function rqOpts(m) {
+  const nx = rqNext(); if (!nx || rqFull(nx)) return [];
+  const have = new Set((nx.p.items || []).map(i => i.ex)), pct = rqAll(() => Object.fromEntries(musState().map(x => [x.k, x.pct])));
+  return rqEx(m).filter(id => EXI[id] && !have.has(id) && gymHas(nx.gym, id) && !painFor(id) && (pct[m] || 0) < 85).slice(0, 3);
+}
+function rqDose(id) { return {ex: id, sets: 2, reps: exOf(id).u === 's' ? 20 : 12, rest: 60}; }
+function rqBtn(a) {
+  const pl = rqPlanned(a.m), o = pl ? null : rqOpts(a.m)[0], nx = o ? rqNext() : null;
+  const sub = pl ? `Déjà prévu ${fmtShort(pl.k)} : ${exOf(pl.it.ex).n}` : o ? `À ajouter ${fmtShort(nx.k)} : ${exOf(o).n}` : '';
+  return `<button type="button" class="malert mid rqb${pl ? ' ok' : ''}" data-rq="${a.m}"><span>${esc(a.t)}${sub ? `<b>${esc(sub)}</b>` : ''}</span>${ICON.chev}</button>`;
+}
+function rqPane(m) { RQSEL.m = m; openPane({title: 'Rééquilibre', render: rqHtml}); }
+function rqItem(it) { return `${it.sets || 2} × ${it.reps || 12}${(it.u || exOf(it.ex).u) === 's' ? ' s' : ''}`; }
+function rqHtml() {
+  const a = rqList().find(x => x.m === RQSEL.m), pl = rqPlanned(RQSEL.m), nx = rqNext(), mine = pl && pl.p.items.find(i => i.rq && i.ex === pl.it.ex), L = pl ? [] : rqOpts(RQSEL.m);
+  const row = (ex, k, p, it) => `<div class="card rqc"><small>${esc(cap(fmtShort(k)))} · ${esc(p.name)}</small><b class="ott">${esc(exOf(ex).n)}</b><p>${esc(rqItem(it))}${it.pct ? ` · ${it.pct} %` : ''}</p>${exOf(ex).d ? `<p class="small muted">${esc(exOf(ex).d)}</p>` : ''}`;
+  return `${a ? `<div class="card" style="margin-top:14px"><p style="margin:0">${esc(a.t)}</p></div>` : ''}
+    ${pl ? `<div class="sec-label">${mine ? 'Ajouté' : 'Déjà prévu, rien à faire'}</div>${row(pl.it.ex, pl.k, pl.p, pl.it)}<button type="button" class="btn" data-rqsee="${esc(pl.p.id)}">Voir la séance</button>${mine ? `<button type="button" class="btn ghost" style="margin-top:8px" data-rqdel="${esc(pl.p.id)}|${esc(pl.it.ex)}">Annuler</button>` : ''}</div>`
+      : L.length ? `<div class="sec-label">À la fin de ta prochaine séance</div>${L.map(id => `${row(id, nx.k, nx.p, rqDose(id))}<button type="button" class="btn" data-rqadd="${id}">Ajouter</button></div>`).join('')}`
+      : `<div class="card" style="margin-top:14px"><p style="margin:0">${!nx ? 'Pas de séance de muscu à venir.' : rqFull(nx) ? 'Ta prochaine séance a déjà 2 exercices ajoutés.' : rqEx(RQSEL.m).some(id => painFor(id)) ? 'Douleur notée sur cette zone : on attend.' : 'Rien à ajouter à ta prochaine séance.'}</p></div>`}`;
+}
+async function rqSave(p, items) { const q = {...p, items, updatedAt: new Date().toISOString()}; S.plans = {...S.plans, [p.id]: q}; await dbSet('plans/' + p.id, q); renderMod(true); paneRender(); }
+document.addEventListener('click', async e => {
+  const at = q => e.target.closest?.(q); let b;
+  if ((b = at('[data-rq]'))) { rqPane(b.dataset.rq); return; }
+  if ((b = at('[data-rqsee]'))) { const id = b.dataset.rqsee; closeAllPanes(); setTimeout(() => { const x = document.createElement('button'); x.dataset.tplanv = id; x.hidden = true; $('#t-view').append(x); x.click(); x.remove(); }, 350); return; }
+  if ((b = at('[data-rqadd]'))) { const nx = rqNext(); if (!nx) return; const a = rqList().find(x => x.m === RQSEL.m);
+    await rqSave(nx.p, [...nx.p.items, {...rqDose(b.dataset.rqadd), rq: 1, note: 'Rééquilibre, léger : garde 2 à 3 répétitions.'}]); toast(`Ajouté ${fmtShort(nx.k)}`); return; }
+  if ((b = at('[data-rqdel]'))) { const [id, ex] = b.dataset.rqdel.split('|'), p = S.plans?.[id]; if (!p) return; await rqSave(p, p.items.filter(i => !(i.rq && i.ex === ex))); toast('Retiré'); }
 });
 
 /* ================= Page Tests : à gauche de l'Accueil (bêta, décembre 2026) =================
