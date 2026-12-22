@@ -6,8 +6,8 @@
 function formCheck() {
   const sig = [], add = (v, t) => sig.push({v, t});
   try {
-    const kG = lastKey('hrv'), r = kG && (kG === TODAY || kG === addDays(TODAY, -1)) ? recovery(kG) : null;
-    if (r?.score != null) { const z = zoneOf(r.score); add(z === 'bad' ? -2 : z === 'warn' ? -1 : 1, `Récupération ${Math.round(r.score)} %`); }
+    const kG = lastKey('hrv'), r = kG && (kG === TODAY || kG === addDays(TODAY, -1)) ? recovery(kG, true) : null; // la physiologie seule : le ressenti est compté juste après
+    if (r?.score != null) { const z = zoneOf(r.score); add(z === 'bad' ? -2 : z === 'warn' ? -1 : 1, `Physiologie ${Math.round(r.score)} %`); }
     const sl = +G(TODAY, 'sleepS') || 0; if (sl) { const h = sl / 3600; if (h < 7) add(-1, `Nuit courte : ${fx(h, 1)} h`); else if (h >= 8.5) add(1, `Nuit complète : ${fx(h, 1)} h`); }
   } catch (e) {}
   const m = S.manual?.[TODAY] || {}, w = m.well || {};
