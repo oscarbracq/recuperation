@@ -1,0 +1,27 @@
+/* ---------- v236 : une assiette en photo, dans l'appli (labo/one-plate.js) ---------- */
+/* la caméra */
+.asicam .olhud{min-height:0;gap:14px;padding:12px 20px 26px}.asicam .olhud p{color:#fff;font-weight:600}
+.asicam .olbox{border-radius:22px}
+.asig{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;fill:none;stroke:rgba(255,255,255,.85);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:stroke .25s ease}
+.asig circle{stroke-dasharray:7 8}.olbox.flat .asig{stroke:#34D17B}
+.asib{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px}.asib>button:first-child{justify-self:start;min-height:48px;padding:0 18px;border-radius:24px;background:rgba(255,255,255,.16);color:#fff;font-weight:600;font-size:.9375rem}
+.asis{width:74px;height:74px;border-radius:50%;background:#fff;box-shadow:0 0 0 4px #000,0 0 0 7px #fff;transition:transform .1s ease-out}.asis:active{transform:scale(.9)}
+.olbox.snap::after{content:"";position:absolute;inset:0;background:#fff;animation:asisnap .28s ease-out forwards}
+@keyframes asisnap{from{opacity:.9}to{opacity:0}}
+/* une assiette : la photo, ce qui est lu, les corrections */
+.asi{margin-top:16px}.card.asic{display:flex;align-items:center;gap:12px;padding:10px 4px 10px 10px;margin:0 0 8px}
+.asip{flex:none;display:flex;position:relative}.asip :is(img,i){display:block;width:68px;height:68px;border-radius:16px;object-fit:cover;background:var(--card2)}.asip :is(img,i)+img{margin-left:-46px;box-shadow:0 0 0 2px var(--card)}
+.asit{flex:1;min-width:0;line-height:1.3}.asic>.asit:first-child{padding:4px 0 4px 8px}.asit b{display:block;font-size:1.0625rem}.asit span{display:block;margin-top:2px;font-size:.9375rem;font-variant-numeric:tabular-nums}.asit small{display:block;margin-top:2px;font-size:.8125rem;color:var(--fg2)}.asic>.rpx{align-self:stretch;place-items:center;padding:0}
+.asic.big{flex-wrap:wrap;padding:10px 4px 6px 10px}.asic.big .asip{flex:1 0 100%;padding-right:6px;gap:6px}.asic.big .asip :is(img,i){flex:1;width:0;height:min(58vw,300px);margin:0!important;box-shadow:none;border-radius:18px}.asic.big .asit{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding-left:6px}.asic.big .asit span{margin:0;color:var(--fg2)}
+.asic.run .asip{overflow:hidden;border-radius:18px}.asic.run .asip::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.5) 50%,transparent 65%);background-size:260% 100%;animation:asirun 1.5s linear infinite}
+@keyframes asirun{from{background-position:130% 0}to{background-position:-130% 0}}
+.asi .rpl .meta+.meta{margin-top:1px}.asie{margin:0 0 8px;padding:0 12px;font-size:.9375rem}.asie b{display:block;color:var(--bad);font-weight:600}.asie small{display:block;margin-top:2px;font-size:.75rem;color:var(--fg2);overflow-wrap:anywhere}.asie .btn{margin-top:10px}
+.asiq{margin:14px 4px 0}.asiq>b{font-size:.9375rem;font-weight:600}.asiq .chipsx{margin:7px 0 0;flex-wrap:wrap;gap:7px}.asiq .chip,.asin .chip{min-height:42px;padding:8px 14px;font-size:.9375rem;background:var(--card)}.asiq .chip[aria-pressed=true]{background:var(--accent)}
+.asin{display:flex;align-items:center;gap:8px;margin-top:14px}.asin .mini-in{flex:1;min-width:0;min-height:44px;padding:8px 14px;border-radius:14px;background:var(--card);text-align:left;font-weight:500}.asin .chip{flex:none;color:var(--accent);font-weight:600}.asin .chip:disabled{opacity:.45}.btn.asi2{margin-top:10px}
+.asiok{position:sticky;bottom:0;z-index:4;margin:14px -4px 0;padding:10px 4px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 26%)}.list.asil{margin-top:22px}.asil .row{width:100%;text-align:left}.asil .row+.row{border-top:1px solid var(--line)}html.one :is(.asil,.asid) .l .hint{display:block;margin-top:2px;font-size:.8125rem;color:var(--fg2)}
+.card.asiz{margin-top:14px;display:grid;gap:12px;text-align:center}.asiz .rpall{justify-self:center;padding:10px}
+/* la clé */
+.card.asik{margin-top:14px;padding:18px 16px}.asik .btn{margin-top:16px}.asik .asin .mini-in,.asik .asin .chip{background:var(--card2)}.asisay{margin-top:12px;font-size:.9375rem;line-height:1.35}.asisay:empty{display:none}.asisay b{display:block;font-weight:600}.asisay small{display:block;margin-top:3px;font-size:.75rem;color:var(--fg2);overflow-wrap:anywhere}
+@media (min-width:980px){.asic.big .asip :is(img,i){height:300px}}
+@media (orientation:landscape) and (max-height:560px){.asib{grid-template-columns:1fr;justify-items:center}.asib>button:first-child{justify-self:center;order:2}}
+@media (prefers-reduced-motion:reduce){.asic.run .asip::after{animation:none;background:rgba(255,255,255,.25)}.olbox.snap::after{animation-duration:.01s}}

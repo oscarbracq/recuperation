@@ -3,8 +3,7 @@
      Elles viennent de la science, de son poids et de sa journée, pas de ce qu'il mange d'habitude :
      protéines 1,6 / 2 / 2,4 g/kg (Morton 2018, Jäger 2017) ; lipides 20 / 28 / 35 % des kcal (Thomas 2016) ;
      glucides : le reste des kcal, dès 3 g/kg (Burke 2019). La répartition entre les repas est notre choix, pas une norme.
-   · Une assiette : la photo est lue par Claude dans une page privée (abonnement, aucune API payante), puis revient ici. */
-const RP_URL = 'https://claude.ai/artifact/EtcK6Ap7C7QZsBrvcXDbZZ';
+   · Une assiette en photo : labo/one-plate.js. */
 const RPS = {m: null, L: []};
 const RPC = {p: ['Protéines', '#E0352B'], c: ['Glucides', '#2F7BF5'], f: ['Lipides', '#E8900A']};
 // Ce qu'une séance FAITE a coûté : la montre, sinon son ressenti et sa durée (carnet ou note du jour). 0 = rien de mesuré.
@@ -135,70 +134,16 @@ function repPane(m) {
     return `<div class="card rpcard"><div class="rph"><b>${fx(t.kcal)}<small> / ${fx(fuelGoal(k).kcal)} kcal</small></b><span>${a ? tfr(a) : ''}${later ? ' · prévu' : ''}${k === TODAY ? '' : ' · ' + esc(fmtShort(k))}</span></div>${repBars(t, G, null, later, true)}</div>
       <div class="rph2"><span class="sec-label">Dans ce repas</span>${repOff(L, m)}</div>
       ${L.length ? repList(L) : `<div class="list"><p class="rpnone">Rien pour l'instant.</p>${pl ? `<button type="button" class="addbtn" data-fplanmeal="${m}">Remettre le ${esc(lab)} du plan</button>` : ''}${y ? `<button type="button" class="addbtn" data-fcopy="${m}">Reprendre celui de la veille</button>` : ''}</div>`}
-      <div class="btnrow two rpbtn"><button type="button" class="btn ghost" data-fadd="${m}">Ajouter un aliment</button><button type="button" class="btn" data-rpplate="${m}">Ajouter une assiette</button></div>
+      <div class="btnrow two rpbtn"><button type="button" class="btn ghost" data-fadd="${m}">Ajouter un aliment</button><button type="button" class="btn" data-rpplate="${m}">${asiBasket(k, m).length ? 'Finir l\'assiette' : 'Ajouter une assiette'}</button></div>
       <details class="card xfilm" style="margin-top:14px"><summary>D'où viennent ces repères</summary><table><tr><td>Ce repas</td><td>${esc(G.why)}</td></tr>${D.tr ? `<tr><td>Trait rouge</td><td>l'optimal avec ton entraînement, ${fx(D.extra)} kcal de plus aujourd'hui</td></tr>` : ''}<tr><td>Protéines</td><td>1,6 à 2,4 g par kilo et par jour, partagées entre les repas</td></tr><tr><td>Glucides</td><td>dès 3 g par kilo, plus autour des séances</td></tr><tr><td>Lipides</td><td>20 à 35 % des calories, moins juste avant une séance</td></tr><tr><td>Ta journée</td><td>${fx(D.kcal)} kcal, pour ${fx(D.w, 1)} kg</td></tr></table></details>`; }});
 }
 
-/* ---------- ajouter une assiette ---------- */
-const RP_KEY = 'tnr-assiette';
-const rpSaved = () => { try { const o = JSON.parse(localStorage.getItem(RP_KEY) || 'null'); return o && Date.now() - o.t < 36e5 * 6 ? o : null; } catch (e) { return null; } };
-const rpKeep = () => { try { localStorage.setItem(RP_KEY, JSON.stringify({m: RPS.m, k: S.fday, L: RPS.L, t: Date.now()})); } catch (e) {} };
-const rpNum = (v, max) => Math.max(0, Math.min(max, +v || 0));
-// Le texte rendu par Claude devient des assiettes propres : seulement des noms courts et des nombres entrent dans l'appli.
-function rpParse(txt) {
-  let s = String(txt || '').trim(); const h = s.match(/assiette=([\w-]+)/);
-  if (h) try { s = new TextDecoder().decode(Uint8Array.from(atob(h[1].replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0))); } catch (e) { return null; }
-  s = s.slice(s.indexOf('{'), s.lastIndexOf('}') + 1); let j; try { j = JSON.parse(s); } catch (e) { return null; }
-  if (j?.tnr !== 'assiette' || !Array.isArray(j.plates)) return null;
-  const L = j.plates.slice(0, 8).map(p => ({n: String(p?.n || 'Assiette').slice(0, 60), pm: rpNum(p?.pm, 60), items: (Array.isArray(p?.items) ? p.items : []).slice(0, 30).map(i => ({n: String(i?.n || '').slice(0, 70), g: Math.round(rpNum(i?.g, 2000)), kcal: Math.round(rpNum(i?.kcal, 5000)), p: +rpNum(i?.p, 400).toFixed(1), c: +rpNum(i?.c, 600).toFixed(1), f: +rpNum(i?.f, 400).toFixed(1)})).filter(i => i.n && i.g > 0)})).filter(p => p.items.length);
-  return L.length ? L : null;
-}
-function rpIn(txt) { const L = rpParse(txt); if (!L) { toast('Je ne trouve pas d\'assiette dans ce texte'); return false; } RPS.L.push(...L); rpKeep(); toast(L.length > 1 ? L.length + ' assiettes reçues' : 'Assiette reçue'); return true; }
-function platePane(m) {
-  const o = rpSaved(); RPS.m = m; RPS.L = o && o.m === m && o.k === S.fday ? o.L || [] : []; rpKeep();
-  openPane({title: 'Ajouter une assiette', rep: m, plate: true, render: () => {
-    const k = S.fday, L = repItems(k, m), t = repSum(L), add = repSum(RPS.L.flatMap(p => p.items)), G = repGoal(k, m), n = RPS.L.length, pm = n ? Math.max(...RPS.L.map(p => p.pm || 0)) : 0;
-    return `<div class="card rpcard"><div class="rph"><b>${fx(t.kcal + add.kcal)}<small> / ${fx(fuelGoal(k).kcal)} kcal</small></b><span>${esc(mealLab(m, k))}${n ? `<br>dont ${fx(add.kcal)} en photo` : ''}</span></div>${repBars(t, G, n ? add : null, false, true)}${pm ? `<p class="rpwhy">Lu sur photo : vrai à ${fx(pm)} % près environ.</p>` : ''}</div>
-      ${n ? `<button type="button" class="btn" style="margin-top:12px" data-rpadd>${n > 1 ? `Ajouter les ${n} assiettes` : 'Ajouter l\'assiette'}</button>` : ''}
-      ${RPS.L.map((p, i) => `<div class="rph2"><span class="sec-label">${esc(p.n)}</span><button type="button" class="rpall" data-rppx="${i}">Retirer</button></div><div class="list rpl">${p.items.map((it, j) => `<div class="rprow"><div class="rowbtn"><span><b>${esc(it.n)}</b><span class="meta">P ${fx(it.p)} · G ${fx(it.c)} · L ${fx(it.f)} · ${fx(it.kcal)} kcal</span></span><label class="rpg"><input inputmode="numeric" value="${it.g}" data-rpg="${i}.${j}" aria-label="Grammes de ${esc(it.n)}">g</label></div><button type="button" class="rpx" data-rpix="${i}.${j}" aria-label="Retirer ${esc(it.n)}">${RPCROSS}</button></div>`).join('')}</div>`).join('')}
-      <div class="sec-label">${n ? 'Une autre assiette' : 'Ton assiette en photo'}</div>
-      <div class="xacts" style="grid-template-columns:1fr 1fr"><button type="button" data-rpgo>${xIc('vid')}<b>Photo</b><small>prendre ou importer</small></button><button type="button" data-rppaste>${xIc('imp')}<b>Coller</b><small>l'assiette copiée</small></button></div>
-      ${n ? '' : '<ol class="otl rphow"><li>Pose ta main à plat à côté de l\'assiette : elle donne la taille.</li><li>Claude estime chaque ingrédient, sauces comprises.</li><li>« Envoyer dans l\'appli » te ramène ici, avec les jauges.</li></ol>'}
-      ${L.length ? `<div class="rph2"><span class="sec-label">Déjà dans ce repas</span>${repOff(L, m)}</div>${repList(L)}` : ''}`; }});
-}
-async function rpAdd() {
-  const k = S.fday, m = RPS.m, d = structuredClone(fday(k)), n = RPS.L.length; if (!n) return; d.items ||= [];
-  for (const p of RPS.L) for (const it of p.items) d.items.push({n: it.n, g: it.g, kcal: it.kcal, p: it.p, c: it.c, f: it.f, meal: m, food: null, photo: true});
-  RPS.L = []; try { localStorage.removeItem(RP_KEY); } catch (e) {}
-  const w = saveDay(k, d); if (P.stack.at(-1)?.plate) { closePane(); if (!P.stack.length) repPane(m); } if (P.stack.at(-1)?.rep) paneRender(); await w; toast(n > 1 ? n + ' assiettes ajoutées' : 'Assiette ajoutée');
-}
-function rpOpen() {
-  rpKeep(); if (/Android/i.test(navigator.userAgent)) location.href = 'intent://' + RP_URL.replace(/^https:\/\//, '') + '#Intent;scheme=https;package=com.anthropic.claude;S.browser_fallback_url=' + encodeURIComponent(RP_URL) + ';end'; else window.open(RP_URL, '_blank', 'noopener');
-}
+/* ---------- ajouter une assiette : labo/one-plate.js ---------- */
 // Après une quantité modifiée ou un aliment ajouté : on revient à la page du repas, pas à l'écran d'avant.
 function repBack() { if (!P.stack.some(v => v.rep)) return false; while (P.stack.length && !P.stack.at(-1).rep) closePane(); return true; }
-// Une assiette qui arrive par le lien de la page Claude, ou par « Partager » : elle attend que les données soient là.
-async function rpArrive(txt) {
-  for (let i = 0; i < 240 && !(S.status === 'ready' && S.tsetReady); i++) await new Promise(r => setTimeout(r, 250));
-  if (S.status !== 'ready') return;
-  const o = rpSaved(), h = new Date().getHours(), m = o?.m || (h < 11 ? 'breakfast' : h < 15 ? 'lunch' : h < 19 ? 'snack' : 'dinner'), k = o && o.k <= TODAY ? o.k : TODAY;
-  closeAllPanes(); go('N'); setTab('today'); S.fday = k; renderMod(true); repPane(m); platePane(m); if (rpIn(txt)) paneRender();
-}
-function rpHash() { if (!/^#assiette=/.test(location.hash)) return; const x = location.hash; history.replaceState(null, '', location.pathname + location.search); rpArrive(x); }
-addEventListener('hashchange', rpHash); setTimeout(rpHash, 0);
 document.addEventListener('click', async e => {
   const at = q => e.target.closest?.(q); let b;
   if ((b = at('[data-repm]'))) { repPane(b.dataset.repm); return; }
-  if ((b = at('[data-rpplate]'))) { platePane(b.dataset.rpplate); return; }
   if ((b = at('[data-rpdel]'))) { const d = structuredClone(fday(S.fday)), x = d.items[+b.dataset.rpdel]; d.items.splice(+b.dataset.rpdel, 1); saveDay(S.fday, d); toast(`${x?.n || 'Aliment'} retiré`); return; }
   if ((b = at('[data-rpall]'))) { const d = structuredClone(fday(S.fday)); d.items = (d.items || []).filter(it => it.meal !== b.dataset.rpall); saveDay(S.fday, d); toast('Repas vidé'); return; }
-  if ((b = at('[data-rppx]'))) { RPS.L.splice(+b.dataset.rppx, 1); rpKeep(); paneRender(); return; }
-  if ((b = at('[data-rpix]'))) { const [i, j] = b.dataset.rpix.split('.').map(Number); RPS.L[i].items.splice(j, 1); if (!RPS.L[i].items.length) RPS.L.splice(i, 1); rpKeep(); paneRender(); return; }
-  if (at('[data-rpadd]')) { rpAdd(); return; }
-  if (at('[data-rpgo]')) { rpOpen(); return; }
-  if (at('[data-rppaste]')) { let t = ''; try { t = await navigator.clipboard.readText(); } catch (err) { t = prompt('Colle ici l\'assiette copiée') || ''; } if (t && rpIn(t)) paneRender(); }
-});
-document.addEventListener('change', e => {
-  const v = e.target.dataset?.rpg; if (!v) return; const [i, j] = v.split('.').map(Number), it = RPS.L[i]?.items[j], g = Math.round(+String(e.target.value).replace(',', '.')); if (!it || !(g > 0 && g <= 2000)) { paneRender(); return; }
-  const r = g / it.g; for (const x of ['kcal', 'p', 'c', 'f']) it[x] = +(it[x] * r).toFixed(1); it.kcal = Math.round(it.kcal); it.g = g; rpKeep(); paneRender();
 });
