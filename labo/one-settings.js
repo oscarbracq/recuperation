@@ -37,7 +37,7 @@ async function osSaveApp(patch) {
 // non plus : l'écran déjà touché depuis l'ouverture ou depuis le retour, ce sera pour la fois d'après.
 const OS_VER = '@@VER@@'; let OS_CHK = 0;
 async function osFresh() {
-  if (window.TNR_COPIE) return TNR_COPIE.fresh();   // la copie pour téléphone a sa propre règle (labo/copie/copie.js)
+  if (window.TNR_LEGER) return TNR_LEGER.fresh();   // l'appli en ligne a sa propre règle (labo/leger/leger.js) ; la suite sert aux pages d'essai
   if (document.hidden || !/^\d+$/.test(OS_VER) || Date.now() - OS_CHK < 6e4) return; OS_CHK = Date.now();
   try {
     const v = ((await (await fetch('./sw.js', {cache: 'no-store'})).text()).match(/recup-v(\d+)/) || [])[1];
@@ -80,7 +80,7 @@ function oneSettings() {
       <button class="row" data-osexport><span class="l">Exporter mes données<span class="hint">Un fichier avec toutes tes mesures, séances, plans, tests et réglages</span></span><span aria-hidden="true">›</span></button>
       <button class="row" data-osupdate><span class="l">Mettre à jour l'appli</span><span aria-hidden="true">›</span></button></div>
     ${window.RECUP_SIGNOUT ? `<div style="margin-top:16px"><button class="btn ghost" id="pf-signout">Se déconnecter</button></div>` : ''}
-    <p class="note">${window.TNR_COPIE?.nom || 'TNR Athletics'}${OS_VER ? ' · version ' + OS_VER : ''}</p>`;
+    <p class="note">TNR Athletics${OS_VER ? ' · version ' + OS_VER : ''}</p>`;
   }});
   if (window.RECUP_KEYS) try { connLoad(); } catch (e) {}
   try { notifLoad(); } catch (e) {}
@@ -93,7 +93,7 @@ document.addEventListener('click', async e => {
     toast('Fichier de tes données créé'); return;
   }
   // Seulement ses propres réserves : avant, ce bouton vidait aussi celles des autres applis de la même adresse (TNR Famille…).
-  if (e.target.closest('[data-osupdate]')) { if (window.TNR_COPIE) { TNR_COPIE.update(); return; } toast('Mise à jour…'); try { const r = await navigator.serviceWorker?.getRegistration(); await r?.update(); for (const k of await caches.keys()) if (/^recup-/.test(k)) await caches.delete(k); } catch (err) {} location.reload(); return; }
+  if (e.target.closest('[data-osupdate]')) { if (window.TNR_LEGER) { TNR_LEGER.update(); return; } toast('Mise à jour…'); try { const r = await navigator.serviceWorker?.getRegistration(); await r?.update(); for (const k of await caches.keys()) if (/^recup-/.test(k)) await caches.delete(k); } catch (err) {} location.reload(); return; }
 });
 document.addEventListener('change', e => {
   if (e.target.matches?.('[data-osai]')) { osSaveApp({ai: e.target.checked}); toast(e.target.checked ? 'IA activée' : 'IA coupée : l\'appli tourne sur son propre programme'); return; }

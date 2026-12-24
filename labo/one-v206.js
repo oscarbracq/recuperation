@@ -51,7 +51,7 @@ document.addEventListener('click', e => {
 // 4) Nouvelle version : quand l'appli revient au premier plan, elle vérifie la version en ligne et se recharge seule
 //    (avant, une appli restée ouverte en arrière-plan gardait l'ancienne version, d'où « rien n'a changé »).
 (function () {
-  if (window.TNR_COPIE || !/github\.io$/.test(location.hostname) || location.pathname.includes('/labo/')) return;
+  if (window.TNR_LEGER || !/github\.io$/.test(location.hostname) || location.pathname.includes('/labo/')) return;
   // v208 : la version n'est plus écrite en dur (v207 rechargeait en boucle : « v206 » ≠ « v207 » à chaque ouverture).
   // La version de référence est celle en ligne au chargement de la page ; on ne recharge que si elle change ensuite,
   // et une seule fois par version (garde dans sessionStorage).

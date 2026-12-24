@@ -11611,4 +11611,7 @@ const I18N_EN = {
   "{} test sur {} · dernier le {}": "{} of {} tests · last on {}",
   "{} tests sur {} · estimée · dernier le {}": "{} of {} tests · estimated · last on {}",
   "{} test sur {} · estimée · dernier le {}": "{} of {} tests · estimated · last on {}",
+  "Je regarde s'il y a une nouvelle version…": "Checking for a new version…",
+  "Tu as déjà la dernière version": "You already have the latest version",
+  "Pas de réseau : réessaie plus tard": "No network: try again later",
 };

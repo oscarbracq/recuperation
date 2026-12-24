@@ -1,16 +1,17 @@
-"""TNR copy : la même appli que TNR Athletics, avec un code préparé pour le téléphone.
-Rien n'est réécrit : ce programme prend index.html, déjà construit par build-labo.py, et le range autrement.
+"""TNR Athletics, version légère : la page que le téléphone et l'ordinateur ouvrent, avec un code préparé pour s'ouvrir vite.
+Rien n'est réécrit : ce programme prend la page complète construite par build-labo.py (labo/entiere.html) et la range autrement.
 
   · une petite page d'entrée (index.html), qui s'affiche tout de suite ;
   · le code et le style dans des fichiers à part. Le navigateur garde alors le code déjà traduit d'une ouverture à l'autre
     (il ne le fait pas pour du code écrit dans la page) ;
   · la grande table anglaise à part : chargée seulement si l'on choisit l'anglais ;
   · sans les commentaires, et avec des lettres que le téléphone range deux fois plus serrées ;
-  · un gardien (sw.js) qui sert toujours ce que le téléphone a déjà, puis prépare la nouvelle version derrière.
+  · un gardien (sw.js, fait à partir de labo/leger/gardien.js) qui sert toujours ce que le téléphone a déjà, puis prépare la nouvelle
+    version derrière. Le numéro de version est celui écrit dans sw.js (recup-vN) : le changer là, puis reconstruire.
 
-Usage : python -I labo/build-copie.py [dossier cible] [--essai adresse du faux serveur]
-Par défaut le dossier voisin « tnr-copy » (son propre dépôt, donc sa propre appli sur le téléphone)."""
-import hashlib, json, os, re, shutil, sys
+Usage : python -I labo/build-leger.py [dossier] [--essai adresse du faux serveur]
+Lancé tout seul à la fin de build-labo.py : il écrit alors à la racine du dépôt. Avec un dossier : une version à part, pour les essais."""
+import hashlib, json, os, re, subprocess, sys
 
 sys.stdout.reconfigure(encoding='utf-8')
 LABO = os.path.dirname(os.path.abspath(__file__))
@@ -19,8 +20,8 @@ A = [x for x in sys.argv[1:] if not x.startswith('--')]
 ESSAI = sys.argv[sys.argv.index('--essai') + 1] if '--essai' in sys.argv else ''
 if ESSAI in A:
     A.remove(ESSAI)
-DST = os.path.abspath(A[0]) if A else os.path.join(os.path.dirname(ROOT), 'tnr-copy')
-NOM = 'TNR copy'
+DST = os.path.abspath(A[0]) if A else ROOT
+ICI = DST == ROOT
 
 
 def rd(*p):
@@ -146,7 +147,7 @@ def css_net(s):
 
 
 # ---------------------------------------------------------------- les morceaux
-h = rd('index.html')
+h = rd('labo', 'entiere.html')
 ver = re.search(r'recup-v(\d+)', rd('sw.js')).group(1)
 SBURL = re.search(r'<script src="(https://cdn\.jsdelivr\.net/npm/@supabase/[^"]+)"></script>', h).group(1)
 i = h.rindex('<script>') + 8
@@ -154,8 +155,6 @@ j = h.rindex('</script>')
 js = h[i:j]
 en = rd('labo', 'one-i18n-en.js')
 js = must(js, en, '')                                                    # la table anglaise part à part
-js = must(js, 'choisis <b>TNR Athletics</b> : les sauts', f'choisis <b>{NOM}</b> : les sauts')
-js = must(js, 'src="labo/clips/', 'src="/recuperation/labo/clips/')          # les petites vidéos des mouvements (40 Mo) restent chez TNR Athletics, à la même adresse
 db = rd('supabase-db.js')
 css0 = next(m.group(1) for m in re.finditer(r'<style>(.*?)</style>', h[:i], re.S) if len(m.group(1)) > 100000)
 brut = {'app': len(js.encode()), 'en': len(en.encode()), 'db': len(db.encode()), 'css': len(css0.encode())}
@@ -175,22 +174,18 @@ for k, t in parts.items():
 sup = ESSAI or SBURL
 page = h[:i - 8]                                                          # jusqu'au grand script
 page = page[:page.index('<script src="' + SBURL)]                         # sans les scripts : ils sont remis plus bas
-page = must(page, '<style>' + css0 + '</style>', f'<link rel="stylesheet" href="{names["app.css"]}">')
+page = must(page, '<style>' + css0 + '</style>', f'<link rel="stylesheet" href="{names["app.css"]}" data-app>')
 page = re.sub(r'<!--.*?-->', '', page, flags=re.S)
-page = must(page, 'content="TNR Athletics"', f'content="{NOM}"', 2)
-page = must(page, '<title>TNR Athletics</title>', f'<title>{NOM}</title>')
-page = must(page, 'alt="TNR Athletics"><h1 style="margin:0">TNR Athletics</h1>', f'alt="{NOM}"><h1 style="margin:0">{NOM}</h1>')
 # Le petit programme de l'écran d'ouverture reste dans la page, sans ses commentaires.
 page = re.sub(r'<script>(.*?)</script>', lambda m: '<script>' + net(m.group(1)).strip() + '</script>', page, flags=re.S)
-copie = net(rd('labo', 'copie', 'copie.js')).strip()
-copie = must(must(copie, '@@NOM@@', NOM), '@@EN@@', names['en.js'])
-moi = hashlib.sha256('|'.join([page, copie, *(names[k] for k in sorted(names))]).encode()).hexdigest()[:10]   # le nom de cette page : elle sait ainsi si une plus récente est rangée
-copie = must(copie, '@@MOI@@', moi)
+entree = must(net(rd('labo', 'leger', 'leger.js')).strip(), '@@EN@@', names['en.js'])
+moi = hashlib.sha256('|'.join([page, entree, *(names[k] for k in sorted(names))]).encode()).hexdigest()[:10]   # le nom de cette page : elle sait ainsi si une plus récente est rangée
+entree = must(entree, '@@MOI@@', moi)
 page = must(page, '<style>\nbody{margin:0}', ''.join(f'<link rel="preload" href="{u}" as="script">\n' for u in (sup, names['db.js'], names['app.js'])) + '<style>\nbody{margin:0}')
-page += f'''<script>{copie}</script>
-<script src="{sup}" defer></script>
-<script src="{names['db.js']}" defer></script>
-<script src="{names['app.js']}" defer></script>
+page += f'''<script>{entree}</script>
+<script src="{sup}" defer data-app></script>
+<script src="{names['db.js']}" defer data-app></script>
+<script src="{names['app.js']}" defer data-app></script>
 </body>
 </html>
 '''
@@ -199,18 +194,15 @@ idx = f'index.{hashlib.sha256(page.encode()).hexdigest()[:10]}.html'
 files[idx] = page.encode('utf-8')
 files['index.html'] = files[idx]
 
-# ---------------------------------------------------------------- la fiche de l'appli, les icônes, le gardien
-man = json.loads(rd('manifest.webmanifest'))
-man.update(name=NOM, short_name=NOM, description=man['description'].replace('TNR Athletics', NOM))
-man = {'id': './', **man}
-files['manifest.webmanifest'] = (json.dumps(man, ensure_ascii=False, indent=2) + '\n').encode('utf-8')
-icons = ['icon-192.png', 'icon-256.png', 'icon-512.png', 'icon-maskable-512.png', 'splash-512.png', 'apple-touch-icon.png', 'notif-badge.png']
-for k in icons:
+# ---------------------------------------------------------------- la fiche de l'appli, les icônes (les mêmes, au même endroit), le gardien
+fixes = {'manifest.webmanifest': rd('manifest.webmanifest').encode('utf-8')}
+for k in ['icon-192.png', 'icon-256.png', 'icon-512.png', 'icon-maskable-512.png', 'splash-512.png', 'apple-touch-icon.png', 'notif-badge.png', 'notif-matin.png', 'notif-soir.png']:
     with open(os.path.join(ROOT, k), 'rb') as f:
-        files[k] = f.read()
+        fixes[k] = f.read()
 liste = [idx, names['app.css'], names['db.js'], names['app.js'], names['en.js'], sup, 'manifest.webmanifest', 'icon-192.png', 'icon-256.png', 'apple-touch-icon.png']
-tout = hashlib.sha256('|'.join(f'{k}:{hashlib.sha256(files[k]).hexdigest()}' for k in sorted(files)).encode()).hexdigest()[:10]
-sw = rd('labo', 'copie', 'sw.js')
+tous = {**files, **fixes}
+tout = hashlib.sha256('|'.join(f'{k}:{hashlib.sha256(tous[k]).hexdigest()}' for k in sorted(tous)).encode()).hexdigest()[:10]
+sw = rd('labo', 'leger', 'gardien.js')
 sw = must(sw, '@@VER@@', f'{ver}-{tout}')
 sw = must(sw, "'@@FILES@@'", ', '.join(json.dumps(x) for x in liste))
 sw = must(sw, '@@INDEX@@', idx)
@@ -218,31 +210,34 @@ sw = must(sw, '@@MOI@@', moi)
 files['sw.js'] = sw.encode('utf-8')
 
 # ---------------------------------------------------------------- on écrit
+NOMS = r'(?:app|en|db|index)\.[0-9a-f]{10}\.(?:js|css|html)'
+
+
+def en_ligne():
+    """Les fichiers de la version en ligne en ce moment : ils restent un tour de plus, une page ouverte pendant la mise en ligne les demande encore."""
+    if ICI:
+        try:
+            r = subprocess.run(['git', '-C', ROOT, 'show', 'origin/main:sw.js'], capture_output=True)
+            if r.returncode == 0:
+                return set(re.findall('"(' + NOMS + ')"', r.stdout.decode('utf-8')))
+        except OSError:
+            pass
+    p = os.path.join(DST, 'sw.js')
+    return set(re.findall('"(' + NOMS + ')"', open(p, encoding='utf-8').read())) if os.path.exists(p) else set()
+
+
 os.makedirs(DST, exist_ok=True)
-# Les fichiers de la version d'avant restent un tour de plus : une page ouverte pendant la mise en ligne les demande encore.
-vieux = set()
-p = os.path.join(DST, 'sw.js')
-if os.path.exists(p):
-    vieux = set(re.findall(r'"((?:app|en|db|index)\.[0-9a-f]{10}\.(?:js|css|html))"', open(p, encoding='utf-8').read()))
-for k in os.listdir(DST):
-    if k in ('.git', 'README.md', '.nojekyll') or k in files or k in vieux:
-        continue
-    q = os.path.join(DST, k)
-    if os.path.isdir(q) or not re.fullmatch(r'(app|en|db|index)\.[0-9a-f]{10}\.(js|css|html)', k):
-        raise SystemExit('fichier inconnu dans le dossier cible, je ne touche à rien : ' + q)
-    os.remove(q)
-for k, b in files.items():
+garde = en_ligne()
+for k in os.listdir(DST):                                                 # les fichiers à empreinte des essais d'avant s'en vont ; tout le reste ne se touche pas
+    if re.fullmatch(NOMS, k) and k not in files and k not in garde:
+        os.remove(os.path.join(DST, k))
+for k, b in (files if ICI else {**files, **fixes}).items():
     with open(os.path.join(DST, k), 'wb') as f:
         f.write(b)
-with open(os.path.join(DST, '.nojekyll'), 'w') as f:
-    pass
-with open(os.path.join(DST, 'README.md'), 'w', encoding='utf-8', newline='\n') as f:
-    f.write(f'# {NOM}\n\nLa même appli que TNR Athletics, avec un code préparé pour le téléphone. Même compte, mêmes données.\n'
-            'Tout est fabriqué par `labo/build-copie.py` du dépôt recuperation : ne rien changer à la main ici.\n')
 
 import gzip
 z = lambda b: len(gzip.compress(b, 6))
-print(f'{NOM} · version {ver}-{tout} · dans {DST}')
+print(f'version légère · {ver}-{tout} · dans {DST}')
 for k in ('app.js', 'en.js', 'db.js', 'app.css'):
     b = files[names[k]]
     print(f'  {k:8} {brut[k.split(".")[0] if k != "app.css" else "css"] / 1024:7.0f} Ko -> {len(b) / 1024:6.0f} Ko, {z(b) / 1024:5.0f} Ko sur le réseau')
