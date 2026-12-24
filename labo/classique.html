@@ -1551,7 +1551,8 @@ input[type=date].mini-in,input[type=date]{min-width:165px;flex:none}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="../supabase-db.js?v=70"></script>
 
-<script>const $ = s => document.querySelector(s);
+<script>
+const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* v237 · The phone used to freeze because the same small sums (dates, sessions of a day, recovery…) were done again
    thousands of times for one page. PASS remembers a result while ONE page is being built, and forgets it right after:
@@ -4503,7 +4504,6 @@ function vToday() {
         </div>
         ${F ? `<button type="button" class="fdj" data-recsc="${kF}" style="--c:${ZCOL[zF]}"><span class="t"><span>Forme du jour</span><b class="num">${F.score}<small>%</small></b></span><span class="bar"><i style="width:${F.score}%"></i></span></button>` : ''}
         <div class="state"><p class="small muted" style="width:100%;text-align:center">${F && F.rec == null ? 'Sans ta montre pour l\'instant' : F && F.feel == null && !past ? 'Sans ton ressenti pour l\'instant' : ZONE_SUB[zF]}</p></div>
-        <div class="target"><span class="eyebrow">${high ? 'Jour d\'entraînement' : 'Jour de récupération'} · objectif d'effort</span><b>${tgt.lvl[2]} <span class="muted">· ${tgt.lvl[0]} à ${tgt.lvl[1]} sur 21</span></b><div class="effbar">${EFFORT.map(([a, b, n]) => `<span class="${n === tgt.lvl[2] ? 'on' : ''}" style="flex:${b - a}">${b - a < 4 && !isPC() ? n.slice(0, 3) : n}</span>`).join('')}</div>${effScale(effT)}</div>
       </article>
       ${past ? '' : coachRecovery(rec, tgt, kG)}${!past && typeof xMatin === 'function' ? xMatin() : ''}
       ${recParts(kG)}${sleepParts(kG)}${past ? '' : effortParts()}
@@ -7204,8 +7204,8 @@ function rmOf(ex, side = '', g = curGym()) {
   const t = rmTest(ex, side, g) || (side ? rmTest(ex, '', g) : null), mg = machineEx(ex) ? g : null;
   // His test, unless the sets he did after it show a higher max: the max follows his progress.
   if (t) { const no = S.tset?.rmNo?.[ex + side + (mg ? '@' + mg : '')] || '', up = bestE1rm(ex, g, no > (t.date || '') ? no : t.date, true);
-    // Only sets of 5 reps or fewer can beat a test, and never by more than 15 % (a typing mistake): see labo/one-max.js.
-    return up > +t.kg && up <= +t.kg * 1.15 ? {kg: up, src: 'auto', since: t.date, g: mg} : {kg: +t.kg, src: t.est ? 'auto' : 'test', date: t.date, g: mg}; }
+    // Only sets of 5 reps or fewer can beat a test. What he wrote is believed, however high (Oscar, 24 décembre): see labo/one-max.js.
+    return up > +t.kg ? {kg: up, src: 'auto', since: t.date, g: mg} : {kg: +t.kg, src: t.est ? 'auto' : 'test', date: t.date, g: mg}; }
   const a = bestE1rm(ex, g); return a ? {kg: a, src: 'auto', g: mg} : null;
 }
 // % of the max for a number of reps at an RPE (reps in reserve = 10 − RPE), the same Epley curve as the estimate.
@@ -7579,8 +7579,8 @@ function exHistory(id, g = curGym()) {
   return out.length ? out : lost;
 }
 // The max estimated from his sets: reps + reps in reserve (from the RPE noted, 10 − RPE), Epley. Sets of 5 reps or
-// fewer are the reliable ones (the estimate drifts above that: Reynolds et al. 2006), so they win when there are some;
-// otherwise sets up to 12 reps are used. from: only the sets done after that day (after a test).
+// fewer are the reliable ones (the estimate drifts above that: Reynolds et al. 2006): only they can beat a test (strict).
+// Without a test, the best set up to 12 reps counts too, so an old short set never holds the max down. from: only the sets done after that day (after a test).
 // Les répétitions en réserve comptées dans le max : 4 au plus. Plus loin de l'échec, ce qu'on note devient flou (Zourdos et al. 2016).
 // Un « RPE » de 1 à 3 (gardé aussi comme 7 à 9 en réserve) est presque toujours un RIR écrit dans la mauvaise case : il ne gonfle jamais le max.
 const rirOf = s => { const n = v => v !== undefined && v !== null && v !== '' && !isNaN(+v) ? +v : null, rir = n(s.rir), rpe = n(s.rpe); const r = rir ?? (rpe != null ? 10 - rpe : 0); return r > 6 ? 0 : Math.max(0, Math.min(4, r)); };
@@ -7591,7 +7591,7 @@ function bestE1rm(id, g = curGym(), from = '', strict = false) {
     const v = e1rm(kg, r + rirOf(s));
     if (r <= 5) lo = Math.max(lo, v); else if (r <= 12) hi = Math.max(hi, v);
   }
-  return strict ? lo : lo || hi;
+  return strict ? lo : Math.max(lo, hi);
 }
 // The RPE aimed at for a set (n = set number, from 0): written in the plan (rpe, rir, « 2 en réserve », « RPE 8 »,
 // « 70 % de ton effort »), else the RPE that the % and the reps give (Epley, like the max). Null when nothing says it.
@@ -8978,7 +8978,7 @@ function tSessions() {
   const row = p => `<button class="rowbtn" data-tplanv="${p.id}"><span><b>${esc(p.name)}</b><span class="meta">${p.title ? esc(p.title) + ' · ' : ''}${estMin(p)} min${!p.title && p.desc ? ' · ' + esc(dTx(p.desc)) : ''}${caledOn(caleRef(p)).length ? ' · calée' : ''}</span></span>${ICON.chev}</button>`;
   return `
     <header class="top"><div class="sub">Programmes et séances</div><h1>Séances</h1></header>
-    <div class="sechipw">${seasonChip()}${typeof pointChip === 'function' ? pointChip() : ''}${typeof coachChip === 'function' ? coachChip() : ''}</div>
+    <div class="sechipw">${seasonChip()}${typeof coachChip === 'function' ? coachChip() : ''}</div>
     <div class="seg" role="group" aria-label="Type">${[['gym', 'Musculation'], ['track', 'Sprint']].map(([v, l]) => `<button data-tkind="${v}" aria-pressed="${k === v}">${l}</button>`).join('')}</div>
     ${sesBoard(k)}
     <button class="btn ghost" style="margin-top:16px;width:100%" data-tnew>+ Créer une séance</button>
@@ -9186,9 +9186,9 @@ function chainCard(st) {
   const R = P.map(x => { const [f, s] = x.b && C[x.b] > C[x.a] ? [x.b, x.a] : [x.a, x.b], r = x.b && C[x.b] ? C[x.a] / C[x.b] : null, off = r != null && x.lo != null && (r < x.lo || r > x.hi);
       return [off, `<details class="cpair"><summary>${bar(f)}${s ? bar(s) : ''}${r != null ? `<p class="small" style="margin:2px 0 0">${esc(x.a.replace(' (haut du corps)', ''))} / ${esc(x.b.replace(' (haut du corps)', '').toLowerCase())} <b>${fx(r, 2)}</b>${x.lo != null ? ` · <em class="${off ? 'bad' : 'ok'}">${off ? 'à rééquilibrer' : 'correct'}</em>` : ''} <span class="o">· détails</span></p>` : `<p class="small muted" style="margin:2px 0 0">Chaîne de stabilité, sans antagoniste <span class="o">· détails</span></p>`}</summary>
         <p class="small">${esc(CHAIN_TXT[f])}</p>${s ? `<p class="small">${esc(CHAIN_TXT[s])}</p>` : ''}${x.a === 'Latérale' ? '<p class="small muted">Pas de norme : la chaîne latérale compte 5 muscles contre 1. Compare-la à toi-même d\'une période à l\'autre.</p>' : ''}${x.lo != null ? `<p class="small muted">Repère : entre ${fx(x.lo, 2)} et ${x.hi > 50 ? 'plus' : fx(x.hi, 1)}.</p>` : ''}</details>`]; });
-  // Fermé par défaut : seules les paires à rééquilibrer restent affichées ; « Détail » montre toutes les chaînes.
-  const on = R.filter(r => r[0]), rest = R.filter(r => !r[0]);
-  return `<div class="card balc"><div class="chead"><span class="eyebrow">Équilibre des chaînes · ${GRAN_TXT[S.mgran || 'week']}</span>${rest.length ? foldBtn('chain') : ''}</div>${on.map(r => r[1]).join('')}${foldBox('chain', '<p class="small muted" style="margin:4px 0 6px">Chaque chaîne face à son antagoniste, de la paire la plus chargée à la moins chargée.</p>' + rest.map(r => r[1]).join(''))}</div>`.replace(/<p class="small muted"/g, '<p data-tip="1" class="small muted"');
+  // Fermé à chaque ouverture : rien que le titre, « Détail » montre tout, les paires à rééquilibrer d'abord (Oscar, 24 décembre).
+  const L = [...R.filter(r => r[0]), ...R.filter(r => !r[0])];
+  return `<div class="card balc"><div class="chead"><span class="eyebrow">Équilibre des chaînes · ${GRAN_TXT[S.mgran || 'week']}</span>${foldBtn('chain')}</div>${foldBox('chain', '<p class="small muted" style="margin:4px 0 6px">Chaque chaîne face à son antagoniste.</p>' + L.map(r => r[1]).join(''))}</div>`.replace(/<p class="small muted"/g, '<p data-tip="1" class="small muted"');
 }
 function tBody() {
   const st = musPer(), bal = musBalance(st), v = Object.fromEntries(st.map(x => [x.k, x]));
