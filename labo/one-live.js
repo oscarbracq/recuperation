@@ -1,73 +1,205 @@
 /* ================= La séance en cours : le temps, la fin de chaque exercice, le corps de la séance =================
-   - En haut : le chrono, la durée prévue, l'heure de fin prévue, et si Oscar est en avance ou en retard (détail repliable).
-   - Chaque exercice : « Terminer l'exercice » en bas, même si toutes les séries ne sont pas faites ; il se replie en une ligne.
+   Demande d'Oscar (23 décembre 2026) : le chrono, la barre, l'avance ou le retard dans un beau bloc, juste au-dessus de l'exercice en cours.
+   - « Terminer l'exercice » : il se replie en une ligne, passe au-dessus du bloc, et le bloc descend vers le suivant.
+   - L'avance ou le retard change à chaque série validée, plus seulement à la fin d'un exercice.
+   - Pendant l'échauffement, le bloc est en haut de la page ; à la fin, au-dessus de « Terminer la séance ».
    - Fin de séance : le corps avec les muscles de CETTE séance (rouge = le plus sollicité, orange = moyen, vert = peu). */
-// Le temps prévu d'un exercice, en minutes : effort (40 s par série, ou la course) + récup + séries de montée.
-function liveItemMin(it, i) {
-  const L = S.live, tg = it.tg || {}, arr = it.sets || it.reps || [];
-  if (it.test) return 5;
-  if (tg.min && !arr.length) return +tg.min;
-  if (exOf(it.ex).u === 'min') return arr.reduce((a, r) => a + (+r.min || +tg.min || 0), 0) || +tg.min || 10;
-  const linked = L.items[i + 1]?.tg?.link && it.sets, rest = linked ? 15 : +(it.rest ?? tg.rest ?? 60) || 60;
-  const uni = arr.some(x => x.side), work = it.reps ? (+tg.dist || +arr[0]?.dist || 30) / 6 : 40;
-  const ramp = it.sets && unitOf(it) === 'reps' ? rampText(it.ex, +(arr[0]?.kg || tg.kg || 0), +(tg.reps || arr[0]?.reps || 0), true).length : 0;
-  // The rest can change from one set to the next (rests in the plan, or changed during the session).
-  const nS = it.sets ? nSets(it) : uni ? arr.length / 2 : arr.length, restT = !linked && it.sets ? [...Array(nS)].reduce((a, _, n) => a + (restAt(it, n) || 60), 0) : nS * rest;
-  return (arr.length * work + restT + ramp * 75) / 60;
+// Les deux coquilles vides posées par la page : ltPaint() les remplit, la page ne les refait jamais (data-own).
+const LT_BOX = '<div class="card ltime" data-lt data-own data-key="lt"></div>', LT_MINI = '<div class="ltmini" data-ltmini data-own></div>';
+const liveRows = it => it?.sets || it?.reps || [];
+// Une séance remplie après coup (montre, jour passé) n'a pas de chrono.
+const liveTimed = () => { const L = S.live; return !!(L?.start && L.items.length && !L.past && !L.fill); };
+const liveAll = it => it.test ? !!it.done : (a => a.length > 0 && a.every(x => x.done))(liveRows(it));
+const liveFull = g => g.every(k => liveAll(S.live.items[k]));
+const liveStarted = () => !!S.live?.items.some(it => it.fin || it.done || it.ramp?.some(Boolean) || liveRows(it).some(x => x.done));
+// L'échauffement, de 0 (pas commencé) à 1 (fini, ou une première série déjà faite).
+function liveWarm() {
+  const L = S.live, ids = warmIds(L); if (liveStarted() || !ids.length && !warmText(L.warm).length) return 1;
+  return ids.length ? ids.filter(id => L.warmOk?.[id]).length / ids.length : 0;
 }
-// Le plan minute par minute, depuis « Commencer la séance » : l'échauffement d'abord, puis chaque exercice.
-function livePlanT() {
-  const L = S.live; let t = (L.warm ? warmMin(L.warm) : 0) + (typeof xLiveMin === 'function' ? xLiveMin() : 0); const out = [];
-  L.items.forEach((it, i) => { const a = t; t += liveItemMin(it, i); out.push({a, b: t}); });
-  return {list: out, total: t + (L.cool?.min || 0)};
+const liveWarmMin = () => (S.live.warm ? warmMin(S.live.warm) : 0) + (typeof xLiveMin === 'function' ? xLiveMin() : 0);
+
+/* ---------- le temps prévu ---------- */
+// Une ligne, en secondes : [l'effort, la récup qui la suit]. Une jambe à la fois : la récup vient après les deux côtés.
+function liveRow(it, i, j) {
+  const A = liveRows(it), x = A[j], tg = it.tg || {};
+  if (!it.sets) {
+    if (exOf(it.ex).u === 'min') return [(+x.min || +tg.min || 10) * 60, 0];
+    return [(+x.dist || +tg.dist || 30) / 6, A[j + 1]?.blk > x.blk && +tg.brest ? +tg.brest : +(it.rest ?? tg.rest ?? 60) || 60];
+  }
+  const n = setNo(it, j), mate = x.side && A[j + 1]?.side && A[j + 1].side !== x.side && setNo(it, j + 1) === n;
+  return [setSec({ex: it.ex, u: it.u, ct: it.ct}, x.reps), mate ? 0 : S.live.items[i + 1]?.tg?.link ? 15 : restAt(it, n) || 60];
+}
+// Un exercice, en minutes : d le temps prévu, x la part déjà faite, at la dernière case cochée (r : la récup qui la suit), e la dernière récup.
+function liveItemT(it, i) {
+  const A = liveRows(it), o = {d: 0, x: 0, at: 0, r: 0, e: 0}, put = (t, r) => { if (t && t >= o.at) { o.at = t; o.r = r / 60; } };
+  if (it.test || !A.length) { o.d = it.test ? 5 : +it.tg?.min || 0; if (it.done || it.fin) { o.x = o.d; put(it.fin || it.done, it.fin ? 0 : o.d * 60); } return o; }
+  const M = it.sets ? rampOf(it) : [], some = A.some(x => x.done), full = A.every(x => x.done); let d = M.length * 75, x = some ? d : M.filter(m => m.done).length * 75;
+  if (M.some(m => m.done)) put(it.rampAt, 45);
+  A.forEach((s, j) => { const [w, r] = liveRow(it, i, j); d += w + r; o.e = r / 60; if (s.done) { x += w + r; put(s.at, r); } });
+  if (it.fin && !full) put(it.fin, 0);
+  o.d = d / 60; o.x = (it.fin || full ? d : x) / 60; return o;
 }
 const liveEl = ms => (ms - new Date(S.live.start)) / 60000;
-// Quand l'exercice a été fini : le bouton « Terminer l'exercice », sinon sa dernière série si toutes sont faites.
-function liveItemEnd(it) {
-  if (it.fin) return it.fin;
-  const arr = it.sets || it.reps || []; if (!arr.length || !arr.every(x => x.done)) return null;
-  const ts = arr.map(x => x.at).filter(Boolean); return ts.length ? Math.max(...ts) : null;
+// L'heure de la dernière case cochée d'un exercice (ou de sa réouverture).
+const liveTick = it => Math.max(0, it.re || 0, it.test && it.done || 0, it.ramp?.some(Boolean) ? it.rampAt || 0 : 0, ...liveRows(it).map(x => x.done ? x.at || 0 : 0));
+/* L'exercice en cours : celui de la dernière case cochée. Une fois terminé : celui qu'il a commencé sans le finir, sinon le suivant.
+   -1 : tout est fait. */
+function liveCur() {
+  const A = S.live.items.map((it, i) => ({i, it, t: liveTick(it)})), late = L => L.filter(x => x.t).sort((a, b) => b.t - a.t)[0], last = late(A);
+  if (last && !last.it.fin && !last.it.test) return last.i;
+  const T = A.filter(x => !x.it.fin && !liveAll(x.it)); return (late(T) || T[0])?.i ?? -1;
+}
+// Où poser le bloc : en haut de la page (échauffement), au-dessus d'un exercice (son numéro), à la fin, ou nulle part (null).
+function livePlace() { if (!liveTimed()) return null; if (liveWarm() < 1) return 'top'; const c = liveCur(); return c < 0 ? 'end' : c; }
+/* Où il en est. X : le temps prévu de tout ce qui est fait. À la dernière case cochée, il devrait être à X moins la récup qui commence.
+   Ensuite le retard court tout seul si la suite tarde : la récup, une série et 35 s de marge quand il coche série par série ;
+   tout l'exercice quand il coche tout d'un coup à la fin. */
+function liveClock() {
+  const L = S.live, w = liveWarm(), W = liveWarmMin(), I = L.items.map((it, i) => liveItemT(it, i)), cur = liveCur(), now = liveEl(Date.now());
+  const X = W * w + I.reduce((a, x) => a + x.x, 0), T = W + I.reduce((a, x) => a + x.d, 0) + (L.cool?.min || 0);
+  const E = I.reduce((a, b) => b.at > a.at ? b : a, {at: L.wat || 0, r: 0}), g0 = E.at ? liveEl(E.at) - (X - E.r) : 0;
+  let nx = Infinity;
+  if (w < 1) nx = W - X;
+  else {
+    const i = cur >= 0 && I[cur].x < I[cur].d ? cur : L.items.findIndex(it => !it.fin && !liveAll(it));
+    if (i >= 0) { const it = L.items[i], pace = !it.test && exOf(it.ex).u !== 'min' && L.items.some(y => y.ramp?.some(Boolean) || new Set(liveRows(y).filter(x => x.done).map(x => x.at)).size > 1); nx = pace ? 1.25 : I[i].d - I[i].x; }
+  }
+  const gap = Math.max(g0, now - X - nx);
+  return {I, W, T, cur, gap, now, end: T + gap - (cur < 0 && w >= 1 ? E.r : 0)};
+}
+// Quand l'exercice a été fini : sa dernière série si toutes sont faites, sinon le bouton « Terminer l'exercice ».
+function liveItemEnd(it) { const A = liveRows(it), ts = A.length && A.every(x => x.done) ? A.map(x => x.at).filter(Boolean) : []; return ts.length ? Math.max(...ts) : it.fin || null; }
+// Chaque exercice, depuis « Commencer la séance » : la fin prévue (avant sa dernière récup), la fin réelle, l'écart. Le même nombre que le bloc.
+function livePlanT(I, W) {
+  let t = W ?? liveWarmMin(); return (I || S.live.items.map((it, i) => liveItemT(it, i))).map((x, i) => { t += x.d; const e = liveItemEnd(S.live.items[i]), b = t - (e ? x.r : x.e); return {b, e, d: e ? liveEl(e) - b : null, c: t}; });
 }
 const mm = m => { m = Math.max(0, Math.round(m)); return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h ' + String(m % 60).padStart(2, '0'); };
-const gapTxt = d => Math.abs(d) < 1.5 ? 'dans les temps' : d < 0 ? `${Math.round(-d)} min d'avance` : `${Math.round(d)} min de retard`;
+const gapTxt = d => Math.abs(d) < 1.5 ? 'dans les temps' : d < 0 ? `${mm(-d)} d'avance` : `${mm(d)} de retard`;
 const gapCls = d => Math.abs(d) < 1.5 ? 'ok' : d < 0 ? 'ok' : d <= 8 ? 'mid' : 'bad';
-// L'écart du moment : le dernier exercice fini, sinon l'exercice en cours s'il dépasse déjà sa fin prévue.
-function liveGap() {
-  const L = S.live, P = livePlanT(); let gap = null;
-  L.items.forEach((it, i) => { const e = liveItemEnd(it); if (e) gap = liveEl(e) - P.list[i].b; });
-  const cur = L.items.findIndex(it => !liveItemEnd(it)), now = liveEl(Date.now());
-  if (cur >= 0 && now > P.list[cur].b) gap = Math.max(gap ?? -Infinity, now - P.list[cur].b);
-  return {P, gap, cur};
+
+/* ---------- le bloc ---------- */
+function liveTimeHtml(K) {
+  const L = S.live, {I, W, T, cur, gap, now, end} = K, P = livePlanT(I, W), pc = v => (Math.max(0, Math.min(1, v / Math.max(1, T))) * 100).toFixed(1), at = new Date(+new Date(L.start) + end * 6e4);
+  const row = (n, b, e, d, on) => `<div class="ltr${on ? ' cur' : ''}"><span>${esc(n)}</span><span>${mm(b)}</span><span>${e ? mm(liveEl(e)) : on ? 'en cours' : '–'}</span><b class="${d == null ? '' : gapCls(d)}">${d == null ? '' : Math.abs(d) < 1.5 ? '=' : (d > 0 ? '+' : '−') + Math.round(Math.abs(d))}</b></div>`;
+  return `<div class="lthead"><div><span class="eyebrow">Chrono</span><b class="num" data-lchrono>${liveChrono()}</b></div><span class="ltgap ${gapCls(gap)}">${gapTxt(gap)}</span></div>
+    <div class="ltbar"><i style="width:${pc(now)}%"></i>${W ? `<em style="left:${pc(W)}%"></em>` : ''}${P.map(x => `<em${x.e ? ` class="${gapCls(x.d)}"` : ''} style="left:${pc(x.c)}%"></em>`).join('')}</div>
+    <details class="ltdet"><summary><span>Prévu <b>${mm(T)}</b></span><span>Fin vers <b>${at.getHours()} h ${String(at.getMinutes()).padStart(2, '0')}</b></span><i>Détail</i></summary><div class="ltr hd"><span>Exercice</span><span>Prévu</span><span>Réel</span><span>Écart</span></div>${L.items.map((it, i) => row(exOf(it.ex).n, P[i].b, P[i].e, P[i].d, i === cur)).join('')}</details>`;
 }
-function liveTimeCard() {
-  const L = S.live; if (!L?.start || !L.items.length) return '';
-  const {P, gap, cur} = liveGap(), now = liveEl(Date.now()), endAt = new Date(new Date(L.start).getTime() + (P.total + (gap > 0 ? gap : 0)) * 60000);
-  const pc = Math.min(100, now / Math.max(1, P.total) * 100), hh = d => `${d.getHours()} h ${String(d.getMinutes()).padStart(2, '0')}`;
-  const rows = L.items.map((it, i) => { const e = liveItemEnd(it), d = e ? liveEl(e) - P.list[i].b : null;
-    return `<div class="ltr${i === cur ? ' cur' : ''}"><span>${esc(exOf(it.ex).n)}</span><span>${mm(P.list[i].b)}</span><span>${e ? mm(liveEl(e)) : i === cur ? 'en cours' : '–'}</span><b class="${d == null ? '' : gapCls(d)}">${d == null ? '' : Math.abs(d) < 1.5 ? '=' : (d > 0 ? '+' : '−') + Math.round(Math.abs(d))}</b></div>`; }).join('');
-  return `<div class="card ltime"><div class="lthead"><div><span class="eyebrow">Chrono</span><b class="num" data-lchrono>${liveChrono()}</b></div>
-    <div class="ltr2"><span>Prévu <b>${mm(P.total)}</b></span><span>Fin vers <b>${hh(endAt)}</b></span></div></div>
-    <div class="ltbar"><i style="width:${pc.toFixed(1)}%"></i>${P.list.map(x => `<em style="left:${(x.b / Math.max(1, P.total) * 100).toFixed(1)}%"></em>`).join('')}</div>
-    ${gap != null ? `<span class="ltgap ${gapCls(gap)}">${gapTxt(gap)}</span>` : '<span class="ltgap">Le chrono tourne : bonne séance</span>'}
-    <details class="ltdet"><summary>Détail</summary><div class="ltr hd"><span>Exercice</span><span>Prévu</span><span>Réel</span><span>Écart</span></div>${rows}<p class="small muted" style="margin:8px 2px 0">Depuis le début. Prévu : 40 s par série + ta récup.</p></details></div>`;
+let LTO = null, LTW = [], LTP = null;
+// Remplit le bloc (après chaque dessin de la page, puis toutes les 30 s). Hors de l'écran, un petit chrono reste en haut.
+function ltPaint() {
+  const el = document.querySelector('#pane-body [data-lt]'), mi = document.querySelector('#pane-body [data-ltmini]'); LTP = S.live ? livePlace() : null;
+  if (el && S.live) { const K = liveClock(); putHtml(el, liveTimeHtml(K)); if (mi) putHtml(mi, `<button type="button" class="ltpill" data-ltgo aria-label="Revenir au chrono"><b class="num" data-lchrono>${liveChrono()}</b><span class="ltgap ${gapCls(K.gap)}">${gapTxt(K.gap)}</span></button>`); }
+  else if (mi) { putHtml(mi, ''); mi.classList.remove('on'); }
+  if (LTW[0] === el && LTW[1] === mi) return; LTO?.disconnect(); LTO = null; LTW = [el, mi];
+  if (el && mi && window.IntersectionObserver) { LTO = new IntersectionObserver(E => mi.classList.toggle('on', !E.at(-1).isIntersecting), {root: $('#pane-scroll'), rootMargin: '-48px 0px 0px'}); LTO.observe(el); }
 }
-// Le petit repère au-dessus de chaque exercice.
-function exTimeChip(i) {
-  const L = S.live; if (!L?.start) return ''; const {list} = livePlanT(), x = list[i]; if (!x) return '';
-  const now = liveEl(Date.now()), late = now > x.b && !liveItemEnd(L.items[i]);
-  return `<div class="extime${late ? ' late' : ''}">Prévu de ${mm(x.a)} à ${mm(x.b)}${late ? ` · ${Math.round(now - x.b)} min de retard` : ''}</div>`;
+setInterval(() => { if (S.live && P.live && !document.hidden) ltPaint(); }, 30000);
+const LT_MOVE = {duration: 480, easing: 'cubic-bezier(.32,.72,0,1)', fill: 'backwards'};
+// La séance s'ouvre pile sur l'exercice en cours : le bloc du temps en haut de l'écran, sa dernière ligne finie juste au-dessus.
+function ltSee() {
+  const sc = $('#pane-scroll'), el = document.querySelector('#pane-body [data-lt]'); if (!sc || !el || typeof LTP !== 'number' && LTP !== 'end' || !P.live) return;
+  const y = el.getBoundingClientRect().top - sc.getBoundingClientRect().top; if (y > sc.clientHeight * .45) sc.scrollTop += y - 88;
+}
+// L'écart vient de changer : la pastille le montre d'un petit battement.
+function ltPulse() { if (oneCalm()) return; document.querySelectorAll('#pane-body .ltgap').forEach(x => x.animate([{transform: 'none'}, {transform: 'scale(1.09)'}, {transform: 'none'}], {duration: 340, easing: 'ease-out'})); }
+// La case touchée reste sous le doigt : ce qui change de hauteur au-dessus ne fait pas bouger la page.
+function liveKeep(sel, fn) {
+  const sc = $('#pane-scroll'), y = () => sel ? document.querySelector('#pane-body ' + sel)?.getBoundingClientRect().top : null, a = y(); fn(); const b = y();
+  if (sc && a != null && b != null && Math.abs(b - a) > .5) sc.scrollTop += b - a;
+}
+// Une série cochée (ou décochée) : la page se met à jour, l'avance ou le retard aussi.
+function liveStep(sel, on) {
+  const was = LTP; saveLive(); liveKeep(sel, paneRender);
+  if (LTP !== was) document.querySelector('#pane-body [data-lt]')?.animate([{opacity: 0}, {opacity: 1}], {duration: 260, easing: 'ease-out'});
+  if (on) ltPulse();
+}
+// Une étape d'échauffement cochée ; la dernière envoie le bloc au premier exercice.
+function liveWarmed() { if (LTP === 'top' && livePlace() !== 'top') ltGo(() => {}); else { const y = $('#pane-scroll')?.scrollTop; saveLive(); paneRender(); if (y != null) $('#pane-scroll').scrollTop = y; ltPulse(); } }
+/* Un exercice fini (ou rouvert) : le bloc glisse de son ancienne place à la nouvelle, la ligne de l'exercice fini juste au-dessus,
+   l'exercice suivant monte derrière lui. Le mouvement ne dépasse jamais un écran. */
+function ltGo(change) {
+  const sc = $('#pane-scroll'), q = () => document.querySelector('#pane-body [data-lt]'), a = q()?.getBoundingClientRect(); change(); saveLive(); paneRender();
+  const el = q(); if (!el || !sc) return; const top = sc.getBoundingClientRect().top, H = sc.clientHeight; sc.scrollTop += el.getBoundingClientRect().top - top - 88;
+  const r = el.getBoundingClientRect(), row = el.closest('tr'), next = []; let n = (row || el).nextElementSibling; while (n && next.length < 3) { next.push(n); n = n.nextElementSibling; }
+  const prev = (row || el).previousElementSibling, fade = [{opacity: 0}, {opacity: 1}];
+  if (oneCalm() || !el.animate) { for (const x of [el, prev, ...next]) x?.animate?.(fade, {duration: 200, easing: 'ease-out'}); return; }
+  const dy = a ? Math.max(top - r.bottom - 8, Math.min(H * .6, a.top - r.top)) : -60;
+  el.animate([{transform: `translateY(${dy}px)`}, {transform: 'none'}], LT_MOVE); prev?.animate(row ? fade : [{opacity: 0, transform: 'scale(.97)'}, {opacity: 1, transform: 'none'}], {...LT_MOVE, duration: 360});
+  next.forEach((x, k) => x.animate(row ? fade : [{opacity: 0, transform: 'translateY(44px)'}, {opacity: 1, transform: 'none'}], {...LT_MOVE, delay: 50 * k}));
+}
+// Les exercices terminés passent devant, dans l'ordre où il les a finis ; les autres gardent leur ordre. Le travail technique et la séance principale ne se mélangent pas.
+function liveSort() {
+  const L = S.live, old = L.items, R = []; for (const g of liveGroups()) { const t = !!old[g[0]].tg?.tw; if (R.at(-1)?.t === t) R.at(-1).g.push(g); else R.push({t, g: [g]}); }
+  const fin = g => g.every(k => old[k].fin), G = R.flatMap(r => [...r.g.filter(fin), ...r.g.filter(g => !fin(g))]), ord = G.flat(); if (ord.every((k, n) => k === n)) return;
+  // Le premier d'un groupe déplacé ne se colle pas au groupe d'avant.
+  for (const [k] of G) if (old[k].tg?.link) old[k].tg = {...old[k].tg, link: false};
+  L.items = ord.map(k => old[k]);
 }
 function exFinBox(it, i) {
-  const arr = it.sets || it.reps || [], n = arr.filter(x => x.done).length, e = liveItemEnd(it), P = livePlanT().list[i], d = e && P ? liveEl(e) - P.b : null;
-  return `<div class="exbox exdone"><span class="exck">${TICK}</span><span class="exdt"><b>${esc(exOf(it.ex).n)}</b><small>${n}/${arr.length} série${arr.length > 1 ? 's' : ''}${e ? ` · fini à ${mm(liveEl(e))}` : ''}${d != null ? ` · <i class="${gapCls(d)}">${gapTxt(d)}</i>` : ''}</small></span><button type="button" class="chip" data-tlreopen="${i}">Rouvrir</button></div>`;
+  const A = liveRows(it), n = A.filter(x => x.done).length, x = liveTimed() ? livePlanT()[i] : null;
+  return `<div class="exbox exdone"><span class="exck">${TICK}</span><span class="exdt"><b>${esc(exOf(it.ex).n)}</b><small>${n}/${A.length} série${A.length > 1 ? 's' : ''}${x?.d != null ? ` · <i class="${gapCls(x.d)}">${gapTxt(x.d)}</i>` : ''}</small></span><button type="button" class="chip" data-tlreopen="${i}">Rouvrir</button></div>`;
 }
 document.addEventListener('click', e => {
-  const L = S.live; if (!L) return; let b;
-  if ((b = e.target.closest?.('[data-tlfin]'))) { const t = Date.now(); for (const k of b.dataset.tlfin.split(',').map(Number)) if (L.items[k]) L.items[k].fin = t; saveLive(); paneRender(); if (PREFS.haptic) navigator.vibrate?.(16); toast('Exercice terminé'); return; }
-  if ((b = e.target.closest?.('[data-tlreopen]'))) { const it = L.items[+b.dataset.tlreopen]; if (it) delete it.fin; saveLive(); paneRender(); }
+  const L = S.live, at = q => e.target.closest?.(q); if (!L) return; let b;
+  if ((b = at('[data-tlfin]'))) { const t = Date.now(), g = b.dataset.tlfin.split(',').map(Number).filter(k => L.items[k]); if (PREFS.haptic) navigator.vibrate?.(16); ltGo(() => { for (const k of g) { L.items[k].fin = t; delete L.items[k].re; } liveSort(); }); return; }
+  if ((b = at('[data-tlreopen]'))) { const i = +b.dataset.tlreopen, t = Date.now(), g = liveGroups().find(x => x.includes(i)) || []; ltGo(() => { for (const k of g) { delete L.items[k].fin; L.items[k].re = t; } liveSort(); }); return; }
+  if (at('[data-ltgo]')) { const sc = $('#pane-scroll'), el = document.querySelector('#pane-body [data-lt]'); if (sc && el) sc.scrollTo({top: sc.scrollTop + el.getBoundingClientRect().top - sc.getBoundingClientRect().top - 88, behavior: oneCalm() ? 'auto' : 'smooth'}); return; }
 });
-// Le chrono et l'avance / le retard se mettent à jour toutes les 30 s pendant la séance.
-setInterval(() => { const c = document.querySelector('.ltime'); if (!c || !S.live || document.activeElement?.matches?.('input,textarea')) return; const o = c.querySelector('.ltdet')?.open, n = document.createElement('div'); n.innerHTML = liveTimeCard(); const k = n.firstElementChild; if (!k) return; if (o) k.querySelector('.ltdet').open = true; c.replaceWith(k); }, 30000);
+
+// Un test posé dans la séance : lancé, il compte comme fait (le bloc passe à l'exercice suivant). Avant la page du test, qui remplace celle-ci.
+document.addEventListener('click', e => {
+  const b = e.target.closest?.('#pane-body .exbox [data-ltest]'), it = b && S.live?.items[+(b.closest('.exbox').querySelector('[data-tlrm]')?.dataset.tlrm ?? -1)]; if (it?.test) { it.done = Date.now(); saveLive(); }
+}, true);
+
+/* ---------- retirer, remettre, remplacer un exercice ---------- */
+// Une série de moins : la dernière pas encore faite, la droite et la gauche ensemble. any : la dernière tout court si toutes sont faites.
+function liveLess(it, any) {
+  const A = it?.sets || it?.reps; if (!A || A.length < 2) return false; const j = A.map(x => !x.done).lastIndexOf(true), k = j >= 0 ? j : any ? A.length - 1 : -1; if (k < 0) return false;
+  const two = A[k].side && A.length > 2 ? (A[k].side === 'G' && A[k - 1]?.side === 'D' && !A[k - 1].done ? k - 1 : A[k].side === 'D' && A[k + 1]?.side === 'G' && !A[k + 1].done ? k : -1) : -1;
+  if (two >= 0) A.splice(two, 2); else A.splice(k, 1); return true;
+}
+// Celui d'après, enchaîné à l'exercice retiré, ne se colle pas à celui d'avant ; remis, l'enchaînement revient.
+function liveOut(i, more) {
+  const L = S.live, [item] = L.items.splice(i, 1), nx = L.items[i], cut = !!nx?.tg?.link && !item.tg?.link; if (cut) nx.tg = {...nx.tg, link: false};
+  (L.removed ||= []).push({at: i, item, ...(cut ? {cut: 1} : {}), ...(more || {})});
+}
+function liveIn(r) { const L = S.live, i = Math.min(r.at, L.items.length), nx = L.items[i]; L.items.splice(i, 0, r.item); if (r.cut && nx?.tg?.link === false) nx.tg = {...nx.tg, link: true}; }
+// La charge proposée d'un exercice de la séance : son programme, son max, la dernière fois, la forme du jour.
+const liveSug = it => it?.sets ? suggest({...(it.tg || {}), ex: it.ex, u: it.u}, formF(it)) : null;
+// Les séries pas encore faites, et pas écrites par lui, reprennent la charge proposée.
+function liveLoads(it) {
+  if (!it.sets) return; const sg = liveSug(it), k = (formF(it) || recFactor()).k;
+  for (const s of it.sets) if (!s.done && !s.own) { if (sg) s.kg = sg.kg; else if (s.b) s.kg = k === 1 ? s.b : wKg(it.ex, s.b * k); }
+}
+// Un autre exercice à la place (variante, remplaçant, douleur) : autant de séries, SA charge à lui, ses secondes ou ses répétitions. Rend l'exercice du programme.
+function liveSwap(it, x) {
+  const now = it.tg || {}, t0 = it.tg0 || {...(it.tg || {ex: it.ex, ...(it.u ? {u: it.u} : {})})}, base = t0.from || t0.ex || it.ex, u0 = unitOf({...now, ex: it.ex, u: it.u}), sled = /^sled/.test(base) && SLED_SUB[x], tg = {...t0, ex: x, from: base !== x ? base : undefined};
+  // Une adaptation à une douleur n'a plus de sens sur un autre exercice.
+  for (const k of ['adSnap', 'adNew', 'adapted', 'adPn', 'adI']) delete it[k];
+  if (x !== t0.ex) { delete tg.kg; delete tg.u; if (exOf(x).u === 's' || isoEx(x)) tg.u = 's'; if (sled) { Object.assign(tg, {reps: sled.reps, note: sled.note}, sled.u ? {u: sled.u} : {}); delete tg.pct; } }
+  // L'enchaînement et la limite d'effort du jour sont ceux de maintenant.
+  for (const k of ['link', 'cap']) if (now[k] === undefined) delete tg[k]; else tg[k] = now[k];
+  it.tg0 = t0; it.ex = x; it.tg = tg; if (!it.sets) return base;
+  const u1 = unitOf(tg); if (x !== t0.ex && !sled && u1 !== unitOf(t0)) tg.reps = {s: 30, m: 20, reps: 8}[u1];
+  if (it.sets.some(s => s.done)) { if (u1 === 'reps') delete it.u; else it.u = u1; const sg = liveSug(it); for (const s of it.sets) if (!s.done) { s.kg = sg ? sg.kg : ''; delete s.own; delete s.b; if (u1 !== u0) s.reps = tg.reps; } return base; }
+  // Rien de fait : les séries sont refaites pour lui (une jambe à la fois, montée en charge, charge). La série enlevée ou ajoutée par la forme du jour l'est de nouveau.
+  const n = liveItem({...tg, sets: Math.max(1, nSets(it) + (it.cut ? 1 : 0) - (it.plus ? 1 : 0))}, formF(it)); if (n.sets) { it.sets = n.sets; it.u = n.u; }
+  for (const k of ['rv', 'ramp', 'rampAt', 'cut', 'plus']) delete it[k]; if (S.live?.form) formApply(); return base;
+}
+
+/* ---------- revenir dans l'appli pendant une séance ---------- */
+// La dernière chose faite dans la séance (la commencer, cocher). Au bout de 3 h sans rien, l'appli ne s'ouvre plus dessus toute seule.
+const liveAt = () => { const L = S.live; return L ? Math.max(+new Date(L.start) || 0, L.wat || 0, ...L.items.map(it => Math.max(liveTick(it), it.fin || 0))) : 0; };
+const liveFresh = () => liveTimed() && Date.now() - liveAt() < 3 * 36e5;
+/* Une séance en cours : l'appli s'ouvre directement dessus, avec Training · Aujourd'hui juste derrière. */
+function liveBack(boot) {
+  if (!liveFresh() || P.stack.length || S.sheet) return; if (S.mod !== 'T' || S.ttab !== 'today') { if (boot) { S.ttab = 'today'; S.tday = null; go('T', false); } else oneSwitch('T', 0); } openLive();
+}
+let LIVE_HID = 0;
+document.addEventListener('visibilitychange', () => { if (document.hidden) { LIVE_HID = Date.now(); if (S.live) saveLive(); } else { if (LIVE_HID && Date.now() - LIVE_HID > 6e4 && !DRAW.hold) liveBack(); if (S.live && P.live) ltPaint(); } });
+
 // Fin de séance : les muscles de cette séance seulement, du plus sollicité (rouge) au moins sollicité (vert).
 function finBody() {
   const L = S.live; if (!L || L.kind === 'class') return '';

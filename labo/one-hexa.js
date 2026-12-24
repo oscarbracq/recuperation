@@ -218,7 +218,7 @@ function hxoOpen(k) {
   for (const ev of ['touchstart', 'touchmove', 'touchend', 'touchcancel', 'pointerdown', 'pointermove', 'pointerup']) el.addEventListener(ev, e => e.stopPropagation(), {passive: true});
   hxCardShape(false); document.documentElement.classList.add('hxo-lock');
   el.querySelector('.hxo-p').addEventListener('scroll', () => { if (HXO.raf) return; HXO.raf = requestAnimationFrame(() => { HXO.raf = 0; hxoScroll(); }); }, {passive: true});
-  try { history.pushState({...(history.state || {}), hxo: HXO.tok}, ''); } catch (e) {}
+  bkSoon();
   hxBar(true); void el.offsetWidth; el.classList.remove('prep'); void el.offsetWidth; el.classList.add('open'); setTimeout(() => { HXO.busy = false; }, 640);
 }
 // Une autre période, un test noté : l'hexagone d'avant glisse vers sa nouvelle forme, les chiffres suivent.
@@ -231,23 +231,13 @@ function hxoRefresh(prev) { const el = HXO.el; if (!el) return; const {Q, q, O, 
   { const sv = el.querySelector('svg.hxo-axs'); if (sv && HXO.g) { const old = sv.querySelector('.hxhalo'); sv.querySelector('defs')?.remove(); old?.remove(); sv.insertAdjacentHTML('afterbegin', hxoHalo(q.s, HXO.g.u1)); } }
   el.querySelector('.hxo-lab').innerHTML = hxoLab(q, d);
   const inn = el.querySelector('.hxo-in'), sc = el.querySelector('.hxo-p'), y = sc.scrollTop; inn.innerHTML = hxoPanel(HXO.k); sc.scrollTop = y; }
-function hxoClose(fromBack) {
+function hxoClose() {
   if (!HXO.on || HXO.busy) return; const el = HXO.el, card = $('#hxcard svg.hxsvg');
-  if (!fromBack && history.state?.hxo === HXO.tok) { try { POP_SKIP = true; history.go(history.state.hxpane ? -2 : -1); } catch (e) {} }
   HXO.busy = true; if (card) { el.querySelector('.hxo-w').style.setProperty('--t0', hxoGeo(card, 0, HXO.g?.topH).t0); hxCardShape(false); }
   const sc = el.querySelector('.hxo-p'); if (sc.scrollTop > 0) { try { sc.scrollTo({top: 0, behavior: 'smooth'}); } catch (e) { sc.scrollTop = 0; } }
-  el.classList.add('closing'); el.classList.remove('open'); el.querySelector('.hxo-hx').style.transform = ''; el.querySelector('.hxo-dockbg').style.opacity = ''; hxBar(false);
+  el.classList.add('closing'); el.classList.remove('open'); bkSoon(); el.querySelector('.hxo-hx').style.transform = ''; el.querySelector('.hxo-dockbg').style.opacity = ''; hxBar(false);
   setTimeout(() => { el.remove(); hxCardShape(true); document.documentElement.classList.remove('hxo-lock'); Object.assign(HXO, {on: false, k: null, el: null, busy: false, tok: 0, g: null}); }, 620);
 }
-// Bouton retour du téléphone : il ferme d'abord le test ouvert par-dessus, puis la page de la qualité. Jamais l'onglet.
-addEventListener('popstate', e => { if (!HXO.on || POP_SKIP || HXO.el?.classList.contains('closing')) return;
-  if (!P.stack.length && e.state?.hxo !== HXO.tok) { HXO.busy = false; hxoClose(true); } }, true);
-// Un test ouvert par-dessus la page : une étape de plus dans l'historique, retirée quand le test se ferme.
-const hxOpenPane0 = openPane;
-openPane = function (v, ...a) { if (HXO.on && !P.stack.length && history.state?.hxo === HXO.tok && !history.state.hxpane) { try { history.pushState({...history.state, hxpane: 1}, ''); } catch (e) {} } return hxOpenPane0.call(this, v, ...a); };
-const hxPaneGone = () => { if (HXO.on && !P.stack.length && history.state?.hxpane && history.state.hxo === HXO.tok) { try { POP_SKIP = true; history.back(); } catch (e) {} } };
-const hxClosePane0 = closePane; closePane = function (...a) { const r = hxClosePane0.apply(this, a); hxPaneGone(); return r; };
-const hxCloseAll0 = closeAllPanes; closeAllPanes = function (...a) { const r = hxCloseAll0.apply(this, a); hxPaneGone(); return r; };
 addEventListener('keydown', e => { if (e.key === 'Escape' && HXO.on && !P.stack.length) hxoClose(); });
 addEventListener('resize', () => { if (!HXO.on || HXO.busy) return; const card = $('#hxcard svg.hxsvg'); if (!card) return; hxCardShape(false); hxoLay(HXO.el, hxoGeo(card, HXO.i, HXO.el.querySelector('.hxo-top').offsetHeight)); hxoScroll(); });
 // Un test noté ou enregistré pendant que la page est ouverte : les chiffres se mettent à jour.

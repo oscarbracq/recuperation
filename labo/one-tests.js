@@ -80,7 +80,7 @@ function xTest(id) {
       ${xActs([film && [film, 'vid', 'Filmer', 'au ralenti'], [`data-xform aria-expanded="${XF.open}"`, 'note', 'Noter', 'à la main'], t.m === 'h' || t.m === 'rsi' ? ['data-tmore', 'imp', 'Importer', 'My Jump'] : spr && id !== 's505' ? ['data-xo="cel"', 'cell', 'Cellule', 'automatique'] : null])}
       ${form}
       ${xInfo(id)}
-      ${H.length ? `<div class="sec-label">Historique</div><div class="list">${H.slice(0, 24).map(j => { const g = xfJump(j, A); return `<div class="row xhist"><span class="l"><b>${esc(jFmt(j))}</b><span class="hint">${esc(cap(fmtShort(j.date)))} · ${esc(g.why)}</span></span>${xfTag(g)}<button type="button" class="chip" data-jdel="${j.id}" aria-label="Supprimer">×</button></div>`; }).join('')}</div>` : ''}`; }});
+      ${H.length ? `<div class="sec-label">Historique</div><div class="list">${H.slice(0, 24).map(j => { const g = xfJump(j, A); return `<div class="row xhist"><span class="l"><b>${esc(jFmt(j))}</b><span class="hint dt">${esc(cap(fmtShort(j.date)))} · ${esc(g.why)}</span></span>${xfTag(g)}<button type="button" class="chip" data-jdel="${j.id}" aria-label="Supprimer">×</button></div>`; }).join('')}</div>` : ''}`; }});
 }
 async function xfSave() {
   const t = JT[XF.id], v = {}; document.querySelectorAll('[data-xf]').forEach(i => { XF.v[i.dataset.xf] = i.value; });
@@ -165,16 +165,16 @@ function xHard(k, kind) {
   const x = p.name + ' ' + (p.title || ''), I = p.items || [], easy = /all[ée]g|court|r[ée]glage|facile|r[ée]cup|technique/i.test(x) ? 2 : 0;
   if (kind === 'track') return Math.max(1, (/lactique|endur|c[ôo]te|sp[ée]cifique/i.test(x) ? 5 : /tempo/i.test(x) ? 3 : 3) - easy);
   const n = I.reduce((a, it) => a + (+it.sets || 0), 0), pc = Math.max(0, ...I.map(it => +it.pct || 0));
-  return Math.max(1, 1 + (/lourd|force|contraste|max/i.test(x) ? 2 : 0) + (pc >= 85 ? 2 : pc >= 80 ? 1 : 0) + (n >= 21 ? 2 : n >= 17 ? 1 : 0) + (estMin(p) >= 70 ? 1 : 0) - easy);
+  return Math.max(1, 1 + (/lourd|force|contraste|max/i.test(x) ? 2 : 0) + (pc >= 85 ? 2 : pc >= 80 ? 1 : 0) + (n >= 21 ? 2 : n >= 17 ? 1 : 0) + (estMin(p) >= 85 ? 1 : 0) - easy);
 }
 // La note d'un jour pour un test : la plus basse gagne. Frais, séance pas trop dure, bon type de séance, pas trop loin.
 function xScore(t, k, H) {
-  const day = d => Math.max(H(d, 'gym'), H(d, 'track')), i = daysBetween(TODAY, k), r = k === TODAY ? recovery(TODAY)?.score : null;
+  const day = d => Math.max(H(d, 'gym'), H(d, 'track')), i = daysBetween(TODAY, k), r = k === TODAY ? dayForm(TODAY)?.score : null;
   let s = .2 * i + .5 * day(addDays(k, -1)) + (r != null && r < 50 ? 4 : 0);
   for (const j of [1, 2]) if (xIsRace(planForK(addDays(k, -j), 'track'))) s += 4;
   if (t.env === 'film') { const g = H(k, 'gym'), p = H(k, 'track'); return s + (g || p ? 1.5 + .5 * (g + p) : 0); }
   if (t.env === 'trk') { const p = planForK(k, 'track'), x = p.name + ' ' + (p.title || ''), ok = t.id === 'vmax' ? /lanc|vitesse max/i : /d[ée]part|acc[ée]l|bloc/i; return s + (ok.test(x) ? 0 : /lanc|vitesse|d[ée]part|acc[ée]l|bloc/i.test(x) ? 2 : 7) + (/lactique|tempo|endur|c[ôo]te/i.test(x) ? 3 : 0) + .4 * H(k, 'gym'); }
-  const p = planForK(k, 'gym'), g = S.tset?.gymPlan?.[p.id] || null; s += H(k, 'gym');
+  const p = planForK(k, 'gym'), g = gymPlanOf(p.id); s += H(k, 'gym');
   if (t.id === 'force') { s += (p.items || []).some(it => /hipthrust/.test(it.ex)) ? -2 : 1; if (g && GYM_EQ[g] && !gymHas(g, 'hipthrust')) s += 50; }
   return s;
 }
@@ -245,7 +245,7 @@ function xPlanPane() {
     <div class="sec-label">La règle</div><div class="card xfilm"><table><tr><td>Peu de tests</td><td>un par lieu et par semaine, au plus</td></tr><tr><td>Séance dure</td><td>le test va dans une séance plus légère</td></tr><tr><td>Course</td><td>aucun test les 2 jours d'avant</td></tr><tr><td>Tibias</td><td>aucun rebond s'ils sont sensibles</td></tr><tr><td>Dos</td><td>le max se teste au hip thrust</td></tr></table></div>`; }});
 }
 // Dans Training : le test du jour, au début de la bonne séance ; celui de la maison à part.
-function xDue(kind) { try { const e = kind === 'track' ? 'trk' : kind, t = xPlan()[e]; if (!t || t.k !== TODAY || xPlan().race) return ''; return `<button type="button" class="card xdue" ${t.attr}>${xIc(XENV[e][0])}<span><small>${e === 'home' ? 'Test à la maison, hors séance' : 'Test, juste après l\'échauffement'}</small><b>${esc(t.n)}</b></span><i>${t.min} min</i></button>`; } catch (e) { return ''; } }
+function xDue(kind) { try { const e = kind === 'track' ? 'trk' : kind, t = xPlan()[e]; if (!t || t.k !== TODAY || xPlan().race) return ''; return `<button type="button" class="card xdue${e === 'home' ? ' pc6' : ''}" ${t.attr}>${xIc(XENV[e][0])}<span><small>${e === 'home' ? 'Test à la maison, hors séance' : 'Test, juste après l\'échauffement'}</small><b>${esc(t.n)}</b></span><i>${t.min} min</i></button>`; } catch (e) { return ''; } }
 
 /* ---------- ce que les tests disent, en texte : pour le préparateur physique et le coach sprint (Claude) ---------- */
 function xForCoach() {
@@ -264,7 +264,7 @@ function xForCoach() {
 }
 const xCoachRule = 'Sers-toi de ces tests : travaille d\'abord le point faible, entretiens le point fort, corrige les écarts gauche / droite et les zones raides. Tu peux demander des tests dans le bloc json, avec un champ "tests" : [{"id":"cmj","date":"AAAA-MM-JJ","why":"…"}]. Identifiants : ' + XPL.map(x => x[0]).join(', ') + '. Peu de tests : un par lieu et par semaine au plus. Mets le test au début d\'une séance pas trop dure, jamais le lendemain d\'une grosse séance. Les sauts filmés (cmj, cmju, react) se font hors séance, un jour calme.';
 // Les séances déjà prévues, à revoir après des tests : la demande complète, à coller dans Claude (skill prepa-physique).
-function xFuture() { const out = []; for (let i = 1; i <= 60; i++) { const k = addDays(TODAY, i), p = planForK(k, 'gym'); if (p && (p.items || []).length) out.push(`${k} · salle ${S.tset?.gymPlan?.[p.id] || 'non notée'} · ${p.name} : ` + p.items.filter(it => it.ex !== 'warmup').map(it => `${it.ex} ${it.sets || ''}×${Array.isArray(it.reps) ? it.reps.join('/') : it.reps || ''}${it.u === 's' ? ' s' : ''}${it.pct ? ' à ' + it.pct + ' %' : it.kg ? ' à ' + it.kg + ' kg' : ''}`).join(', ')); } return out; }
+function xFuture() { const out = []; for (let i = 1; i <= 60; i++) { const k = addDays(TODAY, i), p = sesOf(planForK(k, 'gym')); if (p && (p.items || []).length) out.push(`${k} · salle ${p.gym || 'non notée'} · ${p.name} : ` + p.items.filter(it => it.ex !== 'warmup').map(it => `${it.ex}${it.from ? ` (à la place de ${it.from})` : ''} ${it.sets || ''}×${Array.isArray(it.reps) ? it.reps.join('/') : it.reps || ''}${it.u === 's' ? ' s' : ''}${it.pct ? ' à ' + it.pct + ' %' : it.kg ? ' à ' + it.kg + ' kg' : ''}`).join(', ')); } return out; }
 function xAdapt() {
   openPane({title: 'Adapter mes séances', render: () => { const F = xFuture(); return `<div class="card otcard"><b class="ott">Tes tests changent la suite</b><ol class="otl"><li>Copie la demande : tes tests et tes ${F.length} séances de muscu à venir sont dedans.</li><li>Colle-la dans Claude. Ton préparateur physique revoit la suite.</li><li>Colle sa réponse ici, puis envoie-la dans le planning.</li></ol></div>
       ${F.length ? '' : '<p class="xnote">Aucune séance de muscu prévue : crée d\'abord un programme.</p>'}
@@ -371,7 +371,22 @@ function hxSrc() {
 }
 
 /* ---------- ce qui est nouveau dans la bêta : une ligne par ajout, et un bouton pour y aller ---------- */
+// Le nombre de lignes de la dernière version (en haut de la liste).
+const XNEWS_N = 13;
 const XNEWS = [
+  ['Point du dimanche', 'Ta semaine part chez Claude, sa réponse réadapte tes séances.', 'data-point'],
+  ['Forme du jour', 'Ce que dit ta montre, ce que tu dis, et la moyenne des deux.', ''],
+  ['Questionnaire à glisser', 'Matin et soir séparés, une question par page.', 'data-qopen="matin"'],
+  ['3 ronds dans Training', 'Effort d\'hier, d\'aujourd\'hui et de demain.', ''],
+  ['3 ronds dans Nutrition', 'La marque sur le rond, c\'est ton minimum. Touche pour le détail.', ''],
+  ['Séance en salle', 'Le chrono te suit : avance ou retard après chaque série.', ''],
+  ['Notes du coach', 'Sous chaque exercice : la vitesse, le réglage, l\'image.', ''],
+  ['Un mot par bloc de sprint', 'Un ou deux mots à garder en tête.', ''],
+  ['Une salle par période', 'Dans Ma saison. Tu peux changer pour une seule séance.', 'data-tseason'],
+  ['Nouveau matériel à Marcq', 'Barre hexagonale, barre au sol, fente guidée.', ''],
+  ['Images de la foulée', 'Les moments clés de ton sprint, côte à côte.', 'data-xvid'],
+  ['Comparer deux sprints', 'Deux vidéos calées sur la même foulée.', 'data-xvid'],
+  ['Angles et mesures', 'Écrits sur la vidéo, ou posés par ton doigt.', 'data-xvid'],
   ['Tes max dans Force', 'Tous tes exercices, avec la salle et leur courbe.', 'data-xq="force"'],
   ['Max haltérophilie', 'Rangés dans Explosivité.', 'data-xq="explo"'],
   ['Max qui suivent tes séances', 'Une série lourde propose un nouveau max : tu choisis.', 'data-xq="force"'],
@@ -395,7 +410,8 @@ const XNEWS = [
   ['Tendances déplacé', 'Dans Training, entre Exercices et Mon corps.', 'data-xtend']
 ];
 function xNew() {
-  openPane({title: 'Les nouveautés', render: () => `<div class="list xlist" style="margin-top:14px">${XNEWS.map(([n, d, a], i) => `<${a ? `button type="button" ${a}` : 'div'} class="rowbtn xr nw"><span class="xnb">${i + 1}</span><span class="xm"><b>${esc(n)}</b><span class="meta">${esc(d)}</span></span>${a ? `<span class="xsee">Voir</span>` : ''}</${a ? 'button' : 'div'}>`).join('')}</div>`});
+  const L = (a, k) => `<div class="list xlist"${k ? '' : ' style="margin-top:14px"'}>${a.map(([n, d, a], j) => { const i = j + k; return `<${a ? `button type="button" ${a}` : 'div'} class="rowbtn xr nw"><span class="xnb">${i + 1}</span><span class="xm"><b>${esc(n)}</b><span class="meta">${esc(d)}</span></span>${a ? `<span class="xsee">Voir</span>` : ''}</${a ? 'button' : 'div'}>`; }).join('')}</div>`;
+  openPane({title: 'Les nouveautés', render: () => L(XNEWS.slice(0, XNEWS_N), 0) + '<div class="sec-label">Versions d\'avant</div>' + L(XNEWS.slice(XNEWS_N), XNEWS_N)});
 }
 
 const XO = {cel: () => celPane(), pos: () => posPane(), mtr: () => mtrPane(), rea: () => reaPane(), mob: () => mobPane(), mbf: () => mobFull(), equi: () => eqPane(), frais: () => fraPane(), sue: () => suePane()};

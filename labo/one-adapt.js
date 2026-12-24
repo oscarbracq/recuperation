@@ -5,10 +5,10 @@
    (analysis/coach.adapt). On applique d'un geste, et on peut revenir en arrière. */
 function adNext() {
   const n = typeof nextSess === 'function' ? nextSess('gym') : null; if (!n) return null;
-  const p = S.plans?.[n.p.id] || n.p; return {k: n.k, p, mine: !!S.plans?.[n.p.id], gym: S.tset?.gymPlan?.[n.p.id] || 'dmarcq'};
+  const p = S.plans?.[n.p.id] || n.p; return {k: n.k, p, mine: !!S.plans?.[n.p.id], gym: gymPlanOf(n.p.id) || perGym(n.k)};
 }
 function adProps(nx) {
-  const p = nx.p, items = (p.items || []).filter(it => it.ex !== 'warmup'), last = items[items.length - 1]; if (!last) return [];
+  const p = nx.p, last = (p.items || []).filter(it => it.ex !== 'warmup').at(-1), items = (sesOf(p, 'full', nx.gym).items || []).filter(it => it.ex !== 'warmup'); if (!last) return [];
   const out = [];
   // 1. Écrites par Claude avec le skill (le matin), pour cette séance.
   const ai = typeof aiOn === 'function' && aiOn() ? (S.coachAI?.adapt || []) : [];
@@ -80,8 +80,8 @@ function adPlanOpts(it, pn) {
 }
 // Les exercices d'une séance qui demandent une adaptation, la douleur la plus forte d'abord, puis le rééquilibre.
 function adItems(p, srcId = p?.id) {
-  if (!p?.items) return []; const out = [];
-  p.items.forEach((it0, i) => { const it = it0._ad ? JSON.parse(it0._ad.snap) : it0; if (it.ex === 'warmup' || it.test || exOf(it.ex).t === 'test' || it.seq || it.tw || (!it0._ad && /Adapté : /.test(it.note || ''))) return;
+  if (!p?.items) return []; const out = [], g = p.kind === 'gym' ? p.gym || gymPlanOf(srcId) : null;
+  p.items.forEach((it0, i) => { const raw = it0._ad ? JSON.parse(it0._ad.snap) : it0, it = g ? gymItem(raw, g) : raw; if (it.ex === 'warmup' || it.test || exOf(it.ex).t === 'test' || it.seq || it.tw || (!it0._ad && /Adapté : /.test(it.note || ''))) return;
     const pn = painFor(it.ex); if (pn) out.push({i, ex: it.ex, pn, head: `Douleur notée : ${pn.l} (${pn.v}/10)`, opts: adPlanOpts(it, pn)}); });
   out.sort((a, b) => b.pn.v - a.pn.v);
   if (p.kind !== 'track') try { const nx = adNext(); if (nx && nx.p.id === srcId) for (const a of adProps(nx)) {

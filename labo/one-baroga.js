@@ -34,7 +34,7 @@ function bgRows() {
 function baroCard() {
   const T = bgTotal(), R = bgRows().filter(r => r.done && r.n !== 1 && r.n !== 17), minus = R.filter(r => r.sg === '-').sort((a, b) => a.gp - b.gp), plus = R.filter(r => r.sg === '+').sort((a, b) => b.gp - a.gp);
   if (!T) return '';
-  const li = r => `<div class="row"><span class="l">${esc(r.name)}<span class="hint">${bgKg(r.done)} kg pour ${bgKg(r.exp)} kg attendus</span></span><b class="bgg ${r.sg === '-' ? 'm' : 'p'}">${r.gp > 0 ? '+' : ''}${bgNum(r.gp * 100)} %</b></div>`;
+  const li = r => `<div class="row"><span class="l">${esc(r.name)}<span class="hint dt">${bgKg(r.done)} kg pour ${bgKg(r.exp)} kg attendus</span></span><b class="bgg ${r.sg === '-' ? 'm' : 'p'}">${r.gp > 0 ? '+' : ''}${bgNum(r.gp * 100)} %</b></div>`;
   return `<div class="card bgsum"><span class="eyebrow">Tes déficits</span>${minus.length ? `<div class="list">${minus.map(li).join('')}</div>` : `<p class="small muted" style="margin:6px 0 0">${R.length ? 'Aucun : tout ce que tu as noté est à 95 % ou plus de l\'attendu.' : 'Note tes max dans le tableau pour les voir ici.'}</p>`}
     ${plus.length ? `<span class="eyebrow" style="display:block;margin-top:14px">Tes points forts</span><div class="list">${plus.slice(0, 5).map(li).join('')}</div>` : ''}</div>`;
 }

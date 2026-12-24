@@ -40,7 +40,7 @@ const MV_K = {
 };
 const mvE = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
 function mvAt(k, t) { const T0 = MV_K[k].mv * MV_S, end = 3 * MV_S; return {i: Math.min(2, Math.floor(t / MV_S)), m: mvE((t - T0 - .4) / 1.7) * (1 - mvE((t - end + .5) / .5))}; }
-const mobClip = k => { const T = MOB_T[k]; return `<div class="card mvc"><div class="mvs" aria-hidden="true">${T.L.map(() => '<i><u></u></i>').join('')}</div><button type="button" class="mvid" data-mvid="${k}" aria-label="Démonstration : ${esc(T.n)}. Toucher pour mettre en pause."><svg viewBox="0 0 320 196" aria-hidden="true">${MV_K[k].d(1)}</svg><span class="mvp">${ICON.play || '▶'}</span></button>
+const mobClip = k => { const T = MOB_T[k]; return `<div class="card mvc"><div class="mvs" aria-hidden="true">${T.L.map(() => '<i><u></u></i>').join('')}</div><button type="button" class="mvid" data-mvid="${k}" aria-label="Démonstration : ${esc(T.n)}. Toucher pour mettre en pause."><svg viewBox="0 0 320 196" aria-hidden="true">${MV_K[k].d(1)}</svg><span class="mvp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.500v13l10.500-6.500Z" fill="currentColor"/></svg></span></button>
   <b class="ott">${esc(T.n)}</b><ol class="otl mvl">${T.L.map(x => `<li>${esc(x)}</li>`).join('')}</ol><p class="mvno"><b>À éviter :</b> ${esc(MV_K[k].no)}.</p></div>`; };
 function mvTick(now) {
   const v = document.querySelector('.mvid[data-mvid]'); if (!v) { MV.raf = 0; return; } MV.raf = requestAnimationFrame(mvTick);

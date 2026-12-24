@@ -39,18 +39,20 @@ function lineChart(pts, o = {}) {
 }
 /* ---------- la fenêtre : un volet de l'appli, avec la page vidéo dans son cadre ---------- */
 function openSheet(o) {
+  // Fermée d'un coup (changement d'onglet) : l'ancienne fenêtre n'a pas été prévenue, on la range ici.
+  for (const z of SH.slice()) if (!P.stack.includes(z.view)) z.view.onClose();
   const Z = {...o};
   Z.view = {title: o.title, full: true, keep: true, render: () => '<div id="tv-host"></div>', refresh: () => {},
-    mount: () => { const h = document.getElementById('tv-host'); if (!h) return; const r = h.shadowRoot || h.attachShadow({mode: 'open'}); ROOT = r;
+    mount: () => { const h = document.getElementById('tv-host'); if (!h) return; const r = h.shadowRoot || h.attachShadow({mode: 'open', clonable: true}); ROOT = r;
       r.innerHTML = `<style>${CSS}</style><div class="sb"></div>`;
-      r.addEventListener('click', e => { const el = e.target.closest('[data-act]'); if (!el || el.disabled) return; const f = ACT[el.dataset.act]; if (f) { e.preventDefault(); f(el, e); } });
-      r.addEventListener('input', onInput); sheetRender(Z); },
+      if (!h._on) { h._on = true; r.addEventListener('click', e => { const el = e.target.closest('[data-act]'); if (!el || el.disabled) return; const f = ACT[el.dataset.act]; if (f) { e.preventDefault(); f(el, e); } });
+      r.addEventListener('input', onInput); } sheetRender(Z); },
     onClose: () => { const k = SH.indexOf(Z); if (k >= 0) SH.splice(k, 1); ROOT = null; wakeOff(); o.onClose?.(); }};
   SH.push(Z); openPane(Z.view); return Z;
 }
 function sheetRender(Z) {
-  const sb = $('.sb'); if (!sb || !SH.includes(Z)) return; const sc = document.getElementById('pane-scroll'), y = sc?.scrollTop || 0;
-  try { sb.innerHTML = Z.render(Z); } catch (e) { console.error(e); sb.innerHTML = `<section class="card alert">${esc(e.message)}</section>`; }
+  const sb = $('.sb'); if (!sb || SH.at(-1) !== Z) return; const sc = document.getElementById('pane-scroll'), y = sc?.scrollTop || 0;
+  try { putHtml(sb, Z.render(Z)); } catch (e) { console.error(e); putHtml(sb, `<section class="card alert">${esc(e.message)}</section>`, true); }
   try { Z.after?.(Z, sb); } catch (e) { console.error(e); }
   if (sc) sc.scrollTop = y; const t = document.getElementById('pane-title'); if (t && t.textContent !== Z.title) t.textContent = Z.title; Z.view.title = Z.title;
 }
@@ -124,7 +126,7 @@ button:active{opacity:.75}button:focus-visible{outline:2px solid var(--acc);outl
 .seg{position:relative;display:flex;padding:3px;border-radius:14px;background:rgba(255,255,255,.07)}
 .seg button{position:relative;z-index:1;flex:1;height:40px;border-radius:11px;font-size:15.5px;font-weight:650;color:var(--ink2);text-align:center;transition:color .2s}
 .seg button[aria-pressed="true"]{color:#12161d}
-.seg .thumb{position:absolute;z-index:0;top:3px;bottom:3px;left:3px;border-radius:11px;background:var(--acc);will-change:transform}
+.seg .thumb{position:absolute;z-index:0;top:3px;bottom:3px;left:3px;border-radius:11px;background:var(--acc);will-change:transform;transition:transform .28s cubic-bezier(.25,.9,.3,1)}
 .chart{width:100%;height:auto;overflow:visible}
 .chart text{font:600 11px var(--font);fill:var(--ink3)}
 .chart .gl{stroke:rgba(255,255,255,.07);stroke-width:1}
@@ -138,9 +140,6 @@ textarea.field{min-height:110px;resize:vertical;line-height:1.45}
 .vwrap{position:relative;border-radius:18px;overflow:hidden;background:#000}
 .vwrap video{display:block;width:100%;max-height:60vh;background:#000}
 .vwrap canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-.frz{display:flex;gap:2px;height:26px;align-items:stretch;margin-top:8px}
-.frz i{flex:1;border-radius:3px;background:rgba(255,255,255,.08)}
-.frz i.g{background:var(--T)}
 .prog{height:8px;border-radius:4px;background:rgba(255,255,255,.08);overflow:hidden}
 .prog i{display:block;height:100%;width:0;background:var(--acc);transition:width .25s}
 .pf{display:grid;gap:8px}
@@ -161,7 +160,72 @@ textarea.field{min-height:110px;resize:vertical;line-height:1.45}
 .vmark b{position:absolute;display:none;border:2px solid var(--acc);border-radius:50%;box-shadow:0 0 0 1px rgba(0,0,0,.5);pointer-events:none}
 .center{text-align:center}
 .seg:not(:has(.thumb)) button[aria-pressed="true"]{background:var(--acc)}
-@media (min-width:900px){.two{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}.two>.card{margin:0}.two+*{margin-top:12px}}
+/* v237 : la vidéo de près, la frise, les outils, les images clés, la comparaison */
+.vwrap{touch-action:pan-y;cursor:pointer;user-select:none;-webkit-user-select:none}
+.vwrap.zoom video{position:absolute;inset:0;width:100%;height:100%;max-height:none;object-fit:contain}
+.vwrap:fullscreen{display:grid;place-items:center;width:100%;height:100%;border-radius:0}
+.vwrap:fullscreen video{width:100%;height:100%;max-height:none;object-fit:contain}
+.vmsr{position:absolute;inset:0;z-index:3;touch-action:none;cursor:grab}
+.vctl{display:flex;align-items:center;gap:6px;margin:0 0 12px}
+.vctl>button{display:grid;place-items:center;width:46px;height:46px;border-radius:23px;background:rgba(255,255,255,.07);flex:none}
+.vctl>button svg{width:22px;height:22px}
+.vctl>button.pl{width:58px;background:color-mix(in srgb,var(--acc) 22%,transparent);color:var(--acc)}
+.vctl .seg button{height:40px}
+.vctl b{font-size:16px;font-weight:700;letter-spacing:-.01em;padding-right:4px}
+.vt{font-size:15px;color:var(--ink2);min-width:56px;text-align:right}
+.nw{white-space:nowrap}
+.tbr{display:grid;grid-template-columns:1fr auto;align-items:center;gap:14px;margin:0 0 4px}
+.tbar{position:relative;height:36px;touch-action:pan-y;cursor:pointer}
+.tbar::before,.tbar i{content:"";position:absolute;left:0;top:15px;height:6px;width:100%;border-radius:3px;background:rgba(255,255,255,.12)}
+.tbar i{background:var(--acc);transform-origin:left;transform:scaleX(0)}
+.tbar b{position:absolute;left:-9px;top:9px;width:18px;height:18px;border-radius:9px;background:#fff;box-shadow:0 1px 5px rgba(0,0,0,.5)}
+.friz{position:relative;height:44px;margin:0 0 6px;border-radius:12px;background:rgba(255,255,255,.06);overflow:hidden;touch-action:pan-y;cursor:pointer}
+.friz i{position:absolute;top:7px;bottom:7px;border-radius:5px;display:grid;place-items:center}
+.friz i.g{background:#64D2FF}.friz i.d{background:#FF9F0A}.friz i.p{background:rgba(255,255,255,.28)}
+.friz i em{font:750 12px/1 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-style:normal;color:#0c1117}
+.friz b{position:absolute;left:0;top:0;bottom:0;width:2px;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.45);will-change:transform}
+.friz.cf i{top:0;bottom:0;border-radius:0;border-right:1px solid rgba(0,0,0,.35)}
+.friz.cf i.c{background:rgba(255,255,255,.2)}.friz.cf i.v{background:rgba(255,255,255,.07)}.friz.cf i.p{background:rgba(255,255,255,.28)}
+.frizl{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12.5px;color:var(--ink3);margin:0 2px 12px}
+.frizl span::before{content:"";display:inline-block;width:8px;height:8px;border-radius:3px;margin-right:5px;background:rgba(255,255,255,.28)}
+.frizl .g::before{background:#64D2FF}.frizl .d::before{background:#FF9F0A}.frizl .r{margin-left:auto}.frizl .r::before{display:none}
+.vtb{display:grid;gap:8px;margin:0 0 14px}
+.vtb button{display:grid;justify-items:center;gap:3px;min-height:58px;padding:8px 2px 7px;border-radius:16px;background:rgba(255,255,255,.06);border:1px solid var(--ln);font-size:13.5px;font-weight:650;color:var(--ink2)}
+.vtb svg{width:23px;height:23px}
+.vtb button[aria-pressed="true"]{background:color-mix(in srgb,var(--acc) 20%,transparent);border-color:color-mix(in srgb,var(--acc) 55%,transparent);color:var(--ink)}
+.kfs{display:grid;gap:8px}.kfs.g3{grid-template-columns:repeat(3,1fr)}.kfs.g5{grid-template-columns:repeat(3,1fr)}
+.kf{display:block;min-width:0;text-align:left}
+.kf .ph{display:block;border-radius:12px;overflow:hidden;background:rgba(255,255,255,.06);aspect-ratio:1;box-shadow:0 0 0 1px var(--ln)}
+.g5 .kf .ph{aspect-ratio:.74}
+.kf .ph img{display:block;width:100%;height:100%;object-fit:cover}
+.kf[aria-pressed="true"] .ph{box-shadow:0 0 0 2.5px var(--acc)}
+.kf>b{display:flex;align-items:center;gap:5px;font-size:13.5px;font-weight:650;color:var(--ink2);padding:5px 1px 0;line-height:1.2}
+.kf[aria-pressed="true"]>b{color:var(--ink)}
+.kf>b i{width:8px;height:8px;border-radius:4px;flex:none}.kf>b i.good{background:var(--ok)}.kf>b i.warn{background:var(--fix)}.kf>b i.bad{background:#f19a5b}
+.kfn{display:flex;align-items:center;justify-content:center;gap:10px;margin:0 0 10px;font-size:15px;font-weight:650}
+.kfn button,.csh button{display:grid;place-items:center;width:42px;height:42px;border-radius:21px;background:rgba(255,255,255,.07);flex:none}
+.kfn svg,.csh svg{width:20px;height:20px}.kfn button:disabled,.csh button:disabled{opacity:.3}
+.kfr{display:flex;align-items:flex-start;gap:10px;padding:8px 0;border-top:1px solid var(--ln);font-size:15.5px;line-height:1.35}
+.kfr:first-of-type{border-top:0}
+.kfr .vdot{margin-top:5px}.kfr b{font-weight:700}
+.rf{flex:none;max-width:44%;font-size:13px;color:var(--ink3);text-align:right;padding-top:2px}
+.film summary{display:flex;align-items:center;justify-content:space-between;list-style:none;cursor:pointer;font-weight:650;font-size:16px}
+.film summary::-webkit-details-marker{display:none}
+.film summary svg{width:20px;height:20px;color:var(--ink3);transition:transform .2s}.film[open] summary svg{transform:rotate(90deg)}
+.film .tbl{margin-top:10px}.film .tbl tr:first-child td{border-top:0}
+.chips.hs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 0 12px}.chips.hs::-webkit-scrollbar{display:none}.chips.hs .chip{flex:none;white-space:nowrap}
+.cbox{position:relative;margin:0 0 8px;border-radius:16px;overflow:hidden;touch-action:pan-y;cursor:pointer}
+.cbox canvas{display:block;width:100%}
+.cbox.over{max-width:440px;margin-inline:auto}
+.cpg{position:absolute;left:12px;right:12px;bottom:10px;height:4px;border-radius:2px;background:rgba(255,255,255,.2);overflow:hidden}.cpg i{display:block;height:100%;width:0;background:#fff}
+.cshs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:0 0 12px}
+.csh{display:flex;align-items:center;justify-content:center;gap:6px;font-size:14.5px;font-weight:650;min-height:42px}
+.csh>i{width:9px;height:9px;border-radius:5px;flex:none}
+.tbl.wr td.n,.tbl.wr th.n{white-space:normal}
+.tbl.t4{font-size:13.5px}.tbl.t4 td,.tbl.t4 th{padding-left:4px;padding-right:4px}.tbl.t4 td:first-child,.tbl.t4 th:first-child{padding-left:0}.tbl.t4 td:last-child,.tbl.t4 th:last-child{padding-right:0}.tbl.t4 .rel{margin-left:0}
+@media (min-width:980px) and (hover:hover) and (pointer:fine){.vpg{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:22px;align-items:start;max-width:1360px;margin:0 auto}.vpl{position:sticky;top:14px}.vpr .kfs.g3{grid-template-columns:repeat(3,1fr)!important}.vpr .two{display:block!important}.vpr .two>.card{margin:0 0 12px!important}
+.cg{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);grid-template-areas:"v a" "v t";grid-template-rows:auto 1fr;column-gap:22px;max-width:1360px;margin:0 auto}.cg-a{grid-area:a;min-width:0}.cg-v{grid-area:v;min-width:0}.cg-t{grid-area:t;min-width:0}.cg .cbox{max-width:calc((100vh - 250px)*1.6);margin-left:auto;margin-right:auto}.cg .cbox.over{max-width:calc((100vh - 250px)*.8)}.cg .chips.hs{flex-wrap:wrap;overflow:visible}}
+@media (min-width:900px){.kfs.g5{grid-template-columns:repeat(5,1fr)}.kfs.g3{grid-template-columns:repeat(6,1fr)}.two{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}.two>.card{margin:0}.two+*{margin-top:12px}}
 `;
 
 /* ================= le moteur (bonhomme, appuis, chrono, disque) : construit seulement à la première vidéo ouverte ================= */
@@ -241,16 +305,28 @@ function anSeek(el, t) { return new Promise(ok => { let done = false; const fin 
   // « seeked » : la nouvelle image est décodée et prête à être lue (la vidéo cachée ne reçoit pas les rappels d'affichage).
   el.addEventListener('seeked', () => setTimeout(fin, 0), {once: true});
   el.currentTime = t; setTimeout(fin, 2000); }); }
+const bx0 = v => !!v.box;
 const anBox = p => { let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, n = 0; for (const q of p) if (q[2] > .3) { n++; x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); }
   return n < 6 ? null : {cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, h: y1 - y0, w: x1 - x0, foot: y1, n}; };
-function anaPick(C, W, H, seedBox) {
+function anaPick(C, W, H, seedBox, course) {
   const B = C.map(L => L.map(p => ({p, b: anBox(p)})).filter(x => x.b)), n = B.length, out = Array(n).fill(null);
+  // v237 : à la course, l'athlète est celui qui traverse l'image, pas un coach ou un spectateur, même plus visible que lui.
+  const mover = () => { const Tk = [];
+    B.forEach((L, i) => { const free = new Set(L); for (const t of Tk) { const g = i - t.i; if (g > 10 || !free.size) continue; let p = null, pd = Math.max(.45 * t.l.h, 40) * (1 + (g - 1) * .5);
+        for (const x of free) { const d = Math.hypot(x.b.cx - t.l.cx - t.vx * g, x.b.cy - t.l.cy), z = x.b.h / Math.max(1, t.l.h); if (d < pd && z > .5 && z < 2) { pd = d; p = x; } }
+        if (p) { free.delete(p); t.vx = .5 * t.vx + .5 * (p.b.cx - t.l.cx) / g; t.l = p.b; t.i = i; t.L.push([i, p]); } }
+      for (const x of free) Tk.push({i, l: x.b, vx: 0, L: [[i, x]]}); });
+    let best = null, bs = 1.2; for (const t of Tk) { if (t.L.length < 5) continue; const X = t.L.map(q => q[1].b.cx), h = anMed(t.L.map(q => q[1].b.h)), s = Math.abs(anMed(X.slice(-3)) - anMed(X.slice(0, 3))) / Math.max(1, h); if (s > bs) { bs = s; best = t; } }
+    // Les autres personnes vues en même temps que lui ne sont jamais reprises à sa place (avant son entrée ou après sa sortie du champ).
+    if (best) { const on = new Set(best.L.map(q => q[0])); for (const t of Tk) if (t !== best && t.L.filter(q => on.has(q[0])).length >= 5) for (const [i, x] of t.L) B[i] = B[i].filter(z => z !== x); }
+    return best; };
   // Le premier plan : grand et bas dans l'image ; on prend l'image où ce score est le plus haut comme point de départ.
   const fg = x => x.b.h / H + .5 * x.b.foot / H + .02 * x.b.n / 33;
   let i0 = -1, best = -1, seed = null;
   // Oscar a entouré la personne à analyser : on part d'elle (la plus grande part de son corps dans le cadre), image la plus proche.
-  if (seedBox) { const ov = x => { const b = x.b, ix = Math.max(0, Math.min(b.cx + b.w / 2, seedBox.x1) - Math.max(b.cx - b.w / 2, seedBox.x0)), iy = Math.max(0, Math.min(b.cy + b.h / 2, seedBox.y1) - Math.max(b.cy - b.h / 2, seedBox.y0)); return ix * iy / Math.max(1, b.w * b.h); };
+  if (seedBox) { const ov = x => { const b = x.b; if (seedBox.px != null) return Math.max(0, 1 - Math.hypot((b.cx - seedBox.px) / Math.max(b.w, .4 * b.h), (b.cy - seedBox.py) / b.h)); const ix = Math.max(0, Math.min(b.cx + b.w / 2, seedBox.x1) - Math.max(b.cx - b.w / 2, seedBox.x0)), iy = Math.max(0, Math.min(b.cy + b.h / 2, seedBox.y1) - Math.max(b.cy - b.h / 2, seedBox.y0)); return ix * iy / Math.max(1, b.w * b.h); };
     for (let d = 0; d <= 20 && !seed; d++) for (const i of [seedBox.i - d, seedBox.i + d]) { if (i < 0 || i >= n || seed) continue; const c = B[i].map(x => [x, ov(x)]).filter(z => z[1] > .3).sort((a, b) => b[1] - a[1])[0]; if (c) { seed = c[0]; i0 = i; } } }
+  if (!seed && course) { const t = mover(); if (t) { const q = t.L.reduce((a, x) => fg(x[1]) > fg(a[1]) ? x : a); i0 = q[0]; seed = q[1]; } }
   if (!seed) { B.forEach((L, i) => L.forEach(x => { const s = fg(x); if (s > best) { best = s; i0 = i; } })); if (i0 < 0) return out; seed = B[i0].reduce((a, x) => fg(x) > fg(a) ? x : a); }
   out[i0] = seed.p;
   const run = dir => { let last = seed.b, vx = 0, vy = 0, gap = 0;
@@ -265,9 +341,39 @@ function anaPick(C, W, H, seedBox) {
   run(1); run(-1);
   return out;
 }
+/* v237 : filmé à 8-15 m (ce que l'appli conseille), le coureur ne fait que 10 à 15 % de la largeur. Le modèle cherche les corps dans une image
+   réduite à 224 points : il ne le voit pas. On repère donc d'abord ce qui bouge (3 images de suite, caméra posée), puis on ne montre au
+   modèle qu'un carré autour du coureur. Renvoie t => {x, y, s} en points de la vidéo (null : personne à cet instant), ou null si la
+   caméra bouge ou si la personne est déjà grande dans l'image. */
+async function anaZoom(el, a, b, slow, W, H, pick, onp) {
+  const w = 320, k = w / W, h = Math.max(8, Math.round(H * k)), cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+  const g = cv.getContext('2d', {willReadFrequently: true}), n = Math.min(90, Math.max(10, Math.round((b - a) / slow / .1))), st = (b - a) / n, G = [];
+  for (let i = 0; i <= n; i++) { await anSeek(el, Math.min(a + i * st, (el.duration || b) - .001)); g.drawImage(el, 0, 0, w, h); G.push(g.getImageData(0, 0, w, h).data); onp?.(i / n); }
+  const df = (p, q, o) => Math.max(Math.abs(p[o] - q[o]), Math.abs(p[o + 1] - q[o + 1]), Math.abs(p[o + 2] - q[o + 2])), S = []; let shake = 0;
+  for (let i = 0; i <= n; i++) { const c = G[i], p = G[i ? i - 1 : 1], q = G[i < n ? i + 1 : n - 1], col = new Uint16Array(w), top = new Int16Array(w).fill(h), bot = new Int16Array(w).fill(-1); let tot = 0;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const o = (y * w + x) * 4; if (df(c, p, o) > 30 && df(c, q, o) > 30) { col[x]++; tot++; if (y < top[x]) top[x] = y; if (y > bot[x]) bot[x] = y; } }
+    if (tot > .16 * w * h) shake++;
+    const L = []; for (let x = 0; x < w; x++) if (col[x] > 1) { let e = x, gap = 0, N = 0, y0 = h, y1 = -1; while (e < w && gap < 5) { if (col[e] > 1) { gap = 0; N += col[e]; y0 = Math.min(y0, top[e]); y1 = Math.max(y1, bot[e]); } else gap++; e++; } const x1 = e - gap; if (N >= 14 && y1 - y0 >= 6) L.push({x0: x, x1, y0, y1, N, cx: (x + x1) / 2}); x = e; }
+    S.push(L); }
+  if (shake > .3 * n) return null;
+  // Le coureur : la plus grande tache qui bouge (ou celle que tu as touchée), suivie vers l'avant et vers l'arrière.
+  let i0 = -1, best = null; if (pick) { const j = clamp(Math.round((pick.t - a) / st), 0, n); for (let d = 0; d <= 4 && !best; d++) for (const i of [j - d, j + d]) if (!best && S[i]) { const c = S[i].slice().sort((p, q) => Math.abs(p.cx - pick.x * w) - Math.abs(q.cx - pick.x * w))[0]; if (c && Math.abs(c.cx - pick.x * w) < .15 * w) { best = c; i0 = i; } } }
+  if (!best) S.forEach((L, i) => { for (const c of L) if (!best || c.N > best.N) { best = c; i0 = i; } });
+  if (!best) return null;
+  const path = Array(n + 1).fill(null); path[i0] = best;
+  for (const d of [1, -1]) { let l = best, vx = 0, gap = 0; for (let i = i0 + d; i >= 0 && i <= n; i += d) { const px = l.cx + vx * (gap + 1), lim = Math.max(14, 1.3 * (best.y1 - best.y0)) * (1 + gap * .4); let c = null, cd = lim; for (const x of S[i]) { const D = Math.abs(x.cx - px) - .15 * Math.min(40, x.N ** .5); if (D < cd) { cd = D; c = x; } }
+      if (c) { vx = gap ? (c.cx - l.cx) / (gap + 1) : .5 * vx + .5 * (c.cx - l.cx); l = c; gap = 0; path[i] = c; } else if (++gap > 6) break; } }
+  const I = path.map((c, i) => c ? i : -1).filter(i => i >= 0); if (I.length < 4) return null;
+  const hs = I.map(i => path[i].y1 - path[i].y0).sort((p, q) => p - q), hh = hs[Math.floor(hs.length * .8)] / k, X = I.map(i => path[i].cx);
+  if (hh / Math.max(W, H) > .3 || Math.max(...X) - Math.min(...X) < .8 * hh * k) return null;
+  // Le centre du carré : lissé, entre deux images de repérage. Avant le premier mouvement (position « prêt ») et après le dernier, il reste en place.
+  const s = Math.max(120, 2.1 * hh), P = I.map((i, q) => { const m = f => anMed([I[q - 1], i, I[q + 1]].filter(j => j != null).map(j => f(path[j]))); return {t: a + i * st, x: m(c => c.cx) / k, y: (m(c => c.y1) / k) - .5 * hh, edge: path[i].x0 <= 1 || path[i].x1 >= w - 2}; });
+  return t => { let q = null; if (t <= P[0].t) { if (P[0].edge && P[0].t - t > 1.5 * st) return null; q = P[0]; } else if (t >= P.at(-1).t) { if (P.at(-1).edge && t - P.at(-1).t > 1.5 * st) return null; q = P.at(-1); }
+    else { let j = 1; while (P[j].t < t) j++; const u = P[j - 1], z = P[j], f = (t - u.t) / (z.t - u.t || 1); q = {x: u.x + (z.x - u.x) * f, y: u.y + (z.y - u.y) * f}; } return {x: q.x - s / 2, y: q.y - s / 2, s}; };
+}
 async function anaPose(id, onp) {
   const v = vids().find(x => x.id === id), blob = await vdbGet(id); if (!v || !blob) throw new Error('La vidéo n\'est pas sur cet appareil.');
-  const lm = await (typeof rcPoseMany === 'function' ? rcPoseMany() : rcPoseHeavy()); if (!lm) throw new Error('Le bonhomme ne se charge pas (connexion ?).');
+  let lm = await (typeof rcPoseMany === 'function' ? rcPoseMany() : rcPoseHeavy()); if (!lm) throw new Error('Le bonhomme ne se charge pas (connexion ?).');
   const el = anVidEl(blob), url = el.src;
   let W = 1, H = 1, T = [], C = [], step = 0, step2 = 0, a = 0, b = 0, fps = 30;
   try {
@@ -277,16 +383,20 @@ async function anaPose(id, onp) {
   for (let t = 0; t < a - 1e-6; t += step2) T.push(t);
   for (let t = a; t <= b + 1e-6; t += step) T.push(t);
   for (let t = b + step2; t < D - 1e-3; t += step2) T.push(t);
-  for (let k = 0; k < T.length; k++) { const t = T[k];
+  const zoom = vKind(v) === 'run' && !bx0(v) ? await anaZoom(el, a, b, +v.slow || 1, W, H, v.pick || null, q => onp?.(q * .1)).catch(() => null) : null, zN = 640, zc = zoom ? document.createElement('canvas') : null, zg = zc ? (zc.width = zc.height = zN, zc.getContext('2d')) : null;
+  if (zoom) lm = await rcPoseHeavy() || lm; const p0 = zoom || vKind(v) === 'run' ? .1 : 0;
+  for (let k = 0; k < T.length; k++) { const t = T[k], z = zoom ? zoom(t) : null;
+    if (zoom && !z) { C.push([]); onp?.(p0 + (1 - p0) * k / Math.max(1, T.length - 1)); continue; }
     await anSeek(el, Math.min(t, D - .001));
     ANA.ts = Math.max(performance.now(), ANA.ts + 1);
-    let r = null; try { r = lm.detectForVideo(el, ANA.ts); } catch (e) {}
-    C.push((r?.landmarks || []).map((p, j) => ({p: p.map(q => [+(q.x * W).toFixed(1), +(q.y * H).toFixed(1), +(q.visibility ?? 1).toFixed(2)]),
+    if (z) { zg.fillStyle = '#000'; zg.fillRect(0, 0, zN, zN); zg.drawImage(el, z.x, z.y, z.s, z.s, 0, 0, zN, zN); }
+    let r = null; try { r = lm.detectForVideo(z ? zc : el, ANA.ts); } catch (e) {}
+    C.push((r?.landmarks || []).map((p, j) => ({p: p.map(q => [+(z ? z.x + q.x * z.s : q.x * W).toFixed(1), +(z ? z.y + q.y * z.s : q.y * H).toFixed(1), +(q.visibility ?? 1).toFixed(2)]),
       w: r.worldLandmarks?.[j]?.map(q => [+q.x.toFixed(4), +q.y.toFixed(4), +q.z.toFixed(4)]) || null})));
-    onp?.(k / Math.max(1, T.length - 1)); }
+    onp?.(p0 + (1 - p0) * k / Math.max(1, T.length - 1)); }
   } finally { URL.revokeObjectURL(url); el.remove(); }
-  const bx = v.box, sb = bx ? {i: T.reduce((bi, t, k) => Math.abs(t - bx.t) < Math.abs(T[bi] - bx.t) ? k : bi, 0), x0: bx.x0 * W, y0: bx.y0 * H, x1: bx.x1 * W, y1: bx.y1 * H} : null;
-  const C2 = C.map(L => L.map(x => x.p)), S1 = anaPick(C2, W, H, sb), F = T.map((t, k) => { const j = S1[k] ? C2[k].indexOf(S1[k]) : -1; return {t, p: S1[k], w: j >= 0 ? C[k][j].w : null}; });
+  const bx = v.box, at0 = t0 => T.reduce((bi, t, k) => Math.abs(t - t0) < Math.abs(T[bi] - t0) ? k : bi, 0), sb = bx ? {i: at0(bx.t), x0: bx.x0 * W, y0: bx.y0 * H, x1: bx.x1 * W, y1: bx.y1 * H} : v.pick ? {i: at0(v.pick.t), px: v.pick.x * W, py: v.pick.y * H} : null;
+  const C2 = C.map(L => L.map(x => x.p)), S1 = anaPick(C2, W, H, sb, vKind(v) === 'run'), F = T.map((t, k) => { const j = S1[k] ? C2[k].indexOf(S1[k]) : -1; return {t, p: S1[k], w: j >= 0 ? C[k][j].w : null}; });
   const P = {W, H, step, step2, wa: a, wb: b, fps, F, v: 3}; await vdbPut('p:' + id, P); ANA.cache[id] = P; return P;
 }
 function anaSmooth(F) {
@@ -296,7 +406,52 @@ function anaSmooth(F) {
   return out;
 }
 const anLv = (x, good, warn, hi = false) => !Number.isFinite(x) ? null : hi ? (x >= good ? 'good' : x >= warn ? 'warn' : 'bad') : (x <= good ? 'good' : x <= warn ? 'warn' : 'bad');
+// L'écart gauche / droite. À vitesse stable : la moyenne de chaque jambe. En accélération, chaque appui est plus court et chaque pas plus long que le
+// précédent : la jambe qui part la première aurait l'air plus lente. On compare alors chaque appui à la moyenne de ses deux voisins (l'autre jambe).
+function anSides(S, k, acc) {
+  const V = S.map(x => x[k]), ok = i => Number.isFinite(V[i]), avg = L => L.reduce((a, b) => a + b, 0) / L.length, of = s => V.filter((x, i) => ok(i) && S[i].s === s); if (of('G').length < 2 || of('D').length < 2) return null; if (!acc) return {G: avg(of('G')), D: avg(of('D'))};
+  const e = {G: [], D: []}; for (let i = 1; i < S.length - 1; i++) if (ok(i - 1) && ok(i) && ok(i + 1) && S[i - 1].s !== S[i].s && S[i + 1].s !== S[i].s) e[S[i].s]?.push(V[i] - (V[i - 1] + V[i + 1]) / 2); if (!e.G.length || !e.D.length) return null;
+  const m = avg(V.filter((x, i) => ok(i))), d = (avg(e.G) - avg(e.D)) / 4; return {G: m + d, D: m - d};
+}
 const anRow = (k, n, val, txt, lvl, ref) => lvl ? {k, n, v: val, txt, lvl, ref, axe: K_AXE[k] || null} : null;
+/* v237 : le départ. Prêt = le dernier moment immobile, une main au sol ; mouvement = la première image où le corps part ; sortie = le pied avant
+   quitte sa place (fin de la poussée). Avant, « prêt » était cherché seulement dans le premier tiers de la vidéo, avec les mains sous les genoux :
+   à genoux, ou dans les premiers appuis, l'appli croyait voir la position prêt, et les petits pas d'avant comptaient comme des appuis. */
+function anaGo(L, ok, leg, dtr, dir, L0 = L) {
+  const n = L.length, ft = (i, s) => anMid(L[i][AN_SIDE[s].heel], L[i][AN_SIDE[s].toe]), hp = i => anMid(L[i][23], L[i][24]), sh = i => anMid(L[i][11], L[i][12]);
+  const hand = i => ok[i] && Math.max(L[i][15][1], L[i][16][1]) > Math.max(ft(i, 'G')[1], ft(i, 'D')[1]) - .22 * leg;
+  // Les moments où une main est au sol (un trou de 2 images accepté). Un moment très court ne compte que si la vidéo commence là :
+  // plus tard, c'est le bonhomme qui se trompe (athlète coupé par le bord de l'image).
+  const HR = []; let run = null; for (let i = 0; i < n; i++) if (hand(i)) { if (run && i - run[1] <= 3) { run[1] = i; run[2]++; } else HR.push(run = [i, i, 1]); }
+  const first = ok.indexOf(true), need = Math.max(2, Math.round(.06 / dtr)), long = Math.max(need, Math.round(.2 / dtr));
+  // Il est vraiment parti : ses hanches ont avancé (on regarde aussi les images où il sort du cadre, coupé par le bord).
+  const away = i => { const X = []; for (let j = i + 1; j < n; j++) if (L0[j]) X.push(anMid(L0[j][23], L0[j][24])[0] * dir); return X.length >= 3 && Math.max(...X) - hp(i)[0] * dir >= .7 * leg; };
+  const HB = HR.filter(r => r[2] >= long || (r[2] >= need && (r[0] - first) * dtr < .3)).reverse().find(r => away(r[1])); if (!HB) return null; const iH = HB[1];
+  const w = Math.max(1, Math.round(.04 / dtr)), sp = i => { const a = Math.max(0, i - w), b = Math.min(n - 1, i + w); if (!ok[a] || !ok[b] || !ok[i]) return 9; return (anDist(hp(a), hp(b)) + anDist(sh(a), sh(b))) / 2 / leg / ((b - a) * dtr); };
+  let iS = -1, q = 0; for (let i = iH; i >= 0; i--) { if (sp(i) < .3) { if (++q >= Math.max(2, Math.round(.08 / dtr))) { iS = i + q - 1; break; } } else q = 0; }
+  const i0 = iS < 0 ? iH : iS; let iM = i0; while (iM < n - 1 && sp(iM) < .3) iM++;
+  const front = (ft(i0, 'G')[0] - ft(i0, 'D')[0]) * dir > 0 ? 'G' : 'D', F0 = ft(i0, front); let iT = i0, g = 0;
+  for (let i = i0; i < n && g < 3; i++) { if (!ok[i]) { g++; continue; } const d = Math.min(anDist(ft(i, 'G'), F0), anDist(ft(i, 'D'), F0)); if (d < .16 * leg) { iT = i; g = 0; } else g++; }
+  return {iH, iS: iS < 0 ? null : iS, iM: iS < 0 ? null : iM, iT, front};
+}
+/* v237 : l'athlète reste au même endroit de l'image (tapis, téléphone qui le suit). Le sol est la ligne la plus basse que touchent ses pieds ;
+   un appui dure tant que le point le plus bas du pied y reste et que le pied recule sous le corps. */
+function anaStay(P, leg, dir, dtr) {
+  const n = P.F.length, X = {}, Y = {}, C = [], num = Number.isFinite;
+  for (const s of ['G', 'D']) { const S = AN_SIDE[s]; X[s] = []; Y[s] = []; for (let i = 0; i < n; i++) { const p = P.F[i].p; X[s].push(p ? dir * ((p[S.heel][0] + p[S.toe][0]) / 2 - (p[23][0] + p[24][0]) / 2) / leg : NaN); Y[s].push(p ? Math.max(p[S.heel][1], p[S.toe][1]) / leg : NaN); } }
+  // Les deux jambes lues au même endroit : celle qui a sauté n'a pas été vue, on relie ses voisines (0,16 s au plus).
+  for (let i = 1; i < n; i++) { const p = P.F[i].p; if (!p || anDist(p[27], p[28]) > .17 * leg || anDist(p[25], p[26]) > .3 * leg) continue;
+    const e = s => { let j = i - 1; while (j >= 0 && !num(X[s][j])) j--; return j < 0 ? 0 : Math.hypot(X[s][i] - X[s][j], Y[s][i] - Y[s][j]); }, k = e('G') > e('D') ? 'G' : 'D'; X[k][i] = Y[k][i] = NaN; }
+  for (const s of ['G', 'D']) for (let i = 1; i < n; i++) if (!num(X[s][i])) { let j = i; while (j < n && !num(X[s][j])) j++; const a = i - 1; if (j < n && num(X[s][a]) && (j - a) * dtr < .16) for (let k = i; k < j; k++) { const u = (k - a) / (j - a); X[s][k] = X[s][a] + u * (X[s][j] - X[s][a]); Y[s][k] = Y[s][a] + u * (Y[s][j] - Y[s][a]); } i = j; }
+  // La pente du sol dans l'image, puis sa hauteur à chaque instant (le téléphone bouge dans la main).
+  const B = new Map(), pc = (a, q) => a.sort((x, y) => x - y)[Math.floor(q * (a.length - 1))]; for (const s of ['G', 'D']) for (let i = 0; i < n; i++) if (num(X[s][i]) && X[s][i] > -.65 && X[s][i] < .55) { const k = Math.round(X[s][i] * 10); (B.get(k) || B.set(k, []).get(k)).push(Y[s][i]); }
+  const Q = [...B].filter(([, a]) => a.length > 8).map(([k, a]) => [k / 10, pc(a, .8)]), mx = anMean(Q.map(q => q[0])), my = anMean(Q.map(q => q[1])), sxx = Q.reduce((a, q) => a + (q[0] - mx) ** 2, 0), b = Q.length > 3 && sxx ? clamp(Q.reduce((a, q) => a + (q[0] - mx) * (q[1] - my), 0) / sxx, -.2, .2) : 0;
+  const w = Math.max(4, Math.round(.6 / dtr)), st = Math.max(1, Math.round(.04 / dtr)), G = []; for (let i = 0; i < n; i += st) { const a = []; for (const s of ['G', 'D']) for (let j = Math.max(0, i - w); j <= Math.min(n - 1, i + w); j++) if (num(X[s][j])) a.push(Y[s][j] - b * X[s][j]); G.push(a.length > 6 ? pc(a, .85) : NaN); }
+  const kv = Math.max(1, Math.round(.03 / dtr)), gap = Math.max(1, Math.round(.034 / dtr));
+  for (const s of ['G', 'D']) { const on = X[s].map((x, i) => { if (!num(x)) return false; const a = Math.max(0, i - kv), c = Math.min(n - 1, i + kv), v = (X[s][c] - X[s][a]) / ((c - a) * dtr); return Y[s][i] - b * x > G[Math.min(G.length - 1, Math.round(i / st))] - .1 && !(v > .6); });
+    for (let i = 0; i < n; i++) if (on[i]) { let j = i; for (let k = i + 1; k < n && k - j <= gap + 1; k++) if (on[k]) j = k; if (i > 1 && j < n - 2 && (j - i + 1) * dtr > .06) C.push({s, a: i, b: j}); i = j; } }
+  return C;
+}
 function anaRun(v, P) {
   const L = anaSmooth(P.F), n = L.length, slow = +v.slow || 1, dtr = P.step / slow, ok = L.map(Boolean);
   const pt = (i, j) => L[i][j], hipC = i => anMid(pt(i, 23), pt(i, 24)), shC = i => anMid(pt(i, 11), pt(i, 12));
@@ -308,21 +463,25 @@ function anaRun(v, P) {
   const hxs = idx.map(i => hipC(i)[0]).sort((a, b) => a - b), moving = hxs[Math.floor(hxs.length * .85)] - hxs[Math.floor(hxs.length * .15)] > leg;
   const vmed = anMed(idx.slice(1).map((i, k) => (hipC(i)[0] - hipC(idx[k])[0]) / (i - idx[k])));
   const toeh = anMean(idx.flatMap(i => [pt(i, 31)[0] - pt(i, 29)[0], pt(i, 32)[0] - pt(i, 30)[0]]));
-  const nose = anMean(idx.map(i => pt(i, 0)[0] - (pt(i, 7)[0] + pt(i, 8)[0]) / 2)), dir = moving && vmed ? Math.sign(vmed) : Math.abs(toeh) > .04 * leg ? Math.sign(toeh) : (nose >= 0 ? 1 : -1);
+  const nose = anMean(idx.map(i => pt(i, 0)[0] - (pt(i, 7)[0] + pt(i, 8)[0]) / 2)); let dir = moving && vmed ? Math.sign(vmed) : Math.abs(toeh) > .04 * leg ? Math.sign(toeh) : (nose >= 0 ? 1 : -1);
   const foot = (i, s) => anMid(pt(i, AN_SIDE[s].heel), pt(i, AN_SIDE[s].toe));
+  const hnd = idx.filter(i => Math.max(pt(i, 15)[1], pt(i, 16)[1]) > Math.max(pt(i, 29)[1], pt(i, 30)[1], pt(i, 31)[1], pt(i, 32)[1]) - .22 * leg), lean = hnd.length * dtr > .25 ? anMed(hnd.map(i => shC(i)[0] - hipC(i)[0])) : 0;
+  if (Math.abs(lean) > .3 * leg) dir = Math.sign(lean);
   const trunk = i => { const h = hipC(i), s = shC(i); return anVA((s[0] - h[0]) * dir, h[1] - s[1]); };
   const thigh = (i, s) => { const h = pt(i, AN_SIDE[s].hip), k = pt(i, AN_SIDE[s].knee); return anVA((k[0] - h[0]) * dir, k[1] - h[1]); };
   const shin = (i, s) => { const a = pt(i, AN_SIDE[s].ank), k = pt(i, AN_SIDE[s].knee); return anVA((k[0] - a[0]) * dir, a[1] - k[1]); };
   const Wp = i => P.F[i]?.w, J3 = (i, s, k) => Wp(i)?.[AN_SIDE[s][k]];
-  // Le genou : en 3D quand MediaPipe le donne (vidéos analysées depuis la v194), sinon dans l'image.
-  const knee = (i, s) => { const a = anA3w(J3(i, s, 'hip'), J3(i, s, 'knee'), J3(i, s, 'ank')); return Number.isFinite(a) ? a : anA3(pt(i, AN_SIDE[s].hip), pt(i, AN_SIDE[s].knee), pt(i, AN_SIDE[s].ank)); };
+  // v237 : le genou et le coude se lisent dans l'image quand on filme de côté. La 3D de MediaPipe s'y trompe de 15 à 20° (vérifié sur de vraies vidéos) ;
+  // elle ne sert que de biais, où l'angle vu dans l'image est écrasé.
+  const shR = anMed(idx.map(i => Math.abs(pt(i, 11)[0] - pt(i, 12)[0]) / (anDist(shC(i), hipC(i)) || 1)));
+  const ang3 = (i, s, a, b, c) => { const q = shR > .45 ? anA3w(J3(i, s, a), J3(i, s, b), J3(i, s, c)) : NaN; return Number.isFinite(q) ? q : anA3(pt(i, AN_SIDE[s][a]), pt(i, AN_SIDE[s][b]), pt(i, AN_SIDE[s][c])); };
+  const knee = (i, s) => ang3(i, s, 'hip', 'knee', 'ank'), elbA = (i, s) => ang3(i, s, 'sh', 'el', 'wr');
   const ankA = (i, s) => anA3(pt(i, AN_SIDE[s].knee), pt(i, AN_SIDE[s].ank), pt(i, AN_SIDE[s].toe));
-  const elbA = (i, s) => { const a = anA3w(J3(i, s, 'sh'), J3(i, s, 'el'), J3(i, s, 'wr')); return Number.isFinite(a) ? a : anA3(pt(i, AN_SIDE[s].sh), pt(i, AN_SIDE[s].el), pt(i, AN_SIDE[s].wr)); };
   const armA = (i, s) => { const h = pt(i, AN_SIDE[s].sh), e = pt(i, AN_SIDE[s].el); return anVA((e[0] - h[0]) * dir, e[1] - h[1]); };
   const head = i => { const s = shC(i), h = hipC(i), e = anMid(pt(i, 7), pt(i, 8)); return anVA((e[0] - s[0]) * dir, s[1] - e[1]) - anVA((s[0] - h[0]) * dir, h[1] - s[1]); };
   // Les appuis : le pied au plus bas de sa trajectoire, presque immobile (caméra fixe : aussi immobile de côté).
   const win = Math.max(2, Math.ceil(.35 / dtr)), tol = .05 * leg, C = [];
-  for (const s of ['G', 'D']) {
+  if (!moving) C.push(...anaStay(P, leg, dir, dtr)); else for (const s of ['G', 'D']) {
     const y = L.map((p, i) => p ? foot(i, s)[1] : NaN), x = L.map((p, i) => p ? foot(i, s)[0] : NaN), hxs = L.map((p, i) => p ? hipC(i)[0] : NaN), st = [];
     for (let i = 1; i < n - 1; i++) { if (!ok[i] || !ok[i - 1] || !ok[i + 1]) { st.push(false); continue; }
       let g = -1e9; for (let j = Math.max(0, i - win); j <= Math.min(n - 1, i + win); j++) if (Number.isFinite(y[j])) g = Math.max(g, y[j]);
@@ -339,20 +498,26 @@ function anaRun(v, P) {
     // v222 : avec la position du pied au sol (M.sx, trouvée sur la silhouette), la jambe d'appui est celle dont le pied
     // est le plus près de ce point (MediaPipe inverse parfois gauche et droite de côté) ; sinon, le pied le plus bas.
     // Appuis de la silhouette : chaque pose a son propre décollage (au traîneau, les deux pieds sont parfois au sol ensemble).
-    for (const [t, sx, of] of M.poses.map((t, k) => [t, M.sx?.[k], M.sx ? M.offs?.[k] : null]).sort((a, b) => a[0] - b[0])) { const o = of > t && (of - t) / slow < .7 ? of : O.find(x => x > t && (x - t) / slow < .5); if (o == null) continue; const a = near(t), b = Math.max(a, near(o) - 1); if (!ok[a]) continue;
-      const hasX = Number.isFinite(sx); Cm.push({s: hasX ? (Math.abs(foot(a, 'G')[0] - sx) <= Math.abs(foot(a, 'D')[0] - sx) ? 'G' : 'D') : foot(a, 'G')[1] > foot(a, 'D')[1] ? 'G' : 'D', a, b, tm: (o - t) / slow, sx: hasX ? sx : null}); }
+    for (const [t, sx, of, side, tm, t0, mx] of M.poses.map((t, k) => [t, M.sx?.[k], M.sx ? M.offs?.[k] : null, M.ss?.[k], M.tm?.[k], M.t0?.[k], M.mx?.[k]]).sort((a, b) => a[0] - b[0])) { const o = of > t && (of - t) / slow < .7 ? of : O.find(x => x > t && (x - t) / slow < .5); if (o == null) continue; const a = near(t), b = Math.max(a, near(o) - 1); if (!ok[a]) continue;
+      const hasX = Number.isFinite(sx); Cm.push({s: side || (hasX ? (Math.abs(foot(a, 'G')[0] - sx) <= Math.abs(foot(a, 'D')[0] - sx) ? 'G' : 'D') : foot(a, 'G')[1] > foot(a, 'D')[1] ? 'G' : 'D'), a, b, tm: tm ?? (o - t) / slow, t0, mx, sx: hasX ? sx : null}); }
     if (Cm.length >= 2) { C.length = 0; C.push(...Cm); manual = true; } }
   C.sort((p, q) => p.a - q.a);
-  { const keep = C.filter(c => (c.tm ?? (c.b - c.a + 1) * dtr) <= (c.sx != null ? .65 : .45)); C.length = 0; C.push(...keep); }
+  const go = moving || lean ? anaGo(L, ok, leg, dtr, dir, P.F0 ? anaSmooth(P.F0) : L) : null, iGo = go ? Math.max(go.iT ?? -1, go.iH) : -1;
+  { const keep = C.filter(c => (c.tm ?? (c.b - c.a + 1) * dtr) <= (c.sx != null ? .65 : .45) && (manual && !M.sx || (c.a + c.b) / 2 > iGo)); C.length = 0; C.push(...keep); }
   const real = i => P.F[i].t / slow, prec = Math.round(dtr * 1000);
+  // Les hanches à l'instant de la pose, estimé entre deux images (à 30 images/s elles avancent de 20 cm d'une image à l'autre).
+  const hipT = (i, t0) => { const h = hipC(i)[0]; if (t0 == null || !i || !ok[i - 1]) return h; const f = clamp((P.F[i].t - t0) / (P.F[i].t - P.F[i - 1].t || 1), 0, 1); return h + (hipC(i - 1)[0] - h) * f; };
   const S = C.map((c, k) => { const o = c.s === 'G' ? 'D' : 'G', nx = C[k + 1], i = c.a, end = nx ? nx.a : Math.min(n - 1, c.b + win);
     let tl = -90, hk = 180, rk = 180, amx = -180, amn = 180, el = []; for (let j = c.a; j <= end; j++) if (ok[j]) { tl = Math.max(tl, thigh(j, o)); if (j <= c.b && thigh(j, o) < 10) hk = Math.min(hk, knee(j, o)); rk = Math.min(rk, knee(j, o));
       for (const sd of ['G', 'D']) { const a = armA(j, sd); amx = Math.max(amx, a); amn = Math.min(amn, a); el.push(elbA(j, sd)); } }
-    return {n: k + 1, s: c.s, t: real(i), ct: c.tm ?? (c.b - c.a + 1) * dtr, td: ((c.sx ?? foot(i, c.s)[0]) - hipC(i)[0]) * dir / legT, shin: shin(i, c.s), knee: knee(i, c.s),
+    return {n: k + 1, s: c.s, t: real(i), ct: c.tm ?? (c.b - c.a + 1) * dtr, td: ((c.mx ?? c.sx ?? foot(i, c.s)[0]) - hipT(i, c.t0)) * dir / legT, shin: shin(i, c.s), knee: knee(i, c.s),
       sep: Math.abs(thigh(i, c.s) - thigh(i, o)), trunk: trunk(i), head: head(i), tl, hk, rk, ank: ankA(i, c.s), hipx: ok[c.b] ? -thigh(c.b, c.s) : NaN, arm: amx - amn, elb: anMed(el)}; });
-  // La position « prêt » : mains au sol, corps immobile, au début de la vidéo.
-  let set = null; for (const i of idx.slice(0, Math.ceil(idx.length / 3))) { const w = anMid(pt(i, 15), pt(i, 16)), kn = anMid(pt(i, 25), pt(i, 26));
-    if (w[1] > kn[1] - .05 * leg) { const s = shC(i), arm = anDist(pt(i, 11), pt(i, 15)) || leg / 2; set = {i, off: (s[0] - w[0]) * dir / arm}; } else if (set) break; }
+  // La position « prêt » (dernier moment immobile, une main au sol) et la sortie.
+  let set = null, G = null; if (go) { const R3 = x => Number.isFinite(x) ? +x.toFixed(3) : null; G = {h: R3(real(go.iH)), t: R3(real(go.iT))};
+    if (go.iS != null) { const i = go.iS, f = go.front, o = f === 'G' ? 'D' : 'G', low = pt(i, 15)[1] > pt(i, 16)[1] ? 15 : 16, w = pt(i, low), s = shC(i), arm = anDist(pt(i, low - 4), pt(i, low)) || leg / 2; set = {i, off: (s[0] - w[0]) * dir / arm};
+      const e = go.iT, toe = pt(e, AN_SIDE[f].toe), q = [toe, pt(e, AN_SIDE[o].toe)].sort((p, r) => r[1] - p[1])[0], se = shC(e);
+      Object.assign(G, {s: R3(real(i)), m: R3(real(go.iM)), t: R3(real(e)), front: f, kf: Math.round(knee(i, f)), kr: Math.round(knee(i, o)), sh: Math.round(set.off * 100), tr: Math.round(Math.atan2(shC(i)[1] - hipC(i)[1], (shC(i)[0] - hipC(i)[0]) * dir) * 180 / Math.PI),
+        push: +((e - go.iM + 1) * dtr).toFixed(3), line: Math.round(90 - anVA((se[0] - q[0]) * dir, q[1] - se[1])), trunk: Math.round(trunk(e))}); } }
   // Échelle image par image : la jambe tendue la plus longue autour de l'image (≈ 0,49 × taille). Si Oscar s'approche ou
   // s'éloigne de la caméra (parallaxe, couloir pas parallèle à l'image), l'échelle suit, et les distances restent justes.
   const w2 = Math.max(2, Math.ceil(.5 / dtr)), legPx = L.map((p, i) => p ? Math.max(anDist(pt(i, 23), pt(i, 27)), anDist(pt(i, 24), pt(i, 28))) : NaN);
@@ -361,14 +526,13 @@ function anaRun(v, P) {
     const s = (ppm(a.a) + ppm(b.a)) / 2; if (s > 0) lens.push(((b.sx ?? foot(b.a, b.s)[0]) - (a.sx ?? foot(a.a, a.s)[0])) * dir / s); }
   const dts = S.slice(1).map((x, k) => x.t - S[k].t).filter(d => d >= .15 && d <= .7), len = anMed(lens.filter(x => x > .3 && x < 3.2));
   const drift = S.length >= 2 && ppm(C[0].a) ? Math.abs(ppm(C.at(-1).a) / ppm(C[0].a) - 1) : 0;
-  const shR = anMed(idx.map(i => Math.abs(pt(i, 11)[0] - pt(i, 12)[0]) / (anDist(shC(i), hipC(i)) || 1)));
   // Les appuis tout au bord de l'image sont vus de biais par l'objectif : on les écarte des moyennes s'il en reste assez.
   const Sc = S.filter((x, k) => { const fx0 = C[k].sx ?? foot(C[k].a, C[k].s)[0]; return fx0 > .08 * P.W && fx0 < .92 * P.W; }), SS = Sc.length >= 3 ? Sc : S;
   const view = {q: shR > .45 || drift > .15 ? 'biais' : shR > .3 || drift > .08 ? 'moyenne' : 'bonne', sh: +shR.toFixed(2), drift: +drift.toFixed(2), edge: S.length - SS.length};
-  const tr = anMed(SS.map(x => x.trunk)), ph = v.phase && v.phase !== 'auto' ? v.phase : set ? 'depart' : tr > 22 ? 'acc' : 'vmax', acc = ph === 'depart' || ph === 'acc';
+  const tr = anMed(SS.map(x => x.trunk)), ph = v.phase && v.phase !== 'auto' ? v.phase : go ? 'depart' : tr > 22 ? 'acc' : 'vmax', acc = ph === 'depart' || ph === 'acc';
   const R = [], T = L => L.filter(Boolean), cts = S.map(x => x.ct), fq = dts.length >= 2 ? 1 / anMed(dts) : NaN;
   const pr = dtr > .02 ? ` · précision ± ${prec} ms (filme au ralenti pour mieux)` : '';
-  if (set) R.push(anRow('set', 'Épaules au-dessus des mains', set.off, `${set.off > 0 ? 'devant' : 'derrière'} de ${Math.round(Math.abs(set.off) * 100)} % du bras`, anLv(set.off, .15, .3), 'juste au-dessus, au plus 15 % du bras devant'));
+  if (set) R.push(anRow('set', 'Épaules au-dessus des mains', set.off, `${set.off > 0 ? 'devant' : 'derrière'} de ${Math.round(Math.abs(set.off) * 100)} % du bras`, set.off >= -.03 && set.off <= .15 ? 'good' : 'warn', 'juste au-dessus, au plus 15 % du bras devant'));
   if (S.length) {
     const ctm = anMean(cts);
     R.push(acc ? anRow('ct', 'Temps de contact (premiers appuis)', ctm, Math.round(ctm * 1000) + ' ms' + pr, anLv(ctm, .2, .25), '0,17 à 0,23 s au départ') : anRow('ct', 'Temps de contact', ctm, Math.round(ctm * 1000) + ' ms' + pr, anLv(ctm, .11, .13), 'moins de 0,11 s à vitesse max (meilleurs : 0,08 à 0,10)'));
@@ -380,21 +544,21 @@ function anaRun(v, P) {
       const sp = anMed(SS.map(x => x.sep)); R.push(anRow('sep', 'Écart des cuisses à la pose', sp, Math.round(sp) + '°', anLv(sp, 20, 35), 'genou libre à côté du genou d\'appui (≤ 20°)'));
       const tl = anMed(SS.map(x => x.tl)); R.push(anRow('thigh', 'Cuisse libre au plus haut', tl, `${Math.round(90 - tl)}° sous l'horizontale`, anLv(90 - tl, 20, 35), 'presque horizontale (≤ 20° dessous)'));
       R.push(anRow('trunk', 'Tronc à vitesse max', tr, Math.round(tr) + '° vers l\'avant', tr >= -3 && tr <= 12 ? 'good' : tr <= 20 ? 'warn' : 'bad', '0 à 10°, stable')); }
-    if (acc) { const t1 = S[0].trunk; if (ph === 'depart') R.push(anRow('trunk1', 'Tronc au 1er appui', t1, Math.round(t1) + '° (par rapport à la verticale)', anLv(t1, 40, 30, true), '40 à 50°'));
-      const k4 = S.slice(0, Math.min(5, S.length)); if (k4.length >= 3) { const drop = (k4[0].trunk - k4.at(-1).trunk) / (k4.length - 1); R.push(anRow('rise', 'Redressement du tronc', drop, `${fx(drop, 1)}° par appui (${Math.round(k4[0].trunk)}° → ${Math.round(k4.at(-1).trunk)}°)`, anLv(drop, 5, 8), '2 à 5° par appui, régulier')); }
+    if (acc) { const t1 = S[0].trunk; if (ph === 'depart') R.push(anRow('trunk1', 'Tronc au 1er appui', t1, Math.round(t1) + '° (par rapport à la verticale)', t1 >= 40 && t1 <= 60 ? 'good' : t1 >= 30 && t1 <= 70 ? 'warn' : 'bad', '40 à 50°'));
+      const k4 = S.slice(0, Math.min(5, S.length)); if (k4.length >= 3) { const drop = (k4[0].trunk - k4.at(-1).trunk) / (k4.length - 1); R.push(anRow('rise', 'Redressement du tronc', drop, `${fx(drop, 1)}° par appui (${Math.round(k4[0].trunk)}° → ${Math.round(k4.at(-1).trunk)}°)`, drop < 1 ? 'none' : anLv(drop, 5, 8), '2 à 4° par appui, régulier')); }
       const hk = S.slice(0, 4).filter(x => x.hk < 180).map(x => x.hk); if (hk.length >= 2) { const m = anMed(hk); R.push(anRow('heel', 'Talon de la jambe libre', m, `genou fermé à ${Math.round(m)}°${m < 45 ? ' : talon vers la fesse' : ''}`, anLv(m, 0, 0) && (m >= 55 ? 'good' : m >= 45 ? 'warn' : 'bad'), 'talon bas, genou qui avance (≥ 55°)')); } }
     // Les autres articulations : cheville, hanche à la poussée, retour de la jambe, bras et coudes.
     const ak = anMed(SS.map(x => x.ank)); if (Number.isFinite(ak)) R.push(anRow('ank', 'Cheville à la pose', ak, `${Math.round(ak)}° entre tibia et pied`, anLv(ak, 110, 120), 'pied « armé », pointe relevée : 95 à 110°'));
-    const hx = anMed(SS.map(x => x.hipx)); if (Number.isFinite(hx)) R.push(acc ? anRow('hipx', 'Hanche à la fin de la poussée', hx, `cuisse ${Math.round(hx)}° derrière la verticale`, anLv(hx, 25, 15, true), 'poussée complète : 25° ou plus derrière')
-      : anRow('hipx', 'Hanche à la fin de la poussée', hx, `cuisse ${Math.round(hx)}° derrière la verticale`, anLv(hx, 22, 30), 'à vitesse max : pied qui quitte vite le sol, 22° au plus'));
+    const hx = anMed(SS.map(x => x.hipx)); if (Number.isFinite(hx)) R.push(acc ? anRow('hipx', 'Hanche à la fin de la poussée', hx, `cuisse ${Math.abs(Math.round(hx))}° ${hx < 0 ? 'devant' : 'derrière'} la verticale`, anLv(hx, 25, 15, true), 'poussée complète : 25° ou plus derrière')
+      : anRow('hipx', 'Hanche à la fin de la poussée', hx, `cuisse ${Math.abs(Math.round(hx))}° ${hx < 0 ? 'devant' : 'derrière'} la verticale`, anLv(hx, 22, 30), 'à vitesse max : pied qui quitte vite le sol, 22° au plus'));
     if (!acc) { const rk = anMed(SS.map(x => x.rk).filter(x => x < 180)); if (Number.isFinite(rk)) R.push(anRow('rk', 'Retour de la jambe libre', rk, `genou fermé à ${Math.round(rk)}°`, anLv(rk, 45, 60), 'talon près de la fesse : 45° ou moins (jambe courte = retour rapide)')); }
     const am = anMed(S.map(x => x.arm)); if (Number.isFinite(am)) R.push(anRow('arm', 'Amplitude des bras', am, `${Math.round(am)}° d'avant en arrière`, anLv(am, 90, 70, true), '90° ou plus, mains du menton à la hanche'));
-    const eb = anMed(S.map(x => x.elb)); if (Number.isFinite(eb)) R.push(anRow('elb', 'Coudes', eb, `${Math.round(eb)}° en moyenne`, eb >= 70 && eb <= 115 ? 'good' : eb >= 55 && eb <= 135 ? 'warn' : 'bad', 'fléchis autour de 90° (70 à 115°)'));
+    const eb = anMed(S.map(x => x.elb)); if (Number.isFinite(eb)) R.push(anRow('elb', 'Coudes', eb, `${Math.round(eb)}° en moyenne`, eb >= 70 && eb <= 115 ? 'good' : acc ? 'none' : eb >= 55 && eb <= 135 ? 'warn' : 'bad', acc ? 'au départ : 90° devant, ouvert derrière' : 'fléchis autour de 90° (70 à 115°)'));
     const hd = anMed(S.slice(0, acc ? 4 : 99).map(x => x.head)); R.push(anRow('head', 'Tête', hd, hd < -10 ? `relevée de ${Math.round(-hd)}° par rapport au dos` : 'dans l\'alignement du dos', hd >= -20 ? 'good' : hd >= -32 ? 'warn' : 'bad', 'alignée avec le tronc'));
-    const g = S.filter(x => x.s === 'G').map(x => x.ct), d = S.filter(x => x.s === 'D').map(x => x.ct);
-    if (g.length >= 2 && d.length >= 2 && dtr <= .02) { const a = anMean(g), b = anMean(d), gap = Math.abs(a - b) / Math.max(a, b) * 100; R.push(anRow('sym', 'Contact gauche / droite', gap, `G ${Math.round(a * 1000)} · D ${Math.round(b * 1000)} ms (${Math.round(gap)} %)`, anLv(gap, 8, 15), 'moins de 8 % d\'écart')); }
+    const gd = dtr <= .02 ? anSides(S, 'ct', acc) : null;
+    if (gd) { const a = gd.G, b = gd.D, gap = Math.abs(a - b) / Math.max(a, b) * 100; R.push(anRow('sym', 'Contact gauche / droite', gap, `G ${Math.round(a * 1000)} · D ${Math.round(b * 1000)} ms (${Math.round(gap)} %)`, anLv(gap, 8, 15), 'moins de 8 % d\'écart')); }
   }
-  return {at: Date.now(), kind: 'run', ph, manual, prec, view, key: {ct: S.length ? +anMean(cts).toFixed(3) : null, fq: Number.isFinite(fq) ? +fq.toFixed(2) : null, len: Number.isFinite(len) ? +len.toFixed(2) : null, spd: Number.isFinite(len) && Number.isFinite(fq) ? +(len * fq).toFixed(2) : null}, steps: S.map(x => ({n: x.n, s: x.s, t: +x.t.toFixed(3), ct: +x.ct.toFixed(3), td: +x.td.toFixed(2), shin: Math.round(x.shin), knee: Math.round(x.knee), sep: Math.round(x.sep), trunk: Math.round(x.trunk), ank: Math.round(x.ank), hipx: Math.round(x.hipx), elb: Math.round(x.elb)})), rows: T(R), err: S.length ? '' : 'Aucun appui trouvé : filme de côté, caméra fixe, ou marque les appuis à la main.'};
+  return {at: Date.now(), kind: 'run', ph, manual, prec, view, ...(G ? {go: G} : {}), dir, key: {ct: S.length ? +anMean(cts).toFixed(3) : null, fq: Number.isFinite(fq) ? +fq.toFixed(2) : null, len: Number.isFinite(len) ? +len.toFixed(2) : null, spd: Number.isFinite(len) && Number.isFinite(fq) ? +(len * fq).toFixed(2) : null}, steps: S.map(x => ({n: x.n, s: x.s, t: +x.t.toFixed(3), ct: +x.ct.toFixed(3), td: +x.td.toFixed(2), shin: Math.round(x.shin), knee: Math.round(x.knee), sep: Math.round(x.sep), trunk: Math.round(x.trunk), ank: Math.round(x.ank), hipx: Math.round(x.hipx), elb: Math.round(x.elb)})), rows: T(R).map(r => { const m = RUN_LIM[r.k]; return m && Number.isFinite(r.v) && (r.v < m[0] || r.v > m[1]) ? {...r, u: 1} : r; }), err: S.length ? '' : 'Aucun appui trouvé : filme de côté, caméra fixe, ou marque les appuis à la main.'};
 }
 function anaLift(v, P) {
   const L = anaSmooth(P.F), n = L.length, slow = +v.slow || 1, dtr = P.step / slow, ok = L.map(Boolean), ex = v.ex || 'squat', front = v.view === 'front';
@@ -471,16 +635,22 @@ function anaLift(v, P) {
   return {at: Date.now(), kind: 'lift', ex, side: s, bar: Array.isArray(v.bot) && v.bot.length ? 1 : 0, reps: reps.map((r, k) => ({n: k + 1, t: +(P.F[r.i].t / slow).toFixed(2), desc: +r.desc.toFixed(2), asc: +r.asc.toFixed(2), knee: Math.round(knee(r.i)), trunk: Math.round(trunk(r.i))})), rows: R.filter(Boolean),
     err: reps.length || ex === 'clean' ? '' : 'Aucune répétition trouvée : filme tout le corps, de côté, caméra fixe.'};
 }
+// Un chiffre qu'aucun coureur ne peut faire vient d'une image mal lue : « à confirmer », jamais un point fort ni faible.
+const RUN_LIM = {ct: [.075, .45], fq: [2.4, 5.6], td: [-.45, .5], shin: [-30, 75], trunk1: [10, 80], rise: [-3, 14], trunk: [-15, 45], heel: [20, 125], knee: [105, 180], rk: [15, 120], ank: [60, 150], elb: [30, 172], hipx: [-20, 65], sym: [0, 40]};
 const anaCompute = (v, P) => { let Q = P.wa != null ? {...P, F: P.F.filter(f => f.t >= P.wa - 1e-6 && f.t <= P.wb + 1e-6)} : P;
   const U = typeof anaUsable === 'function' ? anaUsable(v, Q) : null; if (U) Q = U.Q;
   const A = vKind(v) === 'lift' ? anaLift(v, Q) : anaRun(v, Q); return typeof anaRely === 'function' ? anaRely(v, Q, A, U) : A; };
 const LV_SC = {good: 2, warn: 1, bad: 0}, LV_N = {good: 'Point fort', warn: 'À affiner', bad: 'Point faible'};
 const LIFT_CUE = {bardev: 'Barre au-dessus du milieu du pied', barfwd: 'Ramène la barre vers toi', bloop: 'Barre collée au corps', bdrop: 'Passe vite sous la barre', vbar: 'Finis le tirage, vite et haut', depth: 'Hanches sous les genoux', par: 'Poitrine et tibias parallèles', shin: 'Genoux vers l\'avant', heel: 'Talons vissés au sol', valgus: 'Genoux au-dessus des pieds', hipfirst: 'Poitrine et hanches ensemble', knee: 'Genoux souples et fixes', ext: 'Grandis-toi jusqu\'au bout', exth: 'Hanches à fond devant', catch: 'Reçois bas et solide', vloss: 'Chaque répétition à fond', desc: 'Descends vite, repars vite', trunk: 'Dos plat, poitrine fière', fly: 'Pousse le sol, vite'};
-const anCue = (kind, k, axe) => kind === 'run' ? (k === 'sym' ? 'Mêmes appuis à gauche et à droite' : AXE_CUE[axe || K_AXE[k]] || 'Vite et relâché') : LIFT_CUE[k] || 'Vite et propre';
-function anaIntent(kind, rows, coach) {
-  if (coach?.cue) return coach.cue;
+const RUN_CUE = {sym: 'Mêmes appuis à gauche et à droite', elb: 'Coudes à 90°, mains près du corps', arm: 'Les mains vont de la poche à la joue', align: 'Corps en ligne, pousse derrière'};
+const anCue = (kind, k, axe) => kind === 'run' ? (RUN_CUE[k] ? RUN_CUE[k] : AXE_CUE[axe || K_AXE[k]] || 'Vite et relâché') : LIFT_CUE[k] || 'Vite et propre';
+// Le point le plus important de la vidéo : c'est lui qui donne la consigne.
+function anaTop(kind, rows) {
   const c = kind === 'run' && typeof capGet === 'function' ? capGet() : null, ax = c ? capAxes(c) : [], pr = r => { const a = ax.find(x => x.id === (r.axe || K_AXE[r.k])); return a ? capPrio(a) : 0; };
-  const bad = rows.filter(r => r.lvl === 'bad' || r.lvl === 'warn').sort((a, b) => (b.lvl === 'bad') - (a.lvl === 'bad') || pr(b) - pr(a) || anImp(b) - anImp(a)), r = bad[0];
+  const bad = rows.filter(r => r.lvl === 'bad' || r.lvl === 'warn').sort((a, b) => (b.lvl === 'bad') - (a.lvl === 'bad') || pr(b) - pr(a) || anImp(b) - anImp(a)); return bad[0] || null;
+}
+function anaIntent(kind, rows, coach) {
+  if (coach?.cue) return coach.cue; const r = anaTop(kind, rows);
   return r ? anCue(kind, r.k, r.axe) : kind === 'run' ? 'Garde ça : vite et relâché' : 'Garde ça : vite et propre';
 }
 const AN_IMP = {ank: 6, hipx: 6, rk: 5, arm: 5, elb: 3, fq: 10, ct: 10, td: 9, sym: 7, trunk1: 7, rise: 7, shin: 6, thigh: 6, knee: 5, sep: 5, trunk: 4, heel: 4, set: 3, head: 3,
@@ -506,20 +676,23 @@ function anaUsable(v, Q) {
   const segs = []; for (let i = 0; i < n; i++) if (good[i]) { let j = i; while (j + 1 < n && good[j + 1]) j++; segs.push([i, j]); i = j; }
   const dt = Q.step, keep = segs.filter(([a, b]) => (b - a + 1) * dt >= .4), useT = keep.reduce((s, [a, b]) => s + (b - a + 1) * dt, 0), allT = n * dt;
   const F = Q.F.map((f, i) => keep.some(([a, b]) => i >= a && i <= b) ? f : {...f, p: null, w: null});
-  return {Q: {...Q, F}, useT, allT, segs: keep.length, vis: Q.F.filter(f => f.p).length / n};
+  return {Q: {...Q, F, F0: Q.F}, useT, allT, segs: keep.length, vis: Q.F.filter(f => f.p).length / n};
 }
 function anaRely(v, Q, A, U) {
-  const why = [], tips = [], cam = vCam(v), kind = vKind(v), slow = +v.slow || 1, fps = (+v.fps || 30) * 1;
+  let lent = false; const why = [], tips = [], cam = vCam(v), kind = vKind(v), slow = +v.slow || 1, fps = (+v.fps || 30) * 1;
   if (U) { if (U.useT / slow < (kind === 'run' ? .6 : 1)) { why.push(`le corps n'est entier et bien visible que ${fx(U.useT / slow, 1)} s sur ${fx(U.allT / slow, 1)} s`); tips.push('tout le corps dans l\'image du début à la fin, de la tête aux pieds'); }
     if (U.vis < .5) { why.push('la personne n\'est trouvée que sur ' + Math.round(U.vis * 100) + ' % des images'); tips.push('une seule personne bien visible, ou entoure-toi avant l\'analyse'); } }
   if (kind === 'run' && cam === 'front') { why.push('de face, les angles de course (tronc, tibia, pied sous la hanche) ne se mesurent pas'); tips.push('filme de profil, à 5 à 10 m'); }
   if (kind === 'run' && A.kind === 'run' && (A.steps?.length || 0) < 3) { why.push(`${A.steps?.length || 0} appui${(A.steps?.length || 0) > 1 ? 's' : ''} exploitable${(A.steps?.length || 0) > 1 ? 's' : ''} seulement (il en faut 3)`); tips.push('filme plus de foulées, ou plus loin pour en voir davantage'); }
+  if (kind === 'run' && A.read != null && A.read < .6) { why.push('les appuis se lisent mal : pieds coupés, cachés ou trop flous'); tips.push('les pieds entiers dans l\'image, du premier au dernier appui'); }
+  else if (kind === 'run' && A.ph === 'vmax' && !A.sled && (A.steps?.length || 0) >= 3 && A.chrono?.rate && A.chrono.rate < 3.4) { lent = true; why.push(`${fx(A.chrono.rate, 1)} pas par seconde : c'est une course lente, les repères du sprint ne s'appliquent pas`); tips.push('filme un passage à fond, ou au moins à 90 %'); }
+  if (kind === 'run' && A.chrono?.still) tips.push('téléphone posé, sans le tourner pour suivre l\'athlète : sinon ni vitesse ni longueur de pas');
   if (kind === 'run' && fps / slow < 50 && fps < 100) tips.push('filme au ralenti (120 ou 240 images/s) pour des temps de contact justes');
   if (A.view?.q === 'biais') { why.push('filmé de biais (épaules vues de trois quarts) : les angles sont faussés'); tips.push('caméra perpendiculaire à la course, à hauteur de hanche'); }
   if (cam === 'free') tips.push('téléphone libre : les distances (longueur de pas, vitesse) ne sont pas mesurées, seuls les angles et les temps le sont');
   if (A.err && !A.rows?.length) why.push(A.err.replace(/\.$/, ''));
   const ok = !why.length || (why.length === 1 && A.view?.q === 'biais' && (A.rows || []).length >= 4 && cam !== 'front');
-  const out = {...A, rel: {ok, why, tips: [...new Set(tips)], useT: U ? +(U.useT / slow).toFixed(2) : null, allT: U ? +(U.allT / slow).toFixed(2) : null}};
+  const out = {...A, rel: {ok, why, lent: lent && why.length === 1 || undefined, tips: [...new Set(tips)], useT: U ? +(U.useT / slow).toFixed(2) : null, allT: U ? +(U.allT / slow).toFixed(2) : null}};
   if (cam === 'free' && out.key) { out.key = {...out.key, len: null, spd: null}; }
   if (cam === 'free') out.view = {...(out.view || {}), q: 'biais'}; // téléphone libre : chaque angle passe en « à vérifier »
   return out;
@@ -615,7 +788,7 @@ function spdCalc(v, P, A) {
   const T = P.F.map(f => f.t / slow), hipX = i => (L[i][23][0] + L[i][24][0]) / 2;
   // Une image compte si tout le corps est dans le cadre (le bonhomme coupé au bord fausse la position des hanches).
   const inside = i => { if (!L[i]) return false; let x0 = 1e9, x1 = -1e9; for (const q of L[i]) if (q[2] > .3) { x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); } return x0 > .01 * W && x1 < .99 * W; };
-  const I = [...Array(n).keys()].filter(inside); if (I.length < 6) return {err: 'Pas assez d\'images avec tout le corps dans le cadre.'};
+  const tGo = A?.go?.m ?? A?.go?.h, I = [...Array(n).keys()].filter(i => inside(i) && !(tGo > T[i])); if (I.length < 6) return {err: 'Pas assez d\'images avec tout le corps dans le cadre.'};
   const dir = Math.sign(hipX(I.at(-1)) - hipX(I[0])) || 1;
   const legPx = I.map(i => Math.max(anDist(L[i][23], L[i][27]), anDist(L[i][24], L[i][28])));
   const cal = v.cal && v.cal.d > 0 && Math.abs(v.cal.b[0] - v.cal.a[0]) * W > 20 ? v.cal : null;
@@ -640,18 +813,20 @@ function spdCalc(v, P, A) {
   // Les appuis : contact (anaRun), vol, longueur du pas (pied à pied), vitesse du pas.
   const near = t => { let bi = 0, bd = 1e9; for (let i = 0; i < n; i++) { const d = Math.abs(T[i] - t); if (L[i] && d < bd) { bd = d; bi = i; } } return bi; };
   const foot = (i, sd) => anMid(L[i][AN_SIDE[sd].heel], L[i][AN_SIDE[sd].toe]);
-  const gcR = (P.gc || []).map(c => ({...c, tr: c.t0 / slow}));
+  const gcR = (A?.gc || P.gc || []).map(c => ({...c, tr: c.t0 / slow}));
   const St = (A?.steps || []).map(x => { const i = near(x.t), f = foot(i, x.s), c = gcR.find(z => Math.abs(z.tr - x.t) < .06);
     return {n: x.n, s: x.s, t: x.t, ct: x.ct, fx: (c ? c.x : f[0]) / W, fy: (c ? c.y : f[1]) / H, at: c ? (c.x - x0) * dir / ppm : s(i), sil: !!c}; });
   // Pied gauche, pied droit : en sprint ils alternent toujours (MediaPipe les inverse parfois de côté).
-  for (let k = 1; k < St.length; k++) if (St[k].s === St[k - 1].s && St[k].t - St[k - 1].t < .7) St[k].s = St[k].s === 'G' ? 'D' : 'G';
+  anaAlt(St.map(x => ({t: x.t, s: x.s}))).forEach((s, k) => { St[k].s = s; });
   St.forEach((x, k) => { const y = St[k + 1]; if (!y) return; const dt = y.t - x.t; if (dt < .15 || dt > .7) return;
     x.len = Math.abs(y.fx - x.fx) * W / ppm; x.air = Math.max(0, dt - x.ct); x.v = x.len / dt; if (!(x.len > .3 && x.len < 3.2)) { x.len = x.v = undefined; } });
   const lens = St.map(x => x.len).filter(Number.isFinite), airs = St.map(x => x.air).filter(Number.isFinite), cts = St.map(x => x.ct).filter(Number.isFinite);
   // La fréquence : 1 / temps d'un pas (d'une pose à la suivante), sinon celle de l'analyse de course.
   const dts = St.slice(1).map((y, k) => y.t - St[k].t).filter(d => d >= .15 && d <= .7), fq = dts.length ? 1 / anMean(dts) : A?.key?.fq;
-  return {v: 1, ar: +(W / H).toFixed(3), cal: cal ? {d: cal.d} : null, ppm: +ppm.toFixed(2), dir, prec: Math.round(dtr * 1000), fps: Math.round(1 / dtr),
-    top: top && top.v > 0 ? {v: +Math.max(top.v, avg).toFixed(2), at: +top.s.toFixed(1), t: +top.t.toFixed(3)} : null, avg: Number.isFinite(avg) && avg > 0 ? {v: +avg.toFixed(2), over: +(avg * span).toFixed(1), t: +span.toFixed(2)} : null,
+  // Moins de 80 cm par pas à cette fréquence : le corps n'avance pas dans l'image (tapis, téléphone qui suit) ou vient vers le téléphone. Ni vitesse ni longueur.
+  const still = !cal && v.phase !== RUN_SLED && !A?.sled && St.length >= 3 && fq >= 2.2 && Number.isFinite(avg) && avg / fq < .8; if (still) { splits.length = 0; lens.length = 0; V.length = 0; St.forEach(x => { x.len = x.v = undefined; }); }
+  return {v: 1, still: still || undefined, ar: +(W / H).toFixed(3), cal: cal ? {d: cal.d} : null, ppm: +ppm.toFixed(2), dir, prec: Math.round(dtr * 1000), fps: Math.round(1 / dtr),
+    top: !still && top && top.v > 0 ? {v: +Math.max(top.v, avg).toFixed(2), at: +top.s.toFixed(1), t: +top.t.toFixed(3)} : null, avg: !still && Number.isFinite(avg) && avg > 0 ? {v: +avg.toFixed(2), over: +(avg * span).toFixed(1), t: +span.toFixed(2)} : null,
     span: [+T[a].toFixed(3), +T[b].toFixed(3)], tz: +((cal ? cross(0) : null) ?? T[a]).toFixed(3), curve: V.map(x => [+x.t.toFixed(3), +x.s.toFixed(2), +x.v.toFixed(2)]), splits,
     rate: fq ? +fq.toFixed(2) : null, ct: cts.length ? {m: +anMean(cts).toFixed(3), sd: +(spdSd(cts) || 0).toFixed(3)} : null,
     len: lens.length ? {m: +anMean(lens).toFixed(2), lo: +Math.min(...lens).toFixed(2), hi: +Math.max(...lens).toFixed(2)} : null,
@@ -665,16 +840,17 @@ function spdMain(P, v) {
   if (b) { let bi = -1, bd = 1e9; P.F.forEach((f, i) => { const d = Math.abs(f.t - b.t); if (Number.isFinite(D[i]) && d < bd) { bd = d; bi = i; } }); if (bi >= 0 && bd < .5) ref = D[bi]; }
   if (!(ref > 0)) ref = spdPct(D, .9); if (!(ref > 0)) return P;
   let drop = 0; const F = P.F.map((f, i) => { if (!f.p || (D[i] >= .5 * ref && D[i] <= 2 * ref)) return f; drop++; return {...f, p: null, w: null}; });
-  return drop ? {...P, F, main: {ref: Math.round(ref), drop}} : P;
+  return drop ? {...P, F, F0: P.F0 || P.F, main: {ref: Math.round(ref), drop}} : P;
 }
 function spdSled(P) {
   const I = P.F.map((f, i) => f.p ? i : -1).filter(i => i >= 0); if (I.length < 8) return false;
   const pp = i => P.F[i].p, leg = spdPct(I.map(i => Math.max(anDist(pp(i)[23], pp(i)[27]), anDist(pp(i)[24], pp(i)[28]))), .9); if (!(leg > 0)) return false;
   const hx = I.map(i => (pp(i)[23][0] + pp(i)[24][0]) / 2); if (Math.max(...hx) - Math.min(...hx) < leg) return false;
   const dir = Math.sign(hx.at(-1) - hx[0]) || 1; let n = 0; const rel = [];
-  for (const i of I) { const p = pp(i), h = anMid(p[15], p[16]), sh = anMid(p[11], p[12]), ky = (p[25][1] + p[26][1]) / 2, fw = (h[0] - sh[0]) * dir / leg;
+  let nb = 0; for (const i of I) { const p = pp(i), h = anMid(p[15], p[16]), sh = anMid(p[11], p[12]), ky = (p[25][1] + p[26][1]) / 2, fw = (h[0] - sh[0]) * dir / leg;
+    if (Math.max(p[15][1], p[16][1]) > Math.max(p[29][1], p[30][1], p[31][1], p[32][1]) - .22 * leg) continue; nb++; // une main au sol : un départ, pas un traîneau
     rel.push(fw); if (h[1] > ky - .1 * leg || fw > .25) n++; }
-  return n / I.length >= .6 && spdSd(rel) < .25;
+  return nb >= Math.max(8, .5 * I.length) && n / nb >= .6 && spdSd(rel) < .25;
 }
 function spdSledRows(A, v, P) {
   const keep = ['td', 'shin', 'ank', 'hipx', 'head'], R = (A.rows || []).filter(r => keep.includes(r.k)), C = A.chrono;
@@ -747,28 +923,96 @@ async function spdGround(id, P0, v) {
 const spdPose0 = anaPose;
 anaPose = async function (id, onp) {
   const P = await spdPose0.apply(this, arguments); const v = vids().find(x => x.id === id);
-  if (v && vKind(v) === 'run') { try { const e = document.querySelector('[data-anaprog]'); if (e) e.textContent = 'Recherche des appuis au sol…'; P.gc = await spdGround(id, P, v); await vdbPut('p:' + id, P); } catch (e) { P.gc = null; } }
+  if (v && vKind(v) === 'run') { try { const e = document.querySelector('[data-anaprog]'); if (e) e.textContent = 'Recherche des appuis au sol…'; P.gc = await spdGround(id, P, v); } catch (e) { P.gc = null; } anaSides(P); await vdbPut('p:' + id, P); }
   return P;
 };
+/* v237 : les appuis. Caméra posée, un pied au sol ne bouge plus : sa pointe reste au même endroit. On cherche ces moments immobiles sur le bonhomme,
+   on les croise avec les taches au sol de la silhouette, puis on garde la suite la plus complète : chaque pied plus loin que le précédent,
+   0,14 à 0,45 s entre deux poses, un rythme régulier. Vérifié à l'œil image par image sur un vrai départ : avant, 76 ms de contact au lieu de 190. */
+const spdLeg = P => spdPct(P.F.filter(f => f.p).map(f => Math.max(anDist(f.p[23], f.p[27]), anDist(f.p[24], f.p[28]))), .9);
+function anaToes(P, slow, leg) {
+  const F = P.F, dt = P.step, hold = Math.max(2, Math.round(.05 * slow / dt)), open = [], done = [], r = .15 * leg;
+  F.forEach((f, i) => { if (!f.p) return; for (const s of ['G', 'D']) { const q = f.p[AN_SIDE[s].toe]; let o = null, bd = 1e9;
+      for (const c of open) { if (i - c.i1 > hold || c.i1 === i) continue; const d = Math.hypot(q[0] - c.x, q[1] - c.y); if (d < r && d < bd) { bd = d; o = c; } }
+      if (o) { o.L.push([i, q[0], q[1], s]); o.i1 = i; o.x = anMed(o.L.map(z => z[1])); o.y = anMed(o.L.map(z => z[2])); } else open.push({i1: i, x: q[0], y: q[1], L: [[i, q[0], q[1], s]]}); }
+    for (let k = open.length - 1; k >= 0; k--) if (i - open[k].i1 > hold) done.push(...open.splice(k, 1)); });
+  done.push(...open); const out = [];
+  for (const o of done) { const y = spdPct(o.L.map(z => z[2]), .7), x = anMed(o.L.map(z => z[1])); let b0 = -1, b1 = -2, c0 = 0;
+    // Le plus long moment où la pointe est à sa place et en bas (le pied qui arrive ou qui repart est au-dessus).
+    for (let q = 0; q <= o.L.length; q++) { if (q < o.L.length && Math.abs(o.L[q][1] - x) <= .13 * leg && o.L[q][2] >= y - .065 * leg) continue; if (q - 1 - c0 > b1 - b0) { b0 = c0; b1 = q - 1; } c0 = q + 1; }
+    if (b1 <= b0) continue; const K = o.L.slice(b0, b1 + 1), t0 = F[K[0][0]].t - dt / 2, t1 = F[K.at(-1)[0]].t + dt / 2, d = (t1 - t0) / slow; if (d < .045 || d > .6) continue;
+    out.push({t0, t1, ti: F[K[0][0]].t, x: anMed(K.map(z => z[1])), mx: anMed(K.slice(0, Math.ceil(K.length / 2)).map(z => (F[z[0]].p[AN_SIDE[z[3]].heel][0] + z[1]) / 2)), y: spdPct(K.map(z => z[2]), .7), s: K.filter(z => z[3] === 'G').length * 2 >= K.length ? 'G' : 'D', toe: 1}); }
+  // La ligne du sol (la caméra peut pencher un peu) : une pointe immobile bien au-dessus n'est pas un appui.
+  if (out.length >= 4) { const sl = []; out.forEach((a, i) => out.slice(i + 1).forEach(b => { if (Math.abs(a.x - b.x) > .8 * leg) sl.push((b.y - a.y) / (b.x - a.x)); })); const m = clamp(anMed(sl) || 0, -.15, .15), c = spdPct(out.map(o => o.y - m * o.x), .6); return out.filter(o => o.y > c + m * o.x - .2 * leg); }
+  return out;
+}
+// Gauche, droite : en course elles alternent. Un appui manqué ou en trop coupe la suite, et elle se recale toute seule deux appuis plus loin.
+function anaAlt(L) {
+  const n = L.length; if (n < 2) return L.map(x => x.s || 'G'); const C = ['G', 'D'], dt = L.slice(1).map((x, i) => x.t - L[i].t), md = anMed(dt) || .25, cost = (i, q) => L[i].s && L[i].s !== C[q] ? L[i].w ?? 1 : 0, bk = []; let D = [cost(0, 0), cost(0, 1)];
+  for (let i = 1; i < n; i++) { const r = dt[i - 1] / md, same = r < 1.45 ? 1.6 : 0, alt = r < 1.45 || r > 2.6 ? 0 : .6, N = [], B = []; for (const q of [0, 1]) { const a = D[q] + same, b = D[1 - q] + alt; B[q] = a < b ? q : 1 - q; N[q] = Math.min(a, b) + cost(i, q); } bk.push(B); D = N; }
+  let q = D[1] < D[0] ? 1 : 0; const S = [q]; for (let i = n - 2; i >= 0; i--) { q = bk[i][q]; S.unshift(q); } return S.map(x => C[x]);
+}
+// Un vrai appui : le pied au sol recule sous le corps, de la pose au décollage. Rend la part des appuis bien lus (null : impossible à dire).
+function anaReadable(P, St, dir, slow) {
+  const L = anaSmooth(P.F), leg = spdLeg(P), I = L.map((p, i) => p ? i : -1).filter(i => i >= 0); if (!(leg > 0) || !I.length || St.length < 3) return null;
+  const near = t => { let b = I[0]; for (const i of I) if (Math.abs(P.F[i].t - t) < Math.abs(P.F[b].t - t)) b = i; return b; }, rel = (i, s) => ((L[i][AN_SIDE[s].heel][0] + L[i][AN_SIDE[s].toe][0]) - (L[i][23][0] + L[i][24][0])) / 2 * dir / leg, R = [];
+  for (const x of St) { const f = near(x.t * slow), z = near((x.t + (x.ct || .1)) * slow - P.step); if (z <= f) continue; R.push(['G', 'D'].some(s => rel(f, s) - rel(z, s) >= .1 && rel(f, s) > -.5 && L[f][AN_SIDE[s].toe][1] > L[f][AN_SIDE[s === 'G' ? 'D' : 'G'].toe][1] - .12 * leg)); }
+  return R.length >= 3 ? R.filter(Boolean).length / R.length : null;
+}
+function anaChain(P, dir, slow, tMin) {
+  const leg = spdLeg(P); if (!(leg > 0)) return [];
+  const T = anaToes(P, slow, leg), G = (P.gc || []).slice(), lim = Math.max(1.6 * P.step, .035 * slow), used = new Set();
+  // La silhouette et la pointe du pied disent la même chose : la moyenne des deux instants, plus juste que chacun seul.
+  const N = T.map(c => { const g = G.map((q, i) => [q, i]).filter(([q]) => Math.abs(q.x - c.x) < .45 * leg && Math.min(q.t1, c.t1) - Math.max(q.t0, c.t0) > .4 * Math.min(q.t1 - q.t0, c.t1 - c.t0)).sort((a, b) => Math.abs(a[0].x - c.x) - Math.abs(b[0].x - c.x))[0]; if (!g) return {...c}; used.add(g[1]); const q = g[0];
+    return {...c, t0: Math.abs(q.t0 - c.t0) <= lim ? (q.t0 + c.t0) / 2 : c.t0, t1: Math.abs(q.t1 - c.t1) <= lim ? (q.t1 + c.t1) / 2 : c.t1, both: 1}; });
+  const I = P.F.map((f, i) => f.p ? i : -1).filter(i => i >= 0), at = t => { let b = I[0]; for (const i of I) if (Math.abs(P.F[i].t - t) < Math.abs(P.F[b].t - t)) b = i; return P.F[b].p; };
+  G.forEach((c, i) => { if (used.has(i)) return; const p = at((c.t0 + c.t1) / 2); if (Math.min(...[29, 30, 31, 32].map(j => Math.hypot(p[j][0] - c.x, p[j][1] - c.y))) < .3 * leg) N.push({...c, ti: c.t0 + P.step / 2, w: .6}); });
+  const M = N.filter(c => tMin == null || (c.t0 + c.t1) / 2 > tMin).sort((a, b) => a.t0 - b.t0), n = M.length;
+  const w = M.map(c => { const d = (c.t1 - c.t0) / slow; return ((c.both ? .1 : .06) + (d <= .26 ? d : Math.max(0, .26 - 2 * (d - .26)))) * (c.w || 1); }), ok = (a, b) => { const dt = (b.t0 - a.t0) / slow, dx = (b.x - a.x) * dir / leg; return dt >= .14 && dt <= .45 && dx > .3 && dx < 4.5 && (a.t1 - b.t0) / slow <= .05; };
+  const B = M.map(() => []); let best = null;
+  for (let j = 0; j < n; j++) { B[j].push({s: w[j], i: -1, q: null, dt: null}); for (let i = 0; i < j; i++) if (ok(M[i], M[j])) { const dt = (M[j].t0 - M[i].t0) / slow; let z = null; for (const q of B[i]) { const s = q.s + w[j] - (q.dt != null ? .6 * Math.abs(q.dt - dt) : 0); if (!z || s > z.s) z = {s, i, q, dt}; } B[j].push(z); }
+    for (const q of B[j]) if (!best || q.s > best.s) best = {...q, j}; }
+  const out = []; for (let q = best; q; q = q.q ? {...q.q, j: q.i} : null) out.unshift({...M[q.j]});
+  anaAlt(out.map(c => ({t: c.t0 / slow, s: c.s}))).forEach((s, i) => { out[i].s = s; });
+  return out.map(c => ({t0: +c.t0.toFixed(4), t1: +c.t1.toFixed(4), ti: +c.ti.toFixed(4), x: +c.x.toFixed(1), mx: +(c.mx ?? c.x).toFixed(1), y: +c.y.toFixed(1), s: c.s}));
+}
+/* v237 : gauche et droite. De côté, le modèle confond parfois les deux jambes (ou les deux bras) d'une image à l'autre. On garde le chemin le plus
+   régulier pour chacune, puis les noms que le modèle a donnés le plus souvent. */
+function anaSides(P) {
+  if (!P?.F || P.lr) return P; const F = P.F, I = F.map((f, i) => f.p ? i : -1).filter(i => i >= 0); if (I.length < 6) return P; const leg = spdLeg(P) || 100;
+  const fix = (pairs, use) => {
+    const pos = (i, s, j, q) => F[i].p[pairs[j][s ? 1 - q : q]], c3 = (a, b, c, sa, sb, sc) => { let t = 0; for (const j of use) for (const q of [0, 1]) { const u = pos(a, sa, j, q), v = pos(b, sb, j, q), w = pos(c, sc, j, q); t += Math.min(1.2, Math.hypot(w[0] - 2 * v[0] + u[0], w[1] - 2 * v[1] + u[1]) / leg); } return t; };
+    let D = [0, .02, .02, .04]; const bk = [null, null];
+    for (let k = 2; k < I.length; k++) { const N = [1e9, 1e9, 1e9, 1e9], from = [0, 0, 0, 0], cut = I[k] - I[k - 2] > 6;
+      for (let sa = 0; sa < 2; sa++) for (let sb = 0; sb < 2; sb++) for (let sc = 0; sc < 2; sc++) { const s = D[sa * 2 + sb] + (cut ? 0 : c3(I[k - 2], I[k - 1], I[k], sa, sb, sc)) + sc * .02; if (s < N[sb * 2 + sc]) { N[sb * 2 + sc] = s; from[sb * 2 + sc] = sa; } }
+      bk.push(from); D = N; }
+    let st = D.indexOf(Math.min(...D)); const S = Array(I.length).fill(0); S[I.length - 1] = st & 1; S[I.length - 2] = st >> 1;
+    for (let k = I.length - 1; k >= 2; k--) { const sa = bk[k][st]; S[k - 2] = sa; st = sa * 2 + (st >> 1); }
+    const flip = S.filter(Boolean).length * 2 > I.length; let n = 0;
+    I.forEach((i, k) => { if (!!S[k] === flip) return; n++; for (const L of [F[i].p, F[i].w]) if (L) for (const [a, b] of pairs) { const t = L[a]; L[a] = L[b]; L[b] = t; } });
+    return n; };
+  const n1 = fix([[23, 24], [25, 26], [27, 28], [29, 30], [31, 32]], [1, 2, 4]), n2 = fix([[11, 12], [13, 14], [15, 16], [17, 18], [19, 20], [21, 22]], [1, 2]);
+  P.lr = {legs: n1, arms: n2}; return P;
+}
 const spdRun0 = anaRun;
 anaRun = function (v0, P0) {
-  const P = spdMain(P0, v0), sled = !v0.phase || v0.phase === 'auto' ? spdSled(P) : v0.phase === RUN_SLED, v = sled ? {...v0, phase: 'acc'} : v0;
+  const P = spdMain(anaSides(P0), v0), sled = !v0.phase || v0.phase === 'auto' ? spdSled(P) : v0.phase === RUN_SLED, v = sled ? {...v0, phase: 'acc'} : v0;
   let A = spdRun0.call(this, v, P);
-  const gc = P.gc || [];
   // Les appuis de la silhouette sont préférés s'ils avancent bien dans le sens de la course (un pied plus loin à chaque appui).
-  const L0 = P.F.filter(f => f.p), dirS = L0.length >= 2 ? Math.sign((L0.at(-1).p[23][0] + L0.at(-1).p[24][0]) - (L0[0].p[23][0] + L0[0].p[24][0])) || 1 : 1;
-  const mono = gc.length >= 3 && gc.every((c, k2) => !k2 || (c.x - gc[k2 - 1].x) * dirS > 0);
-  if (A?.kind === 'run' && ((A.steps?.length || 0) < 3 || (mono && gc.length >= (A.steps?.length || 0))) && gc.length >= 3 && !((v.m?.poses || []).length >= 2)) {
-    const B = spdRun0.call(this, {...v, m: {...(v.m || {}), poses: gc.map(c => c.t0 + P.step * .1), offs: gc.map(c => c.t1 + P.step * .1), sx: gc.map(c => c.x)}}, P);
+  const L0 = P.F.filter(f => f.p), dirS = A?.dir || (L0.length >= 2 ? Math.sign((L0.at(-1).p[23][0] + L0.at(-1).p[24][0]) - (L0[0].p[23][0] + L0[0].p[24][0])) || 1 : 1);
+  const tOut = A?.go ? Math.max(A.go.t ?? -1, A.go.h ?? -1) * (+v.slow || 1) : null, gc = vCam(v) === 'side' ? anaChain(P, dirS, +v.slow || 1, tOut) : [];
+  const mono = gc.length >= 3;
+  if (A?.kind === 'run' && ((A.steps?.length || 0) < 3 || (mono && gc.length >= .6 * (A.steps?.length || 0))) && gc.length >= 3 && !((v.m?.poses || []).length >= 2)) {
+    const B = spdRun0.call(this, {...v, m: {...(v.m || {}), poses: gc.map(c => c.ti), offs: gc.map(c => c.t1 + P.step * .1), sx: gc.map(c => c.x), mx: gc.map(c => c.mx), ss: gc.map(c => c.s), t0: gc.map(c => c.t0), tm: gc.map(c => (c.t1 - c.t0) / (+v.slow || 1))}}, P);
     if ((B.steps?.length || 0) >= Math.min(3, A.steps?.length || 0) && (B.steps?.length || 0) >= 3 || (B.steps?.length || 0) > (A.steps?.length || 0)) A = {...B, manual: false, sil: true};
   }
-  if (A?.kind === 'run') { try { A.chrono = spdCalc(v, P, A); } catch (e) { A.chrono = {err: String(e?.message || e)}; } }
+  if (A?.kind === 'run') { try { A.gc = gc; A.chrono = spdCalc(v, P, A); } catch (e) { A.chrono = {err: String(e?.message || e)}; } delete A.gc; }
   // La phase d'après la vitesse : au-delà de 8,8 m/s (plus de 90 % de sa vitesse max, 9,6 à 10,3 m/s à son niveau d'après
   // coach-sprint), Oscar n'est plus dans ses premiers appuis. Les repères du départ (tronc à 45°, pied derrière la hanche)
   // seraient faux ; ceux de la vitesse max s'appliquent.
   const C = A?.chrono, vm = C?.avg?.v || 0;
   if (A?.kind === 'run' && !sled && (!v.phase || v.phase === 'auto') && A.ph !== 'vmax' && vm >= 8.8) {
-    const g2 = (A.sil && gc.length >= 3) ? {...(v.m || {}), poses: gc.map(c => c.t0 + P.step * .1), offs: gc.map(c => c.t1 + P.step * .1), sx: gc.map(c => c.x)} : v.m;
+    const g2 = (A.sil && gc.length >= 3) ? {...(v.m || {}), poses: gc.map(c => c.ti), offs: gc.map(c => c.t1 + P.step * .1), sx: gc.map(c => c.x), mx: gc.map(c => c.mx), ss: gc.map(c => c.s), t0: gc.map(c => c.t0), tm: gc.map(c => (c.t1 - c.t0) / (+v.slow || 1))} : v.m;
     const B = spdRun0.call(this, {...v, phase: 'vmax', m: g2}, P); if (B?.kind === 'run' && (B.steps?.length || 0) >= (A.steps?.length || 0)) A = {...B, sil: A.sil, manual: A.manual, chrono: C, phWhy: 'vitesse'};
   }
   if (A?.kind === 'run' && C && !C.err && C.rate) {
@@ -795,7 +1039,8 @@ anaRun = function (v0, P0) {
       : r.k === 'td' ? (r.v - mg > tdBad ? r : {...r, lvl: 'warn', txt: r.txt + chk}) : ['knee', 'shin', 'ank', 'sep', 'hipx'].includes(r.k) ? {...r, lvl: 'warn', txt: r.txt + chk} : r);
   }
   if (A?.kind === 'run') {
-    if (C && !C.err) A.key = {...(A.key || {}), len: C.len?.m ?? A.key?.len ?? null, spd: C.avg?.v ?? A.key?.spd ?? null};
+    if (C && !C.err) A.key = C.still ? {...(A.key || {}), len: null, spd: null} : {...(A.key || {}), len: C.len?.m ?? A.key?.len ?? null, spd: C.avg?.v ?? A.key?.spd ?? null};
+    const rd = anaReadable(P, C?.steps || A.steps || [], A.dir || C?.dir || 1, +v.slow || 1); if (rd != null) A.read = +rd.toFixed(2);
   }
   if (A?.kind === 'run' && sled) A = spdSledRows(A, v0, P);
   return A;
@@ -930,7 +1175,58 @@ function barCam(src, vw, vh, r) {
     if (near.length < Math.max(5, pat.length * .35) || Math.hypot(last.x, last.y) > 45) { const fr = choose(a); if (fr.length >= 3) { base = {x: base.x + last.x, y: base.y + last.y}; last = {x: 0, y: 0}; pat = fr; } }
     return total(); }};
 }
+/* v237 : le disque filmé de biais, ou une pile de disques, n'a pas un bord rond et net. On suit alors sa FACE telle qu'on la voit : l'image du disque prise
+   au départ est recalée à chaque image (déplacement, taille, inclinaison, rotation), en 3 tailles d'image. Quand l'aspect change trop, on reprend une
+   nouvelle image de la même face : l'erreur ne s'ajoute qu'à ce moment-là. */
+function barFace(src, vw, vh, r) {
+  const R = 44, sc = Math.min(1, R / r), Rr = r * sc, W0 = Math.round(vw * sc), H0 = Math.round(vh * sc), c = document.createElement('canvas'); c.width = W0; c.height = H0; const g = c.getContext('2d', {willReadFrequently: true}), LV = [];
+  const grid = [0, 1, 2].map(l => { const st = 2 ** l, m = Math.floor(.78 * Rr / st), O = []; for (let v = -m; v <= m; v++) for (let u = -m; u <= m; u++) if (Math.hypot(u, v) * st <= .78 * Rr) O.push([u * st, v * st]); return O; });
+  function grab() { g.drawImage(src, 0, 0, W0, H0); const d = g.getImageData(0, 0, W0, H0).data; let w = W0, h = H0, a = new Float32Array(w * h); for (let i = 0; i < w * h; i++) a[i] = .299 * d[i * 4] + .587 * d[i * 4 + 1] + .114 * d[i * 4 + 2]; LV[0] = {a, w, h};
+    for (let l = 1; l < 3; l++) { const p = LV[l - 1], w2 = p.w >> 1, h2 = p.h >> 1, b = new Float32Array(w2 * h2); for (let y = 0; y < h2; y++) for (let x = 0; x < w2; x++) { const i = 2 * y * p.w + 2 * x; b[y * w2 + x] = (p.a[i] + p.a[i + 1] + p.a[i + p.w] + p.a[i + p.w + 1]) / 4; } LV[l] = {a: b, w: w2, h: h2}; } }
+  const px = (L, l, x, y) => { const s = 2 ** l; x = (x + .5) / s - .5; y = (y + .5) / s - .5; if (!(x >= 0 && y >= 0 && x < L.w - 1 && y < L.h - 1)) return NaN; const x0 = x | 0, y0 = y | 0, fx_ = x - x0, fy = y - y0, i = y0 * L.w + x0; return (L.a[i] * (1 - fx_) + L.a[i + 1] * fx_) * (1 - fy) + (L.a[i + L.w] * (1 - fx_) + L.a[i + L.w + 1] * fx_) * fy; };
+  // m = [a, b, x, c, d, y] : point de la face (u, v) → image (a·u + b·v + x, c·u + d·v + y).
+  const put = (m, u, v) => [m[0] * u + m[1] * v + m[2], m[3] * u + m[4] * v + m[5]];
+  function face(m) { const L = grid.map((O, l) => { const e = 2 ** l, n = O.length, t = new Float32Array(n), gu = new Float32Array(n), gv = new Float32Array(n), ok = new Uint8Array(n); let s = 0, q = 0, k = 0;
+      O.forEach(([u, v], i) => { const f = (a, b) => { const z = put(m, a, b); return px(LV[l], l, z[0], z[1]); }, x = f(u, v), a = f(u + e, v), b = f(u - e, v), d = f(u, v + e), h = f(u, v - e); if (![x, a, b, d, h].every(Number.isFinite)) return; ok[i] = 1; t[i] = x; gu[i] = (a - b) / 2 / e; gv[i] = (d - h) / 2 / e; s += x; q += x * x; k++; });
+      const mean = s / (k || 1), sd = Math.sqrt(Math.max(1e-3, q / (k || 1) - mean * mean)); for (let i = 0; i < n; i++) { t[i] = (t[i] - mean) / sd; gu[i] /= sd; gv[i] /= sd; } return {t, gu, gv, ok, k}; }); return {L, m: m.slice()}; }
+  // La ressemblance entre la face gardée et l'image, à la position m (1 = pareil).
+  function same(F, l, m) { const O = grid[l], T = F.L[l]; let s = 0, q = 0, k = 0, c0 = 0, st = 0, sq = 0; for (let i = 0; i < O.length; i++) { if (!T.ok[i]) continue; const z = put(m, O[i][0], O[i][1]), v = px(LV[l], l, z[0], z[1]); if (v !== v) continue; s += v; q += v * v; c0 += v * T.t[i]; st += T.t[i]; sq += T.t[i] * T.t[i]; k++; } if (k < .5 * T.k || k < 40) return -1; return (c0 - s * st / k) / Math.sqrt(Math.max(1e-6, (q - s * s / k) * (sq - st * st / k))); }
+  function align(F, m0, lv0 = 2) { let m = m0.slice(); const I = new Float32Array(grid[0].length);
+    for (let l = lv0; l >= 0; l--) { const O = grid[l], T = F.L[l], n = O.length;
+      for (let it = 0; it < (l ? 10 : 7); it++) { let s = 0, q = 0, k = 0; for (let i = 0; i < n; i++) { if (!T.ok[i]) { I[i] = NaN; continue; } const u = O[i][0], v = O[i][1], x = px(LV[l], l, m[0] * u + m[1] * v + m[2], m[3] * u + m[4] * v + m[5]); I[i] = x; if (x === x) { s += x; q += x * x; k++; } }
+        if (k < .5 * T.k || k < 40) return null; const mean = s / k, sd = Math.sqrt(Math.max(1e-3, q / k - mean * mean)), np = l === 2 && it < 4 ? 2 : 6, H = Array.from({length: np}, () => new Float64Array(np)), B = new Float64Array(np), J = new Float64Array(6);
+        for (let i = 0; i < n; i++) { const x = I[i]; if (x !== x) continue; const e = (x - mean) / sd - T.t[i], w = 1 / (1 + (e / .6) ** 2), u = O[i][0] / Rr, v = O[i][1] / Rr, a = T.gu[i], b = T.gv[i]; J[0] = a; J[1] = b; J[2] = a * u; J[3] = a * v; J[4] = b * u; J[5] = b * v;
+          for (let p = 0; p < np; p++) { B[p] += w * J[p] * e; for (let z = p; z < np; z++) H[p][z] += w * J[p] * J[z]; } }
+        for (let p = 0; p < np; p++) { for (let z = 0; z < p; z++) H[p][z] = H[z][p]; H[p][p] += p < 2 ? 1e-3 : k < .9 * T.k ? .5 * n : .002 * n / 60 + 1e-3; }
+        const X = solve(H, B, np); if (!X) return null; const A = np === 6 ? [X[2] / Rr, X[3] / Rr, X[4] / Rr, X[5] / Rr] : [0, 0, 0, 0], det = (1 + A[0]) * (1 + A[3]) - A[1] * A[2]; if (!(det > .3 && det < 3)) return null;
+        // m ← m ∘ (petit écart)⁻¹
+        const i0 = (1 + A[3]) / det, i1 = -A[1] / det, i2 = -A[2] / det, i3 = (1 + A[0]) / det, M = [m[0] * i0 + m[1] * i2, m[0] * i1 + m[1] * i3, 0, m[3] * i0 + m[4] * i2, m[3] * i1 + m[4] * i3, 0]; M[2] = m[2] - M[0] * X[0] - M[1] * X[1]; M[5] = m[5] - M[3] * X[0] - M[4] * X[1]; m = M;
+        if (Math.hypot(X[0], X[1]) < .02 * 2 ** l && Math.abs(A[0]) + Math.abs(A[1]) + Math.abs(A[2]) + Math.abs(A[3]) < .002) { if (np === 6) break; it = 3; } } }
+    return m; }
+  function solve(H, B, n) { const A = H.map((r, i) => [...r, B[i]]); for (let k = 0; k < n; k++) { let p = k; for (let i = k + 1; i < n; i++) if (Math.abs(A[i][k]) > Math.abs(A[p][k])) p = i; if (Math.abs(A[p][k]) < 1e-12) return null; [A[k], A[p]] = [A[p], A[k]]; for (let i = k + 1; i < n; i++) { const f = A[i][k] / A[k][k]; for (let j = k; j <= n; j++) A[i][j] -= f * A[k][j]; } }
+    const X = new Float64Array(n); for (let k = n - 1; k >= 0; k--) { let s = A[k][n]; for (let j = k + 1; j < n; j++) s -= A[k][j] * X[j]; X[k] = s / A[k][k]; } return X; }
+  // Perdue : on la cherche autour de la position prévue, en petite image.
+  function around(F, m, far) { let b = {s: -2, m}; const st = 4; for (let dy = -far; dy <= far; dy += st) for (let dx = -far; dx <= far; dx += st) { const q = m.slice(); q[2] += dx; q[5] += dy; const s = same(F, 2, q); if (s > b.s) b = {s, m: q}; } return b; }
+  return {sc, Rr, grab, face, same, align, around, size: () => [W0, H0]};
+}
+async function barTrackFace(o) {
+  const {src, vw, vh, n, i0, fps, init, getFrame, onp, keep} = o, r = init.r, E = barFace(src, vw, vh, r), tOf = i => (i + .5) / fps, out = keep || [], m0 = [1, 0, init.x * E.sc, 0, 1, init.y * E.sc]; await getFrame(i0); E.grab(); const first = E.face(m0);
+  const pass = async (dir, start, cam0) => { let m = m0.slice(), vx = 0, vy = 0, lost = 0; const K = [first]; let cur = first, dull = 0; await getFrame(i0); const cam = barCam(src, vw, vh, r), c0 = cam.step(init.x);
+    if (dir > 0) out.push([+tOf(i0).toFixed(4), +init.x.toFixed(2), +init.y.toFixed(2), 1, 1, 1, +(c0.x + cam0.x).toFixed(2), +(c0.y + cam0.y).toFixed(2), 1]);
+    for (let i = start; i >= 0 && i < n; i += dir) { if (BAR.cancel) break; await getFrame(i); E.grab();
+      const pre = m.slice(); pre[2] += vx; pre[5] += vy; let best = null;
+      const tryF = (F, from, lv) => { const q = E.align(F, from, lv); if (!q) return; const s = E.same(F, 0, q), a = Math.hypot(q[0], q[3]), b = Math.hypot(q[1], q[4]), a0 = Math.hypot(m[0], m[3]), b0 = Math.hypot(m[1], m[4]); if (a / a0 > 1.25 || a / a0 < .8 || b / b0 > 1.25 || b / b0 < .8 || a < .5 || b < .5 || a > 2 || b > 2) return; if (!best || s > best.s) best = {s, m: q, F}; };
+      tryF(cur, pre, 1); if (!best || best.s < .8) tryF(cur, m, 2); if (!best || best.s < .72) for (const F of K.slice(-3).concat(first)) if (F !== cur) tryF(F, pre, 2);
+      if (!best || best.s < .6) { const far = Math.round(E.Rr * Math.min(2, .7 + .3 * lost)); for (const F of [cur, first]) { const a = E.around(F, pre, far); if (a.s > .5) tryF(F, a.m, 2); } }
+      if (best && best.F !== first && best.s >= .55) { const keep = best; best = null; tryF(first, keep.m, 1); const A = best?.m, B = keep.m, ar = A ? Math.abs((A[0] * A[4] - A[1] * A[3]) / (B[0] * B[4] - B[1] * B[3])) : 0; if (!A || best.s < Math.max(.72, keep.s - .15) || Math.hypot(A[2] - B[2], A[5] - B[5]) > .1 * E.Rr || ar < .85 || ar > 1.18 || Math.abs(Math.atan2(A[3] - A[1], A[0] + A[4]) - Math.atan2(B[3] - B[1], B[0] + B[4])) > .2) best = keep; }
+      const ok = !!best && best.s >= .55; if (ok) { vx = best.m[2] - m[2]; vy = best.m[5] - m[5]; m = best.m; cur = best.F; lost = 0; dull = best.s < .8 ? dull + 1 : 0; if (best.s > .62 && (dull >= 4 || best.s < .84 && (Math.hypot(vx, vy) > .1 * E.Rr || Math.abs(m[1] - m[3]) > .3))) { cur = E.face(m); K.push(cur); dull = 0; } }
+      else { lost++; m = pre; vx *= .6; vy *= .6; if (lost > 20) break; }
+      const x = m[2] / E.sc, y = m[5] / E.sc, k = Math.sqrt(Math.abs(m[0] * m[4] - m[1] * m[3])), q = clamp(Math.hypot(m[0], m[1]) / Math.hypot(m[3], m[4]), .6, 1.6), cm = cam.step(x);
+      out.push([+tOf(i).toFixed(4), +x.toFixed(2), +y.toFixed(2), +(ok ? best.s : 0).toFixed(3), ok ? 1 : 0, +k.toFixed(4), +(cm.x + cam0.x).toFixed(2), +(cm.y + cam0.y).toFixed(2), +q.toFixed(3)]); onp?.(i, x, y, r * k, q, ok); } };
+  const cam0 = o.cam0 || {x: 0, y: 0}; await pass(1, i0 + 1, cam0); if (!keep) await pass(-1, i0 - 1, cam0); return out.sort((a, b) => a[0] - b[0]);
+}
 async function barTrack(o) {
+  if (o.init.face) return barTrackFace(o);
   const {src, vw, vh, n, i0, fps, init, getFrame, onp, keep} = o, r = init.r, sc = Math.min(1, 40 / r), W = Math.round(vw * sc), H = Math.round(vh * sc);
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d', {willReadFrequently: true}), E = barEngine(r * sc), R = E.R;
   const rim = barRim(src, vw, vh, r), tOf = i => (i + .5) / fps, out = keep || [];
@@ -998,8 +1294,8 @@ function barUps(K, s, e) { const y = i => K.Y[i] * 100, out = []; let lo = s, hi
 // Début de la montée : le bas, à 1 cm près. Fin : le retour à la hauteur de départ, à 1 cm près (squat, développé : le rebond
 // des disques en haut, quand la barre fléchit, n'est pas compté) ; sans descente avant (soulevé du sol) : l'arrêt de la barre en haut.
 // Début de la descente : le dernier instant à 2 cm du haut, dans les 3 s avant le bas (la sortie du rack n'est pas comptée).
-function barReps(K, s, e) { const V = K.vs || K.vy, Y = K.Y, t = K.t; let prev = s;
-  return barUps(K, s, e).map(([lo, hi]) => {
+function barReps(K, s, e) { const V = K.vs || K.vy, Y = K.Y, t = K.t; let prev = s; const U = barUps(K, s, e), top = Math.max(0, ...U.map(([lo, hi]) => Y[hi] - Y[lo]));
+  return U.filter(([lo, hi]) => Y[hi] - Y[lo] >= .6 * top).map(([lo, hi]) => {
     const H = Y[hi] - Y[lo]; let a = lo; for (let i = lo; i < hi; i++) if (Y[i] <= Y[lo] + .01) a = i;
     const dm = Math.max(prev, lo - Math.round(3 / K.dt)); let yt = -Infinity; for (let i = dm; i <= lo; i++) yt = Math.max(yt, Y[i]);
     let d = lo; while (d > dm && Y[d - 1] < yt - .02) d--;
@@ -1058,6 +1354,7 @@ function barRadius(src, vw, vh, c, r0) {
 function barSettle(src, vw, vh, init) {
   const c = barCenter(src, vw, vh, init); let x = c.x, y = c.y, r = barRadius(src, vw, vh, c, init.r), q = c.q;
   const e = barRim(src, vw, vh, r).fit({cx: x, cy: y, rx: r * q, ry: r}); if (e) { x = e.cx; y = e.cy; r = e.ry; q = e.rx / e.ry; }
+  if (!e && init.calm) return {...init, q: 1, k: 1, rim: false, face: true};
   return {...init, x, y, r, q, k: 1, rim: !!e};
 }
 function barFacing(P) { if (!P?.F) return 0; const d = P.F.filter(f => f.p && f.p[0][2] > .5).map(f => f.p[0][0] - ((f.p[7][2] > f.p[8][2] ? f.p[7] : f.p[8])[0])); if (!d.length) return 0; const m = anMed(d); return Math.abs(m) > 2 ? Math.sign(m) : 0; }
@@ -1078,7 +1375,7 @@ function barRows(v, B) {
   return R.filter(Boolean);
 }
 Object.assign(AN_IMP, {vbar: 8, bardev: 8, barfwd: 7, bdrop: 6, bloop: 6, vloss: 6, hbar: 3});
-  return {IO, vdbGet, vdbPut, vdbDel, vidMeta, vidDayOf, vidHour, anaPose, anaCompute, anaIntent, anaSmooth, anaFrameAt, AXE_CUE, K_AXE, AN_SIDE, AN_IMP, anImp, anCue, LIFT_EX, OLY, BAR_OLY, anSeek, anVidEl, anMed, anMean, anDist, anA3, vCam, vKind, barSettle, barTrack, barKin, barStats, barRows, barFacing, barSegs, rcDrawPose, RC_SEG, RC_COL, rcPoseLoad, spdCalc, spdGround, spdMain, spdSled, anaUsable, anaRely};
+  return {IO, vdbGet, vdbPut, vdbDel, vidMeta, vidDayOf, vidHour, anaPose, anaCompute, anaIntent, anaTop, anaSmooth, anaFrameAt, AXE_CUE, K_AXE, AN_SIDE, AN_IMP, anImp, anCue, LIFT_EX, OLY, BAR_OLY, anSeek, anVidEl, anMed, anMean, anDist, anA3, vCam, vKind, barSettle, barTrack, barKin, barStats, barRows, barFacing, barSegs, rcDrawPose, RC_SEG, RC_COL, rcPoseLoad, spdCalc, spdGround, spdMain, spdSled, anaUsable, anaRely, anaChain, anaToes, anaSides, spdLeg, anaGo, anSides};
 };
 const veLoad = async () => (VE ||= mkVE());
 
@@ -1098,6 +1395,8 @@ async function vidSave(v) {
 
 // La phase d'une vidéo de course : on ne compare jamais un départ, un lancé et un traîneau entre eux.
 const vPh = v => v.an?.sled || v.an?.ph === 'sled' ? 'sled' : ['depart', 'acc', 'vmax'].includes(v.an?.ph) ? v.an.ph : ['depart', 'acc', 'vmax'].includes(v.phase) ? v.phase : 'run';
+// Une course dont les appuis se lisent : seule elle se compare et entre dans la progression.
+const runOk = v => vStepsOf(v).length >= 3 && !(v.an?.read < .6);
 const PH_N = {depart: 'Départ', acc: 'Accélération', vmax: 'Vitesse max', sled: 'Traîneau', run: 'Course'};
 // Vitesse sûre : mesurée avec 2 plots, ou filmée bien de côté (de biais, elle paraît plus faible qu'elle n'est).
 const spdSure = v => !!v.an?.chrono?.cal || v.an?.view?.q !== 'biais';
@@ -1140,8 +1439,8 @@ const vidOpen = id => { const v = (D.app?.videos || []).find(x => x.id === id); 
 
 /* ---------- la feuille de la vidéo ---------- */
 function vidSheet(id) {
-  vidStop();
-  VP.id = id; VP.P = null; VP.pts = null; VP.K = null; VP.mark = false; VP.cal = null; VP.tab = 'sum';
+  vidStop(); vxReset();
+  VP.id = id; VP.mt = null; VP.P = null; VP.pts = null; VP.K = null; VP.mark = false; VP.cal = null; VP.tab = 'sum';
   VP.S = openSheet({title: vTitle(VP.cur), full: true, noAuto: true, render: () => vidView(), after: (S, sb) => vidAttach(sb), onClose: vidStop});
   vidLoad(id);
 }
@@ -1153,25 +1452,29 @@ async function vidLoad(id) {
   const blob = await E.vdbGet(id);
   if (VP.id !== id) return;
   const box = document.createElement('div'); box.className = 'vwrap'; box.dataset.noswipe = '';
-  if (!blob) { box.innerHTML = '<p class="small muted" style="padding:16px;margin:0;color:#ccc">La vidéo n\'est pas sur ce téléphone : les résultats restent.</p>'; VP.box = box; vidRe(); return; }
-  const el = document.createElement('video'); el.playsInline = true; el.muted = true; el.controls = true; el.preload = 'auto';
+  if (!blob) { box.innerHTML = '<p class="small muted" style="padding:16px;margin:0;color:#ccc">La vidéo n\'est pas sur cet appareil' + (TV.old(VP.cur) ? '.' : ' : les résultats restent.') + '</p>'; VP.box = box; vidRe(); if (VP.st === 'done' && runOld(VP.cur)) vidData(); return; }
+  const el = document.createElement('video'); el.playsInline = true; el.muted = true; el.preload = 'auto'; el.disablePictureInPicture = true;
   VP.url = URL.createObjectURL(blob); el.src = VP.url;
   const cv = document.createElement('canvas'); box.append(el, cv); VP.el = el; VP.box = box;
-  el.addEventListener('loadedmetadata', () => vidDraw());
-  ['seeked', 'timeupdate', 'pause'].forEach(e => el.addEventListener(e, vidDraw));
-  el.addEventListener('play', () => { const loop = () => { if (VP.el !== el || el.paused) return; vidDraw(); el.requestVideoFrameCallback ? el.requestVideoFrameCallback(loop) : requestAnimationFrame(loop); }; loop(); });
+  el.addEventListener('loadedmetadata', () => { if (vFirst()) vidRe(); vidDraw(); });
+  ['seeked', 'pause', 'ended'].forEach(e => el.addEventListener(e, () => { VP.mt = null; vidDraw(); playIc(); }));
+  // Pendant la lecture : le bonhomme suit l'image vraiment affichée (mediaTime), pas l'horloge de la vidéo, un peu en avance.
+  el.addEventListener('play', () => { playIc(); const loop = (_, m) => { if (VP.el !== el || el.paused) return; VP.mt = m?.mediaTime ?? null; vidDraw(); el.requestVideoFrameCallback ? el.requestVideoFrameCallback(loop) : requestAnimationFrame(() => loop()); }; loop(); });
   new ResizeObserver(() => vidDraw()).observe(box);
   vidRe();
   if (VP.st === 'done') vidData();
 }
-function vidAttach(sb) { const slot = sb.querySelector('[data-vslot]'); if (slot && VP.box && VP.box.parentNode !== slot) slot.appendChild(VP.box); if (slot && VP.mark) markOn(); }
+function vidAttach(sb) {
+  const slot = sb.querySelector('[data-vslot]'); if (slot && VP.box && VP.box.parentNode !== slot) slot.replaceChildren(VP.box); if (slot && VP.mark) markOn(); if (!VP.el) return;
+  if (VX.msr) msrOn(); if (VX.pick) pickOn(); frizOn(sb); playIc(); frizCur(vNow()); keyFill();
+}
 // Les points du corps et le trajet de la barre restent sur le téléphone : on les relit pour le dessin et la courbe.
 async function vidData() {
   const E = await veLoad(), v = VP.cur; if (!v) return;
   VP.P = await E.vdbGet('p:' + v.id); VP.pts = v.bar ? await E.vdbGet('b:' + v.id) : null;
   if (VP.pts && v.bar) VP.K = E.barKin(v.bar, VP.pts);
-  try { await barUpgrade(E, v); } catch (e) { /* l'ancienne analyse reste affichée */ }
-  vidRe(); vidDraw();
+  try { await barUpgrade(E, v); await runUpgrade(E, v); } catch (e) { if (runOld(v)) VP.old = v.id; }
+  if (VP.cur?.id !== v.id) return; vFirst(); vidRe(); vidDraw(); runRest(E);
 }
 
 /* ---------- le dessin sur la vidéo : bonhomme, plots, trajet de la barre ---------- */
@@ -1179,10 +1482,13 @@ function vRect(el) { const a = el.videoWidth / el.videoHeight, ew = el.clientWid
 const SEG = [[11, 12], [11, 23], [12, 24], [23, 24], [11, 13], [13, 15], [12, 14], [14, 16], [23, 25], [25, 27], [27, 29], [29, 31], [27, 31], [24, 26], [26, 28], [28, 30], [30, 32], [28, 32]];
 const SEGC = j => [11, 13, 15, 23, 25, 27, 29, 31].includes(j) ? '#64D2FF' : '#FF9F0A';
 function vidDraw() {
-  const el = VP.el, cv = VP.box?.querySelector('canvas'); if (!el || !cv || !el.videoWidth) return;
-  const dpr = Math.min(2, devicePixelRatio || 1), W = el.clientWidth, H = el.clientHeight; if (cv.width !== Math.round(W * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+  const el = VP.el, box = VP.box, cv = box?.querySelector('canvas'); if (!el || !cv || !el.videoWidth || !box.clientWidth) return;
+  const near = zOn(); box.classList.toggle('zoom', near); box.style.height = near && !vFull() ? (zFull() + (zNear() - zFull()) * VX.z).toFixed(1) + 'px' : '';
+  const dpr = Math.min(2, devicePixelRatio || 1), W = box.clientWidth, H = near ? box.clientHeight : el.clientHeight; if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
   const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
-  const r = vRect(el), k = r.w / el.videoWidth, X = x => r.ox + x * k, Y = y => r.oy + y * k, t = el.currentTime, v = VP.cur;
+  const m = vMap(), k = m.k, X = m.X, Y = m.Y, t = VP.mt ?? el.currentTime, v = VP.cur;
+  // De près : l'image elle-même est dessinée ici, resserrée sur l'athlète.
+  if (m.z) { g.fillStyle = '#000'; g.fillRect(0, 0, W, H); if (el.readyState >= 2) { g.imageSmoothingQuality = 'high'; g.drawImage(el, m.z.x, m.z.y, m.z.w, m.z.h, 0, 0, W, H); } }
   // Le bonhomme à cet instant.
   if (VP.P && typeof VE !== 'undefined') { const p = VE.anaFrameAt(VP.P, t); if (p) { g.lineWidth = 3; g.lineCap = 'round';
     for (const [a, b] of SEG) { if (p[a][2] < .3 || p[b][2] < .3) continue; g.strokeStyle = SEGC(b); g.globalAlpha = .9; g.beginPath(); g.moveTo(X(p[a][0]), Y(p[a][1])); g.lineTo(X(p[b][0]), Y(p[b][1])); g.stroke(); }
@@ -1195,28 +1501,35 @@ function vidDraw() {
     g.lineWidth = 3; g.lineJoin = 'round';
     for (let i = 1; i < upto.length; i++) { const a = upto[i - 1], b = upto[i]; g.strokeStyle = b[4] ? '#ffd60a' : '#ff453a'; g.beginPath(); g.moveTo(X(a[1] - (big ? a[6] : 0)), Y(a[2] - (big ? a[7] : 0))); g.lineTo(X(b[1] - (big ? b[6] : 0)), Y(b[2] - (big ? b[7] : 0))); g.stroke(); }
     const c = upto.at(-1); if (c && v?.bar) { g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = 2; g.beginPath(); g.ellipse(X(c[1]), Y(c[2]), v.bar.r * (c[5] || 1) * (c[8] || 1) * k, v.bar.r * (c[5] || 1) * k, 0, 0, 7); g.stroke(); } }
+  // L'athlète touché avant l'analyse ; les angles ; la mesure à 3 points.
+  if (VP.st === 'setup' && v?.pick && Math.abs(t - v.pick.t) < .6) { const x = X(v.pick.x * el.videoWidth), y = Y(v.pick.y * el.videoHeight); g.strokeStyle = 'rgba(0,0,0,.5)'; g.lineWidth = 5; g.beginPath(); g.arc(x, y, 20, 0, 7); g.stroke(); g.strokeStyle = '#ff5a4e'; g.lineWidth = 3; g.stroke(); }
+  if (VP.st === 'done') { if (VX.ang) angDraw(g, m, t, W, H); if (VX.msr) msrDraw(g, m, W, H); }
+  if (VX.want == null) frizCur(t);
 }
 
 /* ---------- ce que montre la feuille ---------- */
 function vidView() {
   const v = VP.cur; if (!v) return '';
-  const head = `<div data-vslot style="margin:0 0 12px">${VP.box ? '' : '<div class="vwrap" style="height:220px;display:grid;place-items:center"><span class="small" style="color:#bbb">Chargement de la vidéo…</span></div>'}</div>
-    ${VP.el ? `<div class="hstack" style="margin:0 0 12px;flex-wrap:wrap"><button type="button" class="btn ghost sm" data-act="vStep" data-arg="-1" aria-label="Image précédente">−1 image</button><button type="button" class="btn ghost sm" data-act="vStep" data-arg="1" aria-label="Image suivante">+1 image</button><span class="grow"></span><div class="seg" style="width:auto" role="group" aria-label="Vitesse de lecture">${[[.25, '¼'], [1, '1×']].map(([r, l]) => `<button type="button" data-act="vRate" data-arg="${r}" aria-pressed="${(VP.el.playbackRate || 1) === r}" style="min-width:48px">${l}</button>`).join('')}</div></div>` : ''}`;
-  if (VP.msg && !VP.box) return head + `<div class="card alert"><p class="t" style="margin:0">${esc(VP.msg)}</p></div>`;
-  if (VP.st === 'run') return head + runView();
-  if (VP.st === 'setup' || VP.st === 'mark') return head + setupView(v);
-  return head + doneView(v);
+  const fr = VP.el ? frizHtml(v) : '', head = `<div data-vslot data-own style="margin:0 0 10px">${VP.box ? '' : '<div class="vwrap" style="height:220px;display:grid;place-items:center"><span class="small" style="color:#bbb">Chargement de la vidéo…</span></div>'}</div>
+    ${VP.el ? `${fr || '<div class="tbr"><div class="tbar" data-tbar aria-hidden="true"><i></i><b></b></div><span class="num vt" data-vt data-own></span></div>'}<div class="vctl"><button type="button" class="prs" data-act="vStep" data-arg="-1" aria-label="Image précédente">${vi('prev')}</button><button type="button" class="prs pl" data-act="vPlay" aria-label="Lire">${vi('play')}</button><button type="button" class="prs" data-act="vStep" data-arg="1" aria-label="Image suivante">${vi('next')}</button><span class="grow"></span><div class="seg" style="width:auto" role="group" aria-label="Vitesse de lecture">${[[.25, '¼'], [1, '1×']].map(([r, l]) => `<button type="button" data-act="vRate" data-arg="${r}" aria-pressed="${(VP.el.playbackRate || 1) === r}" style="min-width:44px">${l}</button>`).join('')}</div><button type="button" class="prs" data-act="vFull" aria-label="Plein écran">${vi('full')}</button></div>${toolRow(v)}` : ''}`;
+  const pg = b => `<div class="vpg"><div class="vpl">${head}</div><div class="vpr">${b}</div></div>`;
+  if (VP.msg && !VP.box) return pg(`<div class="card alert"><p class="t" style="margin:0">${esc(VP.msg)}</p></div>`);
+  if (VP.st === 'run') return pg(runView());
+  if (VP.st === 'setup' || VP.st === 'mark') return pg(setupView(v));
+  return pg(doneView(v));
 }
-ACT.vStep = el => { const e = VP.el; if (!e) return; e.pause(); e.currentTime = clamp(e.currentTime + +el.dataset.arg / (+VP.cur?.fps || 30), 0, e.duration || 0); };
-ACT.vRate = el => { if (!VP.el) return; VP.el.playbackRate = +el.dataset.arg; vidRe(); };
+addEventListener('keydown', e => { const Z = SH.at(-1); if (!Z || Z.view !== P.stack.at(-1) || e.ctrlKey || e.metaKey || e.altKey || !['ArrowLeft', 'ArrowRight', ' '].includes(e.key)) return; const f = ROOT?.activeElement || document.activeElement; if (f && /^(INPUT|TEXTAREA|SELECT)$/.test(f.tagName)) return;
+  const d = e.key === ' ' ? 0 : e.key === 'ArrowLeft' ? -1 : 1, q = {dataset: {arg: d}}; if (Z === VC.Z) { if (!VC.A) return; e.preventDefault(); if (d) ACT.cStep(q); else if (!e.repeat) ACT.cPlay(); return; } if (!VP.el || !ROOT?.querySelector('.vctl')) return; e.preventDefault(); if (d) ACT.vStep(q); else if (!e.repeat) ACT.vPlay(); });
+ACT.vStep = el => { const e = VP.el; if (!e) return; const d = +el.dataset.arg, t = vNow(), i = vIdx(t); e.pause(); hap('tick'); vGo(i < 0 ? (Math.floor(t * (+VP.cur?.fps || 30) + .02) + d + .5) / (+VP.cur?.fps || 30) : VP.P.F[clamp(i + d, 0, VP.P.F.length - 1)].t); };
+ACT.vRate = el => { if (!VP.el) return; VP.el.playbackRate = +el.dataset.arg; hap('tick'); vidRe(); };
 function setupView(v) {
   const lift = v.kind === 'lift', cap = vCap(v), auto = v.meta?.capFps || v.meta?.fps;
   return `${card('Réglages', `
     ${lift ? `<p class="lbl" style="margin-top:0">Exercice</p><div class="chips">${LIFTS.map(([k, n]) => `<button type="button" class="chip" data-act="vEx" data-arg="${k}" aria-pressed="${v.ex === k}">${n}</button>`).join('')}</div>
       <p class="lbl">Charge</p><div class="hstack"><input class="field" style="max-width:120px" inputmode="decimal" data-vkg value="${esc(v.kg ?? '')}" placeholder="kg" aria-label="Charge en kg"><span class="muted">kg sur la barre</span></div>` : `<p class="lbl" style="margin-top:0">Phase</p><div class="chips">${PHASES.map(([k, n]) => `<button type="button" class="chip" data-act="vPh" data-arg="${k}" aria-pressed="${(v.phase || 'auto') === k}">${n}</button>`).join('')}</div>`}
-    <p class="lbl">Filmé à</p><div class="chips">${CAPS.map(c => `<button type="button" class="chip" data-act="vCap" data-arg="${c}" aria-pressed="${cap === c}">${c} i/s</button>`).join('')}</div>
+    <p class="lbl">Filmé à</p><div class="chips">${CAPS.filter(c => c >= (+v.fps || 30) * .8).map(c => `<button type="button" class="chip" data-act="vCap" data-arg="${c}" aria-pressed="${cap === c}">${c} i/s</button>`).join('')}</div>
     <p class="tiny dim" style="margin:6px 0 0">${auto ? 'Lu dans le fichier : ' + auto + ' i/s' + (v.slow > 1 ? ', ralenti × ' + v.slow : '') + '.' : 'Pas lu dans le fichier : choisis-le.'}${!lift && cap < 100 ? ' À ' + cap + ' i/s, le contact au sol reste « à confirmer ».' : ''}</p>
-    ${lift ? '' : `<p class="lbl">Plots</p><div class="hstack">${v.cal ? `<span class="grow">2 plots à ${fx(v.cal.d, 1)} m</span><button type="button" class="btn ghost sm" data-act="vCal">Changer</button><button type="button" class="btn ghost sm" data-act="vCalX">Enlever</button>` : `<span class="grow muted">Sans plots : échelle par ta taille (± 5 %)</span><button type="button" class="btn ghost sm" data-act="vCal">Poser</button>`}</div>${calRow()}`}`)}
+    ${lift ? '' : `<p class="lbl">Plots</p><div class="hstack">${v.cal ? `<span class="grow">2 plots à ${fx(v.cal.d, 1)} m</span><button type="button" class="btn ghost sm" data-act="vCal"${VP.el ? '' : ' disabled'}>Changer</button><button type="button" class="btn ghost sm" data-act="vCalX">Enlever</button>` : `<span class="grow muted">Sans plots : échelle par ta taille (± 5 %)</span><button type="button" class="btn ghost sm" data-act="vCal"${VP.el ? '' : ' disabled'}>Poser</button>`}</div>${calRow()}${pickRow(v)}`}`)}${lift ? '' : filmCard()}
     ${VP.mark ? `<div class="card acc"><p class="t" style="margin:0">Doigt au centre du disque, glisse jusqu'à son bord.</p><div class="btns"><button type="button" class="btn ghost" data-act="vMarkX">Annuler</button></div></div>`
       : `<div class="btns"><button type="button" class="btn" data-act="${lift && v.ex !== 'jump' ? 'vMark' : 'vRun'}" ${VP.el ? '' : 'disabled'}>${ic('play')}${lift && v.ex !== 'jump' ? 'Poser le disque et analyser' : 'Analyser la course'}</button></div>
         ${lift && v.ex !== 'jump' ? '<p class="small muted center" style="margin:8px 0 0">Mets d\'abord la vidéo sur une image où le disque est net.</p>' : ''}`}`;
@@ -1234,7 +1547,7 @@ ACT.vPh = el => { vUp({phase: el.dataset.arg}); hap('tick'); vidRe(); };
 ACT.vCap = el => { const c = +el.dataset.arg, f = +VP.cur.fps || 30; vUp(f >= c * .8 ? {slow: 1} : {slow: Math.max(1, Math.round(c / f))}); hap('tick'); vidRe(); };
 const onInput = e => { if (e.target.matches?.('[data-tvnote]')) { noteSave(e.target.value); return; } if (e.target.matches?.('[data-tvpaste]')) { coachPaste(e.target); return; } if (e.target.matches?.('[data-vkg]')) vUp({kg: e.target.value.replace(',', '.')}); if (e.target.matches?.('[data-vcald]') && VP.cal) VP.cal.d = +e.target.value.replace(',', '.') || null; };
 // Les plots : 2 touchers sur la vidéo, puis la distance (le plus juste pour la vitesse et les temps de passage).
-ACT.vCal = () => { if (!VP.el) return; VP.el.pause(); VP.cal = {pts: [], d: VP.cur.cal?.d || 10}; vidRe(); calOn(); };
+ACT.vCal = () => { if (!VP.el) return; VP.el.pause(); VX.pick = false; pickOff(); VP.cal = {pts: [], d: VP.cur.cal?.d || 10}; vidRe(); calOn(); };
 ACT.vCalCancel = () => { VP.cal = null; calOff(); vidRe(); vidDraw(); };
 ACT.vCalX = async () => { const c = VP.cur.cal; vUp({cal: null}); vidRe(); vidDraw(); if (VP.st === 'done') await recompute(); toast('Plots enlevés', {undo: async () => { vUp({cal: c}); vidRe(); vidDraw(); if (VP.st === 'done') await recompute(); }}); };
 ACT.vCalOk = async () => {
@@ -1244,7 +1557,7 @@ ACT.vCalOk = async () => {
 };
 function calOn() {
   const box = VP.box; if (!box || box.querySelector('.vtap')) return;
-  const ov = document.createElement('div'); ov.className = 'vtap'; box.appendChild(ov);
+  const ov = document.createElement('div'); ov.className = 'vtap'; ov.dataset.nodrag = ''; box.appendChild(ov);
   ov.addEventListener('pointerdown', e => { e.preventDefault(); const el = VP.el, b = box.getBoundingClientRect(), r = vRect(el), x = (e.clientX - b.left - r.ox) / r.w, y = (e.clientY - b.top - r.oy) / r.h;
     if (!VP.cal || x < 0 || x > 1 || y < 0 || y > 1) return; VP.cal.pts.push([+x.toFixed(4), +y.toFixed(4)]); hap('tick'); if (VP.cal.pts.length >= 2) calOff(); vidRe(); vidDraw(); });
 }
@@ -1255,7 +1568,7 @@ ACT.vMark = () => { if (!VP.el) return; VP.el.pause(); VP.mark = true; vidRe(); 
 ACT.vMarkX = () => { VP.mark = false; markOff(); vidRe(); };
 function markOn() {
   const box = VP.box; if (!box || box.querySelector('.vmark')) return;
-  const ov = document.createElement('div'); ov.className = 'vmark'; ov.innerHTML = '<b></b>'; box.appendChild(ov);
+  const ov = document.createElement('div'); ov.className = 'vmark'; ov.dataset.nodrag = ''; ov.innerHTML = '<b></b>'; box.appendChild(ov);
   const ring = ov.querySelector('b'); let c = null;
   const pos = e => { const b = box.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
   ov.onpointerdown = e => { e.preventDefault(); ov.setPointerCapture(e.pointerId); c = pos(e); ring.style.cssText = `left:${c[0]}px;top:${c[1]}px;width:0;height:0;display:block`; };
@@ -1302,26 +1615,26 @@ async function runLift(init) {
     el = E.anVidEl(blob); await new Promise(ok => { el.onloadeddata = ok; setTimeout(ok, 6000); });
     const Du = el.duration || 0, fps = +v.fps || 30, n = Math.min(1800, Math.floor(Du * fps)), vw = el.videoWidth, vh = el.videoHeight, i0 = clamp(Math.floor(init.t * fps), 0, n - 1);
     const getFrame = i => E.anSeek(el, Math.min(Du - .001, (i + .5) / fps));
-    await getFrame(i0); const it = E.barSettle(el, vw, vh, init);
+    await getFrame(i0); const it = E.barSettle(el, vw, vh, {...init, calm: !E.BAR_OLY.includes(v.ex)});
     let done = 0;
     const pts = await E.barTrack({src: el, vw, vh, n, i0, fps, init: it, getFrame, onp: () => { done++; if (done % 4 === 0) vProg(.45 + .5 * done / n, 'Le disque, image par image… ' + Math.round(done / n * 100) + ' %'); }});
     if (VP.cancel) throw new Error('cancel');
     await E.vdbPut('b:' + v.id, pts);
-    const B = {r: +it.r.toFixed(2), q: +(it.q || 1).toFixed(3), dcm: 45, slow: +v.slow || 1, t0: init.t, n: pts.length, at: Date.now(), sel: 0, ver: BAR_VER};
+    const B = {r: +it.r.toFixed(2), q: +(it.q || 1).toFixed(3), dcm: 45, slow: +v.slow || 1, t0: init.t, n: pts.length, at: Date.now(), sel: 0, ver: BAR_VER, ...(it.face ? {face: 1} : {})};
     const K = E.barKin(B, pts); if (K) B.st = E.barStats(K, v.ex, E.barFacing(P), 0);
     const A2 = barAlign(E, v, P, B); if (A2) Object.assign(A, A2);
-    const sure = pts.filter(p => p[4]).length / Math.max(1, pts.length);
-    B.sure = +sure.toFixed(2);
+    const shake = K ? pts.filter((p, i) => { const a = pts.slice(Math.max(0, i - 2), i + 3).map(q => q[2]).sort((x, y) => x - y); return Math.abs(p[2] - a[a.length >> 1]) * K.mpp > .012; }).length / Math.max(1, pts.length) : 0, sure = pts.filter(p => p[4]).length / Math.max(1, pts.length);
+    B.sure = +Math.min(sure, shake > .06 ? .7 : 1).toFixed(2);
     VP.P = P; VP.pts = pts; VP.K = K;
     const v2 = {...v, bar: B}; await vDone({...v2, an: slimAn({...A, rows: E.barRows({...v2, an: A}, B)})});
   } catch (e) { vFail(e); }
   finally { if (el) { URL.revokeObjectURL(el.src); el.remove(); } }
 }
 // Muscu : le bonhomme se cale sur les répétitions de la barre (le bas, la descente, la montée), plus sûres que la hanche seule.
-const BAR_VER = 5;
+const BAR_VER = 6;
 // Une vidéo de muscu analysée avec la version d'essai (calcul de barre d'avant) et pas encore relue : ses chiffres étaient faux
 // (sortie du rack comptée, vitesse sur quelques images, arraché lu comme un squat). On ne les montre pas, on ne les compare pas.
-const barOld = v => v.kind === 'lift' && !!v.bar && (v.bar.ver || 0) < BAR_VER;
+const barOld = v => v.kind === 'lift' && !!v.bar && (v.bar.ver || 0) < 5;
 const barSt = v => v.bar?.st && !barOld(v) ? v.bar.st : null;
 function barAlign(E, v, P, B) {
   const s = B?.st; if (!s || s.oly || !s.reps?.length || s.reps[0].tl == null || !P) return null;
@@ -1337,27 +1650,46 @@ async function barUpgrade(E, v) {
   if (VP.cur?.id !== v.id) return;
   VP.cur = v2; await vidSave(v2);
 }
+/* v237 : un sprint analysé avec l'ancien calcul (contacts trop courts à 30 images/s, genoux et coudes lus en 3D) se recalcule tout seul à partir du bonhomme
+   gardé sur le téléphone, sans refaire l'analyse : la vidéo ouverte d'abord, puis les autres, pour ne jamais comparer un ancien chiffre à un nouveau. */
+const RUN_VER = 2, runOld = v => v?.kind !== 'lift' && !!v?.an && (v.an.ver || 0) < RUN_VER;
+function runCalc(E, v, P) {
+  const c = E.IO.cur; E.IO.cur = v;
+  try { const A = E.anaCompute({...v, phase: v.phase === 'auto' ? undefined : v.phase}, P); return A?.rows?.length ? {...v, an: slimAn(A)} : null; } catch (e) { return null; } finally { E.IO.cur = c; }
+}
+async function runUpgrade(E, v) {
+  if (!runOld(v)) return; const v2 = VP.P ? runCalc(E, v, VP.P) : null; if (VP.cur?.id !== v.id) return;
+  if (!v2) { VP.old = v.id; return; }
+  VP.cur = v2; E.IO.cur = v2; VX.kits.clear(); await vidSave(v2);
+}
+async function runRest(E) {
+  if (VP.rest) return; VP.rest = 1; const N = {};
+  for (const x of vlist().filter(runOld)) { await new Promise(ok => window.requestIdleCallback ? requestIdleCallback(ok, {timeout: 1500}) : setTimeout(ok, 150)); if (x.id === VP.id) continue; const P = await E.vdbGet('p:' + x.id), y = P && runCalc(E, x, P); if (y) N[x.id] = y.an; }
+  const L = D.app?.videos || []; if (L.some(x => N[x.id] && runOld(x))) { await dbSet('settings/app', {...D.app, videos: L.map(x => N[x.id] && runOld(x) ? {...x, an: N[x.id]} : x)}); vidRe(); }
+}
 // Ce qui va dans la fiche partagée : les résultats, pas les courbes longues (elles restent sur le téléphone).
 function slimAn(A) {
   const C = A.chrono ? {...A.chrono, curve: (A.chrono.curve || []).filter((_, i, L) => L.length <= 80 || i % Math.ceil(L.length / 80) === 0)} : undefined;
-  return JSON.parse(JSON.stringify({...A, ...(C ? {chrono: C} : {})}));
+  return JSON.parse(JSON.stringify({...A, ...(A.kind === 'run' ? {ver: RUN_VER} : {}), ...(C ? {chrono: C} : {})}));
 }
 async function vDone(v) {
-  wakeOff(); VP.cur = v; VP.st = 'done'; VP.tab = 'sum'; VE.IO.cur = v; hap('done');
-  await vidSave(v); vidRe(); vidDraw();
+  wakeOff(); VP.cur = v; VP.st = 'done'; VP.tab = 'sum'; VE.IO.cur = v; hap('done'); Object.assign(VX, {im: {}, sel: null, k: null, ang: false, first: null}); VX.kits.clear();
+  await vidSave(v); if (VP.el && VP.cur?.id === v.id) { zoomTo(false, true); vFirst(true); vidRe(); }
   toast(v.an?.rel && !v.an.rel.ok ? 'Analyse faite : vidéo peu fiable' : 'Analyse faite');
 }
 async function recompute() {
   const E = await veLoad(), v = VP.cur, P = VP.P || await E.vdbGet('p:' + v.id); if (!P) { toast('Les points du corps ne sont pas sur ce téléphone : relance l\'analyse'); return; }
   E.IO.cur = v; const A = E.anaCompute({...v, phase: v.phase === 'auto' ? undefined : v.phase}, P);
   const an = slimAn(v.kind === 'lift' && v.bar ? {...A, rows: E.barRows({...v, an: A}, v.bar)} : A);
-  VP.cur = {...v, an}; await vidSave(VP.cur); vidRe(); toast('Chiffres recalculés');
+  VP.cur = {...v, an}; Object.assign(VX, {im: {}, sel: null, k: null}); VX.kits.clear(); await vidSave(VP.cur); vidRe(); toast('Chiffres recalculés');
 }
-ACT.vRedo = () => { VP.st = 'setup'; vidRe(); };
+ACT.vRedo = () => { VX.msr = null; msrOff(); VP.st = 'setup'; vidRe(); vidDraw(); vTop(); };
 
 /* ---------- les résultats : 2 forts, 2 faibles, 1 consigne, les exercices ---------- */
 // Un chiffre est « à confirmer » si la vidéo ne permet pas de le mesurer juste : contact et vol sous 100 i/s, angles filmés
 // de biais, cheville et jambe cachée (moins bien vues par le bonhomme). Jamais de point faible avec un tel chiffre.
+// La position « prêt » varie d'un bon sprinteur à l'autre : dans le repère = point fort ; en dehors = « à revoir » sur la fiche du départ, jamais un point faible.
+const anRowsOf = v => (v.an?.rows || []).filter(Boolean).map(r => r.k === 'set' && r.lvl === 'bad' ? {...r, lvl: 'warn'} : r), setOut = r => r.k === 'set' && r.lvl !== 'good';
 const TIME_K = new Set(['ct', 'sym', 'air', 'fly']), SOFT_K = new Set(['ank', 'rk']);
 function rowSure(v, r) {
   const A = v.an || {}, prec = +A.prec || +A.chrono?.prec || 33;
@@ -1372,35 +1704,49 @@ function rowSure(v, r) {
 }
 // Les exercices de la prochaine séance, pour chaque point faible (skills coach-sprint et prepa-physique).
 const EXO = {
-  ct: ['Pogos (sauts chevilles raides)', 'A-skips rapides'], td: ['Pied sous la hanche : A-skips', 'Sprints lancés courts, 20 m'], shin: ['Départs en côte', 'Traîneau léger (10 % du poids)'],
-  fq: ['Montées de genoux rapides', 'Lattes rapprochées'], rk: ['B-skips', 'Talons-fesses actifs'], thigh: ['Montées de genoux', 'Wall drill'], sep: ['Wall drill', 'Fentes sautées'],
-  hipx: ['Départs en côte', 'Bounds (foulées bondissantes)'], rise: ['Départs 3 appuis', 'Traîneau léger'], trunk1: ['Départs en côte', 'Wall drill incliné'], trunk: ['Gainage anti-extension', 'Sprints relâchés'],
-  head: ['Regarde le sol à 3 m sur chaque départ'], arm: ['Bras assis, au rythme', 'Sprints relâchés'], elb: ['Bras assis, coudes à 90°'], heel: ['Talons-fesses actifs'], set: ['Départs 3 appuis, épaules sur les mains'],
-  vloss: ['Arrête la série à 20 % de perte de vitesse'], depth: ['Squat pause en bas, 2 s', 'Mobilité de cheville'], bardev: ['Tempo squat 3 s en descente', 'Squat pause'], barfwd: ['Tirage avec pause aux genoux'], bloop: ['Tirage d\'arraché'],
-  bdrop: ['Arraché en suspension', 'Sots press'], vbar: ['Épaulé en suspension', 'Sauts sur box'], valgus: ['Genoux dehors : élastique aux genoux', 'Fentes lentes'], hipfirst: ['Squat tempo, poitrine haute'], ext: ['Tirage explosif jusqu\'aux orteils'], exth: ['Extension de hanche : hip thrust'], catch: ['Réception en squat avant'], align: ['Traîneau : corps en ligne, pousse derrière']};
+  ct: [['wickets', 'Course sur lattes (1,80 à 2,10 m)'], ['askip', 'A-skip rapide']], td: [['askip', 'A-skip rapide'], ['fly', 'Sprints lancés courts, 20 m']], shin: [['hill', 'Côte, 15 à 20 m'], ['start3', 'Départ 3 appuis, 5 appuis bas']],
+  fq: [['wickets', 'Lattes rapprochées (1,60 à 1,80 m)'], ['highknees', 'Montées de genoux rapides, 10 m']], rk: [['bskip', 'B-skip'], ['buttkicks', 'Talons-fesses, genou devant']], thigh: [['highknees', 'Montées de genoux'], ['wallmarch', 'Marche du mur, corps à 45°']],
+  sep: [['wallmarch', 'Marche du mur, corps à 45°'], ['askip', 'A-skip rapide']], hipx: [['hill', 'Côte, 15 à 20 m'], ['sled', 'Traîneau léger, 20 m']], rise: [['start3', 'Départ 3 appuis, 5 appuis bas'], ['hill', 'Côte, 15 à 20 m']],
+  trunk1: [['hill', 'Côte, 15 à 20 m'], ['wallmarch', 'Marche du mur, corps à 45°']], trunk: [['techrelax', 'Course relâchée à 85-90 %'], ['plank', 'Gainage']], head: [[null, 'Départs avec un repère au sol à 3 m']],
+  arm: [['techrelax', 'Course relâchée à 85-90 %'], [null, 'Bras assis, 3 × 10 s']], elb: [[null, 'Bras assis, coudes à 90°, 3 × 10 s'], ['techrelax', 'Course relâchée à 85-90 %']], heel: [['wallmarch', 'Marche du mur, pied qui rase le sol'], ['start3', 'Départ 3 appuis, pied bas']],
+  set: [[null, 'Départs : « prêt » tenu 2 s, puis coup']], align: [['sled', 'Traîneau : corps en ligne, pousse derrière']],
+  vloss: [[null, 'Arrête la série à 20 % de perte de vitesse']], depth: [['pausesquat', 'Squat, 2 s d\'arrêt en bas'], [null, 'Mobilité de cheville']], bardev: [['squat', 'Squat, descente en 3 s'], ['pausesquat', 'Squat pause']], barfwd: [[null, 'Tirage avec arrêt aux genoux']], bloop: [[null, 'Tirage d\'arraché']],
+  bdrop: [[null, 'Arraché en suspension'], [null, 'Développé en position basse de squat']], vbar: [[null, 'Épaulé en suspension'], ['boxjump', 'Saut sur box']], valgus: [[null, 'Squat, élastique autour des genoux'], ['lunge', 'Fentes lentes']], hipfirst: [['squat', 'Squat, descente en 3 s, poitrine haute']],
+  ext: [[null, 'Tirage explosif jusqu\'aux orteils']], exth: [['hipthrust', 'Hip thrust']], catch: [['fsquat', 'Squat avant']]};
+const exoOf = k => (EXO[k] || []).filter(([id]) => !id || typeof painFor !== 'function' || !painFor(id)).map(x => x[1]);
+// Le mot propre à un point précis, quand l'image de l'axe ne le dit pas.
+const K_MOT = {sym: 'Équilibre', align: 'Pousse loin', elb: 'Bras courts', arm: 'Grands bras'};
 function sw(v) {
-  const rows = (v.an?.rows || []).filter(Boolean), imp = r => (typeof VE !== 'undefined' ? VE.anImp(r) : 4);
+  const rows = anRowsOf(v).filter(r => !setOut(r)), imp = r => (typeof VE !== 'undefined' ? VE.anImp(r) : 4);
   // Une mesure d'information (tempo, hauteur de barre, hauteur de saut, tronc selon la souplesse) n'est jamais un « point fort ».
   const info = r => ['tempo', 'hbar', 'fly'].includes(r.k) || (v.kind === 'lift' && r.k === 'trunk');
   const sure = rows.filter(r => rowSure(v, r)), good = sure.filter(r => r.lvl === 'good' && !info(r)).sort((a, b) => imp(b) - imp(a));
   const bad = sure.filter(r => r.lvl === 'bad').sort((a, b) => imp(b) - imp(a)), warn = sure.filter(r => r.lvl === 'warn').sort((a, b) => imp(b) - imp(a));
   const weak = [...bad, ...warn].slice(0, 2);
-  const cue = typeof VE !== 'undefined' ? VE.anaIntent(v.kind === 'lift' ? 'lift' : 'run', weak, v.an?.coach) : '';
-  const exo = [...new Set(weak.flatMap(r => EXO[r.k] || []))].slice(0, 3);
-  return {good: good.slice(0, 2), weak, cue, exo, unsure: rows.filter(r => !rowSure(v, r))};
+  const run = v.kind !== 'lift', cue = VE ? VE.anaIntent(run ? 'run' : 'lift', weak, v.an?.coach) : '', top = VE && run ? VE.anaTop('run', weak) : null;
+  // En course : un mot (deux au plus), comme dans ses séances. L'explication est écrite dessous, en petit.
+  const mot = !run ? '' : v.an?.coach?.cue ? motCut(v.an.coach.cue) : !top ? v.an?.sled ? 'Pousse loin' : 'Relâché' : K_MOT[top.k] || AXE_MOT[top.axe || VE.K_AXE[top.k]] || 'Relâché';
+  const exo = [...new Set(weak.flatMap(r => exoOf(r.k)))].slice(0, 3);
+  return {good: good.slice(0, 2), weak, cue, mot, exo, unsure: rows.filter(r => !rowSure(v, r))};
 }
 function doneView(v) {
   const A = v.an || {}, R = A.rel, run = v.kind !== 'lift';
   if (!A || (!A.rows && !A.chrono && !v.bar)) return `${card('', `<p class="t" style="margin:0">Pas encore analysée.</p><div class="btns"><button type="button" class="btn" data-act="vRedo">Analyser</button></div>`)}`;
-  if (barOld(v)) return card('Ancienne analyse', `<p class="t" style="margin:0">Faite avec l'ancien calcul, qui comptait mal les répétitions et la vitesse de la barre. Ses chiffres ne sont pas montrés : ils seraient faux.</p>
-    <p class="small muted" style="margin:8px 0 0">${VP.el ? 'La vidéo est sur ce téléphone : refais l\'analyse (2 à 4 min).' : 'Ouvre cette vidéo sur le téléphone qui l\'a filmée : elle y sera relue toute seule avec le nouveau calcul. Sinon, importe-la de nouveau.'}</p>`, {cls: 'warnc'})
+  if (run && runOld(v) && VP.old !== v.id) return card('', '<p class="small muted" style="margin:0">Mise à jour des chiffres…</p>');
+  if (barOld(v) || (run && runOld(v))) return card('Ancienne analyse', `<p class="t" style="margin:0">Faite avec l'ancien calcul, qui ${run ? 'comptait mal les appuis et lisait mal les angles' : 'comptait mal les répétitions et la vitesse de la barre'}. Ses chiffres ne sont pas montrés : ils seraient faux.</p>
+    <p class="small muted" style="margin:8px 0 0">${VP.el ? run ? 'La vidéo est sur ce téléphone : refais l\'analyse.' : 'La vidéo est sur ce téléphone : refais l\'analyse (2 à 4 min).' : 'Ouvre cette vidéo sur le téléphone qui l\'a filmée : elle y sera relue toute seule avec le nouveau calcul. Sinon, importe-la de nouveau.'}</p>`, {cls: 'warnc'})
     + `<div class="btns">${VP.el ? '<button type="button" class="btn" data-act="vRedo">Refaire l\'analyse</button>' : ''}<button type="button" class="btn danger" data-act="vDel">Supprimer</button></div>`;
-  const tabs = `<div class="seg" role="tablist" style="margin:0 0 12px"><span class="thumb" style="width:calc((100% - 6px)/3);transform:translateX(${['sum', 'detail', 'more'].indexOf(VP.tab) * 100}%)"></span>${[['sum', 'Résumé'], ['detail', run ? 'Appuis' : v.bar?.st?.oly ? 'Phases' : 'Répétitions'], ['more', 'Tout']].map(([k, l]) => `<button type="button" role="tab" data-act="vTab" data-arg="${k}" aria-pressed="${VP.tab === k}" aria-selected="${VP.tab === k}">${l}</button>`).join('')}</div>`;
+  const TB = [['sum', 'Résumé'], ...(run ? [['imgs', 'Images']] : []), ['detail', run ? 'Appuis' : v.bar?.st?.oly ? 'Phases' : 'Répétitions'], ['more', 'Tout']];
+  const tabs = `<div class="seg" role="tablist" style="margin:0 0 12px"><span class="thumb" style="width:calc((100% - 6px)/${TB.length});transform:translateX(${TB.findIndex(x => x[0] === VP.tab) * 100}%)"></span>${TB.map(([k, l]) => `<button type="button" role="tab" data-act="vTab" data-arg="${k}" aria-pressed="${VP.tab === k}" aria-selected="${VP.tab === k}">${l}</button>`).join('')}</div>`;
   let body = '';
   if (VP.tab === 'sum') {
-    if (R && !R.ok) body += card('Vidéo pas assez fiable', `<p class="t" style="margin:0">Aucun point fort ni faible n'est tiré de cette vidéo.</p>
+    // Un départ filmé de près : la position « prêt » et la sortie se lisent même si on ne voit pas trois appuis.
+    const st0 = run ? startCard(v) : '', few = run && vStepsOf(v).length < 3; body += st0;
+    if (st0 && few) body += card('', `<p class="t" style="margin:0">${vStepsOf(v).length ? 'Trop peu d\'appuis visibles' : 'Aucun appui visible'} après la sortie : recule le téléphone, ou place-le plus loin devant, pour voir les premiers pas.</p>`);
+    else if (R?.lent) body += card('Course lente', `<p class="t" style="margin:0">${esc(cap(R.why[0]))}. Filme un passage à fond pour avoir tes points forts et faibles.</p>`);
+    else if (R && !R.ok) body += card('Vidéo pas assez fiable', `<p class="t" style="margin:0">Aucun point fort ni faible n'est tiré de cette vidéo.</p>
       <p class="lbl">Pourquoi</p><ul class="pts">${R.why.map(x => `<li class="bad">${esc(cap(x))}.</li>`).join('')}</ul>${R.tips.length ? `<p class="lbl">La prochaine fois</p><ul class="pts">${R.tips.map(x => `<li>${esc(cap(x))}.</li>`).join('')}</ul>` : ''}`, {cls: 'alert'});
-    body += run ? runHero(v) : liftHero(v);
+    if (!(st0 && few)) body += run ? runHero(v) : liftHero(v);
     const s0 = !R || R.ok ? sw(v) : null;
     if (s0 && !s0.good.length && !s0.weak.length) {
       // Rien de sûr : on ne dit rien de faux, on dit comment refilmer.
@@ -1411,27 +1757,32 @@ function doneView(v) {
       const s = s0;
       body += `<div class="two">${card('Points forts', s.good.length ? `<ul class="pts">${s.good.map(r => `<li class="ok"><b>${esc(r.n)}</b> · ${esc(r.txt.split(' · ')[0])}<br><span class="small muted">repère : ${esc(r.ref)}</span></li>`).join('')}</ul>` : '<p class="small muted" style="margin:0">Pas de point fort sûr sur cette vidéo.</p>')}
         ${card('Points faibles', s.weak.length ? `<ul class="pts">${s.weak.map(r => `<li class="${r.lvl === 'bad' ? 'bad' : 'fix'}"><b>${esc(r.n)}</b> · ${esc(r.txt.split(' · ')[0])}<br><span class="small muted">repère : ${esc(r.ref)}</span></li>`).join('')}</ul>` : '<p class="small muted" style="margin:0">Pas de point faible sûr : garde ça.</p>')}</div>`;
-      body += card('La consigne', `<p class="big" style="margin:0">« ${esc(s.cue || 'Garde ça')} »</p><p class="small muted" style="margin:6px 0 0">Une seule, pour ta prochaine séance${run ? ' de piste' : ''}.</p>
+      body += card(s.mot ? 'Ton mot' : 'La consigne', `<p class="big" style="margin:0">« ${esc(s.mot || s.cue || 'Garde ça')} »</p><p class="small muted" style="margin:6px 0 0">${s.mot ? esc(cap(s.cue.toLowerCase().startsWith(s.mot.toLowerCase()) ? s.cue.slice(s.mot.length).replace(/^[\s,:.]+/, '') || 'Une seule chose à garder en tête' : s.cue)) + '.' : 'Une seule, pour ta prochaine séance.'}</p>
         ${s.exo.length ? `<p class="lbl">À mettre dans ta prochaine séance</p><ul class="pts">${s.exo.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}`, {cls: 'acc'});
       if (s.unsure.length) body += `<p class="tiny dim" style="margin:0 4px 12px">À confirmer (pas assez précis sur cette vidéo, donc ni fort ni faible) : ${esc(s.unsure.map(r => r.n.toLowerCase()).join(', '))}.</p>`;
     }
     body += cmpCard(v);
     if (run) body += refCard(v);
-  } else if (VP.tab === 'detail') body += run ? stepsView(v) : v.bar?.st?.oly ? olyView(v) : repsView(v);
+  } else if (VP.tab === 'imgs') body += imgsView(v);
+  else if (VP.tab === 'detail') body += run ? stepsView(v) : v.bar?.st?.oly ? olyView(v) : repsView(v);
   else body += allView(v);
   return tabs + body + `<div class="btns"><button type="button" class="btn ghost" data-act="vRedo">Refaire l'analyse</button><button type="button" class="btn danger" data-act="vDel">Supprimer</button></div>`;
 }
-ACT.vTab = el => { VP.tab = el.dataset.arg; vidRe(); };
+ACT.vTab = el => { if (VP.tab === el.dataset.arg) return; VP.tab = el.dataset.arg; hap('tick'); if (VP.tab === 'imgs') keySel(); else if (VX.angA) { VX.ang = VX.angA = false; } vidRe(); vidDraw(); if (VP.tab === 'imgs') vTop(); };
 const msTxt = x => Number.isFinite(x) ? Math.round(x * 1000) + ' ms' : '–';
 function runHero(v) {
   const C = v.an?.chrono, K = v.an?.key || {}, prec = +v.an?.prec || C?.prec || 33, ctSure = prec <= 10, biais = v.an?.view?.q === 'biais';
+  if (v.an?.read < .6) return ''; // appuis mal lus : aucun chiffre à montrer
+  if (C && !C.err && (C.still || !(C.top || C.avg))) return card('', `<p class="small muted" style="margin:0">Fréquence</p><p class="huge" style="margin:2px 0 0">${C.rate ? fx(C.rate, 2) : '–'}<span class="mid muted"> pas/s</span></p>
+      <div class="st3" style="margin-top:12px">${C.ct ? stat(Math.round(C.ct.m * 1000), 'ms', 'contact ± ' + Math.max(Math.round((C.ct.sd || 0) * 1000), prec)) : ''}${C.air != null ? stat(Math.round(C.air * 1000), 'ms', 'vol') : ''}${stat((C.steps || []).length, '', 'appuis')}</div>
+      <p class="tiny dim" style="margin:8px 0 0">contact ${rel(ctSure)}${ctSure ? '' : ' (filmé à ' + Math.round(1000 / prec) + ' i/s : ± ' + prec + ' ms)'}</p>${C.still ? `<p class="small muted" style="margin:10px 0 0">Vitesse et longueur de pas : pas mesurées. ${biais ? 'La course vient vers le téléphone, ou il tourne pour suivre.' : 'Tu restes à la même place dans l\'image : tapis, ou téléphone qui suit.'}</p>` : ''}`);
   if (C && !C.err) {
     const spSure = !!C.cal || !biais;
     const top = C.top, avg = C.avg, cal = C.cal, last = C.splits?.length >= 2 ? C.splits.at(-1) : null;
     return card('', `<div class="hstack" style="align-items:flex-end"><div class="grow"><p class="small muted" style="margin:0">${top ? 'Vitesse max' : v.an?.sled ? 'Vitesse de poussée' : 'Vitesse sur le passage'}</p>
         <p class="huge" style="margin:2px 0 0">${fx((top || avg).v, 2)}<span class="mid muted"> m/s</span></p><p class="small muted" style="margin:2px 0 0">${fx((top || avg).v * 3.6, 1)} km/h${top ? (cal && top.at >= 0 ? ' · à ' + fx(top.at, 1) + ' m du 1er plot' : '') : avg ? ' · ' + fx(avg.over, 1) + ' m en ' + fx(avg.t, 2) + ' s' : ''}</p></div>
         ${last && cal ? `<div class="right"><p class="small muted" style="margin:0">${fx(last.d, 0)} m</p><p class="big" style="margin:0">${fx(last.t, 2)} s</p></div>` : ''}</div>
-      <div class="st3" style="margin-top:12px">${C.rate ? stat(fx(C.rate, 2), 'pas/s', 'fréquence') : K.fq ? stat(fx(K.fq, 2), 'pas/s', 'fréquence') : ''}${C.ct ? stat(Math.round(C.ct.m * 1000), 'ms', 'contact ± ' + Math.max(Math.round((C.ct.sd || 0) * 1000), prec)) : ''}${C.len ? stat(fx(C.len.m, 2), 'm', 'longueur de pas') : ''}</div>
+      <div class="st3" style="margin-top:12px">${C.rate ? stat(fx(C.rate, 2), 'pas/s', 'fréquence') : K.fq ? stat(fx(K.fq, 2), 'pas/s', 'fréquence') : ''}${C.ct ? stat(Math.round(C.ct.m * 1000), 'ms', 'contact ± ' + Math.max(Math.round((C.ct.sd || 0) * 1000), prec)) : ''}${C.len ? stat(fx(C.len.m, 2), 'm', 'pas moyen') : ''}</div>
       <p class="tiny dim" style="margin:8px 0 0">vitesse et pas ${rel(spSure)}${cal ? ' (plots)' : biais ? ' (filmé de biais : la vitesse paraît plus faible qu\'elle n\'est)' : ' (échelle : ta taille, ± 5 %)'} · contact ${rel(ctSure)}${ctSure ? '' : ' (filmé à ' + Math.round(1000 / prec) + ' i/s : ± ' + prec + ' ms)'}</p>`);
   }
   return card('', `<div class="st3">${stat(K.spd ? fx(K.spd, 2) : '–', 'm/s', 'vitesse')}${stat(K.fq ? fx(K.fq, 2) : '–', 'pas/s', 'fréquence')}${stat(K.ct ? Math.round(K.ct * 1000) : '–', 'ms', 'contact')}</div>
@@ -1441,12 +1792,12 @@ function liftHero(v) {
   const s = v.bar?.st; if (!s) return card('', `<p class="t" style="margin:0">${v.ex === 'jump' ? 'Saut : le corps seulement.' : 'La barre n\'a pas été suivie.'}</p>`);
   const cm = x => Math.round(x * 100), rm = rmOf(v.ex === 'frontsquat' ? 'fsquat' : v.ex), pc = rm && +v.kg ? Math.round(+v.kg / rm.kg * 100) : null;
   if (s.oly) return card('', `<div class="st3">${stat(fx(s.vmax, 2), 'm/s', 'vitesse max')}${stat(cm(s.h), 'cm', 'hauteur')}${s.drop ? stat(cm(s.drop), 'cm', 'chute sous la barre') : stat(cm(s.loop || 0), 'cm', 'courbe')}</div>
-    <p class="tiny dim" style="margin:8px 0 0">${+v.kg ? kgTxt(+v.kg) + ' kg' + (pc ? ' · ' + pc + ' % de ton max' : '') + ' · ' : ''}disque suivi ${rel((v.bar.sure ?? 1) >= .8)} · ${Math.round((v.bar.sure ?? 1) * 100)} % des images</p>`);
+    <p class="tiny dim" style="margin:8px 0 0">${+v.kg ? kgTxt(+v.kg) + ' kg' + (pc ? ' · ' + pc + ' % de ton max' : '') + ' · ' : ''}disque suivi ${rel((v.bar.sure ?? 1) >= .8)}${v.bar.face ? ' · filmé de biais : vitesses à ± 10 %' : ` · ${Math.round((v.bar.sure ?? 1) * 100)} % des images`}</p>`);
   const hard = stick(v);
   return card('', `<div class="st3">${stat(s.reps.length, '', plural(s.reps.length, 'répétition'))}${stat(fx(s.vbest || s.vmax, 2), 'm/s', 'vitesse moyenne (meilleure)')}${s.loss != null ? stat(Math.round(s.loss * 100), '%', 'perte de vitesse') : stat(cm(s.range), 'cm', 'écart avant-arrière')}</div>
     ${hard ? `<p class="small" style="margin:10px 0 0">Point dur : ${hard.cm} cm au-dessus du bas (${hard.pct} % de la montée), la barre tombe à ${hard.v} m/s.</p>` : ''}
     ${s.loss != null && s.loss >= .2 ? `<p class="small bad" style="margin:6px 0 0">Plus de 20 % de perte : la série aurait pu s'arrêter avant.</p>` : ''}
-    <p class="tiny dim" style="margin:8px 0 0">${+v.kg ? kgTxt(+v.kg) + ' kg' + (pc ? ' · ' + pc + ' % de ton max' : '') + ' · ' : ''}disque suivi ${rel((v.bar.sure ?? 1) >= .8)} · ${Math.round((v.bar.sure ?? 1) * 100)} % des images</p>`);
+    <p class="tiny dim" style="margin:8px 0 0">${+v.kg ? kgTxt(+v.kg) + ' kg' + (pc ? ' · ' + pc + ' % de ton max' : '') + ' · ' : ''}disque suivi ${rel((v.bar.sure ?? 1) >= .8)}${v.bar.face ? ' · filmé de biais : vitesses à ± 10 %' : ` · ${Math.round((v.bar.sure ?? 1) * 100)} % des images`}</p>`);
 }
 // Le point dur : après la 1re poussée (1re vitesse max), le creux de vitesse avant que la barre reparte (courbe lissée, sur la répétition la plus lente).
 function stick(v) {
@@ -1465,12 +1816,13 @@ function stick(v) {
 function stepsView(v) {
   const C = v.an?.chrono, S2 = C?.steps || v.an?.steps || [];
   if (!S2.length) return card('', '<p class="t" style="margin:0">Aucun appui trouvé : filme plus près, ou au ralenti.</p>');
-  return card('Les appuis', `<div class="frz" aria-hidden="true">${S2.map(x => `<i class="g" style="flex:${Math.max(.6, (x.ct || .1) * 10)};background:${x.s === 'G' ? '#64D2FF' : '#FF9F0A'}"></i><i style="flex:${Math.max(.3, (x.air ?? x.fl ?? .1) * 10)}"></i>`).join('')}</div>
-    <table class="tbl" style="margin-top:10px"><tr><th>#</th><th>Pied</th><th class="n">Contact</th><th class="n">Vol</th><th class="n">Pas</th></tr>
-    ${S2.map((x, i) => `<tr data-act="vSeek" data-arg="${x.t}" style="cursor:pointer"><td>${i + 1}</td><td>${x.s === 'G' ? 'gauche' : 'droit'}</td><td class="n">${msTxt(x.ct)}</td><td class="n">${msTxt(x.air ?? x.fl)}</td><td class="n">${Number.isFinite(x.len) ? fx(x.len, 2) + ' m' : '–'}</td></tr>`).join('')}</table>
-    <p class="tiny dim" style="margin:8px 0 0">Touche une ligne pour voir l'appui sur la vidéo.</p>`);
+  const ln = S2.some(x => Number.isFinite(x.len));
+  return (v.an?.read < .6 ? card('Appuis mal lus', '<p class="t" style="margin:0">Ces temps ne sont pas fiables : les pieds sont coupés, cachés ou trop flous.</p>', {cls: 'warnc'}) : '') + card('Les appuis', `<table class="tbl"><tr><th>#</th><th>Pied</th><th class="n">Contact</th><th class="n">Vol</th>${ln ? '<th class="n">Pas</th>' : ''}</tr>
+    ${(S2.length > 16 && !VP.allSt ? S2.slice(0, 12) : S2).map((x, i) => `<tr data-act="vSeek" data-arg="${x.t}" style="cursor:pointer"><td>${i + 1}</td><td>${x.s === 'G' ? 'gauche' : 'droit'}</td><td class="n">${msTxt(x.ct)}</td><td class="n">${msTxt(x.air ?? x.fl)}</td>${ln ? `<td class="n">${Number.isFinite(x.len) ? fx(x.len, 2) + ' m' : '–'}</td>` : ''}</tr>`).join('')}</table>
+    <p class="tiny dim" style="margin:8px 0 0">Touche une ligne pour voir l'appui sur la vidéo.</p>${S2.length > 16 ? `<div class="btns"><button type="button" class="btn ghost sm" data-act="vAllSt">${VP.allSt ? 'Montrer moins' : `Voir les ${S2.length} appuis`}</button></div>` : ''}`) + sideCard(v);
 }
-ACT.vSeek = el => { const e = VP.el; if (!e) return; e.pause(); e.currentTime = +el.dataset.arg * (+VP.cur.slow || 1); };
+ACT.vAllSt = () => { VP.allSt = !VP.allSt; hap('tick'); vidRe(); };
+ACT.vSeek = el => { const e = VP.el; if (!e) return; e.pause(); hap('tick'); vGo(+el.dataset.arg * vSl(VP.cur)); vTop(); };
 // Haltérophilie : un essai = un mouvement, lu phase par phase (pas des « répétitions » : se relever après la réception n'en est pas une).
 function olyView(v) {
   const s = v.bar.st, K = VP.K, cm = x => Math.round(x * 100), sn = v.ex === 'snatch', jk = v.ex === 'jerk', hb = (D.profile?.height || 0) / 100;
@@ -1503,24 +1855,26 @@ function repsView(v) {
     <p class="tiny dim" style="margin:8px 0 0">${s.oly ? 'Vitesse moyenne de la montée utile' : 'Vitesse moyenne de toute la montée, du bas jusqu\'en haut'}, comme un capteur de barre ${rel((v.bar.sure ?? 1) >= .8)}.${str ? ' Touche une ligne pour la revoir.' : ''} Arrêt conseillé à 20 % de perte (Pareja-Blanco 2017).</p>`);
 }
 function allView(v) {
-  const rows = (v.an?.rows || []).filter(Boolean), dot = l => `<span class="vdot ${l === 'good' ? '' : l === 'warn' ? 'light' : 'flash'}" style="margin-top:6px"></span>`;
+  const rows = anRowsOf(v), dot = l => `<span class="vdot ${l === 'good' ? '' : l === 'none' ? 'none' : l === 'warn' ? 'light' : 'flash'}" style="margin-top:6px"></span>`;
   return card('Tout le détail', rows.length ? `<div class="pf">${rows.map(r => `<div class="pt">${dot(r.lvl)}<div class="grow"><b>${esc(r.n)}</b> ${rel(rowSure(v, r))}<p class="small" style="margin:2px 0 0">${esc(r.txt)}</p><p class="tiny dim" style="margin:2px 0 0">Repère : ${esc(r.ref)}</p></div></div>`).join('')}</div>` : empty('Pas de mesure.')) + moreCards(v);
 }
 // Comparé à ta vidéo d'avant du même type : tu vois si ça progresse.
 function cmpCard(v) {
-  const prev = vlist().filter(x => x.id !== v.id && x.kind === v.kind && (v.kind !== 'lift' ? vPh(x) === vPh(v) : x.ex === v.ex && !barOld(x)) && (x.taken || 0) < (v.taken || Infinity) && (x.an || x.bar)).sort((a, b) => (b.taken || 0) - (a.taken || 0))[0];
-  if (!prev) return '';
+  const prev = vlist().filter(x => x.id !== v.id && x.kind === v.kind && (v.kind !== 'lift' ? vPh(x) === vPh(v) : x.ex === v.ex && !barOld(x)) && (x.taken || 0) < (v.taken || Infinity) && (x.an || x.bar) && (v.kind === 'lift' || (runOk(x) && runOld(x) === runOld(v)))).sort((a, b) => (b.taken || 0) - (a.taken || 0))[0];
+  if (!prev || (v.kind !== 'lift' && !runOk(v))) return ''; // sans 3 appuis : ni vitesse ni contact à comparer
   const L = [];
-  const add = (n, a, b, u, d, hi = true, sure = true) => { if (!Number.isFinite(a) || !Number.isFinite(b)) return; const df = a - b, good = hi ? df > 0 : df < 0; L.push(`<tr><td>${n}${sure ? '' : ' ' + rel(false)}</td><td class="n">${fx(b, d)}${u}</td><td class="n">${fx(a, d)}${u}</td><td class="n ${Math.abs(df) < Math.pow(10, -d) ? '' : good ? 'ok' : 'bad'}">${df > 0 ? '+' : ''}${fx(df, d)}</td></tr>`); };
+  const add = (n, a, b, u, d, hi = true, sure = true, mg = 0) => { if (!Number.isFinite(a) || !Number.isFinite(b)) return; const df = a - b, good = hi ? df > 0 : df < 0; L.push(`<tr><td>${n}${sure ? '' : ' ' + rel(false)}</td><td class="n">${fx(b, d)}${u}</td><td class="n">${fx(a, d)}${u}</td><td class="n ${Math.abs(df) < Math.max(mg, Math.pow(10, -d)) ? 'dim' : good ? 'ok' : 'bad'}">${df > 0 ? '+' : df < 0 ? '−' : ''}${fx(Math.abs(df), d)}</td></tr>`); };
   if (v.kind === 'lift') { const s = v.bar?.st, p = prev.bar?.st; if (s && p) { add('Vitesse', s.oly ? s.vmax : s.vbest, p.oly ? p.vmax : p.vbest, '', 2); if (+v.kg && +prev.kg) add('Charge', +v.kg, +prev.kg, ' kg', 1); } }
-  else { add('Vitesse', vSpeed(v), vSpeed(prev), '', 2); const a = v.an?.key || {}, b = prev.an?.key || {}; add('Fréquence', a.fq, b.fq, '', 2); add('Contact', a.ct * 1000, b.ct * 1000, ' ms', 0, false, (+v.an?.prec || 33) <= 10 && (+prev.an?.prec || 33) <= 10); }
-  return L.length ? card('Par rapport à ta vidéo du ' + fmtDM(prev.d), `<table class="tbl"><tr><th></th><th class="n">avant</th><th class="n">là</th><th class="n">écart</th></tr>${L.join('')}</table>`) : '';
+  // Vitesse à l'échelle de la taille : ± 5 % ; avec les plots : ± 1 %. Fréquence : une image sur toute la course. Contact : une image.
+  else { const pr = x => +x.an?.prec || 33, a = v.an?.key || {}, b = prev.an?.key || {}, p = Math.max(pr(v), pr(prev)), sv = vSpeed(v), fm = x => (x.an?.key?.fq || 4) ** 2 * pr(x) / 1000 / Math.max(1, vStepsOf(x).length - 1); add('Vitesse', sv, vSpeed(prev), '', 2, true, spdSure(v) && spdSure(prev), (v.an?.chrono?.cal && prev.an?.chrono?.cal ? .01 : .05) * sv); add('Fréquence', a.fq, b.fq, '', 2, true, true, fm(v) + fm(prev)); add('Contact', a.ct * 1000, b.ct * 1000, ' ms', 0, false, p <= 10, p); }
+  return L.length ? card('Par rapport à ta vidéo du ' + fmtDM(prev.d), `<table class="tbl"><tr><th></th><th class="n">avant</th><th class="n">là</th><th class="n">écart</th></tr>${L.join('')}</table>${L.some(x => x.includes('n dim')) ? '<p class="tiny dim" style="margin:8px 0 0">Écart sans couleur : plus petit que la précision de la mesure.</p>' : ''}${vRun(v) && VP.el && kitNow() && vStepsOf(v).length && vStepsOf(prev).length ? `<div class="btns"><button type="button" class="btn ghost sm" data-act="vCmpP" data-arg="${prev.id}">${vi('cmp')}Comparer les images</button></div>` : ''}`) : '';
 }
+ACT.vCmpP = el => cmpOpen(el.dataset.arg);
 // Les repères de la phase filmée (skill coach-sprint, biomecanique.md) : départ, accélération ou vitesse max.
 function refCard(v) {
-  const A = v.an || {}, ph = A.ph, K = A.key || {}, C = A.chrono, row = k => (A.rows || []).find(r => r?.k === k);
+  const A = v.an || {}, ph = A.ph, K = A.key || {}, C = A.chrono, row = k => (A.rows || []).find(r => r?.k === k); if (vStepsOf(v).length < 2 || v.an?.read < .6 || v.an?.rel?.lent) return ''; // rien à mettre en face des repères
   const me = k => { const r = row(k); return r ? esc(r.txt.split(' · ')[0]) + (rowSure(v, r) ? '' : ' ' + rel(false)) : '–'; };
-  const T = (head, L, src) => `<table class="tbl"><tr>${head.map((h, i) => `<th${i ? ' class="n"' : ''}>${h}</th>`).join('')}</tr>${L.map(r => `<tr>${r.map((c, i) => `<td${i ? ' class="n"' : ''}>${c}</td>`).join('')}</tr>`).join('')}</table><p class="tiny dim" style="margin:8px 0 0">${src}</p>`;
+  const T = (head, L, src) => `<table class="tbl wr${head.length > 3 ? ' t4' : ''}"><tr>${head.map((h, i) => `<th${i ? ' class="n"' : ''}>${h}</th>`).join('')}</tr>${L.map(r => `<tr>${r.map((c, i) => `<td${i ? ' class="n"' : ''}>${i ? c.replace(/\d+(?:,\d+)?–\d+(?:,\d+)?(?: ?(?:m|s|\/s))?/g, x => `<span class="nw">${x}</span>`) : c}</td>`).join('')}</tr>`).join('')}</table><p class="tiny dim" style="margin:8px 0 0">${src}</p>`;
   const sure = (+A.prec || 33) <= 10, ct1 = A.steps?.[0]?.ct, tr4 = A.steps?.[3]?.trunk;
   if (ph === 'depart') return card('Les repères, au départ', T(['', 'repère', 'toi'], [
     ['Contact au 1er appui', '0,17–0,20 s (meilleurs)<br>0,19–0,23 s (national)', Number.isFinite(ct1) ? fx(ct1, 2) + ' s' + (sure ? '' : ' ' + rel(false)) : '–'],
@@ -1551,19 +1905,413 @@ ACT.vDel = async el => {
 // Ce qui revient sur tes vidéos : seulement les mesures sûres des vidéos fiables, vues au moins 2 fois.
 function points(kind) {
   const N = {};
-  for (const v of vlist()) { if ((v.kind === 'lift') !== (kind === 'lift') || !v.an?.rows || barOld(v) || (v.an.rel && !v.an.rel.ok)) continue;
-    for (const r of v.an.rows) if (r && rowSure(v, r) && !['tempo', 'hbar', 'fly'].includes(r.k)) (N[r.k] ||= []).push({r, v}); }
+  for (const v of vlist()) { if ((v.kind === 'lift') !== (kind === 'lift') || !v.an?.rows || barOld(v) || runOld(v) || (v.an.rel && !v.an.rel.ok)) continue;
+    for (const r of v.an.rows) if (r && r.lvl !== 'none' && !setOut(r) && rowSure(v, r) && !['tempo', 'hbar', 'fly'].includes(r.k)) (N[r.k] ||= []).push({r, v}); }
   const out = {good: [], bad: []};
   for (const L of Object.values(N)) for (const lvl of ['good', 'bad']) { const M = L.filter(x => lvl === 'good' ? x.r.lvl === 'good' : x.r.lvl !== 'good'); if (M.length >= 2 && M.length > L.length / 2) out[lvl].push({n: M[0].r.n, txt: M[0].r.txt.split(' · ')[0], cnt: M.length, id: M[0].v.id}); }
   for (const k in out) out[k].sort((a, b) => b.cnt - a.cnt); return out;
 }
 function line(v) {
-  const s = barSt(v), sp = vSpeed(v);
-  return v.kind === 'lift' ? (s ? fx(s.oly ? s.vmax : s.vbest || s.vmax, 2) + ' m/s' : barOld(v) ? 'à refaire' : v.an ? 'analysée' : 'pas encore analysée') : sp ? (spdSure(v) ? '' : '≈ ') + fx(sp, 2) + ' m/s' : v.an ? 'analysée' : 'pas encore analysée';
+  if (runOld(v)) return 'ancienne analyse'; const s = barSt(v), sp = runOk(v) ? vSpeed(v) : null, fq = runOk(v) ? v.an?.chrono?.rate : null;
+  return v.kind === 'lift' ? (s ? fx(s.oly ? s.vmax : s.vbest || s.vmax, 2) + ' m/s' : barOld(v) ? 'à refaire' : v.an ? 'analysée' : 'pas encore analysée') : sp ? (spdSure(v) ? '' : '≈ ') + fx(sp, 2) + ' m/s' : fq ? fx(fq, 2) + ' pas/s' : v.an?.go?.s != null ? 'position « prêt »' : v.an ? 'analysée' : 'pas encore analysée';
 }
 function progress() {
-  const L = vlist(), runs = L.filter(v => v.kind !== 'lift' && vSpeed(v) && spdSure(v) && !(v.an?.rel && !v.an.rel.ok)), lifts = L.filter(v => v.kind === 'lift' && barSt(v)), h = progHtml(runs, lifts);
+  const L = vlist(), runs = L.filter(v => v.kind !== 'lift' && !runOld(v) && runOk(v) && vSpeed(v) && spdSure(v) && !(v.an?.rel && !v.an.rel.ok)), lifts = L.filter(v => v.kind === 'lift' && barSt(v)), h = progHtml(runs, lifts);
   return h.includes('<svg') ? h : '';
 }
-return {add: vidNew, open: vidOpen, list: vlist, title: vTitle, line, points, progress, get state() { return VP; }, get engine() { return veLoad(); }};
+/* ================= v237 : voir de près, images clés, angles, mesurer, comparer =================
+   Les fonctions les plus utiles des meilleures applis de sprint payantes (décembre 2026), refaites ici : rien ne sort du téléphone.
+   Repères des images clés : méthode ALTIS (5 images, lue sur simplifaster.com), et les mêmes repères que le reste de l'appli. */
+const VX = {zoom: false, z: 0, zr: 0, ang: false, msr: null, pick: false, k: null, sel: null, kits: new Map(), im: {}, job: 0, want: null, sk: false, first: null, angA: false};
+const vxReset = () => { msrOff(); pickOff(); VX.im = {}; VX.kits.clear(); Object.assign(VX, {zoom: false, z: 0, ang: false, msr: null, pick: false, k: null, sel: null, job: VX.job + 1, want: null, sk: false, first: null, angA: false}); };
+const VI = {zoom: '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.500 4.500M11 8.500v5M8.500 11h5"/>', ang: '<path d="M5 19h14M5 19 15 6"/><path d="M13 19a8 8 0 0 0-3.200-6.300"/>', msr: '<circle cx="5" cy="18" r="1.800"/><circle cx="12" cy="6" r="1.800"/><circle cx="19" cy="18" r="1.800"/><path d="m6 16.300 5-8.700M13 7.600l5 8.700"/>',
+  cmp: '<rect x="3.500" y="5" width="7" height="14" rx="2"/><rect x="13.500" y="5" width="7" height="14" rx="2"/>', play: '<path d="M8 5.500v13l10.500-6.500Z" fill="currentColor" stroke="none"/>', pause: '<path d="M8 5.500v13M16 5.500v13" stroke-width="3.200"/>', prev: '<path d="m14.500 6-6 6 6 6"/>', next: '<path d="m9.500 6 6 6-6 6"/>', full: '<path d="M4 9V5.500A1.500 1.500 0 0 1 5.500 4H9M15 4h3.500A1.500 1.500 0 0 1 20 5.500V9M20 15v3.500a1.500 1.500 0 0 1-1.500 1.500H15M9 20H5.500A1.500 1.500 0 0 1 4 18.500V15"/>', share: '<path d="M12 15V4m0 0L8 8m4-4 4 4M5 13v5.500A1.500 1.500 0 0 0 6.500 20h11a1.500 1.500 0 0 0 1.500-1.500V13"/>', hand: '<circle cx="12" cy="8" r="3"/><path d="M6 20c0-4 2.500-6.500 6-6.500s6 2.500 6 6.500"/>'};
+const vi = n => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${VI[n]}</svg>`;
+const vRun = v => v?.kind !== 'lift', vSl = v => +v?.slow || 1, vStepsOf = v => v?.an?.chrono?.steps?.length ? v.an.chrono.steps : v?.an?.steps || [];
+
+/* ---------- le corps, image par image : mêmes angles que l'analyse ---------- */
+function bodyKit(v, P) {
+  if (!P?.F?.length || !VE) return null; const kept = VX.kits.get(v.id); if (kept?.P === P) return kept;
+  const E = VE; if (vRun(v)) E.anaSides(P);
+  const L = E.anaSmooth(P.F), I = L.map((p, i) => p ? i : -1).filter(i => i >= 0); if (I.length < 4) return null;
+  const dir = v.an?.dir || v.an?.chrono?.dir || Math.sign(((L[I.at(-1)][23][0] + L[I.at(-1)][24][0]) - (L[I[0]][23][0] + L[I[0]][24][0]))) || 1, leg = E.spdLeg(P), S2 = E.AN_SIDE, dg = Math.atan2, R = 180 / Math.PI;
+  const mid = (i, a, b) => [(L[i][a][0] + L[i][b][0]) / 2, (L[i][a][1] + L[i][b][1]) / 2], hip = i => mid(i, 23, 24), sho = i => mid(i, 11, 12), foot = (i, s) => mid(i, S2[s].heel, S2[s].toe), va = (dx, up) => dg(dx, up) * R;
+  const near = t => { let b = I[0]; for (const i of I) if (Math.abs(P.F[i].t - t) < Math.abs(P.F[b].t - t)) b = i; return b; };
+  const a3w = (i, s) => { const w = P.F[i].w; if (!w) return NaN; const a = w[S2[s].hip], b = w[S2[s].knee], c = w[S2[s].ank]; if (!a || !b || !c) return NaN; const u = [0, 1, 2].map(q => a[q] - b[q]), z = [0, 1, 2].map(q => c[q] - b[q]), n = Math.hypot(...u) * Math.hypot(...z); return n ? Math.acos(clamp(u.reduce((q, x, j) => q + x * z[j], 0) / n, -1, 1)) * R : NaN; };
+  const K = {id: v.id, P, L, I, dir, leg, near, hip, sho, foot,
+    trunk: i => { const h = hip(i), s = sho(i); return va((s[0] - h[0]) * dir, h[1] - s[1]); },
+    thigh: (i, s) => { const h = L[i][S2[s].hip], k = L[i][S2[s].knee]; return va((k[0] - h[0]) * dir, k[1] - h[1]); },
+    shin: (i, s) => { const a = L[i][S2[s].ank], k = L[i][S2[s].knee]; return va((k[0] - a[0]) * dir, a[1] - k[1]); },
+    knee: (i, s) => { const a = (v.an?.view?.sh ?? 0) > .45 ? a3w(i, s) : NaN; return Number.isFinite(a) ? a : E.anA3(L[i][S2[s].hip], L[i][S2[s].knee], L[i][S2[s].ank]); },
+    hipA: (i, s) => E.anA3(L[i][S2[s].sh], L[i][S2[s].hip], L[i][S2[s].knee]), line: (i, s) => E.anA3(L[i][S2[s].sh], L[i][S2[s].hip], L[i][S2[s].ank])};
+  K.gap = i => Math.abs(K.thigh(i, 'G') - K.thigh(i, 'D')); K.far = s => s === 'G' ? 'D' : 'G';
+  // Le chemin de la caméra qui suit l'athlète : lisse, sans rebond ; un trou dans la vidéo garde la dernière place.
+  const n = L.length, sm = (f, w) => { const y = Array(n).fill(NaN); for (const i of I) y[i] = f(i); let l = y[I[0]]; for (let i = 0; i < n; i++) { if (Number.isFinite(y[i])) l = y[i]; else y[i] = l; } for (let r = 0; r < 2; r++) { const c = [0]; for (let i = 0; i < n; i++) c.push(c[i] + y[i]); for (let i = 0; i < n; i++) { const h = Math.min(w, i, n - 1 - i); y[i] = (c[i + h + 1] - c[i - h]) / (2 * h + 1); } } return y; };
+  const w = Math.max(1, Math.round(.12 * vSl(v) / P.step)), box = i => { let y0 = 1e9, y1 = -1e9, x0 = 1e9, x1 = -1e9; for (const j of [0, 11, 12, 15, 16, 23, 24, 25, 26, 27, 28, 31, 32]) { const q = L[i][j]; y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); } return [x0, y0, x1, y1]; };
+  const cx = sm(i => { const b = box(i); return .5 * hip(i)[0] + .25 * (b[0] + b[2]); }, w), cy = sm(i => { const b = box(i); return (b[1] + b[3]) / 2; }, 3 * w);
+  K.box = box; K.cam = t => { const f = clamp((t - P.F[0].t) / (P.F[n - 1].t - P.F[0].t || 1), 0, 1) * (n - 1); let i = clamp(Math.floor(f), 0, n - 1); while (i > 0 && P.F[i].t > t) i--; while (i < n - 1 && P.F[i + 1].t <= t) i++; const j = Math.min(n - 1, i + 1), q = j > i ? clamp((t - P.F[i].t) / (P.F[j].t - P.F[i].t || 1), 0, 1) : 0; return [cx[i] + (cx[j] - cx[i]) * q, cy[i] + (cy[j] - cy[i]) * q]; };
+  K.tall = (() => { const h = I.map(i => { const b = box(i); return b[3] - b[1]; }).sort((a, b) => a - b); return h[Math.floor(h.length * .85)]; })();
+  K.wide = (() => { const h = I.map(i => { const b = box(i); return b[2] - b[0]; }).sort((a, b) => a - b); return h[Math.floor(h.length * .9)]; })();
+  VX.kits.set(v.id, K); return K;
+}
+const kitNow = () => VP.P && VP.cur ? bodyKit(VP.cur, VP.P) : null;
+// Petit dans l'image (filmé à 8-12 m) : la vue de près s'ouvre toute seule.
+const zoomWorth = K => !!K && !!VP.el?.videoWidth && K.tall / VP.el.videoHeight < .62 && K.tall / VP.el.videoWidth < .42;
+
+// La première fois que la vidéo et l'analyse sont là : de près si besoin, et au bon endroit (le départ, ou juste avant le 1er appui) plutôt que sur une image vide.
+function vFirst(soft) {
+  const el = VP.el, v = VP.cur, K = kitNow(); if (VX.first === VP.id || VP.st !== 'done' || !vRun(v) || !K || !el?.videoWidth) return false; VX.first = VP.id; zoomTo(zoomWorth(K), !soft);
+  const G = v.an?.go, L = vStepsOf(v), t = G?.s ?? G?.h ?? (L.length ? Math.max(0, L[0].t - .1) : null); if (t != null) vGo(t * vSl(v)); return true;
+}
+/* ---------- aller à un instant : le doigt commande, l'image suit aussi vite qu'elle peut ---------- */
+// Toujours une image de l'analyse : le bonhomme est pile sur le corps, jamais entre deux.
+const vIdx = t => { const F = VP.P?.F; if (!F?.length) return -1; let a = 0, b = F.length - 1; while (b - a > 1) { const m = (a + b) >> 1; if (F[m].t <= t) a = m; else b = m; } return Math.abs(F[a].t - t) <= Math.abs(F[b].t - t) ? a : b; };
+const vSnap = t => { const i = vIdx(t); return i < 0 ? t : VP.P.F[i].t; }, vNow = () => VX.want ?? VP.mt ?? VP.el.currentTime;
+function vGo(t) {
+  const el = VP.el; if (!el) return; VX.want = clamp(vSnap(t), 0, Math.max(0, (el.duration || 0) - .001)); VP.mt = null; frizCur(VX.want); if (VX.sk) return;
+  const run = () => { if (VP.el !== el || VX.want == null) { VX.sk = false; if (VP.el === el) vidDraw(); return; } const w = VX.want; VX.want = null; if (Math.abs(el.currentTime - w) < 1e-4) { VX.sk = false; vidDraw(); return; }
+    VX.sk = true; let ok = false; const nx = () => { if (ok) return; ok = true; run(); }; el.addEventListener('seeked', nx, {once: true}); setTimeout(nx, 900); el.currentTime = w; };
+  run();
+}
+/* ---------- la frise : les appuis dans le temps, on la fait glisser pour avancer image par image ---------- */
+function frizHtml(v) {
+  const L = vStepsOf(v); if (!vRun(v) || L.length < 2 || !VP.el) return ''; const G = v.an?.go, a = Math.max(0, (G?.s ?? G?.h ?? L[0].t) - .15), b = Math.max(L.at(-1).t + (L.at(-1).ct || .1) + .15, a + .4), X = t => ((t - a) / (b - a) * 100).toFixed(2);
+  const push = G && G.t > (G.m ?? G.h) ? `<i class="p" style="left:${X(G.m ?? G.h)}%;width:${(X(G.t) - X(G.m ?? G.h)).toFixed(2)}%"></i>` : '';
+  return `<div class="friz" data-friz data-a="${a}" data-b="${b}" aria-hidden="true">${push}${L.map((x, i) => `<i class="${x.s === 'G' ? 'g' : 'd'}" style="left:${X(x.t)}%;width:${Math.max(1, (x.ct || .1) / (b - a) * 100).toFixed(2)}%"><em>${L.length < 16 ? i + 1 : ''}</em></i>`).join('')}<b data-frizc></b></div><div class="frizl" aria-hidden="true"><span class="g">gauche</span><span class="d">droite</span>${push ? '<span class="p">poussée</span>' : ''}<span class="r">${typeof isPC === 'function' && isPC() ? 'flèches : image par image · espace : lire' : 'glisse le doigt sur la frise'}</span></div>`;
+}
+function frizCur(t) {
+  const D0 = VP.el?.duration || 0, b0 = $('[data-tbar]'); if (b0 && D0) { const x = clamp(t / D0, 0, 1); b0.children[0].style.transform = `scaleX(${x.toFixed(4)})`; b0.children[1].style.transform = `translateX(${(x * b0.clientWidth).toFixed(1)}px)`; const tx = $('[data-vt]'), s = fx(t / vSl(VP.cur), 2) + ' s'; if (tx && tx.textContent !== s) tx.textContent = s; }
+  const f = $('[data-friz]'), c = f?.querySelector('[data-frizc]'); if (!c) return; const a = +f.dataset.a, b = +f.dataset.b, x = clamp((t / vSl(VP.cur) - a) / (b - a), 0, 1); c.style.transform = `translateX(${(x * (f.clientWidth - 2)).toFixed(1)}px)`; }
+function frizOn(sb) {
+  const el = VP.el, f = sb.querySelector('[data-friz]'), b = sb.querySelector('[data-tbar]'); if (!el) return; const go = t => { el.pause(); vGo(t); }, s = vSl(VP.cur), t0 = +f?.dataset.a, t1 = +f?.dataset.b;
+  if (f) scrubOn(f, () => (vNow() / s - t0) / (t1 - t0), x => go((t0 + x * (t1 - t0)) * s));
+  scrubOn(b, () => vNow() / (el.duration || 1), x => go(x * (el.duration || 0)));
+  // Sur la vidéo elle-même : glisser de côté avance ou recule, toucher lit ou met en pause.
+  const w = f ? (t1 - t0) * s : Math.min(el.duration || 3, 3 * s); if (VP.box) scrubOn(VP.box, () => vNow() / w, x => go(x * w), () => ACT.vPlay(), (el.duration || w) / w);
+}
+
+/* ---------- la barre d'outils sous la vidéo ---------- */
+function toolRow(v) {
+  if (!VP.el || VP.st !== 'done') return ''; const run = vRun(v), K = kitNow(), n = vStepsOf(v).length, B = [];
+  if (K && run) B.push(['zoom', 'De près', VX.zoom]); if (K) B.push(['ang', 'Angles', VX.ang]); B.push(['msr', 'Mesurer', !!VX.msr]); if (K && run && (n >= 2 || cmpList(v).length)) B.push(['cmp', 'Comparer', false]);
+  return `<div class="vtb" style="grid-template-columns:repeat(${B.length},1fr)">${B.map(([k, l, on]) => `<button type="button" class="prs" data-act="vx_${k}" aria-pressed="${on}">${vi(k)}<span>${l}</span></button>`).join('')}</div>`;
+}
+ACT.vPlay = () => { const e = VP.el; if (!e) return; if (e.paused) { if (e.currentTime >= (e.duration || 0) - .05) e.currentTime = 0; e.play().catch(() => {}); } else e.pause(); };
+const playIc = () => { const b = $('[data-act="vPlay"]'); if (b && VP.el) { b.innerHTML = vi(VP.el.paused ? 'play' : 'pause'); b.setAttribute('aria-label', VP.el.paused ? 'Lire' : 'Pause'); } };
+ACT.vx_zoom = () => { hap('tick'); zoomTo(!VX.zoom); vidRe(); };
+ACT.vx_ang = () => { hap('tick'); if (VX.ang) VX.ang = false; else angOn(); VX.angA = false; vidRe(); vidDraw(); };
+ACT.vx_msr = () => { hap('tick'); if (VX.msr) { VX.msr = null; msrOff(); } else { VP.el?.pause(); VX.msr = msrStart(); msrOn(); vTop(); } vidRe(); vidDraw(); };
+ACT.vx_cmp = () => cmpOpen();
+
+/* ---------- la vue de près : l'image centrée sur l'athlète ---------- */
+// On passe de la vue entière à la vue de près sans saut : le cadre se resserre en un quart de seconde, et peut repartir dans l'autre sens.
+function zoomTo(on, now) {
+  const el = VP.el; VX.zoom = on; cancelAnimationFrame(VX.zr); if (!el) return; const a = VX.z, b = on ? 1 : 0; if (now || a === b || (typeof oneCalm === 'function' && oneCalm())) { VX.z = b; vidDraw(); return; } const t0 = performance.now();
+  const f = t => { if (VP.el !== el) return; const q = clamp((t - t0) / 280, 0, 1); VX.z = a + (b - a) * (1 - (1 - q) ** 3); vidDraw(); if (q < 1) VX.zr = requestAnimationFrame(f); }; VX.zr = requestAnimationFrame(f);
+}
+const vFull = () => !!VP.box && ROOT?.fullscreenElement === VP.box;
+const zFull = () => { const el = VP.el, W = VP.box.clientWidth; return vFull() ? VP.box.clientHeight : Math.min(W * el.videoHeight / el.videoWidth, .6 * innerHeight); }, zNear = () => vFull() ? VP.box.clientHeight : Math.min(VP.box.clientWidth, .52 * innerHeight);
+ACT.vFull = () => { const b = VP.box; if (!b) return; if (vFull()) document.exitFullscreen?.(); else b.requestFullscreen?.().catch(() => toast('Plein écran impossible ici')); };
+const zOn = () => VP.st === 'done' && VX.z > 0 && !!kitNow();
+// Où est un point de l'image à l'écran, et l'inverse (vue entière ou de près).
+function vMap() {
+  const el = VP.el, W = VP.box.clientWidth, vw = el.videoWidth, vh = el.videoHeight;
+  if (zOn()) { const K = kitNow(), H = VP.box.clientHeight, H0 = zFull(), k0 = Math.min(W / vw, H0 / vh), c = K.cam(VP.mt ?? el.currentTime), h1 = Math.max(1.32 * K.tall, 2.35 * K.leg, 1.3 * K.wide * H / W), z = VX.z, h = H0 / k0 * (1 - z) + h1 * z, k = H / h, w = W / k, fit = (p, s, full) => s >= full ? (full - s) / 2 : clamp(p - s / 2, 0, full - s), x = fit(vw / 2 * (1 - z) + c[0] * z, w, vw), y = fit(vh / 2 * (1 - z) + c[1] * z, h, vh);
+    return {k, X: q => (q - x) * k, Y: q => (q - y) * k, ix: q => q / k + x, iy: q => q / k + y, z: {x, y, w: W / k, h}}; }
+  const r = vRect(el), k = r.w / vw; return {k, X: x => r.ox + x * k, Y: y => r.oy + y * k, ix: X => (X - r.ox) / k, iy: Y => (Y - r.oy) / k, z: null};
+}
+// L'image touchée plus bas dans la page se voit en haut : on y remonte si elle est cachée.
+function vTop() { const sc = document.getElementById('pane-scroll'), b = VP.box?.getBoundingClientRect(), s = sc?.getBoundingClientRect(); if (!b || !s || !sc) return; if (b.top < s.top - .25 * b.height || b.bottom > s.bottom) sc.scrollTo({top: Math.max(0, sc.scrollTop + b.top - s.top - 12), behavior: typeof oneCalm === 'function' && oneCalm() ? 'auto' : 'smooth'}); }
+
+/* ---------- les angles écrits sur l'image ---------- */
+// Des étiquettes qui s'écartent toutes seules ; un trait fin les relie à leur articulation quand elles ont dû s'éloigner.
+const cvT = t => window.tnrEn?.(t) || t;
+function pills(g, L, W, H) {
+  g.font = '700 13px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif'; const h = 22, fit = p => { p.x = clamp(p.x, p.w / 2 + 3, W - p.w / 2 - 3); p.y = clamp(p.y, h / 2 + 3, H - h / 2 - 3); };
+  for (const p of L) { p.t = cvT(p.t); p.w = g.measureText(p.t).width + 14; fit(p); }
+  for (let r = 0; r < 14; r++) { let mv = false; for (let a = 0; a < L.length; a++) for (let b = a + 1; b < L.length; b++) { const p = L[a], q = L[b], dx = (p.w + q.w) / 2 + 3 - Math.abs(p.x - q.x), dy = h + 3 - Math.abs(p.y - q.y); if (dx <= 0 || dy <= 0) continue; mv = true; const s = p.y <= q.y ? -1 : 1; p.y += s * dy / 2; q.y -= s * dy / 2; fit(p); fit(q); if (Math.abs(p.y - q.y) < h) { const z = p.x <= q.x ? -1 : 1; p.x += z * dx / 2; q.x -= z * dx / 2; fit(p); fit(q); } } if (!mv) break; }
+  g.globalAlpha = 1; for (const p of L) if (p.ax != null && Math.hypot(p.ax - p.x, p.ay - p.y) > 40) { g.strokeStyle = p.c; g.globalAlpha = .6; g.lineWidth = 1.5; g.beginPath(); g.moveTo(p.ax, p.ay); g.lineTo(p.x, p.y); g.stroke(); g.globalAlpha = 1; }
+  for (const p of L) { g.fillStyle = 'rgba(12,14,18,.84)'; g.beginPath(); g.roundRect(p.x - p.w / 2, p.y - h / 2, p.w, h, 11); g.fill(); g.fillStyle = p.c; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(p.t, p.x, p.y + .5); }
+}
+function angDraw(g, m, t, W, H) {
+  const K = kitNow(), v = VP.cur; if (!K) return; const i = K.near(t); if (Math.abs(K.P.F[i].t - t) > 2.5 * K.P.step) return; const p = K.L[i], S2 = VE.AN_SIDE, d = K.dir, dg = x => Math.round(x) + '°', L = [], at = (q, dx, dy, txt, c) => L.push({ax: m.X(q[0]), ay: m.Y(q[1]), x: m.X(q[0]) + dx, y: m.Y(q[1]) + dy, t: txt, c});
+  if (vRun(v)) { const G = v.an?.go, sl = vSl(v), set = G?.s != null && t <= (G.m ?? G.t) * sl + 1e-3 && t >= (G.s - .6) * sl, f = set && G.front ? G.front : K.thigh(i, 'G') >= K.thigh(i, 'D') ? 'G' : 'D', b = K.far(f), C = {G: '#64D2FF', D: '#FF9F0A'}, h = K.hip(i), s = K.sho(i);
+    at(p[S2[f].knee], d * 34, 0, dg(K.knee(i, f)), C[f]); at(p[S2[b].knee], -d * 34, 0, dg(K.knee(i, b)), C[b]);
+    // En position « prêt » : la hauteur des hanches. Ensuite : le dos, et l'écart des cuisses.
+    if (set) { const tr = Math.atan2(s[1] - h[1], (s[0] - h[0]) * d) * 180 / Math.PI; at(h, -d * 20, -24, `hanches ${tr >= 0 ? '+' : '−'}${Math.round(Math.abs(tr))}°`, '#fff'); }
+    else { at(s, -d * 46, 8, 'dos ' + dg(K.trunk(i)), '#fff'); at(h, -d * 58, 2, 'cuisses ' + dg(K.gap(i)), '#fff'); } }
+  else { const see = q => [S2[q].hip, S2[q].knee, S2[q].ank].reduce((a, j) => a + (p[j][2] || 0), 0), q = see('G') >= see('D') ? 'G' : 'D', o = d * 44;
+    at(p[S2[q].sh], -o, 0, 'dos ' + dg(Math.abs(K.trunk(i))), '#fff'); at(p[S2[q].hip], -o, 0, dg(K.hipA(i, q)), '#fff'); at(p[S2[q].knee], o, 0, dg(K.knee(i, q)), '#fff'); at(p[S2[q].ank], o, -12, 'tibia ' + dg(Math.abs(K.shin(i, q))), '#fff'); }
+  pills(g, L, W, H);
+}
+// Les angles allumés : de près si l'athlète est petit, sinon les chiffres le cachent. « auto » : allumés par l'onglet Images, ils s'éteignent quand on en sort.
+function angOn(auto) { if (!VX.ang) { VX.ang = true; VX.angA = !!auto; } if (!VX.zoom && vRun(VP.cur) && zoomWorth(kitNow())) zoomTo(true); }
+
+/* ---------- mesurer un angle : 3 points à faire glisser ---------- */
+function msrStart() {
+  const K = kitNow(), el = VP.el, t = VP.mt ?? el.currentTime, m = vMap(), W = VP.box.clientWidth, H = VP.box.clientHeight;
+  // Sur la jambe d'appui, si ses trois points sont bien dans l'image : dehors, on ne pourrait pas les attraper.
+  if (K) { const i = K.near(t); if (Math.abs(K.P.F[i].t - t) < 3 * K.P.step) { const S2 = VE.AN_SIDE, s = K.foot(i, 'G')[1] >= K.foot(i, 'D')[1] ? 'G' : 'D', p = K.L[i], q = [S2[s].hip, S2[s].knee, S2[s].ank].map(j => [p[j][0], p[j][1]]); if (q.every(([x, y]) => m.X(x) > 8 && m.X(x) < W - 8 && m.Y(y) > 8 && m.Y(y) < H - 8)) return q; } }
+  return [[.36, .66], [.5, .4], [.64, .66]].map(([x, y]) => [m.ix(x * W), m.iy(y * H)]);
+}
+const msrDeg = q => { const u = [q[0][0] - q[1][0], q[0][1] - q[1][1]], w = [q[2][0] - q[1][0], q[2][1] - q[1][1]], n = Math.hypot(...u) * Math.hypot(...w); return n ? Math.acos(clamp((u[0] * w[0] + u[1] * w[1]) / n, -1, 1)) * 180 / Math.PI : 0; };
+function msrDraw(g, m, W, H) {
+  const Q = VX.msr; if (!Q) return; const q = Q.map(a => [m.X(a[0]), m.Y(a[1])]); g.globalAlpha = 1; g.lineWidth = 3; g.strokeStyle = '#FFD60A'; g.lineCap = 'round'; g.beginPath(); g.moveTo(...q[0]); g.lineTo(...q[1]); g.lineTo(...q[2]); g.stroke();
+  const a0 = Math.atan2(q[0][1] - q[1][1], q[0][0] - q[1][0]), a1 = Math.atan2(q[2][1] - q[1][1], q[2][0] - q[1][0]); let d = a1 - a0; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; g.fillStyle = 'rgba(255,214,10,.22)'; g.beginPath(); g.moveTo(...q[1]); g.arc(q[1][0], q[1][1], 30, a0, a0 + d, d < 0); g.fill();
+  for (const [x, y] of q) { g.fillStyle = 'rgba(255,214,10,.25)'; g.beginPath(); g.arc(x, y, 15, 0, 7); g.fill(); g.fillStyle = '#FFD60A'; g.beginPath(); g.arc(x, y, 6, 0, 7); g.fill(); g.strokeStyle = '#111'; g.lineWidth = 1.500; g.stroke(); }
+  const am = a0 + d / 2; pills(g, [{x: q[1][0] + Math.cos(am) * 52, y: q[1][1] + Math.sin(am) * 52, t: Math.round(msrDeg(Q)) + '°', c: '#FFD60A'}], W, H);
+}
+function msrOn() {
+  const box = VP.box; if (!box || box.querySelector('.vmsr')) return; const ov = document.createElement('div'); ov.className = 'vmsr'; ov.dataset.nodrag = ''; box.appendChild(ov); let j = -1, off = [0, 0];
+  const pos = e => { const b = box.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
+  ov.onpointerdown = e => { if (!VX.msr) return; e.preventDefault(); const [x, y] = pos(e), m = vMap(); let bd = 60; j = -1; VX.msr.forEach((a, i) => { const d = Math.hypot(m.X(a[0]) - x, m.Y(a[1]) - y); if (d < bd) { bd = d; j = i; } }); if (j < 0) return; ov.setPointerCapture(e.pointerId); off = [m.X(VX.msr[j][0]) - x, m.Y(VX.msr[j][1]) - y]; hap('tick'); };
+  ov.onpointermove = e => { if (j < 0 || !VX.msr) return; const [x, y] = pos(e), m = vMap(); VX.msr[j] = [m.ix(clamp(x + off[0], 0, box.clientWidth)), m.iy(clamp(y + off[1], 0, box.clientHeight))]; vidDraw(); };
+  ov.onpointerup = ov.onpointercancel = () => { j = -1; };
+}
+function msrOff() { VP.box?.querySelector('.vmsr')?.remove(); }
+
+/* ---------- toucher l'athlète avant l'analyse (plusieurs personnes dans l'image) ---------- */
+ACT.vPick = () => { if (!VP.el) return; VP.el.pause(); VX.pick = true; vidRe(); pickOn(); };
+ACT.vPickX = () => { VX.pick = false; pickOff(); vUp({pick: null}); vidRe(); vidDraw(); };
+function pickOn() {
+  const box = VP.box; if (!box || box.querySelector('.vtap')) return; const ov = document.createElement('div'); ov.className = 'vtap'; ov.dataset.nodrag = ''; box.appendChild(ov);
+  ov.addEventListener('pointerdown', e => { e.preventDefault(); const el = VP.el, b = box.getBoundingClientRect(), r = vRect(el), x = (e.clientX - b.left - r.ox) / r.w, y = (e.clientY - b.top - r.oy) / r.h; if (x < 0 || x > 1 || y < 0 || y > 1) return;
+    vUp({pick: {t: +el.currentTime.toFixed(3), x: +x.toFixed(4), y: +y.toFixed(4)}}); VX.pick = false; hap('ok'); pickOff(); vidRe(); vidDraw(); });
+}
+function pickOff() { VP.box?.querySelector('.vtap')?.remove(); }
+const pickRow = v => `<p class="lbl">L'athlète</p>${VX.pick ? '<div class="card flat" style="margin:0"><p class="t" style="margin:0">Touche-le sur la vidéo.</p><div class="btns"><button type="button" class="btn ghost sm" data-act="vPickX">Annuler</button></div></div>'
+  : `<div class="hstack">${v.pick ? '<span class="grow">Celui que tu as touché</span><button type="button" class="btn ghost sm" data-act="vPick">Changer</button><button type="button" class="btn ghost sm" data-act="vPickX">Enlever</button>' : `<span class="grow muted">Celui qui court est trouvé tout seul</span><button type="button" class="btn ghost sm" data-act="vPick" ${VP.el ? '' : 'disabled'}>Le toucher</button>`}</div>`}`;
+const filmCard = () => `<details class="card film"><summary>Comment bien filmer${vi('next')}</summary><table class="tbl">${[['Où', 'de côté, à 8 à 12 m, téléphone à hauteur de hanche'], ['Téléphone', 'posé, il ne bouge pas'], ['Images', 'ralenti, 240 images/s'], ['Départ', 'garde 2 s sans bouger au « prêt »'], ['Vitesse max', 'place-toi en face des 30 à 50 m'], ['Distances', '2 plots à 10 m d\'écart dans l\'image']].map(([a, b]) => `<tr><td><b>${a}</b></td><td>${b}</td></tr>`).join('')}</table></details>`;
+
+/* ---------- les images clés : départ, appuis, une foulée en 5 images ---------- */
+const sureK = v => (+v.an?.prec || 33) <= 20 && v.an?.view?.q !== 'biais';
+const kLv = (x, g, w, hi) => !Number.isFinite(x) ? null : hi ? (x >= g ? 'good' : x >= w ? 'warn' : 'bad') : (x <= g ? 'good' : x <= w ? 'warn' : 'bad');
+const inR = (x, a, b, m = 8) => !Number.isFinite(x) ? null : x >= a && x <= b ? 'good' : x >= a - m && x <= b + m ? 'warn' : 'bad';
+const deg = x => Number.isFinite(x) ? Math.round(x) + '°' : '–';
+// Les appuis avec leurs instants (temps de la vidéo) : dernière image au sol, pose.
+function keySteps(v, K) { const sl = vSl(v), A = v.an?.steps || []; return vStepsOf(v).map((x, i) => { const f = K.near(x.t * sl), e = Math.max(f, K.near((x.t + (x.ct || .1)) * sl - K.P.step)), q = x.fx != null ? [x.fx * K.P.W, x.fy * K.P.H] : null, d = s => q ? Math.hypot(K.foot(f, s)[0] - q[0], K.foot(f, s)[1] - q[1]) : 0, s = q && Math.abs(d('G') - d('D')) > .12 * K.leg ? (d('G') < d('D') ? 'G' : 'D') : x.s; return {...(A[i] || {}), ...x, i, s, f, e}; }); }
+function keyBoard(v, K) {
+  const ph = v.an?.sled ? 'acc' : v.an?.ph || 'vmax', St = keySteps(v, K), F = K.P.F, L = [], G = v.an?.go, sl = vSl(v), at = i => F[i].t;
+  const pose = (x, id) => L.push({id, n: 'Pose ' + (x.i + 1), i: x.f, t: at(x.f), k: 'td', x}), decol = (x, id) => L.push({id, n: 'Décollage ' + (x.i + 1), i: x.e, t: at(x.e), k: 'off', x});
+  if (ph === 'depart' && G) {
+    if (G.s != null) { const i = K.near(G.s * sl); L.push({id: 'pret', n: 'Prêt', i, t: at(i), k: 'pret'}); }
+    if (G.t != null) { const i = K.near(G.t * sl); L.push({id: 'sortie', n: 'Sortie', i, t: at(i), k: 'sortie'}); }
+    const room = 6 - L.length, nb = room === 4 ? 2 : room, top = Math.max(0, St.length - nb), a = clamp(VX.k ?? 0, 0, top); if (room === 4) for (const x of St.slice(a, a + 2)) { pose(x, 'td' + x.i); decol(x, 'of' + x.i); } else for (const x of St.slice(a, a + room)) pose(x, 'td' + x.i);
+    return {ph, title: 'Le départ, image par image', L, grid: 3, St, a, max: top, lab: top ? `appuis ${a + 1} ${nb === 2 ? 'et' : 'à'} ${a + nb}` : ''};
+  }
+  if (ph !== 'vmax') { const a = clamp(VX.k ?? 0, 0, Math.max(0, St.length - 3)), Q = St.slice(a, a + 3); Q.forEach(x => pose(x, 'td' + x.i)); Q.forEach(x => decol(x, 'of' + x.i)); return {ph: 'acc', title: 'Les appuis, image par image', L, grid: 3, St, a, max: Math.max(0, St.length - 3), lab: Q.length ? `appuis ${a + 1} à ${a + Q.length}` : ''}; }
+  // Une foulée : du décollage d'un appui au soutien de l'appui suivant.
+  const ok = St.map((x, i) => i + 1 < St.length && St[i + 1].t - x.t > .14 && St[i + 1].t - x.t < .7 ? i : -1).filter(i => i >= 0); if (!ok.length) return {ph, title: 'Une foulée', L, grid: 5, St, a: 0, max: 0, lab: ''};
+  const cx = K.P.W / 2, cm = St.map(x => x.ct || 0).sort((a, b) => a - b)[St.length >> 1] || .1, dc = x => Math.min(1, Math.abs((x.ct || 0) - cm) / cm), bad = i => Math.abs(K.hip(St[i].f)[0] - cx) / K.P.W + dc(St[i]) + dc(St[i + 1]) + (K.thigh(St[i].e, St[i].s) > 5 ? 1 : 0);
+  const j = VX.k != null && ok[clamp(VX.k, 0, ok.length - 1)] != null ? clamp(VX.k, 0, ok.length - 1) : ok.indexOf(ok.reduce((a, b) => bad(b) < bad(a) ? b : a)), x = St[ok[j]], y = St[ok[j] + 1];
+  const rng = (a, b) => K.I.filter(i => i >= a && i <= b), best = (R, f) => R.length ? R.reduce((a, b) => f(b) < f(a) ? b : a) : null, i1 = x.e, i4 = Math.max(y.f, i1 + 1), air = rng(i1 + 1, i4 - 1), i2 = best(air, i => K.hip(i)[1]) ?? i1, i3 = best(air.filter(i => i >= i2), i => Math.abs(K.thigh(i, x.s))) ?? Math.max(i1, i4 - 1), i5 = best(rng(i4, Math.max(i4, y.e)), i => Math.abs(K.foot(i, y.s)[0] - K.hip(i)[0])) ?? i4;
+  [['off', 'Décollage', i1, x], ['fly', 'Vol', i2, x], ['griff', 'Griffé', i3, y], ['td', 'Pose', i4, y], ['mid', 'Soutien', i5, y]].forEach(([k, n, i, s]) => L.push({id: k + ok[j], n, i, t: at(i), k, x: s, y: x}));
+  return {ph, title: 'Ta foulée en 5 images', L, grid: 5, St, a: j, max: ok.length - 1, lab: `appui ${ok[j] + 1} puis ${ok[j] + 2}`};
+}
+// La position « prêt » : les 4 mêmes repères, les mêmes marges et la même consigne que l'outil « Position dans les blocs ». Repères discutés
+// d'un auteur à l'autre (surtout le genou arrière) : à revoir, jamais « faux ».
+function pretRead(G) {
+  if (!G || G.kf == null) return []; const q = POS_R, one = (n, x, k, t, ref) => Number.isFinite(x) ? {n, t, ref, l: x >= q[k][0] && x <= q[k][1] ? 'good' : 'warn'} : null, r = k => q[k].join(' à ') + '°';
+  return [one('Genou avant', G.kf, 'kF', deg(G.kf), r('kF')), one('Genou arrière', G.kr, 'kR', deg(G.kr), r('kR')), one('Épaules', G.sh, 'sh', `${Math.round(Math.abs(G.sh))} % du bras ${G.sh >= 0 ? 'devant les mains' : 'derrière les mains'}`, `jusqu'à ${q.sh[1]} % devant`),
+    one('Hanches', G.tr, 'tr', G.tr >= 0 ? `${deg(G.tr)} plus hautes que les épaules` : `${deg(-G.tr)} plus basses que les épaules`, r('tr'))].filter(Boolean);
+}
+const dotOf = (ok, l) => `<span class="vdot ${ok && l ? (l === 'good' ? '' : l === 'warn' ? 'light' : 'flash') : 'none'}"></span>`;
+const readRows = (R, ok) => R.map(r => `<div class="kfr">${dotOf(ok, r.l)}<span class="grow"><b>${r.n}</b> ${r.t}</span><span class="rf">${r.ref}</span></div>`).join('');
+// Le départ, dans le résumé : la position « prêt », une seule consigne, puis la sortie.
+function startCard(v) {
+  const G = v.an?.go; if (!G || G.s == null) return ''; const R = pretRead(G), ok = v.an?.view?.q !== 'biais', a = ok && R.length === 4 ? posAdvice({sh: G.sh, tr: G.tr, kF: G.kf, kR: G.kr}) : null, slow = (+v.an?.prec || 33) > 20;
+  return card('Ta position « prêt »', `${a != null ? `<p class="mid" style="margin:0 0 8px">${esc(a || 'Bonne position, garde-la')}</p>` : ''}${readRows(R, ok)}
+    ${G.push ? `<div class="kfr"><span class="vdot none"></span><span class="grow"><b>Sortie</b> poussée de ${fx(G.push, 2)} s${slow ? ' environ' : ''}, corps à ${deg(G.line)} du sol</span><span class="rf">0,32 à 0,38 s · 45°</span></div>` : ''}
+    ${ok ? '' : '<p class="tiny dim" style="margin:8px 0 0">Filmé de biais : les angles sont approchés, donc sans couleur.</p>'}
+    ${VP.el && kitNow() ? `<div class="btns"><button type="button" class="btn ghost sm" data-act="vPret">Voir les images du départ</button></div>` : ''}`);
+}
+ACT.vPret = () => { VP.tab = 'imgs'; VX.sel = null; keySel(); vidRe(); vTop(); };
+// Ce qu'on lit sur chaque image : 2 à 4 mesures, chacune avec son repère. Couleur seulement si la vidéo permet de juger.
+function keyRead(v, K, o, ph) {
+  const i = o.i, x = o.x, s = x?.s, G = v.an?.go, R = [], add = (n, t, ref, l) => R.push({n, t, ref, l: l || null}), acc = ph !== 'vmax', r = (a, b) => `${a} à ${b}`;
+  if (o.k === 'pret') return pretRead(G);
+  if (o.k === 'sortie') { const l = K.line(i, G.front || (K.foot(i, 'G')[1] > K.foot(i, 'D')[1] ? 'G' : 'D')); add('Corps aligné', deg(l), '160° ou plus', kLv(l, 160, 145, true)); if (G.line != null) add('Poussée vers l\'avant', deg(G.line) + ' du sol', 'environ 45°', null); if (G.push) add('Temps de poussée', fx(G.push, 2) + ' s', 'dans les blocs : 0,32 à 0,38 s', (+v.an.prec || 33) <= 20 ? kLv(G.push, .38, .42) : null); }
+  else if (o.k === 'off') { const hx = -K.thigh(i, s), l = K.line(i, s); add('Cuisse arrière', deg(Math.abs(hx)) + (hx >= 0 ? ' derrière' : ' devant'), acc ? '25° ou plus' : '22° au plus', acc ? kLv(hx, 25, 15, true) : kLv(hx, 22, 30)); if (acc) add('Corps aligné', deg(l), '160° ou plus', kLv(l, 160, 145, true)); else add('Écart des cuisses', deg(K.gap(i)), 'environ 90°', null); }
+  else if (o.k === 'fly') { const f = K.far(o.y.s), kn = K.knee(i, f); add('Genou avant', deg(kn), 'plus de 110°', kLv(kn, 110, 100, true)); add('Écart des cuisses', deg(K.gap(i)), 'environ 90°', null); }
+  else if (o.k === 'griff') { const g = K.gap(i); add('Écart des cuisses', deg(g), '20 à 40°', inR(g, 20, 40, 12)); add('Dos', deg(K.trunk(i)) + ' vers l\'avant', '0 à 10°', inR(K.trunk(i), -3, 12)); }
+  else if (o.k === 'td') { const td = x.td; if (acc) { const n = x.i + 1; add('Tibia', deg(x.shin ?? K.shin(i, s)) + ' vers l\'avant', n === 1 ? '40 à 50°' : n <= 3 ? '35° ou plus' : 'de moins en moins penché', n <= 3 ? kLv(x.shin, 35, 20, true) : null); add('Dos', deg(x.trunk) + ' vers l\'avant', n === 1 ? '40 à 50°' : n === 4 ? '30 à 40°' : '2 à 4° de moins à chaque appui', n === 1 ? kLv(x.trunk, 40, 30, true) : null); }
+    else add('Écart des cuisses', deg(x.sep), '20° au plus', kLv(x.sep, 20, 35)); if (Number.isFinite(td)) add('Pied', `${Math.round(Math.abs(td) * 100)} % de la jambe ${td >= 0 ? 'devant la hanche' : 'derrière la hanche'}`, acc ? 'sous ou derrière la hanche' : '30 % au plus', acc ? kLv(td, .05, .15) : kLv(td, .3, .4)); }
+  else if (o.k === 'mid') { const kn = K.knee(i, K.far(s)); add('Talon arrière', 'genou fermé à ' + deg(kn), '45° ou moins', kLv(kn, 45, 60)); add('Dos', deg(K.trunk(i)) + ' vers l\'avant', '0 à 10°', inR(K.trunk(i), -3, 12)); }
+  return R;
+}
+const KEY_LOOK = {pret: 'Immobile, prêt à pousser sur les deux jambes.', sortie: 'Une seule ligne de la cheville à l\'épaule.', off: 'Finis ta poussée, le genou libre part devant.', fly: 'Le genou avant est haut, le pied reste sous lui.', griff: 'La jambe avant redescend vite vers l\'arrière.', td: 'Les deux genoux se rejoignent quand le pied touche.', mid: 'La hanche est au-dessus du pied, elle ne s\'écrase pas.'};
+const keyOk = (v, k) => k === 'pret' ? v.an?.view?.q !== 'biais' : sureK(v);
+const keyLv = (v, L, k) => { if (!keyOk(v, k)) return ''; const a = L.map(x => x.l).filter(Boolean); return a.includes('bad') ? 'bad' : a.includes('warn') ? 'warn' : a.length ? 'good' : ''; };
+function imgsView(v) {
+  const K = kitNow(); if (!K || !VP.el) return card('', `<p class="t" style="margin:0">${VP.el ? 'Refais l\'analyse pour voir les images clés.' : 'La vidéo n\'est pas sur ce téléphone : pas d\'images.'}</p>`);
+  const B = keyBoard(v, K); if (!B.L.length) return card('', '<p class="t" style="margin:0">Pas assez d\'appuis trouvés sur cette vidéo.</p>');
+  const sel = B.L.find(o => o.id === VX.sel), R = sel ? keyRead(v, K, sel, B.ph) : [], ok = sureK(v);
+  const nav = B.max > 0 ? `<div class="kfn"><button type="button" class="prs" data-act="vKn" data-arg="-1" aria-label="Avant" ${B.a <= 0 ? 'disabled' : ''}>${vi('prev')}</button><span>${B.lab}</span><button type="button" class="prs" data-act="vKn" data-arg="1" aria-label="Après" ${B.a >= B.max ? 'disabled' : ''}>${vi('next')}</button></div>` : '';
+  return (sel ? card('', `<p class="mid" style="margin:0 0 2px">${sel.n}</p><p class="small muted" style="margin:0 0 8px">${KEY_LOOK[sel.k]}</p>${readRows(R, keyOk(v, sel.k))}`, {cls: 'kfd'}) : '') + card(B.title, `${nav}<div class="kfs g${B.grid}">${B.L.map(o => { const l = keyLv(v, keyRead(v, K, o, B.ph), o.k); return `<button type="button" class="kf prs" data-act="vKf" data-arg="${o.id}" data-t="${o.t}" aria-pressed="${VX.sel === o.id}"><span class="ph"><img alt="" decoding="sync" data-kf="${o.id}"${VX.im[o.id] ? ` src="${VX.im[o.id]}"` : ' hidden'}></span><b>${l ? `<i class="${l}"></i>` : ''}${o.n}</b></button>`; }).join('')}</div>
+    ${ok ? '' : `<p class="tiny dim" style="margin:10px 0 0">${v.an?.view?.q === 'biais' ? 'Filmé de biais : les angles sont approchés, donc sans couleur.' : `Filmé à ${Math.round(1000 / (+v.an?.prec || 33))} images/s : un angle peut bouger de 10 à 20° entre deux images, donc sans couleur. Au ralenti (240), tout devient juste.`}</p>`}
+    <div class="btns"><button type="button" class="btn ghost sm" data-act="vKsh">${vi('share')}Garder la planche</button>${B.St.length >= 2 ? `<button type="button" class="btn ghost sm" data-act="vx_cmp">${vi('cmp')}Comparer</button>` : ''}</div>`);
+}
+ACT.vKf = el => { const id = el.dataset.arg, t = +el.dataset.t; if (!VP.el) return; VP.el.pause(); hap('tick'); if (VX.sel !== id) { VX.sel = id; angOn(true); } vGo(t); vidRe(); vTop(); };
+// En ouvrant « Images », la première est déjà choisie : la vidéo s'y place, avec ses angles.
+function keySel() { const v = VP.cur, K = kitNow(); if (!v || !K || !VP.el) return; const B = keyBoard(v, K); if (!B.L.length) return; const o = B.L.find(x => x.id === VX.sel) || B.L[0]; VX.sel = o.id; angOn(true); VP.el.pause(); vGo(o.t); }
+ACT.vKn = el => { const B = keyBoard(VP.cur, kitNow()); VX.k = clamp(B.a + +el.dataset.arg, 0, B.max); VX.sel = null; hap('tick'); keySel(); vidRe(); };
+// Découper les images dans la vidéo : même échelle, même ligne de sol, l'athlète au milieu.
+function keyCrop(v, K, o, B) {
+  const tall = B.grid === 5, h = tall ? Math.max(1.2 * K.tall, 2.2 * K.leg) : 2.3 * K.leg, w = tall ? h * .74 : h, b = K.box(o.i), St = B.St, near = St.length ? St.reduce((a, x) => Math.abs(x.f - o.i) < Math.abs(a.f - o.i) ? x : a) : null, gy = near?.fy != null ? near.fy * K.P.H : b[3];
+  const s = Math.min(1, K.P.W / w, K.P.H / h), W = w * s, H = h * s; return {x: clamp((b[0] + b[2]) / 2 - W / 2, 0, K.P.W - W), y: clamp(Math.max(gy, tall ? 0 : b[3]) + .07 * h - H, 0, K.P.H - H), w: W, h: H};
+}
+async function keyFill() {
+  const v = VP.cur, K = kitNow(); if (VP.tab !== 'imgs' || VP.st !== 'done' || !K || !VP.el || !v) return; const B = keyBoard(v, K), need = B.L.filter(o => !VX.im[o.id]); if (!need.length) return;
+  const job = ++VX.job, E = VE, blob = await E.vdbGet(v.id); if (!blob || job !== VX.job) return; const el = E.anVidEl(blob), url = el.src;
+  try { await new Promise(ok => { el.onloadeddata = ok; setTimeout(ok, 6000); });
+    for (const o of need) { await E.anSeek(el, o.t); if (job !== VX.job || VP.cur?.id !== v.id) return; const c = keyCrop(v, K, o, B), cv = document.createElement('canvas'), H = B.grid === 5 ? 420 : 360; cv.height = H; cv.width = Math.round(H * c.w / c.h); const g = cv.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, cv.width, H); g.imageSmoothingQuality = 'high'; g.drawImage(el, c.x, c.y, c.w, c.h, 0, 0, cv.width, H);
+      VX.im[o.id] = cv.toDataURL('image/jpeg', .86); const im = $(`[data-kf="${o.id}"]`); if (im) { im.src = VX.im[o.id]; im.hidden = false; } }
+  } finally { URL.revokeObjectURL(url); el.remove(); }
+}
+// La planche en une seule image : les vues côte à côte, leur nom et leurs mesures.
+ACT.vKsh = async () => {
+  const v = VP.cur, K = kitNow(); if (!K) return; const B = keyBoard(v, K); if (B.L.some(o => !VX.im[o.id])) { toast('Les images arrivent, encore une seconde'); return; }
+  const I = await Promise.all(B.L.map(o => new Promise(ok => { const m = new Image(); m.onload = () => ok(m); m.onerror = () => ok(null); m.src = VX.im[o.id]; }))), n = B.grid, cw = B.grid === 5 ? 300 : 400, rows = Math.ceil(B.L.length / n), ih = B.grid === 5 ? Math.round(cw / .74) : cw, M = B.L.map(o => keyRead(v, K, o, B.ph)), tx = 30 + 24 * Math.max(...M.map(m => m.length)) + 18, pad = 28, W = n * cw + 2 * pad, H = 96 + rows * (ih + 16 + tx) + 24, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d'), ft = (w, s) => { g.font = `${w} ${s}px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif`; };
+  g.fillStyle = '#0B0D12'; g.fillRect(0, 0, W, H); g.fillStyle = '#fff'; ft(800, 32); g.fillText(cvT(B.title), pad, 52); g.fillStyle = '#B4B4BC'; ft(600, 20); g.fillText([vTitle(v), fmtDM(v.d), B.lab].filter(Boolean).map(cvT).join(' · '), pad, 80);
+  B.L.forEach((o, q) => { const x = pad + (q % n) * cw, y = 100 + Math.floor(q / n) * (ih + 16 + tx); if (I[q]) g.drawImage(I[q], x + 4, y, cw - 8, ih); g.fillStyle = '#fff'; ft(750, 22); g.fillText(cvT(o.n), x + 8, y + ih + 28); M[q].forEach((m, z) => { g.fillStyle = '#B4B4BC'; const t = `${cvT(m.n)} ${cvT(m.t)}`; let s = 16; do ft(500, s); while (g.measureText(t).width > cw - 20 && (s -= .5) > 10); g.fillText(t, x + 8, y + ih + 54 + z * 24); }); });
+  const b = await new Promise(ok => cv.toBlob(ok, 'image/jpeg', .92)), f = new File([b], `foulee-${v.d}.jpg`, {type: 'image/jpeg'});
+  if (navigator.canShare?.({files: [f]}) && !(typeof isPC === 'function' && isPC())) { try { await navigator.share({files: [f]}); return; } catch (e) { if (e?.name === 'AbortError') return; } }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); toast('Planche enregistrée');
+};
+
+/* ---------- gauche et droite ---------- */
+function sideCard(v) {
+  const L = vStepsOf(v), A = v.an?.steps || [], g = L.map((x, i) => ({...(A[i] || {}), ...x})), S2 = s => g.filter(x => x.s === s), a = S2('G'), b = S2('D'); if (a.length < 2 || b.length < 2 || !VE || v.an?.read < .6) return ''; const acc = v.an?.ph !== 'vmax', fin = (+v.an?.prec || 33) <= 10;
+  const pr = (+v.an?.prec || 33) / 1000, row = (n, k, f, lim, ms) => { const q = VE.anSides(g, k, acc); if (!q) return ''; const x = Math.max(0, q.G), y = Math.max(0, q.D), d = Math.abs(x - y), z = d / Math.max(x, y, 1e-6) * 100; return `<tr><td>${n}</td><td class="n">${f(x)}</td><td class="n">${f(y)}</td><td class="n ${d < lim ? 'dim' : k === 'ct' && fin ? (z <= 8 ? 'ok' : z <= 15 ? 'fix' : 'bad') : ''}">${d < lim ? 'égal' : ms ? f(d) : Math.round(z) + ' %'}</td></tr>`; };
+  return card('Gauche et droite', `<table class="tbl"><tr><th></th><th class="n">gauche</th><th class="n">droite</th><th class="n">écart</th></tr>${row('Contact', 'ct', msTxt, pr)}${row('Vol', 'air', msTxt, pr, true)}${row('Pas', 'len', x => fx(x, 2) + ' m', .05)}</table>
+    <p class="tiny dim" style="margin:8px 0 0">${fin ? 'Contact : moins de 8 % d\'écart, c\'est équilibré.' : `« Égal » : l'écart est plus petit que la précision (${Math.round(+v.an?.prec || 33)} ms à ${Math.round(1000 / (+v.an?.prec || 33))} images/s).`}${acc ? ' En accélération, chaque appui est comparé à ses deux voisins.' : ''}</p>
+    ${kitNow() && VP.el ? `<div class="btns"><button type="button" class="btn ghost sm" data-act="vGD">${vi('cmp')}Voir les deux jambes</button></div>` : ''}`);
+}
+ACT.vGD = () => cmpOpen('GD');
+
+/* ---------- comparer deux foulées : le même instant, à la même taille, côte à côte ou l'une sur l'autre ---------- */
+const VC = {Z: null, mode: 'side', A: null, B: null, gd: false, p: 0, n: 0, pre: 0, play: 0, job: 0, busy: Promise.resolve(), msg: '', id: ''};
+const cCol = X => VC.gd ? (X.side === 'G' ? '#64D2FF' : '#FF9F0A') : X === VC.A ? '#FF5A4E' : '#F2F2F7';
+const cName = X => VC.gd ? (X.side === 'G' ? 'gauche' : 'droite') : X === VC.A ? 'là' : fmtDM(X.v.d) === fmtDM(VC.A.v.d) ? 'l\'autre' : fmtDM(X.v.d);
+const goOk = v => v?.an?.go?.s != null && v.an.go.t != null, cmpList = v => vlist().filter(x => x.id !== v.id && vRun(x) && (vStepsOf(v).length && vStepsOf(x).length || goOk(v) && goOk(x))).sort((a, b) => (vPh(b) === vPh(v)) - (vPh(a) === vPh(v)) || (b.taken || 0) - (a.taken || 0));
+async function cmpOpen(w) {
+  const v = VP.cur; if (!v || !VP.P || !kitNow()) { toast('Refais l\'analyse pour comparer'); return; } VP.el?.pause(); hap('tick');
+  Object.assign(VC, {A: null, B: null, gd: false, p: 0, play: 0, msg: 'Préparation…', id: ''});
+  VC.Z = openSheet({title: 'Comparer', full: true, render: cmpView, after: cmpAfter, onClose: cmpStop}); const Z = VC.Z;
+  const St = keySteps(v, kitNow()), gd = St.some(x => x.s === 'G') && St.some(x => x.s === 'D');
+  if (w === 'GD') { await cmpWith('GD'); return; } if (w) { if (await cmpWith(w)) return; }
+  for (const x of cmpList(v)) { if (VC.Z !== Z) return; if (await cmpWith(x.id, true)) return; }
+  if (VC.Z !== Z) return; if (gd) await cmpWith('GD'); else { VC.msg = 'Il faut une 2e vidéo analysée sur ce téléphone, ou un appui de chaque jambe.'; cmpRe(); }
+}
+const cmpRe = () => { if (VC.Z) sheetRender(VC.Z); };
+async function cmpWith(id, quiet) {
+  const v = VP.cur, Z = VC.Z, E = VE; let B = null, P2 = null, blob = null; const mk = (x, P, o) => { const K = bodyKit(x, P); return K && {v: x, K, St: keySteps(x, K), a: 0, im: new Map(), ...o}; };
+  if (id === 'GD') { const A = mk(v, VP.P, {side: 'G'}); if (!A) return false; B = {...A, side: 'D'}; cmpFree(); Object.assign(VC, {gd: true, A, B, id}); }
+  else { const x = vById(id); if (!x) return false; [P2, blob] = [await E.vdbGet('p:' + id), await E.vdbGet(id)]; if (VC.Z !== Z) return false; if (!P2 || !blob) { if (!quiet) toast('Cette vidéo n\'est pas sur ce téléphone'); return false; }
+    const A = mk(v, VP.P, {}); B = mk(x, P2, {}); if (!A || !B || !(A.St.length && B.St.length || goOk(v) && goOk(x))) { if (!quiet) toast('Pas assez d\'appuis sur ces deux vidéos'); return false; } cmpFree(); Object.assign(VC, {gd: false, A, B, id}); }
+  VC.p = 0; VC.msg = ''; cmpSeq(); cmpRe(); cmpFill(); return true;
+}
+// Les instants qui se correspondent : (prêt, sortie), puis pose et décollage de chaque appui. Entre deux, on avance au même rythme.
+function cmpSeq() {
+  const {A, B} = VC, Q = X => VC.gd ? X.St.filter(x => x.s === X.side) : X.St; for (const X of [A, B]) { X.Q = Q(X); X.a = clamp(X.a, 0, Math.max(0, X.Q.length - 1)); }
+  const n = VC.gd ? 1 : Math.min(3, A.Q.length - A.a, B.Q.length - B.a); for (const X of [A, B]) { X.T = []; for (let j = 0; j < n; j++) { const x = X.Q[X.a + j]; X.T.push(x.f, x.e); } }
+  const nx = X => n ? X.St[X.Q[X.a + n - 1].i + 1] : null; if (nx(A) && nx(B)) for (const X of [A, B]) X.T.push(nx(X).f);
+  const go = X => !X.a && goOk(X.v); VC.pre = !VC.gd && go(A) && go(B) ? 2 : 0; if (VC.pre) for (const X of [A, B]) X.T.unshift(X.K.near(X.v.an.go.s * vSl(X.v)), X.K.near(X.v.an.go.t * vSl(X.v)));
+  VC.n = A.T.length - 1; VC.p = clamp(VC.p, 0, VC.n);
+}
+const cIdx = (X, p) => { const j = clamp(Math.floor(p), 0, X.T.length - 1), F = X.K.P.F, a = F[X.T[j]].t, b = F[X.T[Math.min(j + 1, X.T.length - 1)]].t; return X.K.near(a + (b - a) * (p - j)); };
+// L'appui en cours : la jambe qui pousse, l'autre, et le nom de l'instant.
+function cLeg(X, p) {
+  const j = Math.floor(p + 1e-6) - VC.pre; if (j < 0) { const f = X.v.an.go.front; return {s: f, o: X.K.far(f), air: 0, pre: 1, x: X.Q[X.a] || null}; }
+  if (!X.Q.length) { const f = X.v.an.go.front; return {s: f, o: X.K.far(f), air: 1, x: null}; } const m = (X.T.length - VC.pre) >> 1, x0 = X.Q[X.a + Math.min(j >> 1, m - 1)], x = (j >> 1) >= m ? X.St[x0.i + 1] || x0 : x0; return {s: x.s, o: X.K.far(x.s), air: j % 2, x};
+}
+function cWhen(p) { const j = Math.round(p) - VC.pre, on = Math.abs(p - Math.round(p)) < .06, k = Math.floor(p + 1e-6) - VC.pre; if (on) return j === -2 ? 'Prêt' : j === -1 ? 'Sortie' : j % 2 ? 'Décollage' : 'Pose'; return k < -1 ? 'La poussée' : k < 0 ? 'Le 1er pas' : k % 2 ? 'En vol' : 'Au sol'; }
+const cStepN = () => VC.n * 5;
+function cmpView() {
+  const {A, B} = VC, v = VP.cur, L = v ? cmpList(v).slice(0, 12) : [], St = A?.St || [], gd = St.some(x => x.s === 'G') && St.some(x => x.s === 'D');
+  const who = `<div class="chips hs">${gd ? `<button type="button" class="chip" data-act="cWith" data-arg="GD" aria-pressed="${VC.id === 'GD'}">Gauche et droite</button>` : ''}${L.map(x => `<button type="button" class="chip" data-act="cWith" data-arg="${x.id}" aria-pressed="${VC.id === x.id}">${fmtDM(x.d)} · ${PH_N[vPh(x)]}</button>`).join('')}</div>`;
+  if (!A || !B) return card('', `<p class="t" style="margin:0">${esc(VC.msg || 'Préparation…')}</p>`);
+  const sh = X => { const x = X.Q[X.a], one = X.Q.length < 2; return `<div class="csh"><i style="background:${cCol(X)}"></i>${one ? '' : `<button type="button" class="prs" data-act="cShift" data-arg="${X === A ? 'A' : 'B'},-1" aria-label="Appui d'avant" ${X.a <= 0 ? 'disabled' : ''}>${vi('prev')}</button>`}<span data-cap="${X === A ? 'A' : 'B'}">appui ${x.i + 1}</span>${one ? '' : `<button type="button" class="prs" data-act="cShift" data-arg="${X === A ? 'A' : 'B'},1" aria-label="Appui d'après" ${X.a >= X.Q.length - 1 ? 'disabled' : ''}>${vi('next')}</button>`}</div>`; };
+  const seg = [...Array(VC.n).keys()].map(j => { const k = j - VC.pre; return `<i class="${k < 0 ? 'p' : k % 2 ? 'v' : 'c'}" style="left:${j / VC.n * 100}%;width:${100 / VC.n}%"></i>`; }).join('');
+  const ok = sureK(A.v) && sureK(B.v);
+  return `<div class="cg"><div class="cg-a">${who}<div class="seg" role="group" aria-label="Affichage" style="margin:0 0 12px"><span class="thumb" style="width:calc((100% - 6px)/2);transform:translateX(${VC.mode === 'side' ? 0 : 100}%)"></span>${[['side', 'Côte à côte'], ['over', 'L\'un sur l\'autre']].map(([k, l]) => `<button type="button" data-act="cMode" data-arg="${k}" aria-pressed="${VC.mode === k}">${l}</button>`).join('')}</div>
+    </div><div class="cg-v"><div class="cbox ${VC.mode}" data-cbox><canvas data-own></canvas><div class="cpg" data-cpg data-own hidden><i></i></div></div>
+    <div class="friz cf" data-cfriz aria-hidden="true">${seg}<b data-frizc></b></div>
+    <div class="vctl"><button type="button" class="prs" data-act="cStep" data-arg="-1" aria-label="Avant">${vi('prev')}</button><button type="button" class="prs pl" data-act="cPlay" aria-label="Lire">${vi('play')}</button><button type="button" class="prs" data-act="cStep" data-arg="1" aria-label="Après">${vi('next')}</button><span class="grow"></span><b data-cwhen data-own></b></div>
+    ${A.Q.length && B.Q.length ? `<div class="cshs">${sh(A)}${sh(B)}</div>` : ''}
+    </div><div class="cg-t">${card('', `<table class="tbl" data-ctab data-own></table>${ok ? '' : `<p class="tiny dim" style="margin:8px 0 0">${A.v.an?.view?.q === 'biais' || B.v.an?.view?.q === 'biais' ? 'Une vidéo est filmée de biais : compare la forme du mouvement, pas les degrés.' : 'Filmé à moins de 50 images/s : un écart sous 15° ne veut rien dire.'}</p>`}`)}</div></div>`;
+}
+function cmpAfter(Z, sb) {
+  const bx = sb.querySelector('[data-cbox]'); if (!bx) return; if (!bx._ro) { bx._ro = 1; new ResizeObserver(() => cmpDraw()).observe(bx); }
+  scrubOn(sb.querySelector('[data-cfriz]'), () => VC.p / VC.n, x => cSet(x * VC.n)); scrubOn(bx, () => VC.p / VC.n, x => cSet(x * VC.n), () => ACT.cPlay()); cmpDraw();
+  sb.querySelector('.chips.hs [aria-pressed="true"]')?.scrollIntoView({block: 'nearest', inline: 'center'});
+}
+const cSet = p => { VC.play = 0; VC.p = clamp(p, 0, VC.n); cmpDraw(); };
+ACT.cWith = el => { if (el.dataset.arg !== VC.id) { hap('tick'); VC.play = 0; cmpWith(el.dataset.arg); } };
+ACT.cMode = el => { if (VC.mode === el.dataset.arg) return; VC.mode = el.dataset.arg; hap('tick'); cmpRe(); };
+ACT.cStep = el => { hap('tick'); const u = VC.n / cStepN(); cSet((Math.round(VC.p / u) + +el.dataset.arg) * u); };
+ACT.cShift = el => { const [w, d] = el.dataset.arg.split(','), X = VC[w]; X.a = clamp(X.a + +d, 0, X.Q.length - 1); hap('tick'); VC.play = 0; cmpSeq(); cmpRe(); cmpFill(); };
+ACT.cPlay = () => { if (VC.play) { VC.play = 0; cmpDraw(); return; } hap('tick'); const me = VC.play = Math.random() + 1; let l = performance.now(), hold = 0; if (VC.p >= VC.n - .01) VC.p = 0; cmpDraw();
+  const f = t => { if (VC.play !== me || !VC.Z || SH.at(-1) !== VC.Z) return; const dt = Math.min(60, t - l) / 1000; l = t; if (hold > 0) { hold -= dt; if (hold <= 0) VC.p = 0; } else { VC.p += dt / .55; if (VC.p >= VC.n) { VC.p = VC.n; hold = .6; } } cmpDraw(); requestAnimationFrame(f); }; requestAnimationFrame(f); };
+// La fenêtre autour de l'athlète : même taille de corps des deux côtés, même hauteur de sol.
+function cCrop(X, i) { const K = X.K, h = 2.35 * K.leg, w = h * .8, near = X.St.length ? X.St.reduce((a, x) => Math.abs(x.f - i) < Math.abs(a.f - i) ? x : a) : null, gy = near?.fy != null ? near.fy * K.P.H : K.box(i)[3]; return {x: K.cam(K.P.F[i].t)[0] - w / 2, y: Math.max(gy, K.box(i)[3] - .1 * K.leg) + .1 * K.leg - h, w, h}; }
+async function cmpFill() {
+  const job = ++VC.job, before = VC.busy; let free; VC.busy = new Promise(ok => { free = ok; }); await before; const E = VE;
+  try { const S2 = VC.gd ? [VC.A] : [VC.A, VC.B]; if (job !== VC.job || !VC.A) return;
+    for (const X of S2) if (!X.el) { const b = await E.vdbGet(X.v.id); if (job !== VC.job || !b) return; X.el = E.anVidEl(b); X.url = X.el.src; await new Promise(ok => { if (X.el.readyState >= 2) return ok(); X.el.onloadeddata = ok; setTimeout(ok, 6000); }); if (VC.gd) VC.B.el = X.el; }
+    // D'abord les poses et les décollages, puis de plus en plus fin : on peut déjà regarder pendant que ça se charge.
+    const N = cStepN(), L = [...Array(N + 1).keys()], P2 = [...L.filter(k => k % 5 === 0), ...L.filter(k => k % 5 === 2), ...L.filter(k => k % 5 === 3), ...L.filter(k => k % 5 === 1 || k % 5 === 4)].map(k => k / 5), todo = []; for (const p of P2) for (const X of [VC.A, VC.B]) { const i = cIdx(X, p); if (!X.im.has(i) && !todo.some(z => z[1] === i && z[0].im === X.im)) todo.push([X, i]); }
+    let q = 0; for (const [X, i] of todo) { const c = cCrop(X, i); await E.anSeek(X.el, Math.min(X.K.P.F[i].t, (X.el.duration || 1e9) - .001)); if (job !== VC.job) return; const cv = document.createElement('canvas'); cv.width = 352; cv.height = 440; const g = cv.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, 352, 440); g.imageSmoothingQuality = 'high'; g.drawImage(X.el, c.x, c.y, c.w, c.h, 0, 0, 352, 440); X.im.set(i, cv);
+      const pg = $('[data-cpg]'); if (pg) { pg.hidden = ++q >= todo.length; pg.firstElementChild.style.width = q / todo.length * 100 + '%'; } if (!VC.play) cmpDraw(); }
+    // On ne garde pas des centaines d'images : au-delà de 120, celles des appuis déjà passés partent.
+    for (const X of S2) if (X.im.size > 120) { const use = new Set(L.map(k => cIdx(X, k / 5))); for (const i of X.im.keys()) if (!use.has(i)) X.im.delete(i); }
+  } catch (e) { console.error(e); } finally { free(); }
+}
+const cImg = (X, i) => { if (X.im.has(i)) return i; let b = null; for (const j of X.im.keys()) if (b == null || Math.abs(j - i) < Math.abs(b - i)) b = j; return b; };
+// Le bonhomme en traits : la jambe de l'appui en gras, l'autre plus fine.
+function cBody(g, X, i, L, col, f, thin) {
+  const p = X.K.L[i], S2 = VE.AN_SIDE; if (!p) return; const q = j => f(p[j]), mid = (a, b) => f([(p[a][0] + p[b][0]) / 2, (p[a][1] + p[b][1]) / 2]), ln = (P2, w, al) => { g.globalAlpha = al; g.beginPath(); P2.forEach((z, k) => k ? g.lineTo(...z) : g.moveTo(...z)); g.strokeStyle = 'rgba(0,0,0,.5)'; g.lineWidth = w + 2; g.stroke(); g.strokeStyle = col; g.lineWidth = w; g.stroke(); }; g.lineCap = g.lineJoin = 'round'; const w = thin ? .8 : 1;
+  for (const s of [L.o, L.s]) { const Z = S2[s], on = s === L.s; ln([q(Z.sh), q(Z.el), q(Z.wr)], (on ? 2.2 : 1.8) * w, on ? .7 : .5); ln([mid(23, 24), q(Z.knee), q(Z.ank), q(Z.toe)], (on ? 4 : 2.6) * w, on ? 1 : .75); }
+  const a = mid(23, 24), b = mid(11, 12), hd = mid(7, 8); ln([a, b], 4 * w, 1); g.globalAlpha = .9; g.beginPath(); g.arc(hd[0], hd[1], Math.max(4, Math.hypot(a[0] - b[0], a[1] - b[1]) * .2), 0, 7); g.strokeStyle = col; g.lineWidth = 2.4 * w; g.stroke(); g.globalAlpha = 1;
+}
+function cmpDraw() {
+  const bx = $('[data-cbox]'), cv = bx?.querySelector('canvas'), {A, B} = VC; if (!cv || !A?.T || !B?.T) return; const W = bx.clientWidth, side = VC.mode === 'side'; if (!W) return; const w1 = side ? (W - 6) / 2 : W, H = Math.round(w1 / .8), dpr = Math.min(2, devicePixelRatio || 1);
+  if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cv.style.height = H + 'px'; }
+  const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H); const iA = cIdx(A, VC.p), iB = cIdx(B, VC.p), LA = cLeg(A, VC.p), LB = cLeg(B, VC.p), mir = A.K.dir !== B.K.dir;
+  const half = (X, i0, L, x0, flip) => { const i = cImg(X, i0); g.save(); g.beginPath(); g.roundRect(x0, 0, w1, H, 16); g.clip(); g.fillStyle = '#101216'; g.fillRect(x0, 0, w1, H); const c = cCrop(X, i ?? i0), k = w1 / c.w, mx = x => flip ? x0 + w1 - x : x0 + x;
+    if (i != null) { if (flip) { g.save(); g.translate(2 * x0 + w1, 0); g.scale(-1, 1); g.drawImage(X.im.get(i), x0, 0, w1, H); g.restore(); } else g.drawImage(X.im.get(i), x0, 0, w1, H); }
+    const f = z => [mx((z[0] - c.x) * k), (z[1] - c.y) * k]; cBody(g, X, i ?? i0, L, cCol(X), f, side); g.restore(); return {c, k, i: i ?? i0, f}; };
+  const a = half(A, iA, LA, 0, false);
+  if (side) half(B, iB, LB, w1 + 6, mir);
+  else { // L'autre posé sur les hanches, à la même taille de jambe.
+    const ha = a.f(A.K.hip(a.i)), hb = B.K.hip(iB), s = a.k * A.K.leg / B.K.leg * (mir ? -1 : 1), sy = a.k * A.K.leg / B.K.leg; cBody(g, B, iB, LB, cCol(B), z => [ha[0] + (z[0] - hb[0]) * s, ha[1] + (z[1] - hb[1]) * sy], false); }
+  g.textBaseline = 'middle'; g.textAlign = 'left'; const lab = (X, x) => { g.font = '700 13px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif'; const t = cvT(cName(X)), w = g.measureText(t).width + 26; g.fillStyle = 'rgba(12,14,18,.78)'; g.beginPath(); g.roundRect(x + 8, 8, w, 24, 12); g.fill(); g.fillStyle = cCol(X); g.beginPath(); g.arc(x + 19, 20, 4, 0, 7); g.fill(); g.fillStyle = '#fff'; g.fillText(t, x + 28, 20.5); return w; };
+  const wA = lab(A, 0); if (side) lab(B, w1 + 6); else lab(B, wA + 6);
+  const cur = $('[data-cfriz] [data-frizc]'); if (cur) cur.style.transform = `translateX(${(VC.p / VC.n * (cur.parentNode.clientWidth - 2)).toFixed(1)}px)`; const wh = $('[data-cwhen]'), t = cWhen(VC.p); if (wh && wh.textContent !== t) wh.textContent = t;
+  const pl = $('[data-act="cPlay"]'); if (pl && pl._p !== !!VC.play) { pl._p = !!VC.play; pl.innerHTML = vi(VC.play ? 'pause' : 'play'); pl.setAttribute('aria-label', VC.play ? 'Pause' : 'Lire'); }
+  for (const [w, L] of [['A', LA], ['B', LB]]) { const e = $(`[data-cap="${w}"]`), s = L.x ? 'appui ' + (L.x.i + 1) : ''; if (e && e.textContent !== s) e.textContent = s; }
+  // Les angles du moment.
+  const tb = $('[data-ctab]'); if (tb) { const nm = LA.pre ? ['Genou avant', 'Genou arrière'] : LA.air ? ['Genou arrière', 'Genou avant'] : ['Genou d\'appui', 'Genou libre'], R = [['Dos vers l\'avant', X => X.K.trunk(X === A ? iA : iB)], ['Écart des cuisses', X => X.K.gap(X === A ? iA : iB)], [nm[0], X => X === A ? A.K.knee(iA, LA.s) : B.K.knee(iB, LB.s)], [nm[1], X => X === A ? A.K.knee(iA, LA.o) : B.K.knee(iB, LB.o)]];
+    const h = `<tr><th></th><th class="n">${esc(cName(A))}</th><th class="n">${esc(cName(B))}</th><th class="n">écart</th></tr>` + R.map(([n, f]) => { const x = Math.round(f(A)), y = Math.round(f(B)); return `<tr><td>${n}</td><td class="n">${x}°</td><td class="n">${y}°</td><td class="n">${Math.abs(x - y)}°</td></tr>`; }).join(''); if (tb._h !== h) { tb._h = h; tb.innerHTML = h; } }
+}
+function cmpFree() { VC.job++; for (const X of [VC.A, VC.B]) { if (!X) continue; if (X.url) { URL.revokeObjectURL(X.url); X.el?.remove(); } X.im?.clear(); X.el = X.url = null; } }
+function cmpStop() { VC.play = 0; cmpFree(); Object.assign(VC, {Z: null, A: null, B: null}); }
+// Glisser le doigt de côté pour avancer : la valeur suit le doigt depuis l'endroit où il s'est posé ; un simple toucher fait « tap ».
+// Dès que le geste part de côté, la fenêtre ne descend plus (PANE_LOCK) ; s'il part vers le bas, c'est la page qui bouge.
+function scrubOn(el, get, set, tap, max = 1) {
+  if (!el) return; Object.assign(el._sb ||= {id: null, x0: 0, y0: 0, v0: 0, mv: false}, {get, set, tap, max}); if (el._sbOn) return; el._sbOn = true; const g = el._sb, own = e => e.target.closest?.('.vtap, .vmark, .vmsr');
+  el.addEventListener('pointerdown', e => { if (e.button > 0 || own(e)) return; Object.assign(g, {id: e.pointerId, mv: false, x0: e.clientX, y0: e.clientY}); });
+  el.addEventListener('pointermove', e => { if (e.pointerId !== g.id) return; const dx = e.clientX - g.x0; if (!g.mv) { if (Math.abs(dx) < 6 || Math.abs(dx) < Math.abs(e.clientY - g.y0)) return; g.mv = true; g.x0 = e.clientX; g.v0 = g.get(); PANE_LOCK = true; try { el.setPointerCapture(g.id); } catch (er) {} return; } g.set(clamp(g.v0 + dx / el.clientWidth, 0, g.max)); });
+  const end = e => { if (e.pointerId !== g.id) return false; g.id = null; PANE_LOCK = false; return true; };
+  el.addEventListener('pointerup', e => { const mv = g.mv; if (!end(e) || mv || Math.hypot(e.clientX - g.x0, e.clientY - g.y0) > 10) return; if (g.tap) g.tap(e); else { const r = el.getBoundingClientRect(); hap('tick'); g.set(clamp((e.clientX - r.left) / r.width, 0, 1) * g.max); } });
+  el.addEventListener('pointercancel', end);
+}
+
+// On quitte tout d'un coup : la vidéo ne continue pas toute seule derrière.
+// Les anciennes analyses de course sont refaites une seule fois, au calme, sur le téléphone qui a gardé les repères du corps.
+const fresh = async () => { if (VP.rest || VP.st === 'run' || !vlist().some(runOld)) return; runRest(await veLoad()); };
+const still = () => { VC.play = 0; try { VP.el?.pause(); } catch (e) {} };
+return {still, fresh, old: v => barOld(v) || runOld(v), sure: rowSure, add: vidNew, open: vidOpen, list: vlist, title: vTitle, line, points, progress, get state() { return VP; }, get engine() { return veLoad(); }};
 })();
+(function calme(n) { setTimeout(() => { if (S.rd?.app && !S.live && !document.hidden && !P.stack.length) TV.fresh(); else if (n < 8) calme(n + 1); }, 15000); })(0);
+const tvCloseAll0 = closeAllPanes; closeAllPanes = function (...a) { TV.still(); return tvCloseAll0.apply(this, a); };

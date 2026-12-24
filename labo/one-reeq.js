@@ -28,14 +28,14 @@ function rqDays() { return Array.from({length: 10}, (_, i) => addDays(TODAY, i))
 // Un exercice ciblé : de la liste, ou qui charge fort ce muscle et un autre au plus (un squat bulgare ne « rééquilibre » pas le moyen fessier).
 function rqAim(ex, m) { return rqHit(ex, m) && (rqEx(m).includes(ex) || Object.values(musCoef(ex)).filter(v => v >= .75).length <= 2); }
 // Déjà prévu dans les 7 jours ? La première séance qui travaille ce muscle.
-function rqPlanned(m) { for (const {k, p} of rqDays()) { if (k > addDays(TODAY, 6)) break; const it = (p.items || []).find(x => x.ex !== 'warmup' && rqAim(x.ex, m)); if (it) return {k, p, it}; } return null; }
+function rqPlanned(m) { for (const {k, p} of rqDays()) { if (k > addDays(TODAY, 6)) break; const it = sesOf(p).items.find(x => x.ex !== 'warmup' && rqAim(x.ex, m)); if (it) return {k, p, it}; } return null; }
 // La prochaine séance qu'on peut modifier, et les exercices possibles dans sa salle.
-function rqNext() { const x = rqDays().find(d => S.plans?.[d.p.id]); return x ? {...x, gym: S.tset?.gymPlan?.[x.p.id] || 'dmarcq'} : null; }
+function rqNext() { const x = rqDays().find(d => S.plans?.[d.p.id]); return x ? {...x, gym: gymPlanOf(x.p.id) || perGym(x.k)} : null; }
 // Deux ajouts au plus par séance : au-delà, la fin de séance prend trop de place.
 function rqFull(nx) { return (nx?.p.items || []).filter(i => i.rq).length >= 2; }
 function rqOpts(m) {
   const nx = rqNext(); if (!nx || rqFull(nx)) return [];
-  const have = new Set((nx.p.items || []).map(i => i.ex)), pct = rqAll(() => Object.fromEntries(musState().map(x => [x.k, x.pct])));
+  const have = new Set([...nx.p.items, ...sesOf(nx.p).items].map(i => i.ex)), pct = rqAll(() => Object.fromEntries(musState().map(x => [x.k, x.pct])));
   return rqEx(m).filter(id => EXI[id] && !have.has(id) && gymHas(nx.gym, id) && !painFor(id) && (pct[m] || 0) < 85).slice(0, 3);
 }
 function rqDose(id) { return {ex: id, sets: 2, reps: exOf(id).u === 's' ? 20 : 12, rest: 60}; }

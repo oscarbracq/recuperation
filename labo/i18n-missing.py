@@ -88,7 +88,8 @@ def clean(seg):
 
 table = {}
 for line in open('labo/one-i18n-en.js', encoding='utf-8'):
-    if line.startswith('"'): table.update(json.loads('{' + line.rstrip().rstrip(',') + '}'))
+    line = line.strip()
+    if line.startswith('"'): table.update(json.loads('{' + line.rstrip(',') + '}'))
 known = set(table) | {k[2:] for k in table if k.startswith('· ')}
 def seen(s): return s in known or s.replace('{P}', '{}') in known
 english = set(w.lower() for w in re.findall(r'[A-Za-z]+', ' '.join(table.values())))

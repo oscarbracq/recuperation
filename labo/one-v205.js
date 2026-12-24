@@ -1,22 +1,7 @@
 /* ================= v205 : glissement entre onglets sans à-coups, questionnaire sans horaire, Santé mentale dans le questionnaire ================= */
 
-// 1) Glissement : les pages voisines (et l'Accueil, vu depuis Aujourd'hui) sont préparées d'avance, quand le téléphone
-//    ne fait rien, après chaque changement d'onglet, d'où qu'il vienne. Avant, elles n'étaient prêtes qu'après l'ancienne
-//    barre d'onglets : le premier mouvement du pouce dessinait la page voisine, l'image bloquait, puis tout sautait.
-(function () {
-  const idle = window.requestIdleCallback || (f => setTimeout(f, 300));
-  let t = 0;
-  const prep = () => { clearTimeout(t); t = setTimeout(() => idle(() => {
-    try {
-      window.tabWarmSoft?.();
-      if (ONE.mods.includes(S.mod) && oneIdx() === 0) ONE.hmc = {html: vHome(), at: Date.now()};   // Aujourd'hui → Accueil
-      if (S.mod === 'X') ONE.hmc = {html: vHome(), at: Date.now()};   // Tests → Accueil
-      if (S.mod === 'home') { ONE.xc = {html: vTests(), at: Date.now()}; const m = ONE.lm || 'T'; window.tabPage?.(m, ONE.keys[m][0]); }      // Accueil → Aujourd'hui
-    } catch (e) { /* une copie manquante sera dessinée au besoin */ }
-  }), 500); };
-  const sync0 = oneSync; oneSync = function () { const r = sync0.apply(this, arguments); prep(); return r; };
-  setTimeout(prep, 2500);
-})();
+// 1) Glissement : la page voisine se dessine maintenant au premier mouvement du pouce, en une fraction de seconde (v237) :
+//    plus rien à préparer d'avance, donc plus de copie qui pouvait dater.
 
 // 2) Santé mentale : le bilan du mois s'ouvre depuis le questionnaire (« + »), par un petit carré en haut à gauche,
 //    en face de la croix. Les deux carrés de l'Accueil (bilan mental, Ton cap) disparaissent : moins d'éléments, plus symétrique.

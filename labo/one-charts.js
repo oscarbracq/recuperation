@@ -12,7 +12,7 @@ document.addEventListener('pointercancel', chAllOff);
 const DU = {}; let duId = 0;
 const chDual0 = dualChart;
 dualChart = function (pts, vKey, iKey, vUnit, vDiv = 1) {
-  const id = 'd' + (++duId), W0 = typeof isPC === 'function' && isPC() ? 760 : 340;
+  const id = 'd' + chPre() + (++duId), W0 = typeof isPC === 'function' && isPC() ? 760 : 340;
   DU[id] = {W0, H: 160, L: 8, R: 8, Bm: 22, n: pts.length, P: pts.map(p => ({tip: p.tip, v: (p[vKey] || 0) / vDiv, i: p[iKey]})), u: vUnit, dec: vDiv > 1 ? 1 : 0};
   return `<div class="dualbox" data-du="${id}">${chDual0(pts, vKey, iKey, vUnit, vDiv).replace(/<\/svg>$/, '<g class="sc"></g></svg>')}<div class="bubble" hidden></div></div>`;
 };

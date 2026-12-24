@@ -51,7 +51,7 @@ document.addEventListener('click', e => {
 // 4) Nouvelle version : quand l'appli revient au premier plan, elle vérifie la version en ligne et se recharge seule
 //    (avant, une appli restée ouverte en arrière-plan gardait l'ancienne version, d'où « rien n'a changé »).
 (function () {
-  if (!/github\.io$/.test(location.hostname) || location.pathname.includes('/labo/')) return;
+  if (window.TNR_COPIE || !/github\.io$/.test(location.hostname) || location.pathname.includes('/labo/')) return;
   // v208 : la version n'est plus écrite en dur (v207 rechargeait en boucle : « v206 » ≠ « v207 » à chaque ouverture).
   // La version de référence est celle en ligne au chargement de la page ; on ne recharge que si elle change ensuite,
   // et une seule fois par version (garde dans sessionStorage).
@@ -60,7 +60,7 @@ document.addEventListener('click', e => {
   const check = async () => {
     if (document.visibilityState !== 'visible' || Date.now() - last < 60000) return; last = Date.now();
     try { const m = await live(); if (!m) return; if (!V) { V = m; return; }
-      if (m === V || S.sheet || (typeof P !== 'undefined' && P.stack?.length)) return;
+      if (m === V) return; if (USE_T > IN_T || S.sheet || S.live || (typeof P !== 'undefined' && P.stack?.length)) { last = 0; return; }
       if (sessionStorage.getItem('tnr-upd') === m) return; sessionStorage.setItem('tnr-upd', m); location.reload(); } catch (e) {}
   };
   live().then(m => { V = V || m; }).catch(() => {});

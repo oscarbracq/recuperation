@@ -17,7 +17,7 @@ function acList() {
   const sl = acT(() => VAL.sleepH(kG)), need = acT(() => sleepGoal(), 9);
   const hrv = acT(() => G(kG, 'hrv')), hb = acT(() => base('hrv', kG, 60)), h7 = acT(() => avgN('hrv', 7, kG)), rhr = acT(() => G(kG, 'rhr')), rb = acT(() => base('rhr', kG, 60));
   const pc = (v, b) => v != null && b ? Math.round((v / b - 1) * 100) : null;
-  const high = acT(() => highDay(TODAY), true), tg = acT(() => effortTarget(rec, high));
+  const high = acT(() => highDay(TODAY), true), tg = acT(() => effortTarget(formNow()?.score, high));
   const first = [];   // la toute première story commence par bonjour
   const hi = s => { if (first.length) return s; first.push(1); return hello + ' ! ' + s; };
 
@@ -61,7 +61,7 @@ function acList() {
   }
 
   // ---------- Training (rouges, orangés) ----------
-  const plan = acT(() => planFor(TODAY)), logs = acT(() => logsOn(TODAY), []), eff = acT(() => effortDay(addDays(TODAY, -1)));
+  const plan = acT(() => { const p = planFor(TODAY); return p && sesOf(p, verOf(p.kind)); }), logs = acT(() => logsOn(TODAY), []), eff = acT(() => effortDay(addDays(TODAY, -1)));
   const exs = plan ? acT(() => (plan.items || []).map(it => exOf(it.ex)?.n).filter(Boolean), []) : [], min = plan ? acT(() => estMin(plan)) : null, l0 = logs[0];
   L.push({c: AC.T[0], c2: AC.T[2], w: 'SÉANCE', k: 'TRAINING · AUJOURD\'HUI', big: l0 ? '✓' : plan ? (plan.kind === 'track' ? 'Sprint' : 'Muscu') : 'Repos', t: plan ? esc(plan.name || '') : 'Pas de séance prévue',
     g: plan ? [[exs.length + '', 'exercices'], [min ? min + ' min' : '–', 'durée prévue'], [eff != null ? fx(eff, 1) + ' /21' : '–', 'effort hier'], [tg ? tg.lvl[2] : '–', 'effort conseillé']]
@@ -118,7 +118,7 @@ function acOpen(i = 0) {
   if (typeof isPC === 'function' && isPC()) return;   // sur ordinateur : pas d'actus
   ACS.L = acList(); if (!ACS.L.length) return;
   let el = document.getElementById('one-st'); if (!el) { el = document.createElement('div'); el.id = 'one-st'; el.className = 'one-st'; document.body.appendChild(el); acBind(el); }
-  if (!ACS.on) { ACS.on = true; try { history.pushState({...(history.state || {}), acst: 1}, ''); } catch (e) {} }
+  ACS.on = true; bkSoon();
   el.hidden = false; el.classList.add('on'); acShow(i); acSeen(); acZoom(el, true);
 }
 // La story naît du carré « Actus » : même place, même taille, mêmes arrondis. Elle grandit jusqu'à l'écran entier en perdant
@@ -240,11 +240,10 @@ function acPause(on) {
   else { ACS.t0 = performance.now(); ACS.paused = false; if (ACS.ended && ACS.voice) ACS.tEnd = performance.now(); try { speechSynthesis.resume(); } catch (e) {} }
   el.classList.toggle('paused', on);
 }
-function acClose(fromBack) {
+function acClose() {
   const el = document.getElementById('one-st'); if (!el || !ACS.on) return;
-  ACS.on = false; cancelAnimationFrame(ACS.raf); acHush();
+  ACS.on = false; bkSoon(); cancelAnimationFrame(ACS.raf); acHush();
   acZoom(el, false, () => { if (ACS.on) return; el.classList.remove('on'); el.hidden = true; el.getAnimations().forEach(a => a.cancel()); });
-  if (!fromBack && history.state?.acst) { try { POP_SKIP = true; } catch (e) {} history.back(); }
 }
 function acBind(el) {
   let down = null;
@@ -274,7 +273,6 @@ function acBind(el) {
     else { const p = acProg(); acHush(); ACS.voice = false; ACS.ended = true; ACS.D = acReadMs(ACS.L[ACS.i]); ACS.el0 = Math.min(.999, p) * ACS.D; ACS.t0 = performance.now(); }
   });
 }
-addEventListener('popstate', () => { if (ACS.on) acClose(true); }, true);
 addEventListener('keydown', e => { if (!ACS.on) return; if (e.key === 'Escape') acClose(); if (e.key === 'ArrowRight') acShow(ACS.i + 1); if (e.key === 'ArrowLeft') acShow(ACS.i - 1); });
 // L'appli passe en arrière-plan : les actus se mettent en pause (et la voix se tait).
 document.addEventListener('visibilitychange', () => { if (document.hidden && ACS.on) acPause(true); });

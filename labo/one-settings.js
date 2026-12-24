@@ -33,14 +33,16 @@ async function osSaveApp(patch) {
 }
 // La version de cette page, écrite à la construction. Une appli restée ouverte en arrière-plan ne se recharge jamais seule :
 // au retour dans l'appli (et 4 s après l'ouverture), on regarde la version en ligne. Plus récente : on recharge, une seule fois
-// par version, et jamais quand une page est ouverte, qu'on filme ou qu'on écrit (même règle que le changement de jour).
+// par version, et jamais quand une page est ouverte, qu'une séance est en cours, qu'on filme ou qu'on écrit. Jamais sous le doigt
+// non plus : l'écran déjà touché depuis l'ouverture ou depuis le retour, ce sera pour la fois d'après.
 const OS_VER = '@@VER@@'; let OS_CHK = 0;
 async function osFresh() {
+  if (window.TNR_COPIE) return TNR_COPIE.fresh();   // la copie pour téléphone a sa propre règle (labo/copie/copie.js)
   if (document.hidden || !/^\d+$/.test(OS_VER) || Date.now() - OS_CHK < 6e4) return; OS_CHK = Date.now();
   try {
     const v = ((await (await fetch('./sw.js', {cache: 'no-store'})).text()).match(/recup-v(\d+)/) || [])[1];
     if (!v || +v <= +OS_VER || localStorage.getItem('tnr-maj') === v) return;
-    if (S.sheet || (P.stack.length && !P.live) || LIVE.stream || document.activeElement?.matches?.('input, textarea, select')) { OS_CHK = 0; return; }
+    if (USE_T > IN_T || S.sheet || S.live || (P.stack.length && !P.live) || LIVE.stream || document.activeElement?.matches?.('input, textarea, select')) { OS_CHK = 0; return; }
     localStorage.setItem('tnr-maj', v); try { if (NOTE_T) noteFlush(); } catch (e) {} location.reload();
   } catch (e) {}
 }
@@ -76,9 +78,9 @@ function oneSettings() {
     ${appsSection()}
     <h2>Données et appli</h2><div class="list">
       <button class="row" data-osexport><span class="l">Exporter mes données<span class="hint">Un fichier avec toutes tes mesures, séances, plans, tests et réglages</span></span><span aria-hidden="true">›</span></button>
-      <button class="row" data-osupdate><span class="l">Mettre à jour l'appli<span class="hint">Recharge la toute dernière version${OS_VER ? ' · version actuelle ' + OS_VER : ''}</span></span><span aria-hidden="true">›</span></button></div>
+      <button class="row" data-osupdate><span class="l">Mettre à jour l'appli</span><span aria-hidden="true">›</span></button></div>
     ${window.RECUP_SIGNOUT ? `<div style="margin-top:16px"><button class="btn ghost" id="pf-signout">Se déconnecter</button></div>` : ''}
-    <p class="note">TNR Athletics${OS_VER ? ' · version ' + OS_VER : ''}</p>`;
+    <p class="note">${window.TNR_COPIE?.nom || 'TNR Athletics'}${OS_VER ? ' · version ' + OS_VER : ''}</p>`;
   }});
   if (window.RECUP_KEYS) try { connLoad(); } catch (e) {}
   try { notifLoad(); } catch (e) {}
@@ -90,7 +92,8 @@ document.addEventListener('click', async e => {
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 1)], {type: 'application/json'})); a.download = 'tnr-donnees-' + TODAY + '.json'; document.body.appendChild(a); a.click(); a.remove();
     toast('Fichier de tes données créé'); return;
   }
-  if (e.target.closest('[data-osupdate]')) { toast('Mise à jour…'); try { const r = await navigator.serviceWorker?.getRegistration(); await r?.update(); for (const k of await caches.keys()) await caches.delete(k); } catch (err) {} location.reload(); return; }
+  // Seulement ses propres réserves : avant, ce bouton vidait aussi celles des autres applis de la même adresse (TNR Famille…).
+  if (e.target.closest('[data-osupdate]')) { if (window.TNR_COPIE) { TNR_COPIE.update(); return; } toast('Mise à jour…'); try { const r = await navigator.serviceWorker?.getRegistration(); await r?.update(); for (const k of await caches.keys()) if (/^recup-/.test(k)) await caches.delete(k); } catch (err) {} location.reload(); return; }
 });
 document.addEventListener('change', e => {
   if (e.target.matches?.('[data-osai]')) { osSaveApp({ai: e.target.checked}); toast(e.target.checked ? 'IA activée' : 'IA coupée : l\'appli tourne sur son propre programme'); return; }
