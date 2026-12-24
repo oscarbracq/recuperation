@@ -366,11 +366,11 @@ setInterval(() => { const el = document.querySelector('#hm .wkb.wk-go'); if (el)
 // « Adapter la séance » et le rééquilibrage : retirés pour l'instant (demande d'Oscar, 19/12).
 try { adWrap = (kd, html) => html; } catch (e) {}
 try { balEx = () => []; } catch (e) {}
-// Équilibres sur 7 jours : ouverts par défaut, « Masquer » les ferme et le choix est gardé.
+// Équilibres sur 7 jours : ouverts par défaut, « Masquer » les ferme et le choix est gardé. L'équilibre des chaînes, lui, reste fermé.
 (() => { const K = 'tnr-fold-v220';
   let st = {}; try { st = JSON.parse(localStorage.getItem(K) || '{}'); } catch (e) {}
-  for (const k of ['bal', 'chain']) FOLD[k] = st[k] !== false;
-  document.addEventListener('click', e => { const b = e.target.closest?.('[data-fold]'); if (!b || !['bal', 'chain'].includes(b.dataset.fold)) return;
+  FOLD.bal = st.bal !== false;
+  document.addEventListener('click', e => { const b = e.target.closest?.('[data-fold]'); if (b?.dataset.fold !== 'bal') return;
     setTimeout(() => { st[b.dataset.fold] = !!FOLD[b.dataset.fold]; try { localStorage.setItem(K, JSON.stringify(st)); } catch (e) {} }, 0); });
 })();
 // Charge de pliométrie : les appuis du sprint comptent aussi (environ 1 appui tous les 2 m).

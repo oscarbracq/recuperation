@@ -389,7 +389,7 @@ const XNEWS = [
   ['Angles et mesures', 'Écrits sur la vidéo, ou posés par ton doigt.', 'data-xvid'],
   ['Tes max dans Force', 'Tous tes exercices, avec la salle et leur courbe.', 'data-xq="force"'],
   ['Max haltérophilie', 'Rangés dans Explosivité.', 'data-xq="explo"'],
-  ['Max qui suivent tes séances', 'Une série lourde propose un nouveau max : tu choisis.', 'data-xq="force"'],
+  ['Max qui suivent tes séances', 'Une série plus lourde monte ton max, et tes charges suivent.', 'data-xq="force"'],
   ['Test de mobilité', '10 positions faciles, chacune avec sa petite vidéo.', 'data-xo="mbf"'],
   ['Voix coupée', 'Des bips seulement. Un bouton la rallume.', ''],
   ['Prochain test', 'Le bon test, le bon jour, au bon endroit.', 'data-xplan'],

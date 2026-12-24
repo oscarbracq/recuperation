@@ -13,9 +13,20 @@ const pdList = () => Array.isArray(S.tset?.point) ? S.tset.point : [];
 const pdLast = () => pdList()[0] || null;
 // Depuis le dernier point : 7 jours au moins, 28 au plus. Le tout premier : les 14 derniers jours.
 function pdFrom() { const l = pdLast(), a = l ? addDays(l.date, 1) : addDays(TODAY, -13), min = addDays(TODAY, -27), max = addDays(TODAY, -6); return a < min ? min : a > max ? max : a; }
-// Le petit point sur le bouton : le dimanche tant qu'il n'est pas fait, ou après 4 semaines sans.
-function pdDue() { const l = pdLast(), n = l ? daysBetween(l.date, TODAY) : 99; return (dow(TODAY) === 0 && n >= 6) || (!!l && n >= 28); }
-function pointChip() { return `<button type="button" class="seachip" data-point aria-label="Point du dimanche : réadapter la planification"><span>Point</span><b>du dimanche</b>${pdDue() ? '<i class="pddot" aria-hidden="true"></i>' : ''}</button>`; }
+// La pastille : le dimanche, tant que le point du jour n'est pas fait.
+const pdDue = () => dow(TODAY) === 0 && !!S.tsetReady && pdLast()?.date !== TODAY;
+// Le bouton : dans le questionnaire (« + »), à côté de « Santé mentale » (demande d'Oscar, 24 décembre). Il n'est plus dans Séances.
+document.querySelector('#sheet header')?.insertAdjacentHTML('afterbegin', `<button type="button" class="sh-men sh-pt" data-sh-point hidden aria-label="Point du dimanche : réadapter la planification" title="Point du dimanche"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M8 3v4M16 3v4M3.5 10h17M9 15.2l2.2 2.1 4-4.1"/></svg><span>Point du<br>dimanche</span></button>`);
+const shPt = () => { const b = document.querySelector('[data-sh-point]'); if (!b) return; b.hidden = S.sheet?.kind !== 'note'; b.classList.toggle('due', pdDue()); };
+const openSheetPt = openSheet; openSheet = function () { const r = openSheetPt.apply(this, arguments); shPt(); return r; };
+// Muscu par défaut ; Sprint s'il vient d'une page réglée sur Sprint. « Les deux » reste à un toucher.
+const pdSide = () => [...document.querySelectorAll('[data-tkind="track"][aria-pressed="true"]')].some(b => b.checkVisibility ? b.checkVisibility() && b.getBoundingClientRect().left >= 0 && b.getBoundingClientRect().left < innerWidth : false) ? 'track' : 'gym';
+document.addEventListener('click', e => { if (!e.target.closest?.('[data-sh-point]')) return; e.preventDefault(); e.stopPropagation(); const who = pdSide();
+  (async () => { try { await noteFlush(); } catch (er) {} closeSheet(); setTimeout(() => pointOpen('', who), 280); })(); }, true);
+// La notification du dimanche (./?q=point) ouvre directement la page.
+function pdAuto() { const t = setInterval(() => { if (!S.app || !S.tsetReady || window.TNR_SPLASH_ON || document.getElementById('splash')) return; clearInterval(t); if (S.sheet) closeSheet(); setTimeout(() => pointOpen('', 'gym'), 280); }, 250); }
+navigator.serviceWorker?.addEventListener('message', e => { if (/[?&]q=point/.test(e.data?.open || '')) pdAuto(); });
+if (new URLSearchParams(location.search).get('q') === 'point') { history.replaceState(history.state, '', location.pathname); pdAuto(); }
 
 /* ---------- ce qui part : toute la semaine, en texte ---------- */
 const pdN = (v, d = 0) => v == null || v === '' || Number.isNaN(+v) ? '-' : fx(+v, d);
@@ -386,7 +397,7 @@ function pdHist() {
 }
 function pdHtml() {
   if (PD.res) return `<div class="pd">${pdResHtml()}</div>`;
-  const seg = `<div class="seg" role="group" aria-label="Ce qu'il réadapte">${[['all', 'Les deux'], ['gym', 'Muscu'], ['track', 'Sprint']].map(([v, l]) => `<button type="button" data-pdwho="${v}" aria-pressed="${PD.who === v}">${l}</button>`).join('')}</div>`;
+  const seg = `<div class="seg" role="group" aria-label="Ce qu'il réadapte">${[['gym', 'Muscu'], ['track', 'Sprint'], ['all', 'Les deux']].map(([v, l]) => `<button type="button" data-pdwho="${v}" aria-pressed="${PD.who === v}">${l}</button>`).join('')}</div>`;
   return `<div class="pd"><div class="card"><span class="eyebrow">1 · Ma semaine</span>${seg}
       <label class="ctf"><span>Quelque chose à lui dire ?</span><textarea data-pdk="say" rows="2" placeholder="ex. mollet dur jeudi, examens la semaine prochaine">${esc(PD.say)}</textarea></label>
       <button type="button" class="btn" style="width:100%;margin-top:12px" data-pdcopy>${PD.sent ? 'Copiée · copier encore' : 'Copier ma semaine'}</button>
@@ -398,7 +409,7 @@ function pdHtml() {
       ${PD.err ? `<p class="pdz" role="alert">${esc(PD.err)}</p>` : ''}</div>
     ${pdHist()}</div>`;
 }
-function pointOpen(txt) { PD.txt = ''; PD.undo = false; if (txt) { PD.paste = txt; pdParse(txt); } openPane({title: 'Point du dimanche', side: true, render: pdHtml}); }
+function pointOpen(txt, who) { if (!PD.sent && !PD.res) PD.who = who || (txt ? 'all' : 'gym'); PD.txt = ''; PD.undo = false; if (txt) { PD.paste = txt; pdParse(txt); } openPane({title: 'Point du dimanche', side: true, render: pdHtml}); }
 const pdTop = () => requestAnimationFrame(() => { const el = document.querySelector('.pd')?.closest('.pane-b, .sheet, [data-scroll], .pane') || null; if (el) el.scrollTop = 0; });
 let PD_T = 0;
 document.addEventListener('input', e => { const k = e.target.dataset?.pdk; if (!k) return; PD[k] = e.target.value; if (k !== 'paste') return; clearTimeout(PD_T); PD_T = setTimeout(() => { pdParse(PD.paste); if (PD.res || PD.err) paneRender(); if (PD.res) pdTop(); }, 260); });

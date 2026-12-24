@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=tnr">
 <link rel="preload" href="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" as="script">
 <link rel="preload" href="db.427c306aef.js" as="script">
-<link rel="preload" href="app.c41208cd8a.js" as="script">
+<link rel="preload" href="app.7ffaee575e.js" as="script">
 <style>
 body{margin:0}
 img{max-width:100%}
@@ -94,7 +94,7 @@ var iv = setInterval(function () { var l = document.getElementById('login'), s =
 })();</script>
 <div id="login" hidden><form><img class="logo" src="icon-192.png?v=tnr" alt="TNR Athletics"><h1 style="margin:0">TNR Athletics</h1><input name="email" type="email" required autocomplete="email" placeholder="ton e-mail"><input name="password" type="password" required autocomplete="current-password" placeholder="ton mot de passe"><button class="btn" type="submit">Se connecter</button><p class="msg"></p><button class="link" type="button" style="background:none;border:0;color:var(--fg2);font:inherit;font-size:.8125rem;text-decoration:underline">Pas encore de mot de passe ? Recevoir un lien par mail</button></form></div>
 <div id="setpw" hidden><form><img class="logo" src="icon-192.png?v=tnr" alt="TNR Athletics"><h1 style="margin:0;font-size:1.375rem">Choisis ton mot de passe</h1><p class="small muted" style="margin:0">Pour ouvrir l'appli sur n'importe quel navigateur avec <b class="who"></b>.</p><input name="password" type="password" autocomplete="new-password" placeholder="nouveau mot de passe"><button class="btn" type="submit">Enregistrer</button><p class="msg"></p><button class="later" type="button" style="background:none;border:0;color:var(--fg2);font:inherit;font-size:.8125rem">Plus tard</button></form></div><title>TNR Athletics</title>
-<link rel="stylesheet" href="app.da48aa8c55.css" data-app>
+<link rel="stylesheet" href="app.d127f01ec3.css" data-app>
 <div class="aura" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
 <div id="mod-home" class="mod"><section id="home-view"></section></div>
 <div id="mod-X" class="mod" hidden><div class="wrap"><section id="x-view"></section></div></div>
@@ -169,11 +169,11 @@ try { return !S.sheet && !P.stack.length && !S.live && !LIVE.stream && !(typeof 
 function touche(t) { try { return USE_T > t; } catch (e) { return false; } }
 function neuve() {
 return caches.keys().then(function (K) { return Promise.all(K.filter(function (k) { return /^recup-/.test(k); }).map(function (k) { return caches.open(k).then(function (c) { return c.match('./prete.json'); }).then(function (r) { return r && r.json(); }); })); })
-.then(function (L) { L = L.filter(Boolean).sort(function (a, b) { return b.t - a.t; }); return !!L.length && L[0].m !== 'e58a801159'; }).catch(function () { return false; });
+.then(function (L) { L = L.filter(Boolean).sort(function (a, b) { return b.t - a.t; }); return !!L.length && L[0].m !== 'f2c4195d1e'; }).catch(function () { return false; });
 }
 function prete(w) { return new Promise(function (ok) { if (w.state === 'installed' || w.state === 'redundant' || w.state === 'activated') return ok(); w.addEventListener('statechange', function f() { if (w.state !== 'installing') { w.removeEventListener('statechange', f); ok(); } }); }); }
 window.TNR_LEGER = {
-en: './en.c2564e4385.js',
+en: './en.85db0d0720.js',
 fresh: function () {
 if (document.hidden) return;
 var t = Date.now(), loin = parti && t - parti > 60000; parti = 0;
@@ -222,6 +222,6 @@ setTimeout(function () { if (r.active) r.active.postMessage('menage'); }, 8000);
 })();</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" defer data-app></script>
 <script src="db.427c306aef.js" defer data-app></script>
-<script src="app.c41208cd8a.js" defer data-app></script>
+<script src="app.7ffaee575e.js" defer data-app></script>
 </body>
 </html>

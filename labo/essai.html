@@ -2728,6 +2728,8 @@ canvas.vbar{position:absolute;inset:0;width:100%;height:100%;pointer-events:none
 .one-hmen,.one-hcap{display:none!important}
 /* v205 · Santé mentale : petit carré en haut à gauche du questionnaire, en face de la croix. */
 .sheet header .sh-men{grid-column:1;grid-row:1;justify-self:start;position:relative;width:46px;height:46px;border-radius:16px;display:grid;place-items:center;align-content:center;gap:2px;background:var(--card2,#2c2c2e);color:var(--fg);font:inherit;font-size:.5rem;font-weight:800;line-height:1.05;letter-spacing:0;text-align:center;border:0;padding:0}
+.sheet header .sh-pt{margin-left:52px}
+@media (max-width:699px){#sheet header:has(.sh-pt:not([hidden])){grid-template-columns:auto 1fr auto}#sheet header:has(.sh-pt:not([hidden])) #sheet-title{padding:0 8px 0 12px;text-align:center;text-wrap:balance;font-size:.9375rem;line-height:1.25}}
 .sheet header .sh-men[hidden]{display:none}
 .sheet header .sh-men svg{color:var(--blue,#0a84ff)}
 .sheet header .sh-men:active{transform:scale(.92)}
@@ -2976,7 +2978,7 @@ html.one :is(#f-view,.gv-f-view,#t-view,.gv-t-view,#v-today,.gv-v-today)>header.
 .gkc{display:grid;grid-template-columns:48px 1fr 48px;align-items:center;margin-top:16px;text-align:center}.gkc button{display:grid;place-items:center;width:48px;height:48px;padding:0;border:0;border-radius:50%;background:var(--card2);color:var(--fg);cursor:pointer}.gkc button:disabled{opacity:.3}.gkc svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}.gkc b{display:block;font:700 2rem/1.1 var(--display);letter-spacing:-.03em;font-variant-numeric:tabular-nums}.gkc span{font-size:.875rem;color:var(--fg2)}
 .gkr{display:grid;gap:8px;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}.gkr span{display:flex;justify-content:space-between;color:var(--fg2)}.gkr b{color:var(--fg);font-variant-numeric:tabular-nums}
 .fdj{display:block;width:100%;margin-top:14px;padding:12px 0 4px;border:0;border-top:1px solid var(--line);background:none;color:var(--fg);font:inherit;text-align:left;cursor:pointer}.fdj .t{display:flex;align-items:baseline;justify-content:space-between;font-weight:600}.fdj b{font:700 1.75rem/1.1 var(--display);letter-spacing:-.03em;color:var(--c);font-variant-numeric:tabular-nums}.fdj b small{font-size:.55em;margin-left:1px}.fdj .bar{display:block;height:8px;margin-top:8px;border-radius:4px;background:var(--card2);overflow:hidden}.fdj .bar i{display:block;height:100%;border-radius:4px;background:var(--c);transition:width .9s cubic-bezier(.32,.72,0,1)}
-.efh{gap:8px}.efh .rings{width:100%;max-width:440px;margin:0 auto}.efh .efr{font-size:1rem!important;letter-spacing:0!important}.efh .main .efr{font-size:1.5rem!important}.efh .ringbtn>span small{min-height:1.35em}.pcside{display:flex;flex-direction:column;gap:12px}.pc .pcside{align-self:start}.pcside>*{margin:0!important}
+.efh{gap:8px}.efh .target{width:100%;margin-top:6px}.efh .rings{width:100%;max-width:440px;margin:0 auto}.efh .efr{font-size:1rem!important;letter-spacing:0!important}.efh .main .efr{font-size:1.5rem!important}.efh .ringbtn>span small{min-height:1.35em}.pcside{display:flex;flex-direction:column;gap:12px}.pc .pcside{align-self:start}.pcside>*{margin:0!important}
 .qfeel{display:flex;align-items:center;gap:16px;width:100%;margin-top:16px;padding:14px 16px;border:0;border-radius:20px;background:var(--card);color:var(--fg);font:inherit;text-align:left;cursor:pointer}.qfeel .w{position:relative;flex:none;width:96px;height:96px}.qfeel .w svg{width:100%;height:100%;display:block}.qfeel .w b{position:absolute;inset:0;display:grid;place-content:center;grid-auto-flow:column;align-items:baseline;font:700 1.5rem/1 var(--display);letter-spacing:-.03em;font-variant-numeric:tabular-nums}.qfeel .w small{font-size:.55em;margin-left:1px}.qfeel .l{font:700 1.25rem/1.2 var(--display)}
 .rptop .nd{margin-top:6px!important;font-size:.875rem!important}.rpk .t em.g{width:3px;margin-left:-1.5px;background:var(--fg)}
 .rpday .daynav{grid-template-columns:44px 1fr 44px}.rpday .daynav b{font:700 1.75rem/1.2 var(--display);letter-spacing:-.03em}.rpday .daynav button:disabled{opacity:.35}.rpday .daynav button{display:grid;place-items:center;padding:0;width:44px;height:44px;border-radius:50%;color:var(--fg);background:color-mix(in srgb,var(--card) 60%,transparent)}
@@ -3003,7 +3005,6 @@ html.one.one-x #one-top::before,html.one.one-xm #one-top::before{opacity:var(--x
 
 /* ---------- le point du dimanche ---------- */
 .seachip{position:relative}
-.pddot{position:absolute;top:7px;right:8px;width:7px;height:7px;border-radius:50%;background:var(--one-c,var(--accent))}
 .pd{padding-top:14px}
 .pd .seg{margin:10px 0 0}
 .pd textarea{font:inherit;font-weight:500;color:var(--fg);background:var(--card2);border:0;border-radius:10px;padding:10px 12px;width:100%;box-sizing:border-box;resize:vertical}
@@ -3145,7 +3146,8 @@ html.one[data-theme="light"] .sefull .sheet-card{--bg:#000;--card:#1C1C1E;--card
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="../supabase-db.js?v=70"></script>
 
-<script>const $ = s => document.querySelector(s);
+<script>
+const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* v237 · The phone used to freeze because the same small sums (dates, sessions of a day, recovery…) were done again
    thousands of times for one page. PASS remembers a result while ONE page is being built, and forgets it right after:
@@ -6097,7 +6099,6 @@ function vToday() {
         </div>
         ${F ? `<button type="button" class="fdj" data-recsc="${kF}" style="--c:${ZCOL[zF]}"><span class="t"><span>Forme du jour</span><b class="num">${F.score}<small>%</small></b></span><span class="bar"><i style="width:${F.score}%"></i></span></button>` : ''}
         <div class="state"><p class="small muted" style="width:100%;text-align:center">${F && F.rec == null ? 'Sans ta montre pour l\'instant' : F && F.feel == null && !past ? 'Sans ton ressenti pour l\'instant' : ZONE_SUB[zF]}</p></div>
-        <div class="target"><span class="eyebrow">${high ? 'Jour d\'entraînement' : 'Jour de récupération'} · objectif d'effort</span><b>${tgt.lvl[2]} <span class="muted">· ${tgt.lvl[0]} à ${tgt.lvl[1]} sur 21</span></b><div class="effbar">${EFFORT.map(([a, b, n]) => `<span class="${n === tgt.lvl[2] ? 'on' : ''}" style="flex:${b - a}">${b - a < 4 && !isPC() ? n.slice(0, 3) : n}</span>`).join('')}</div>${effScale(effT)}</div>
       </article>
       ${past ? '' : coachRecovery(rec, tgt, kG)}${!past && typeof xMatin === 'function' ? xMatin() : ''}
       ${recParts(kG)}${sleepParts(kG)}${past ? '' : effortParts()}
@@ -8798,8 +8799,8 @@ function rmOf(ex, side = '', g = curGym()) {
   const t = rmTest(ex, side, g) || (side ? rmTest(ex, '', g) : null), mg = machineEx(ex) ? g : null;
   // His test, unless the sets he did after it show a higher max: the max follows his progress.
   if (t) { const no = S.tset?.rmNo?.[ex + side + (mg ? '@' + mg : '')] || '', up = bestE1rm(ex, g, no > (t.date || '') ? no : t.date, true);
-    // Only sets of 5 reps or fewer can beat a test, and never by more than 15 % (a typing mistake): see labo/one-max.js.
-    return up > +t.kg && up <= +t.kg * 1.15 ? {kg: up, src: 'auto', since: t.date, g: mg} : {kg: +t.kg, src: t.est ? 'auto' : 'test', date: t.date, g: mg}; }
+    // Only sets of 5 reps or fewer can beat a test. What he wrote is believed, however high (Oscar, 24 décembre): see labo/one-max.js.
+    return up > +t.kg ? {kg: up, src: 'auto', since: t.date, g: mg} : {kg: +t.kg, src: t.est ? 'auto' : 'test', date: t.date, g: mg}; }
   const a = bestE1rm(ex, g); return a ? {kg: a, src: 'auto', g: mg} : null;
 }
 // % of the max for a number of reps at an RPE (reps in reserve = 10 − RPE), the same Epley curve as the estimate.
@@ -9173,8 +9174,8 @@ function exHistory(id, g = curGym()) {
   return out.length ? out : lost;
 }
 // The max estimated from his sets: reps + reps in reserve (from the RPE noted, 10 − RPE), Epley. Sets of 5 reps or
-// fewer are the reliable ones (the estimate drifts above that: Reynolds et al. 2006), so they win when there are some;
-// otherwise sets up to 12 reps are used. from: only the sets done after that day (after a test).
+// fewer are the reliable ones (the estimate drifts above that: Reynolds et al. 2006): only they can beat a test (strict).
+// Without a test, the best set up to 12 reps counts too, so an old short set never holds the max down. from: only the sets done after that day (after a test).
 // Les répétitions en réserve comptées dans le max : 4 au plus. Plus loin de l'échec, ce qu'on note devient flou (Zourdos et al. 2016).
 // Un « RPE » de 1 à 3 (gardé aussi comme 7 à 9 en réserve) est presque toujours un RIR écrit dans la mauvaise case : il ne gonfle jamais le max.
 const rirOf = s => { const n = v => v !== undefined && v !== null && v !== '' && !isNaN(+v) ? +v : null, rir = n(s.rir), rpe = n(s.rpe); const r = rir ?? (rpe != null ? 10 - rpe : 0); return r > 6 ? 0 : Math.max(0, Math.min(4, r)); };
@@ -9185,7 +9186,7 @@ function bestE1rm(id, g = curGym(), from = '', strict = false) {
     const v = e1rm(kg, r + rirOf(s));
     if (r <= 5) lo = Math.max(lo, v); else if (r <= 12) hi = Math.max(hi, v);
   }
-  return strict ? lo : lo || hi;
+  return strict ? lo : Math.max(lo, hi);
 }
 // The RPE aimed at for a set (n = set number, from 0): written in the plan (rpe, rir, « 2 en réserve », « RPE 8 »,
 // « 70 % de ton effort »), else the RPE that the % and the reps give (Epley, like the max). Null when nothing says it.
@@ -10572,7 +10573,7 @@ function tSessions() {
   const row = p => `<button class="rowbtn" data-tplanv="${p.id}"><span><b>${esc(p.name)}</b><span class="meta">${p.title ? esc(p.title) + ' · ' : ''}${estMin(p)} min${!p.title && p.desc ? ' · ' + esc(dTx(p.desc)) : ''}${caledOn(caleRef(p)).length ? ' · calée' : ''}</span></span>${ICON.chev}</button>`;
   return `
     <header class="top"><div class="sub">Programmes et séances</div><h1>Séances</h1></header>
-    <div class="sechipw">${seasonChip()}${typeof pointChip === 'function' ? pointChip() : ''}${typeof coachChip === 'function' ? coachChip() : ''}</div>
+    <div class="sechipw">${seasonChip()}${typeof coachChip === 'function' ? coachChip() : ''}</div>
     <div class="seg" role="group" aria-label="Type">${[['gym', 'Musculation'], ['track', 'Sprint']].map(([v, l]) => `<button data-tkind="${v}" aria-pressed="${k === v}">${l}</button>`).join('')}</div>
     ${sesBoard(k)}
     <button class="btn ghost" style="margin-top:16px;width:100%" data-tnew>+ Créer une séance</button>
@@ -10780,9 +10781,9 @@ function chainCard(st) {
   const R = P.map(x => { const [f, s] = x.b && C[x.b] > C[x.a] ? [x.b, x.a] : [x.a, x.b], r = x.b && C[x.b] ? C[x.a] / C[x.b] : null, off = r != null && x.lo != null && (r < x.lo || r > x.hi);
       return [off, `<details class="cpair"><summary>${bar(f)}${s ? bar(s) : ''}${r != null ? `<p class="small" style="margin:2px 0 0">${esc(x.a.replace(' (haut du corps)', ''))} / ${esc(x.b.replace(' (haut du corps)', '').toLowerCase())} <b>${fx(r, 2)}</b>${x.lo != null ? ` · <em class="${off ? 'bad' : 'ok'}">${off ? 'à rééquilibrer' : 'correct'}</em>` : ''} <span class="o">· détails</span></p>` : `<p class="small muted" style="margin:2px 0 0">Chaîne de stabilité, sans antagoniste <span class="o">· détails</span></p>`}</summary>
         <p class="small">${esc(CHAIN_TXT[f])}</p>${s ? `<p class="small">${esc(CHAIN_TXT[s])}</p>` : ''}${x.a === 'Latérale' ? '<p class="small muted">Pas de norme : la chaîne latérale compte 5 muscles contre 1. Compare-la à toi-même d\'une période à l\'autre.</p>' : ''}${x.lo != null ? `<p class="small muted">Repère : entre ${fx(x.lo, 2)} et ${x.hi > 50 ? 'plus' : fx(x.hi, 1)}.</p>` : ''}</details>`]; });
-  // Fermé par défaut : seules les paires à rééquilibrer restent affichées ; « Détail » montre toutes les chaînes.
-  const on = R.filter(r => r[0]), rest = R.filter(r => !r[0]);
-  return `<div class="card balc"><div class="chead"><span class="eyebrow">Équilibre des chaînes · ${GRAN_TXT[S.mgran || 'week']}</span>${rest.length ? foldBtn('chain') : ''}</div>${on.map(r => r[1]).join('')}${foldBox('chain', '<p class="small muted" style="margin:4px 0 6px">Chaque chaîne face à son antagoniste, de la paire la plus chargée à la moins chargée.</p>' + rest.map(r => r[1]).join(''))}</div>`.replace(/<p class="small muted"/g, '<p data-tip="1" class="small muted"');
+  // Fermé à chaque ouverture : rien que le titre, « Détail » montre tout, les paires à rééquilibrer d'abord (Oscar, 24 décembre).
+  const L = [...R.filter(r => r[0]), ...R.filter(r => !r[0])];
+  return `<div class="card balc"><div class="chead"><span class="eyebrow">Équilibre des chaînes · ${GRAN_TXT[S.mgran || 'week']}</span>${foldBtn('chain')}</div>${foldBox('chain', '<p class="small muted" style="margin:4px 0 6px">Chaque chaîne face à son antagoniste.</p>' + L.map(r => r[1]).join(''))}</div>`.replace(/<p class="small muted"/g, '<p data-tip="1" class="small muted"');
 }
 function tBody() {
   const st = musPer(), bal = musBalance(st), v = Object.fromEntries(st.map(x => [x.k, x]));
@@ -18277,7 +18278,7 @@ async function osSaveApp(patch) {
 // au retour dans l'appli (et 4 s après l'ouverture), on regarde la version en ligne. Plus récente : on recharge, une seule fois
 // par version, et jamais quand une page est ouverte, qu'une séance est en cours, qu'on filme ou qu'on écrit. Jamais sous le doigt
 // non plus : l'écran déjà touché depuis l'ouverture ou depuis le retour, ce sera pour la fois d'après.
-const OS_VER = '238'; let OS_CHK = 0;
+const OS_VER = '239'; let OS_CHK = 0;
 async function osFresh() {
   if (window.TNR_LEGER) return TNR_LEGER.fresh();   // l'appli en ligne a sa propre règle (labo/leger/leger.js) ; la suite sert aux pages d'essai
   if (document.hidden || !/^\d+$/.test(OS_VER) || Date.now() - OS_CHK < 6e4) return; OS_CHK = Date.now();
@@ -20142,11 +20143,11 @@ setInterval(() => { const el = document.querySelector('#hm .wkb.wk-go'); if (el)
 // « Adapter la séance » et le rééquilibrage : retirés pour l'instant (demande d'Oscar, 19/12).
 try { adWrap = (kd, html) => html; } catch (e) {}
 try { balEx = () => []; } catch (e) {}
-// Équilibres sur 7 jours : ouverts par défaut, « Masquer » les ferme et le choix est gardé.
+// Équilibres sur 7 jours : ouverts par défaut, « Masquer » les ferme et le choix est gardé. L'équilibre des chaînes, lui, reste fermé.
 (() => { const K = 'tnr-fold-v220';
   let st = {}; try { st = JSON.parse(localStorage.getItem(K) || '{}'); } catch (e) {}
-  for (const k of ['bal', 'chain']) FOLD[k] = st[k] !== false;
-  document.addEventListener('click', e => { const b = e.target.closest?.('[data-fold]'); if (!b || !['bal', 'chain'].includes(b.dataset.fold)) return;
+  FOLD.bal = st.bal !== false;
+  document.addEventListener('click', e => { const b = e.target.closest?.('[data-fold]'); if (b?.dataset.fold !== 'bal') return;
     setTimeout(() => { st[b.dataset.fold] = !!FOLD[b.dataset.fold]; try { localStorage.setItem(K, JSON.stringify(st)); } catch (e) {} }, 0); });
 })();
 // Charge de pliométrie : les appuis du sprint comptent aussi (environ 1 appui tous les 2 m).
@@ -23307,9 +23308,20 @@ const pdList = () => Array.isArray(S.tset?.point) ? S.tset.point : [];
 const pdLast = () => pdList()[0] || null;
 // Depuis le dernier point : 7 jours au moins, 28 au plus. Le tout premier : les 14 derniers jours.
 function pdFrom() { const l = pdLast(), a = l ? addDays(l.date, 1) : addDays(TODAY, -13), min = addDays(TODAY, -27), max = addDays(TODAY, -6); return a < min ? min : a > max ? max : a; }
-// Le petit point sur le bouton : le dimanche tant qu'il n'est pas fait, ou après 4 semaines sans.
-function pdDue() { const l = pdLast(), n = l ? daysBetween(l.date, TODAY) : 99; return (dow(TODAY) === 0 && n >= 6) || (!!l && n >= 28); }
-function pointChip() { return `<button type="button" class="seachip" data-point aria-label="Point du dimanche : réadapter la planification"><span>Point</span><b>du dimanche</b>${pdDue() ? '<i class="pddot" aria-hidden="true"></i>' : ''}</button>`; }
+// La pastille : le dimanche, tant que le point du jour n'est pas fait.
+const pdDue = () => dow(TODAY) === 0 && !!S.tsetReady && pdLast()?.date !== TODAY;
+// Le bouton : dans le questionnaire (« + »), à côté de « Santé mentale » (demande d'Oscar, 24 décembre). Il n'est plus dans Séances.
+document.querySelector('#sheet header')?.insertAdjacentHTML('afterbegin', `<button type="button" class="sh-men sh-pt" data-sh-point hidden aria-label="Point du dimanche : réadapter la planification" title="Point du dimanche"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M8 3v4M16 3v4M3.5 10h17M9 15.2l2.2 2.1 4-4.1"/></svg><span>Point du<br>dimanche</span></button>`);
+const shPt = () => { const b = document.querySelector('[data-sh-point]'); if (!b) return; b.hidden = S.sheet?.kind !== 'note'; b.classList.toggle('due', pdDue()); };
+const openSheetPt = openSheet; openSheet = function () { const r = openSheetPt.apply(this, arguments); shPt(); return r; };
+// Muscu par défaut ; Sprint s'il vient d'une page réglée sur Sprint. « Les deux » reste à un toucher.
+const pdSide = () => [...document.querySelectorAll('[data-tkind="track"][aria-pressed="true"]')].some(b => b.checkVisibility ? b.checkVisibility() && b.getBoundingClientRect().left >= 0 && b.getBoundingClientRect().left < innerWidth : false) ? 'track' : 'gym';
+document.addEventListener('click', e => { if (!e.target.closest?.('[data-sh-point]')) return; e.preventDefault(); e.stopPropagation(); const who = pdSide();
+  (async () => { try { await noteFlush(); } catch (er) {} closeSheet(); setTimeout(() => pointOpen('', who), 280); })(); }, true);
+// La notification du dimanche (./?q=point) ouvre directement la page.
+function pdAuto() { const t = setInterval(() => { if (!S.app || !S.tsetReady || window.TNR_SPLASH_ON || document.getElementById('splash')) return; clearInterval(t); if (S.sheet) closeSheet(); setTimeout(() => pointOpen('', 'gym'), 280); }, 250); }
+navigator.serviceWorker?.addEventListener('message', e => { if (/[?&]q=point/.test(e.data?.open || '')) pdAuto(); });
+if (new URLSearchParams(location.search).get('q') === 'point') { history.replaceState(history.state, '', location.pathname); pdAuto(); }
 
 /* ---------- ce qui part : toute la semaine, en texte ---------- */
 const pdN = (v, d = 0) => v == null || v === '' || Number.isNaN(+v) ? '-' : fx(+v, d);
@@ -23680,7 +23692,7 @@ function pdHist() {
 }
 function pdHtml() {
   if (PD.res) return `<div class="pd">${pdResHtml()}</div>`;
-  const seg = `<div class="seg" role="group" aria-label="Ce qu'il réadapte">${[['all', 'Les deux'], ['gym', 'Muscu'], ['track', 'Sprint']].map(([v, l]) => `<button type="button" data-pdwho="${v}" aria-pressed="${PD.who === v}">${l}</button>`).join('')}</div>`;
+  const seg = `<div class="seg" role="group" aria-label="Ce qu'il réadapte">${[['gym', 'Muscu'], ['track', 'Sprint'], ['all', 'Les deux']].map(([v, l]) => `<button type="button" data-pdwho="${v}" aria-pressed="${PD.who === v}">${l}</button>`).join('')}</div>`;
   return `<div class="pd"><div class="card"><span class="eyebrow">1 · Ma semaine</span>${seg}
       <label class="ctf"><span>Quelque chose à lui dire ?</span><textarea data-pdk="say" rows="2" placeholder="ex. mollet dur jeudi, examens la semaine prochaine">${esc(PD.say)}</textarea></label>
       <button type="button" class="btn" style="width:100%;margin-top:12px" data-pdcopy>${PD.sent ? 'Copiée · copier encore' : 'Copier ma semaine'}</button>
@@ -23692,7 +23704,7 @@ function pdHtml() {
       ${PD.err ? `<p class="pdz" role="alert">${esc(PD.err)}</p>` : ''}</div>
     ${pdHist()}</div>`;
 }
-function pointOpen(txt) { PD.txt = ''; PD.undo = false; if (txt) { PD.paste = txt; pdParse(txt); } openPane({title: 'Point du dimanche', side: true, render: pdHtml}); }
+function pointOpen(txt, who) { if (!PD.sent && !PD.res) PD.who = who || (txt ? 'all' : 'gym'); PD.txt = ''; PD.undo = false; if (txt) { PD.paste = txt; pdParse(txt); } openPane({title: 'Point du dimanche', side: true, render: pdHtml}); }
 const pdTop = () => requestAnimationFrame(() => { const el = document.querySelector('.pd')?.closest('.pane-b, .sheet, [data-scroll], .pane') || null; if (el) el.scrollTop = 0; });
 let PD_T = 0;
 document.addEventListener('input', e => { const k = e.target.dataset?.pdk; if (!k) return; PD[k] = e.target.value; if (k !== 'paste') return; clearTimeout(PD_T); PD_T = setTimeout(() => { pdParse(PD.paste); if (PD.res || PD.err) paneRender(); if (PD.res) pdTop(); }, 260); });
@@ -24059,8 +24071,9 @@ function xrPts(id, g, side = '') {
 }
 // Le max à afficher : le dernier vrai test, ou plus haut si une série faite depuis le dépasse.
 function xrNow(id, g, side = '') {
-  const P = xrPts(id, g, side), t0 = P.filter(x => x.ok).at(-1), e = P.filter(x => x.est).at(-1), t = e && (!t0 || e.d >= t0.d) ? e : t0, no = S.tset?.rmNo?.[xrKey(id, g, side)] || '', up = P.filter(x => !x.ok && !x.est && x.d > no && (!t || x.d > t.d && x.v <= t.v * 1.15)).sort((a, b) => b.v - a.v)[0], m = t && up ? (up.v > t.v ? up : t) : t || up; if (m) return m;
-  const a = xrBg(id) || side ? 0 : bestE1rm(id, g); return a ? {d: '', v: Math.round(a * 2) / 2, ok: false, gym: g || null, s: 'séries de plus de 5 répétitions', far: true} : null;
+  const P = xrPts(id, g, side), t0 = P.filter(x => x.ok).at(-1), e = P.filter(x => x.est).at(-1), t = e && (!t0 || e.d >= t0.d) ? e : t0, no = S.tset?.rmNo?.[xrKey(id, g, side)] || '', up = P.filter(x => !x.ok && !x.est && x.d > no && (!t || x.d > t.d)).sort((a, b) => b.v - a.v)[0], m = t && up ? (up.v > t.v ? up : t) : t || up;
+  const a = xrBg(id) || side || t ? 0 : bestE1rm(id, g); if (m && !(a > m.v + .5)) return m;
+  return a ? {d: '', v: Math.round(a * 2) / 2, ok: false, gym: g || null, s: 'séries de plus de 5 répétitions', far: true} : null;
 }
 const xrLastGym = id => (tests().filter(t => t.type === '5rm' && t.ex === id && t.gym).at(-1) || exHistory(id, null).filter(x => x.gym).sort((a, b) => b.date.localeCompare(a.date))[0])?.gym || null;
 const xrWhere = (id, m) => m.gym || (m.d ? exHistory(id, null).find(x => x.date === m.d && x.gym)?.gym : null) || null;
@@ -24130,8 +24143,9 @@ document.addEventListener('click', e => {
 /* ================= Le max suit les séances (bêta v225, demande d'Oscar du 22 décembre) =================
    Une série lourde faite en séance peut remplacer un max, dans les deux sens, et les charges en % suivent :
    · plus haut : une série de 5 répétitions ou moins donne au moins 2,5 % de plus que le max (l'erreur courante d'un RM).
-     Les charges suivent tout de suite ; au-delà de + 15 %, c'est sans doute une faute de frappe : rien ne bouge sans son accord.
-   · plus bas : 2 séances de suite, séries notées RPE 9 ou plus, au moins 5 % sous le max. Une seule mauvaise séance ne suffit pas.
+     Le max et les charges suivent tout de suite, sans rien lui demander, quel que soit l'écart (Oscar, 24 décembre).
+   · plus bas : 2 séances de suite, séries notées RPE 9 ou plus, au moins 5 % sous le max suivi. Une seule mauvaise séance ne suffit pas.
+     Là seulement, l'appli demande avant de baisser.
    · sinon, rien ne change. La toile, elle, ne compte que les vrais tests. */
 const xmKey = (id, g) => id + (machineEx(id) && g ? '@' + g : '');
 function xmReview() {
@@ -24139,9 +24153,8 @@ function xmReview() {
   for (const l of logs()) if (l.kind === 'gym' && l.date >= from) for (const it of l.items || []) {
     const id = it.ex, g = machineEx(id) ? l.gym : null, k = xmKey(id, g), b = rm[k]; if (seen.has(k) || !b?.kg || exOf(id).u !== 'kg') continue; seen.add(k);
     const after = [b.date || '', no[k] || ''].sort().at(-1), L = xrLog(id, g).filter(x => x.d > after).sort((a, c) => a.d.localeCompare(c.d)); if (!L.length) continue;
-    const top = [...L].sort((a, c) => c.v - a.v)[0], two = L.filter(x => x.rpe >= 9).slice(-2);
-    if (top.v >= b.kg * 1.025) out.push({id, g, k, old: +b.kg, v: top.v, d: top.d, s: top.s, rpe: top.rpe, up: true, odd: top.v > b.kg * 1.15});
-    else if (two.length === 2 && two.every(x => x.v <= b.kg * .95)) { const m = Math.max(...two.map(x => x.v)); out.push({id, g, k, old: +b.kg, v: m, d: two[1].d, s: two.map(x => x.s).join(' puis '), rpe: 9, up: false}); }
+    const top = [...L].sort((a, c) => c.v - a.v)[0], grew = top.v > +b.kg, cur = grew ? top.v : +b.kg, two = L.filter(x => x.rpe >= 9 && (!grew || x.d > top.d)).slice(-2);
+    if (two.length === 2 && two.every(x => x.v <= cur * .95)) { const m = Math.max(...two.map(x => x.v)); out.push({id, g, k, old: cur, grew, v: m, d: two[1].d, s: two.map(x => x.s).join(' puis '), rpe: 9}); }
   }
   return out;
 }
@@ -24149,17 +24162,18 @@ function xmReview() {
 function xmNext(id, g) { let a = 0, b = 0; for (let i = 1; i <= 60; i++) { const q = sesOf(planForK(addDays(TODAY, i), 'gym')), L = !q || g && q.gym && q.gym !== g ? [] : q.items.filter(it => it.ex === id); if (L.some(it => +it.kg > 0)) b++; else if (L.some(it => +it.pct > 0 || +it.rpe > 0)) a++; } return {a, b}; }
 function xmCard() {
   try { const L = xmReview(); if (!L.length) return '';
-    return `<article class="card xmax"><span class="eyebrow">Tes séances et tes max</span>${L.slice(0, 3).map(x => { const n = xmNext(x.id, x.g); return `<div class="xmr"><h3>${esc(exOf(x.id).n)}</h3><p class="xmv"><s>${xKg(x.old)}</s> → <b>${xKg(x.v)} kg</b> ${xrPill(x.g)}</p><p>${x.odd ? 'Écart énorme : vérifie la charge notée. ' : ''}${esc(cap(fmtShort(x.d)))} : ${esc(x.s)}${x.rpe ? `, RPE ${fx(x.rpe, x.rpe % 1 ? 1 : 0)}${x.up ? '' : ' ou plus'}` : ''}.</p>${n.a || n.b ? `<p>${n.a ? `${n.a} séance${n.a > 1 ? 's' : ''} à venir en suivront les charges.` : ''}${n.b ? ` ${n.b} avec des kilos écrits : à revoir avec ton préparateur.` : ''}</p>` : ''}
-      <div class="btnrow two"><button type="button" class="btn ghost" data-xmno="${esc(x.k)}">Garder ${xKg(x.old)}</button>${x.odd ? `<button type="button" class="btn" data-xrm="${esc(x.k)}">Noter un test</button>` : `<button type="button" class="btn" data-xmok="${esc(x.k)}">Passer à ${xKg(x.v)}</button>`}</div></div>`; }).join('')}</article>`;
+    return `<article class="card xmax"><span class="eyebrow">Tes séances et tes max</span>${L.slice(0, 3).map(x => { const n = xmNext(x.id, x.g); return `<div class="xmr"><h3>${esc(exOf(x.id).n)}</h3><p class="xmv"><s>${xKg(x.old)}</s> → <b>${xKg(x.v)} kg</b> ${xrPill(x.g)}</p><p>${esc(cap(fmtShort(x.d)))} : ${esc(x.s)}${x.rpe ? `, RPE ${fx(x.rpe, x.rpe % 1 ? 1 : 0)} ou plus` : ''}.</p>${n.a || n.b ? `<p>${n.a ? `${n.a} séance${n.a > 1 ? 's' : ''} à venir en suivront les charges.` : ''}${n.b ? ` ${n.b} avec des kilos écrits : à revoir avec ton préparateur.` : ''}</p>` : ''}
+      <div class="btnrow two"><button type="button" class="btn ghost" data-xmno="${esc(x.k)}">Garder ${xKg(x.old)}</button><button type="button" class="btn" data-xmok="${esc(x.k)}">Passer à ${xKg(x.v)}</button></div></div>`; }).join('')}</article>`;
   } catch (e) { return ''; }
 }
 document.addEventListener('click', async e => {
   const b = e.target.closest?.('[data-xmok],[data-xmno]'); if (!b) return; const ok = 'xmok' in b.dataset, k = ok ? b.dataset.xmok : b.dataset.xmno, x = xmReview().find(y => y.k === k); if (!x) return;
   if (!S.tsetReady) { toast('Tes données ne sont pas encore chargées : réessaie'); return; }
-  if (!ok) await saveTset({rmNo: {...(S.tset.rmNo || {}), [k]: x.d}});
+  // Garder un max monté tout seul : on l'écrit, sinon il retomberait sur l'ancien test.
+  if (!ok && !x.grew) await saveTset({rmNo: {...(S.tset.rmNo || {}), [k]: x.d}});
   else { const o = S.tset.rm[k], T = tests(), had = T.some(t => t.type === '5rm' && t.ex === x.id && t.date === o.date);
     // L'ancien max, s'il n'était écrit que là, devient une ligne de l'historique : rien ne se perd.
-    await saveTset({rm: {...S.tset.rm, [k]: {kg: x.v, date: x.d, est: true, from: 'séance'}}, ...(o.date && !had && !o.est ? {tests: [...T, {type: '5rm', ex: x.id, kg: +o.kg, reps: 1, date: o.date, ...(x.g ? {gym: x.g} : {})}]} : {})}); }
+    await saveTset({rm: {...S.tset.rm, [k]: {kg: ok ? x.v : x.old, date: x.d, est: true, from: 'séance'}}, ...(o.date && !had && !o.est ? {tests: [...T, {type: '5rm', ex: x.id, kg: +o.kg, reps: 1, date: o.date, ...(x.g ? {gym: x.g} : {})}]} : {})}); }
   toast(ok ? `${exOf(x.id).n} : ${xKg(x.v)} kg, tes charges suivent` : `${exOf(x.id).n} : on garde ${xKg(x.old)} kg`, 3600); if (P.stack.length) paneRender(); renderMod(true);
 });
 
@@ -24858,12 +24872,18 @@ function efWho(k) {
     for (const [l, m] of [...(M(q, 'acts') || []).filter(a => !['gym', 'track'].includes(a.t)).map(a => [RACT_N[a.t] || a.t, a.min]), ...(G(q, 'acts') || []).filter(a => a !== g && a !== t).map(a => [ACT[a.type]?.[0] || a.name || a.type, a.min])]) if (m >= 10) (n[l] ||= []).push(+m); }
   return Object.entries(n).filter(([, L]) => L.length > 1).sort((a, b) => b[1].length * efMid(b[1]) - a[1].length * efMid(a[1])).slice(0, 2).map(([l, L]) => `${l}, ${durTxt(Math.round(efMid(L)))}`).join(' · ');
 }
+// L'objectif d'effort du jour : sous les 3 ronds de Training, là où il vient faire sa séance (demande d'Oscar, 24 décembre). Avant, il était dans Recovery.
+function efGoal(D) {
+  if (D > TODAY) return '';
+  const F = D < TODAY ? dayForm(D) : formNow(), high = highDay(D), tgt = effortTarget(F?.score, high), effT = effortDay(D);
+  return `<div class="target"><span class="eyebrow">${high ? 'Jour d\'entraînement' : 'Jour de récupération'} · objectif d'effort</span><b>${tgt.lvl[2]} <span class="muted">· ${tgt.lvl[0]} à ${tgt.lvl[1]} sur 21</span></b><div class="effbar">${EFFORT.map(([a, b, n]) => `<span class="${n === tgt.lvl[2] ? 'on' : ''}" style="flex:${b - a}">${b - a < 4 && !isPC() ? n.slice(0, 3) : n}</span>`).join('')}</div>${effScale(effT)}</div>`;
+}
 function efRings(k) {
   const C = 2 * Math.PI * 42, one = (d, big) => {
     const x = efDay(d), w = big ? 9 : 8, rest = x.v < 1, t = d === TODAY ? 'Aujourd\'hui' : jrTitle(d);
     const arc = (v, o) => v < .3 ? '' : `<circle cx="50" cy="50" r="42" fill="none" stroke="var(--accent)" stroke-width="${w}" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - clamp(v / 21, 0, 1))}" transform="rotate(-90 50 50)" style="opacity:${o};transition:stroke-dashoffset .9s cubic-bezier(.32,.72,0,1)"/>`;
     return `<button type="button" class="ringbtn${big ? ' main' : ''}" ${big ? 'data-metric="effort"' : `data-jr="T|${d}"`} aria-label="${esc(t)} : ${rest ? 'repos' : 'effort ' + fx(x.v, 1) + ' sur 21' + (x.left ? ', attendu' : '')}"><svg class="ring ${big ? 'lg' : 'sm'}" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="42" fill="none" stroke="var(--card2)" stroke-width="${w}"/>${x.left ? arc(x.v, .4) : ''}${arc(x.done, 1)}</svg><b class="num${rest ? ' efr' : ''}">${rest ? 'Repos' : fx(x.v, 1)}</b><span>${esc(t)}<small>${rest ? '' : x.left ? 'attendu' : ''}</small></span></button>`; };
-  return `<article class="card hero efh"><span class="eyebrow">Effort · sur 21</span><div class="rings">${one(addDays(k, -1))}${one(k, true)}${one(addDays(k, 1))}</div></article>`;
+  return `<article class="card hero efh"><span class="eyebrow">Effort · sur 21</span><div class="rings">${one(addDays(k, -1))}${one(k, true)}${one(addDays(k, 1))}</div>${efGoal(k)}</article>`;
 }
 // Un autre jour dans Training : ce qui a été fait, ce qui était prévu, ce qui vient.
 function jrTrain(k) {
@@ -25341,7 +25361,7 @@ const XNEWS = [
   ['Angles et mesures', 'Écrits sur la vidéo, ou posés par ton doigt.', 'data-xvid'],
   ['Tes max dans Force', 'Tous tes exercices, avec la salle et leur courbe.', 'data-xq="force"'],
   ['Max haltérophilie', 'Rangés dans Explosivité.', 'data-xq="explo"'],
-  ['Max qui suivent tes séances', 'Une série lourde propose un nouveau max : tu choisis.', 'data-xq="force"'],
+  ['Max qui suivent tes séances', 'Une série plus lourde monte ton max, et tes charges suivent.', 'data-xq="force"'],
   ['Test de mobilité', '10 positions faciles, chacune avec sa petite vidéo.', 'data-xo="mbf"'],
   ['Voix coupée', 'Des bips seulement. Un bouton la rallume.', ''],
   ['Prochain test', 'Le bon test, le bon jour, au bon endroit.', 'data-xplan'],
@@ -29891,7 +29911,7 @@ const I18N_EN = {
 "plus": "more",
 "Repère : entre {} et {}.": "Benchmark: between {} and {}.",
 "Équilibre des chaînes ·": "Chain balance ·",
-"Chaque chaîne face à son antagoniste, de la paire la plus chargée à la moins chargée.": "Each chain against its antagonist, from the most loaded pair to the least loaded.",
+"Chaque chaîne face à son antagoniste.": "Each chain against its antagonist.",
 "Ton corps se colorera ici": "Your body will colour in here",
 "Dès ta première séance enregistrée.": "From your first saved session.",
 "Au-delà de 10 % d'écart, travaille d'abord le côté faible. Tes tests se notent dans Profil.": "Beyond a 10% gap, work the weak side first. Your tests are logged in Profile.",
@@ -36150,7 +36170,7 @@ const I18N_EN = {
   "aucun (bloc technique)": "none (technique block)",
   "Le mot de ce bloc, deux au plus": "This block's word, two at most",
   "Point du dimanche : réadapter la planification": "Sunday check-up: readjust the planning",
-  "du dimanche": "Sunday",
+  "Point du": "Check-up",
   "par côté": "per side",
   "Une séance": "One session",
   "gardée à la maison.": "kept at home.",
@@ -36274,7 +36294,7 @@ const I18N_EN = {
   "Tous tes exercices, avec la salle et leur courbe.": "All your exercises, with the gym and their curve.",
   "Rangés dans Explosivité.": "Filed under Explosiveness.",
   "Max qui suivent tes séances": "Maxes that follow your sessions",
-  "Une série lourde propose un nouveau max : tu choisis.": "A heavy set suggests a new max: you choose.",
+  "Une série plus lourde monte ton max, et tes charges suivent.": "A heavier set raises your max, and your loads follow.",
   "10 positions faciles, chacune avec sa petite vidéo.": "10 easy positions, each with its own short video.",
   "Voix coupée": "Voice off",
   "Des bips seulement. Un bouton la rallume.": "Beeps only. One button turns it back on.",

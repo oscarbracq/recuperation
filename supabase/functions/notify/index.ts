@@ -312,6 +312,16 @@ Deno.serve(async req => {
         action: 'Lire mon bilan', tag: 'tnr-bilan', url: './?q=bilan'});
       return json({slot: 'bilan', results});
     }
+    // Le point du dimanche : une seule notification, le dimanche à 18 h, sauf s'il est déjà fait aujourd'hui. Elle ouvre la page.
+    if (new Date(TODAY + 'T12:00:00Z').getUTCDay() === 0 && at('18:00') && (st.last || {}).point !== TODAY && st.subs?.length) {
+      st.last = {...(st.last || {}), point: TODAY}; await putPrivate('push', st);
+      const {data: tr} = await db.from('docs').select('data').eq('collection', 'settings').eq('id', 'training').maybeSingle();
+      if (tr?.data?.point?.[0]?.date !== TODAY) {
+        const results = await sendAll(st, {title: 'Point du dimanche', body: 'Ta semaine est prête à partir chez Claude, pour réadapter tes séances.',
+          action: 'Faire mon point', tag: 'tnr-point', url: './?q=point'});
+        return json({slot: 'point', results});
+      }
+    }
     // Monthly review: the 1st at 10:05 (after the mental check-in), unless last month's review is already done.
     if (TODAY.slice(8, 10) === '01' && at('10:05') && (st.last || {}).mois !== TODAY && st.subs?.length) {
       st.last = {...(st.last || {}), mois: TODAY}; await putPrivate('push', st);

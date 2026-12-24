@@ -31,8 +31,9 @@ function xrPts(id, g, side = '') {
 }
 // Le max à afficher : le dernier vrai test, ou plus haut si une série faite depuis le dépasse.
 function xrNow(id, g, side = '') {
-  const P = xrPts(id, g, side), t0 = P.filter(x => x.ok).at(-1), e = P.filter(x => x.est).at(-1), t = e && (!t0 || e.d >= t0.d) ? e : t0, no = S.tset?.rmNo?.[xrKey(id, g, side)] || '', up = P.filter(x => !x.ok && !x.est && x.d > no && (!t || x.d > t.d && x.v <= t.v * 1.15)).sort((a, b) => b.v - a.v)[0], m = t && up ? (up.v > t.v ? up : t) : t || up; if (m) return m;
-  const a = xrBg(id) || side ? 0 : bestE1rm(id, g); return a ? {d: '', v: Math.round(a * 2) / 2, ok: false, gym: g || null, s: 'séries de plus de 5 répétitions', far: true} : null;
+  const P = xrPts(id, g, side), t0 = P.filter(x => x.ok).at(-1), e = P.filter(x => x.est).at(-1), t = e && (!t0 || e.d >= t0.d) ? e : t0, no = S.tset?.rmNo?.[xrKey(id, g, side)] || '', up = P.filter(x => !x.ok && !x.est && x.d > no && (!t || x.d > t.d)).sort((a, b) => b.v - a.v)[0], m = t && up ? (up.v > t.v ? up : t) : t || up;
+  const a = xrBg(id) || side || t ? 0 : bestE1rm(id, g); if (m && !(a > m.v + .5)) return m;
+  return a ? {d: '', v: Math.round(a * 2) / 2, ok: false, gym: g || null, s: 'séries de plus de 5 répétitions', far: true} : null;
 }
 const xrLastGym = id => (tests().filter(t => t.type === '5rm' && t.ex === id && t.gym).at(-1) || exHistory(id, null).filter(x => x.gym).sort((a, b) => b.date.localeCompare(a.date))[0])?.gym || null;
 const xrWhere = (id, m) => m.gym || (m.d ? exHistory(id, null).find(x => x.date === m.d && x.gym)?.gym : null) || null;

@@ -59,12 +59,18 @@ function efWho(k) {
     for (const [l, m] of [...(M(q, 'acts') || []).filter(a => !['gym', 'track'].includes(a.t)).map(a => [RACT_N[a.t] || a.t, a.min]), ...(G(q, 'acts') || []).filter(a => a !== g && a !== t).map(a => [ACT[a.type]?.[0] || a.name || a.type, a.min])]) if (m >= 10) (n[l] ||= []).push(+m); }
   return Object.entries(n).filter(([, L]) => L.length > 1).sort((a, b) => b[1].length * efMid(b[1]) - a[1].length * efMid(a[1])).slice(0, 2).map(([l, L]) => `${l}, ${durTxt(Math.round(efMid(L)))}`).join(' · ');
 }
+// L'objectif d'effort du jour : sous les 3 ronds de Training, là où il vient faire sa séance (demande d'Oscar, 24 décembre). Avant, il était dans Recovery.
+function efGoal(D) {
+  if (D > TODAY) return '';
+  const F = D < TODAY ? dayForm(D) : formNow(), high = highDay(D), tgt = effortTarget(F?.score, high), effT = effortDay(D);
+  return `<div class="target"><span class="eyebrow">${high ? 'Jour d\'entraînement' : 'Jour de récupération'} · objectif d'effort</span><b>${tgt.lvl[2]} <span class="muted">· ${tgt.lvl[0]} à ${tgt.lvl[1]} sur 21</span></b><div class="effbar">${EFFORT.map(([a, b, n]) => `<span class="${n === tgt.lvl[2] ? 'on' : ''}" style="flex:${b - a}">${b - a < 4 && !isPC() ? n.slice(0, 3) : n}</span>`).join('')}</div>${effScale(effT)}</div>`;
+}
 function efRings(k) {
   const C = 2 * Math.PI * 42, one = (d, big) => {
     const x = efDay(d), w = big ? 9 : 8, rest = x.v < 1, t = d === TODAY ? 'Aujourd\'hui' : jrTitle(d);
     const arc = (v, o) => v < .3 ? '' : `<circle cx="50" cy="50" r="42" fill="none" stroke="var(--accent)" stroke-width="${w}" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - clamp(v / 21, 0, 1))}" transform="rotate(-90 50 50)" style="opacity:${o};transition:stroke-dashoffset .9s cubic-bezier(.32,.72,0,1)"/>`;
     return `<button type="button" class="ringbtn${big ? ' main' : ''}" ${big ? 'data-metric="effort"' : `data-jr="T|${d}"`} aria-label="${esc(t)} : ${rest ? 'repos' : 'effort ' + fx(x.v, 1) + ' sur 21' + (x.left ? ', attendu' : '')}"><svg class="ring ${big ? 'lg' : 'sm'}" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="42" fill="none" stroke="var(--card2)" stroke-width="${w}"/>${x.left ? arc(x.v, .4) : ''}${arc(x.done, 1)}</svg><b class="num${rest ? ' efr' : ''}">${rest ? 'Repos' : fx(x.v, 1)}</b><span>${esc(t)}<small>${rest ? '' : x.left ? 'attendu' : ''}</small></span></button>`; };
-  return `<article class="card hero efh"><span class="eyebrow">Effort · sur 21</span><div class="rings">${one(addDays(k, -1))}${one(k, true)}${one(addDays(k, 1))}</div></article>`;
+  return `<article class="card hero efh"><span class="eyebrow">Effort · sur 21</span><div class="rings">${one(addDays(k, -1))}${one(k, true)}${one(addDays(k, 1))}</div>${efGoal(k)}</article>`;
 }
 // Un autre jour dans Training : ce qui a été fait, ce qui était prévu, ce qui vient.
 function jrTrain(k) {
