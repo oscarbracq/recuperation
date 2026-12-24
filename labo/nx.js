@@ -398,7 +398,7 @@ async function nxPlace(ref, k, on) {
   const dated = {...(S.tset.dated || {})};
   for (const x of [k, k + '|t']) if (dated[x] === ref) delete dated[x];
   if (on) { if (p.kind === 'track' && planOf(dated[k])?.kind === 'track') delete dated[k]; dated[dKey(k, p.kind)] = ref; }
-  S.tset = {...S.tset, dated}; nxSoon(10);
+  S.tset = {...S.tset, dated, gymPlan: perFollow(dated) || S.tset.gymPlan || {}}; nxSoon(10);
   await dbSet('settings/training', {...S.tset, updatedAt: new Date().toISOString()});
 }
 function nxPickSess(k, moveRef) {
@@ -533,7 +533,7 @@ async function nxEdSave() {
   const dated = {...(S.tset.dated || {})};
   for (const [k, v] of Object.entries(dated)) if (v === doc.id && k.slice(0, 10) >= TODAY) delete dated[k];
   for (const k of E.days) { if (k < TODAY) continue; if (doc.kind === 'track' && planOf(dated[k])?.kind === 'track') delete dated[k]; dated[dKey(k, doc.kind)] = doc.id; }
-  S.tset = {...S.tset, dated}; await dbSet('settings/training', {...S.tset, updatedAt: new Date().toISOString()});
+  S.tset = {...S.tset, dated, gymPlan: perFollow(dated) || S.tset.gymPlan || {}}; await dbSet('settings/training', {...S.tset, updatedAt: new Date().toISOString()});
   E.dirty = false; nxClose(); toast(E.days.size ? `Séance enregistrée et calée ${E.days.size > 1 ? 'sur ' + E.days.size + ' jours' : 'le ' + fmtShort([...E.days][0])}` : 'Séance enregistrée dans tes séances');
   NX.lib.seg = 'mine'; nxSoon(10);
 }
@@ -702,7 +702,7 @@ const nxItDone = it => it.test ? !!it.done : (it.sets || it.reps || []).length >
 function nxStart(id, n) {
   if (S.live) { nxLiveOpen(); return; }
   const p = (n ? tdvNum(+n) : null) || planById(id); if (!p) { toast('Séance introuvable'); return; }
-  const gym = S.tset?.gymPlan?.[p.id] || null; GYM_CTX = gym;
+  const gym = gymPlanOf(p.id); GYM_CTX = gym;
   S.live = {id: uid(), plan: p.id, name: p.name, kind: p.kind, date: TODAY, start: new Date().toISOString(), gym, items: p.items.map(liveItem), warm: p.warm || null, cool: p.cool || null};
   saveLive(); nxCloseAll();
   NX.lv.i = 0; setTimeout(nxLiveOpen, NX.skipPop ? 120 : 0); nxSoon(10);

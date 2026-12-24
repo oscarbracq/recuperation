@@ -15,7 +15,7 @@ const rcCfg = () => { try { return {...RC_DEF, ...JSON.parse(localStorage.getIte
 const rcSetCfg = p => { try { localStorage.setItem('tnr-react', JSON.stringify({...rcCfg(), ...p})); } catch (e) {} };
 const rcRnd = (a, b) => +a + Math.random() * Math.max(0, +b - +a);
 const rcWait = s => new Promise(r => setTimeout(r, s * 1000));
-const rcMs = v => v == null ? '–' : Math.round(v) + ' ms';
+const rcMs = v => v == null ? '–' : (Math.round(v) < 0 ? '−' : '') + Math.abs(Math.round(v)) + ' ms';
 
 /* ---------- le son : pistolet synthétisé, joué à l'instant prévu ---------- */
 let RCA = null;
@@ -56,7 +56,9 @@ async function rcStarter(tok, say) {
   const d = c.start === 'starter' ? rcRnd(c.stMin, c.stMax) : rcRnd(c.gnMin, c.gnMax);
   const ctx = rcAudio(), src = ctx.createBufferSource(); src.buffer = rcGunBuf(ctx); src.connect(ctx.destination);
   const T = ctx.currentTime + d; src.start(T); tok.src = src; tok.T = T; tok.bp = rcPerf(T) + (+c.lat || 0);
-  setTimeout(() => { if (!tok.on) return; tok.bp = rcPerf(T) + (+c.lat || 0); tok.fired = true; rcFlash(RCT.cam); say('Pan !'); }, d * 1000);
+  // « Pan ! » et l'éclair partent quand le son sort vraiment : la première fois, le haut-parleur met parfois du temps à démarrer.
+  const go = () => { if (!tok.on) return; const bp = rcPerf(T) + (+c.lat || 0), w = bp - performance.now(); if (w > 3) { setTimeout(go, Math.min(w, 40)); return; } tok.bp = bp; tok.fired = true; rcFlash(RCT.cam); say('Pan !'); };
+  setTimeout(go, Math.max(0, d * 1000 - 60));
 }
 
 /* ---------- au son : le doigt posé, on le lève au coup ---------- */
@@ -93,7 +95,25 @@ function rcChart(vals, opt = {}) {
 }
 
 /* ---------- la caméra : le mouvement dans le cadre, image par image ---------- */
-const RCV = {c: null, g: null, prev: null};
+const RCV = {c: null, g: null, prev: null, sc: null, sg: null, sp: null, pts: null, key: ''};
+// Un téléphone tenu à la main bouge un peu : ce déplacement se lit sur le décor, hors du cadre, et se retire du mouvement.
+// L'image est réduite à 192 points ; on cherche le décalage qui superpose le mieux l'image d'avant (au dixième de point).
+function rcShake(el, roi) {
+  const vw = el.videoWidth, vh = el.videoHeight, k = 192 / Math.max(vw, vh), W = Math.max(48, Math.round(vw * k)), H = Math.max(48, Math.round(vh * k)), key = [W, H, roi.x, roi.y, roi.w, roi.h].join();
+  if (RCV.key !== key) {
+    RCV.sc ||= document.createElement('canvas'); RCV.sc.width = W; RCV.sc.height = H; RCV.sg = RCV.sc.getContext('2d', {willReadFrequently: true}); RCV.key = key; RCV.sp = null; RCV.pts = [];
+    const x0 = roi.x * W - 3, x1 = (roi.x + roi.w) * W + 3, y0 = roi.y * H - 3, y1 = (roi.y + roi.h) * H + 3, all = roi.w * roi.h > .8;
+    for (let y = 8; y < H - 8; y += 3) for (let x = 8; x < W - 8; x += 3) if (all || x < x0 || x > x1 || y < y0 || y > y1) RCV.pts.push(y * W + x);
+  }
+  RCV.sg.drawImage(el, 0, 0, W, H);
+  const d = RCV.sg.getImageData(0, 0, W, H).data, b = new Float32Array(W * H), a = RCV.sp, P = RCV.pts; for (let i = 0; i < b.length; i++) b[i] = d[i * 4] * .299 + d[i * 4 + 1] * .587 + d[i * 4 + 2] * .114;
+  RCV.sp = b; if (!a || P.length < 60) return [0, 0];
+  const E = new Map(), cost = (x, y) => { const q = x * 32 + y; let s = E.get(q); if (s == null) { s = 0; const o = y * W + x; for (let i = 0; i < P.length; i++) s += Math.abs(b[P[i]] - a[P[i] - o]); E.set(q, s); } return s; };
+  let bx = 0, by = 0; for (const [R, st] of [[6, 2], [1, 1]]) { const cx = bx, cy = by; for (let y = -R; y <= R; y += st) for (let x = -R; x <= R; x += st) if (cost(cx + x, cy + y) < cost(bx, by)) { bx = cx + x; by = cy + y; } }
+  const c = cost(bx, by), sub = (l, r) => l > r ? .5 * (l - r) / Math.max(l - c, 1e-6) : .5 * (l - r) / Math.max(r - c, 1e-6), in6 = v => Math.abs(v) < 7;
+  const x = bx + (in6(bx) ? sub(cost(bx - 1, by), cost(bx + 1, by)) : 0), y = by + (in6(by) ? sub(cost(bx, by - 1), cost(bx, by + 1)) : 0);
+  return Math.hypot(x, y) < .15 ? [0, 0] : [x / W, y / H];
+}
 function rcMotion(el, roi) {
   const vw = el.videoWidth, vh = el.videoHeight; if (!vw) return 0;
   const sx = roi.x * vw, sy = roi.y * vh, sw = Math.max(8, roi.w * vw), sh = Math.max(8, roi.h * vh), W = 112, H = Math.max(16, Math.round(W * sh / sw));
@@ -101,15 +121,18 @@ function rcMotion(el, roi) {
   RCV.g.drawImage(el, sx, sy, sw, sh, 0, 0, W, H);
   const d = RCV.g.getImageData(0, 0, W, H).data, n = W * H, gray = new Float32Array(n);
   for (let i = 0; i < n; i++) gray[i] = d[i * 4] * .299 + d[i * 4 + 1] * .587 + d[i * 4 + 2] * .114;
-  let m = 0; if (RCV.prev) { for (let i = 0; i < n; i++) m += Math.abs(gray[i] - RCV.prev[i]); m /= n; }
-  RCV.prev = gray; return m;
+  const [u, v] = rcShake(el, roi), ox = u / roi.w * W, oy = v / roi.h * H, P = RCV.prev; let m = 0, k = 0;
+  if (P && !u && !v) { for (let i = 0; i < n; i++) m += Math.abs(gray[i] - P[i]); k = n; }
+  else if (P) for (let y = 0; y < H; y++) { const Y = y - oy, y0 = Math.floor(Y), fy = Y - y0; if (y0 < 0 || y0 > H - 2) continue;
+    for (let x = 0; x < W; x++) { const X = x - ox, x0 = Math.floor(X), fx = X - x0; if (x0 < 0 || x0 > W - 2) continue; const i = y0 * W + x0; m += Math.abs(gray[y * W + x] - (P[i] * (1 - fx) + P[i + 1] * fx) * (1 - fy) - (P[i + W] * (1 - fx) + P[i + W + 1] * fx) * fy); k++; } }
+  RCV.prev = gray; return k ? m / k : 0;
 }
-// Le départ : la première image (à partir de 300 ms avant le coup) où le mouvement dépasse nettement celui du « prêt »,
-// et la suivante aussi. Le mouvement a commencé entre l'image d'avant et celle-là : on prend le milieu.
+// Le départ : on trouve l'image (à partir de 300 ms avant le coup) où le mouvement dépasse nettement celui du « prêt », et la
+// suivante aussi ; puis on remonte jusqu'à la première image de cette montée. Le mouvement a commencé entre elle et celle d'avant : on prend le milieu.
 function rcOnset(F, tb) {
   const base = F.filter(f => f.t > tb - 1000 && f.t < tb - 20 && f.m > 0).map(f => f.m); if (base.length < 4) return null;
-  const mu = mean(base), sd = Math.sqrt(mean(base.map(x => (x - mu) ** 2))), thr = mu + Math.max(6 * sd, 1.2);
-  for (let i = 1; i < F.length - 1; i++) { if (F[i].t < tb - 300) continue; if (F[i].m > thr && F[i + 1].m > thr * .6) return {i, thr, mu}; }
+  const mu = rcMed(base), sd = 1.48 * rcMed(base.map(x => Math.abs(x - mu))), thr = mu + Math.max(6 * sd, 1.2), lo = mu + Math.max(3 * sd, .6);
+  for (let i = 1; i < F.length - 1; i++) { if (F[i].t < tb - 300) continue; if (F[i].m > thr && F[i + 1].m > thr * .6) { while (i > 1 && F[i - 1].t > tb - 300 && F[i - 1].m > lo) i--; return {i, thr: lo, mu}; } }
   return null;
 }
 function rcResult(F, tb, i) { if (i == null || !F[i] || !F[i - 1]) return null; return (F[i - 1].t + F[i].t) / 2 - tb; }
@@ -120,8 +143,8 @@ function rcMotionChart(L) {
   const on = i != null && F[i] ? (F[i - 1].t + F[i].t) / 2 : null;
   return `<svg class="rcchart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Mouvement autour du coup"><line x1="8" x2="${W - 8}" y1="${Y(thr).toFixed(1)}" y2="${Y(thr).toFixed(1)}" stroke="var(--fg3)" stroke-dasharray="3 3"/>
     <polyline points="${S.map(f => `${X(f.t).toFixed(1)},${Y(f.m).toFixed(1)}`).join(' ')}" fill="none" stroke="var(--accent)" stroke-width="1.8"/>
-    <line x1="${X(tb).toFixed(1)}" x2="${X(tb).toFixed(1)}" y1="4" y2="${H - 16}" stroke="var(--warn)" stroke-width="2"/><text x="${X(tb).toFixed(1)}" y="${H - 4}" font-size="9" fill="var(--warn)" text-anchor="middle">coup</text>
-    ${on != null ? `<line x1="${X(on).toFixed(1)}" x2="${X(on).toFixed(1)}" y1="4" y2="${H - 16}" stroke="var(--good)" stroke-width="2"/><text x="${X(on).toFixed(1)}" y="${H - 4}" font-size="9" fill="var(--good)" text-anchor="middle">départ</text>` : ''}</svg>
+    <line x1="${X(tb).toFixed(1)}" x2="${X(tb).toFixed(1)}" y1="4" y2="${H - 16}" stroke="var(--warn)" stroke-width="2"/><text x="${X(tb).toFixed(1)}" y="${H - 4}" font-size="9" fill="var(--warn)" text-anchor="${on != null && on < tb ? 'start' : on != null ? 'end' : 'middle'}">coup</text>
+    ${on != null ? `<line x1="${X(on).toFixed(1)}" x2="${X(on).toFixed(1)}" y1="4" y2="${H - 16}" stroke="var(--good)" stroke-width="2"/><text x="${X(on).toFixed(1)}" y="${H - 4}" font-size="9" fill="var(--good)" text-anchor="${on < tb ? 'end' : 'start'}">départ</text>` : ''}</svg>
     <p class="small muted" style="margin:4px 0 0">${S.length} images sur 1,4 s · une image toutes les ${fx(mean(S.slice(1).map((f, k) => f.t - S[k].t)), 1)} ms en moyenne : la mesure est juste à une demi-image près.</p>`;
 }
 // La caméra : la plus précise possible.
@@ -185,7 +208,7 @@ function rcCamCtl() {
     ${z && z.max > z.min ? `<label class="rcsel">Zoom <span class="rczoomv">× ${fx(C.zoom || z.min, 1)}</span><input type="range" data-rczoom min="${z.min}" max="${Math.min(z.max, 10)}" step="${z.step || .1}" value="${C.zoom || z.min}"></label>` : ''}
     ${C.caps?.exposureTime ? `<div class="ctrow"><span>Pose courte <small class="muted">garde la cadence en intérieur</small></span><div class="seg">${[[1, 'Oui'], [0, 'Non']].map(([v, l]) => `<button type="button" data-rcfast="${v}" aria-pressed="${!!C.fast === !!v}">${l}</button>`).join('')}</div></div>` : ''}
     <p class="rccaminfo">${C.w && C.h ? C.w + ' × ' + C.h + ' · ' : ''}<span class="rcfps">${C.real ? Math.round(C.real) + ' im/s mesurées' : 'mesure de la cadence…'}</span>${pr ? ` · <b class="rcprec">précision ± ${fx(pr, 0)} ms</b>` : ''}</p>
-    ${C.real && C.real < 45 ? '<p class="rcwarn">Cadence basse : plus de lumière, « Pose courte », ou filme en Pro vidéo 120 im/s et importe la vidéo.</p>' : ''}</div>`;
+    <p class="rcwarn rclow"${C.real && C.real < 45 ? '' : ' hidden'}>Cadence basse : plus de lumière, « Pose courte », ou filme en Pro vidéo 120 im/s et importe la vidéo.</p></div>`;
 }
 async function rcCamGo() {
   const cam = RCT.cam; if (!cam || RCT.run) return;
@@ -221,14 +244,28 @@ function rcStep(d) {
 }
 
 /* ---------- vidéo importée : le coup dans le son, la personne dans un cadre ---------- */
+// Un coup monte d'un seul coup dans tous les sons à la fois, graves, médiums et aigus ; une voix ou la foule, dans un ou deux seulement.
 function rcFindBang(ab) {
-  const ch = ab.getChannelData(0), sr = ab.sampleRate, w = Math.max(1, Math.round(sr * .002)), n = Math.floor(ch.length / w), E = new Float32Array(n);
-  for (let i = 0; i < n; i++) { let s = 0; for (let j = i * w, e = j + w; j < e; j++) s += ch[j] * ch[j]; E[i] = s / w; }
-  const C = [];
-  for (let i = 60; i < n; i++) { let b = 0; for (let j = i - 60; j < i - 5; j++) b += E[j]; b /= 55; const r = E[i] / (b + 1e-9); if (r > 25 && E[i] > 1e-5) C.push({i, r, e: E[i]}); }
-  // Un coup par fenêtre de 300 ms (le plus fort), puis on remonte au tout début de la montée.
-  const out = []; for (const c of C.sort((a, b) => b.e - a.e)) if (!out.some(o => Math.abs(o.i - c.i) < 150)) out.push(c);
-  return out.slice(0, 4).map(c => { let k = c.i; while (k > 1 && E[k - 1] > E[c.i] * .1) k--; return {t: k * w / sr, e: c.e}; }).sort((a, b) => b.e - a.e);
+  const ch = ab.getChannelData(0), sr = ab.sampleRate, w = Math.max(1, Math.round(sr * .002)), n = Math.floor(ch.length / w); if (n < 200) return [];
+  const B = [[500, 1], [1400, 1.4], [2800, 1.4], [5600, 1.4]].filter(b => b[0] < sr * .4).map(([f, q]) => {
+    const o = 2 * Math.PI * f / sr, al = Math.sin(o) / (2 * q), a0 = 1 + al, b0 = al / a0, a1 = -2 * Math.cos(o) / a0, a2 = (1 - al) / a0, E = new Float32Array(n); let x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+    for (let i = 0; i < n; i++) { let s = 0; for (let j = i * w, e = j + w; j < e; j++) { const v = ch[j], y = b0 * (v - x2) - a1 * y1 - a2 * y2; x2 = x1; x1 = v; y2 = y1; y1 = y; s += y * y; } E[i] = s / w; }
+    return E; });
+  const avg = (E, a, b) => { let s = 0; for (let i = a; i < b; i++) s += E[i]; return s / (b - a); }, med = (E, a, b) => E.slice(a, b).sort()[(b - a) >> 1], C = [];
+  // Tous les 10 ms : les 30 ms qui suivent contre les 200 ms d'avant, en décibels, dans chaque bande.
+  for (let i = 60; i < n - 15; i += 5) { let s = 0; for (const E of B) s += Math.max(-6, Math.min(22, 10 * Math.log10((avg(E, i, i + 15) + 1e-10) / (med(E, Math.max(0, i - 100), i - 2) + 1e-8)))); C.push({i, s: s / B.length}); }
+  const out = []; for (const c of C.sort((a, b) => b.s - a.s)) { if (c.s < 7 || out.length > 4) break; if (!out.some(o => Math.abs(o.i - c.i) < 125)) out.push(c); }
+  // Le début exact : dans les aigus, là où le son passe la moitié de la montée, puis on remonte au tout début.
+  const H = B.slice(1, 3), h = i => H.reduce((a, E) => a + E[i], 0);
+  return out.map(c => { const b = H.reduce((a, E) => a + med(E, Math.max(0, c.i - 110), c.i - 10), 0) + 1e-9; let top = 0; for (let k = c.i - 5; k < Math.min(n, c.i + 25); k++) top = Math.max(top, h(k)); const lim = Math.sqrt(b * top); let k = Math.max(1, c.i - 12); while (k < c.i + 25 && k < n - 1 && h(k) < lim) k++; for (let j = 0; j < 15 && k > 1 && h(k - 1) > b * 3; j++) k--; return {t: k * w / sr, s: c.s}; });
+}
+// Plusieurs bruits se ressemblent (« prêt », la foule) : le coup est celui après lequel ça bouge, et ça bouge encore une seconde après.
+async function rcPickBang(V) {
+  const L = V.cands; if (L.length < 2 || L[0].s - L[1].s > 8) return;
+  const el = V.el, roi = {x: .02, y: .02, w: .96, h: .96}, seek = t => new Promise(r => { const k = setTimeout(r, 1500); el.onseeked = () => { clearTimeout(k); r(); }; el.currentTime = t; });
+  const mv = async t => { if (t < 0 || t + .1 > el.duration) return null; RCV.prev = RCV.sp = null; await seek(t); rcMotion(el, roi); await seek(t + .08); return rcMotion(el, roi); };
+  for (const c of L) { const a = await mv(c.t - .2), b = await mv(c.t + .5), d = await mv(c.t + 1); if (RCT.vid !== V) return; c.mv = b == null ? 0 : Math.min(b, d ?? b) / ((a ?? b) + 1); }
+  RCV.prev = RCV.sp = null; el.onseeked = null; L.sort((x, y) => (y.s + 12 * Math.log2(.5 + y.mv)) - (x.s + 12 * Math.log2(.5 + x.mv)));
 }
 async function rcVidLoad(file) {
   if (!file) return;
@@ -236,7 +273,7 @@ async function rcVidLoad(file) {
   const url = URL.createObjectURL(file), el = document.createElement('video'); el.src = url; el.playsInline = true; el.muted = true; el.controls = true; el.className = 'rcvid'; el.preload = 'auto';
   RCT.vid = {url, el, name: file.name, cands: [], tb: null, busy: 'Lecture du son…'}; RCT.roiOn = false; paneRender();
   await new Promise(r => { el.onloadedmetadata = r; setTimeout(r, 4000); });
-  try { const ab = await rcAudio().decodeAudioData(await file.arrayBuffer()); RCT.vid.cands = rcFindBang(ab); RCT.vid.tb = RCT.vid.cands[0]?.t ?? null; }
+  try { const ab = await rcAudio().decodeAudioData(await file.arrayBuffer()); const V = RCT.vid; if (V.el !== el) return; V.cands = rcFindBang(ab); await rcPickBang(V); if (RCT.vid !== V) return; V.tb = V.cands[0]?.t ?? null; if (V.tb == null) V.err = 'Pas de coup net dans le son : mets la vidéo sur l\'image du coup, puis touche « À l\'image affichée ».'; }
   catch (e) { RCT.vid.err = 'Son illisible dans cette vidéo : place le coup à la main (mets la vidéo sur l\'image du coup).'; }
   RCT.vid.busy = ''; if (RCT.vid.tb != null) el.currentTime = RCT.vid.tb; paneRender();
 }
@@ -295,12 +332,12 @@ function rcBody() {
   const hist = tests().filter(t => t.type === 'react' && t.mode === m).sort((a, b) => a.date.localeCompare(b.date));
   let main = '';
   if (m === 'son') main = `${rcSettings(false)}
-    <div class="rcpad${last?.fs ? ' fs' : ''}" role="button" aria-label="Pose ton doigt ici, lève-le au coup"><b>${last ? (last.fs ? (last.early ? 'Faux départ' : rcMs(last.ms) + ' · faux départ') : rcMs(last.ms)) : 'Pose ton doigt ici'}</b><small>${last ? 'Repose ton doigt pour un nouvel essai' : 'Garde-le posé, et lève-le au coup de pistolet'}</small></div>
+    <div class="rcpad${last?.fs ? ' fs' : ''}" data-nodrag role="button" aria-label="Pose ton doigt ici, lève-le au coup"><b>${last ? (last.fs ? (last.early ? 'Faux départ' : rcMs(last.ms) + ' · faux départ') : rcMs(last.ms)) : 'Pose ton doigt ici'}</b><small>${last ? 'Repose ton doigt pour un nouvel essai' : 'Garde-le posé, et lève-le au coup de pistolet'}</small></div>
     <p class="rcnote">Moins de 100 ms = faux départ</p>`;
   else if (m === 'cam') main = `
     ${RCT.cam ? `<div class="card rccard"><div class="btnrow two rcgo"><button class="btn ghost" data-rcroi>${RCT.roiOn ? 'Valider le cadre' : 'Tracer le cadre'}</button><button class="btn" data-rccamgo${RCT.run ? ' disabled' : ''}>Lancer le départ</button></div>
       <p class="rcstat small" style="text-align:center;margin:6px 0 0"></p>
-      <div class="rcvbox${RCT.roiOn ? ' roion' : ''}"><div class="rcroi"></div></div>
+      <div class="rcvbox${RCT.roiOn ? ' roion" data-nodrag="' : ''}"><div class="rcroi"></div></div>
       ${rcCamCtl()}
       <div class="rcrepgo" style="margin-top:8px"><button type="button" class="chip" data-rcposeon aria-pressed="${!!rcCfg().pose}">Bonhomme</button><span class="rcposestat small muted"></span></div>
       <p class="small muted" style="margin:6px 2px 0">Téléphone sur trépied, de profil, à 2 ou 3 m des blocs ; zoome pour que tu remplisses le cadre. La précision dépend de la cadence : à 30 im/s ± 19 ms, à 60 im/s ± 10 ms. Dans un navigateur, Android ne donne pas plus de 60 im/s (le 120 et le 240 im/s sont réservés à l'appareil photo de Samsung). Pour le plus précis : filme en « Pro vidéo », 1080p, 120 im/s, et importe la vidéo (onglet Vidéo importée) : ± 6 ms. Le cadre vert = la zone surveillée : toi seul dedans. Le bonhomme montre ce que le téléphone voit de ton corps ; il se met en pause pendant le départ pour ne pas gêner la mesure.</p>
@@ -309,7 +346,7 @@ function rcBody() {
     ${rcSettings(true)}`;
   else { const V = RCT.vid;
     main = `<label class="btn ghost rcfile">${V ? 'Choisir une autre vidéo' : 'Importer une vidéo de départ'}<input type="file" accept="video/*" data-rcfile hidden></label>
-    ${V ? `<div class="card rccard"><div class="rcvbox${RCT.roiOn ? ' roion' : ''}"><div class="rcroi"></div></div>
+    ${V ? `<div class="card rccard"><div class="rcvbox${RCT.roiOn ? ' roion" data-nodrag="' : ''}"><div class="rcroi"></div></div>
       ${V.busy ? `<p class="small" style="text-align:center;margin:8px 0 0">${V.busy}</p>` : `
       ${V.err ? `<p class="small" style="color:var(--warn);margin:8px 2px 0">${esc(V.err)}</p>` : ''}
       <div class="sec-label" style="margin:10px 2px 4px">Le coup de pistolet</div>

@@ -16,7 +16,7 @@ function xrLog(id, g) {
   const by = {};
   for (const {it, date, gym} of exHistory(id, g)) if (unitOf(it) === 'reps') for (const s of it.sets || []) {
     const kg = +s.kg, r = +s.reps, rpe = +s.rpe || (s.rir != null && s.rir !== '' ? 10 - +s.rir : 0); if (!(kg > 0 && r > 0 && r <= 5)) continue;
-    const v = e1rm(kg, r + (rpe >= 6 ? Math.max(0, 10 - rpe) : 0)); if (!by[date] || v > by[date].v) by[date] = {d: date, v: Math.round(v * 2) / 2, ok: false, gym, rpe, s: `${xKg(kg)} kg × ${r}`}; }
+    const v = e1rm(kg, r + rirOf(s)); if (!by[date] || v > by[date].v) by[date] = {d: date, v: Math.round(v * 2) / 2, ok: false, gym, rpe, s: `${xKg(kg)} kg × ${r}`}; }
   return Object.values(by);
 }
 // Tous les points d'un exercice, du plus ancien au plus récent.

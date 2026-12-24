@@ -27,7 +27,7 @@ function mpRender() {
   if (MPV?.k === 'img') return mpImgHtml();
   const m = mpGet(), mn = S.app?.mental || {}, last = Object.keys(mn).sort().at(-1), lr = last ? mn[last] : null;
   const tile = (a, t, s) => `<button type="button" class="mp-tile" ${a}><b>${t}</b><span>${s}</span></button>`;
-  const editL = (key, L, ph) => `${L.map((x, i) => `<div class="mp-li"><input class="mini-in" data-mpin="${key}.${i}" value="${esc(x)}"><button type="button" class="cap-x" data-mpdel="${key}.${i}" aria-label="Retirer">×</button></div>`).join('')}<button type="button" class="cap-add" data-mpadd="${key}">+ ${ph}</button>`;
+  const editL = (key, L, ph) => `${L.map((x, i) => `<div class="mp-li"><textarea rows="1" class="mini-in mpta" data-mpin="${key}.${i}">${esc(x)}</textarea><button type="button" class="cap-x" data-mpdel="${key}.${i}" aria-label="Retirer">×</button></div>`).join('')}<button type="button" class="cap-add" data-mpadd="${key}">+ ${ph}</button>`;
   const today = m.fier.find(x => x.d === TODAY) || {};
   return `<div class="mp">
     <button type="button" class="card mp-bil" data-one-mental><span class="eyebrow">Bilan mental du mois</span>${lr ? `<b class="num">${lr.note}<small>/100</small></b><span>${esc(mnLvl(lr.note)[0])} · ${esc(moName(last))}</span>` : '<b>À faire</b><span>38 questions, une note et ta conclusion</span>'}${mnDone() ? '' : '<em>à faire ce mois-ci</em>'}</button>
@@ -40,7 +40,7 @@ function mpRender() {
     <div class="sec-label">Mes mots-clés <small>dialogue interne · préparés à l'avance</small></div>
     <div class="mp-box">${MP_DOM.map(([k, l]) => `<p class="mp-dom">${l}</p>${editL('words.' + k, m.words[k] || [], 'Un mot de ' + l.toLowerCase())}`).join('')}</div>
     <div class="sec-label">Mes switchs <small>pensée qui freine → phrase qui pousse</small></div>
-    <div class="mp-box">${m.sw.map(([a, b], i) => `<div class="mp-sw"><input class="mini-in" data-mpin="sw.${i}.0" value="${esc(a)}" placeholder="La pensée qui freine"><span>→</span><input class="mini-in" data-mpin="sw.${i}.1" value="${esc(b)}" placeholder="Ce que je me dis à la place"><button type="button" class="cap-x" data-mpdel="sw.${i}" aria-label="Retirer">×</button></div>`).join('')}<button type="button" class="cap-add" data-mpadd="sw">+ Un switch</button>
+    <div class="mp-box">${m.sw.map(([a, b], i) => `<div class="mp-sw"><textarea rows="1" class="mini-in mpta" data-mpin="sw.${i}.0" placeholder="La pensée qui freine">${esc(a)}</textarea><span>→</span><textarea rows="1" class="mini-in mpta" data-mpin="sw.${i}.1" placeholder="Ce que je me dis à la place">${esc(b)}</textarea><button type="button" class="cap-x" data-mpdel="sw.${i}" aria-label="Retirer">×</button></div>`).join('')}<button type="button" class="cap-add" data-mpadd="sw">+ Un switch</button>
       <p class="small muted" data-tip="1">1) repère la pensée ; 2) ton stop (un mot, un geste) ; 3) la phrase positive, sans « ne… pas » ; 4) teste-la en séance et ajuste.</p></div>
     <div class="sec-label">Le tableau de la confiance <small>chaque soir, 1 minute</small></div>
     <div class="mp-box"><label class="cap-f">Ce dont je suis fier aujourd'hui<textarea class="mini-in" rows="2" data-mpfier="t">${esc(today.t || '')}</textarea></label><label class="cap-f">Mon objectif pour demain<textarea class="mini-in" rows="2" data-mpfier="o">${esc(today.o || '')}</textarea></label>
@@ -90,3 +90,5 @@ document.addEventListener('input', e => { const t = e.target;
 // Le bilan mental mène au préparateur : un bouton sous l'introduction et sous la conclusion.
 const mnRender0 = mnRender;
 mnRender = function () { const h = mnRender0(); return MN.on ? h : h + '<button type="button" class="btn ghost mp-link" data-mpopen>Ouvrir le préparateur mental</button>'; };
+// Une seule ligne d'idée par case : Entrée valide au lieu d'aller à la ligne.
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing && e.target.matches?.('.mpta')) { e.preventDefault(); e.target.blur(); } });

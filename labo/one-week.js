@@ -46,13 +46,13 @@ const wkH = v => { const h = Math.floor(v), m = Math.round((v - h) * 60); return
 const wkT = v => { v = Math.round(v) % 1440; return `${Math.floor(v / 60)} h ${String(v % 60).padStart(2, '0')}`; };
 // Le bilan : un titre, un paragraphe d'état de forme, et 3 objectifs pour la semaine qui vient.
 function wkCoach(end = wkFriday()) {
-  const A = wkStats(end), N = wkNorm(end), good = [], bad = [], todo = [];
+  const A = wkStats(end), N = wkNorm(end), good = [], bad = [], todo = [], nuits = A.recN >= 3, dodo = A.sleepN >= 3;   // moins de 3 nuits : aucune moyenne, aucune conclusion
   const pct = (a, b) => a != null && b ? (a / b - 1) * 100 : null;
-  const dRec = A.rec != null && N.rec != null ? A.rec - N.rec : null, dLoad = pct(A.load, N.load), dHrv = pct(A.hrv, N.hrv), dRhr = A.rhr != null && N.rhr != null ? A.rhr - N.rhr : null;
+  const dRec = nuits && A.rec != null && N.rec != null ? A.rec - N.rec : null, dLoad = pct(A.load, N.load), dHrv = nuits ? pct(A.hrv, N.hrv) : null, dRhr = nuits && A.rhr != null && N.rhr != null ? A.rhr - N.rhr : null;
   // 1. Le corps : récupération, VFC, pouls au repos.
   if (dRec != null && dRec <= -6) bad.push([3 + Math.min(3, -dRec / 6), `ta récupération a baissé (${Math.round(A.rec)} % en moyenne, ${Math.round(-dRec)} points sous ta normale)${A.red ? `, avec ${A.red} matin${A.red > 1 ? 's' : ''} dans le rouge` : ''}`]);
   else if (dRec != null && dRec >= 5) good.push([3, `ta récupération est au-dessus de ta normale (${Math.round(A.rec)} %, +${Math.round(dRec)} points)`]);
-  else if (A.rec != null) good.push([1, `ta récupération reste stable autour de ${Math.round(A.rec)} %`]);
+  else if (nuits && A.rec != null) good.push([1, `ta récupération reste stable autour de ${Math.round(A.rec)} %`]);
   if (dHrv != null && dHrv <= -7 && dRhr != null && dRhr >= 2) bad.push([4, `ta VFC a baissé de ${Math.round(-dHrv)} % et ton pouls au repos a pris ${Math.round(dRhr)} battements : ton système nerveux encaisse`]);
   else if (dHrv != null && dHrv >= 6) good.push([2, `ta VFC monte (+${Math.round(dHrv)} % sur ta normale), signe que le corps assimile bien`]);
   // 2. La charge d'entraînement, comparée aux 4 semaines d'avant.
@@ -62,12 +62,12 @@ function wkCoach(end = wkFriday()) {
   else if (ratio != null && A.load > 0) good.push([1.5, `la charge est restée dans ta zone habituelle`]);
   if (A.b2b >= 2) bad.push([3, `${A.b2b + 1} grosses journées se sont enchaînées sans jour calme entre elles`]);
   if (A.track + A.gym === 0 && N.gym + N.track >= 2) bad.push([2, `aucune séance enregistrée cette semaine`]);
-  else if (A.track + A.gym > 0) good.push([1, `${A.gym ? A.gym + ' séance' + (A.gym > 1 ? 's' : '') + ' de muscu' : ''}${A.gym && A.track ? ' et ' : ''}${A.track ? A.track + ' de sprint' : ''} faite${A.gym + A.track > 1 ? 's' : ''}`]);
+  else if (A.track + A.gym > 0) good.push([1, `tu as fait ${A.gym ? A.gym + ' séance' + (A.gym > 1 ? 's' : '') + ' de muscu' : ''}${A.gym && A.track ? ' et ' : ''}${A.track ? A.track + (A.gym ? '' : ' séance' + (A.track > 1 ? 's' : '')) + ' de sprint' : ''}`]);
   // 3. Le sommeil : la durée et la régularité du coucher.
-  if (A.sleep != null && A.sleep < 7.7) bad.push([3.5 + (8 - A.sleep), `tes nuits sont trop courtes pour un sprinteur (${wkH(A.sleep)} en moyenne${A.short ? `, ${A.short} sous 7 h` : ''})`]);
-  else if (A.sleep != null && A.sleep >= 8.3) good.push([2.5, `tes nuits ont été longues (${wkH(A.sleep)} en moyenne)`]);
+  if (dodo && A.sleep != null && A.sleep < 7.7) bad.push([3.5 + (8 - A.sleep), `tes nuits sont trop courtes pour un sprinteur (${wkH(A.sleep)} en moyenne${A.short ? `, ${A.short} sous 7 h` : ''})`]);
+  else if (dodo && A.sleep != null && A.sleep >= 8.3) good.push([2.5, `tes nuits ont été longues (${wkH(A.sleep)} en moyenne)`]);
   if (A.bedSd != null && A.bedSd > 50) bad.push([2.5, `ton heure de coucher a beaucoup bougé (± ${Math.round(A.bedSd)} min d'un soir à l'autre)`]);
-  else if (A.late >= 3) bad.push([2.5, `${A.late} couchers après 23 h 45`]);
+  else if (A.late >= 3) bad.push([2.5, `tu as dépassé 23 h 45 au coucher ${A.late} soirs`]);
   // 4. Nutrition, eau, douleurs, récup.
   if (A.foodN >= 3 && A.prot != null && A.protG && A.prot < A.protG * .85) bad.push([2.5, `les protéines sont restées en dessous de ton besoin (${Math.round(A.prot)} g par jour pour ${Math.round(A.protG)} g visés)`]);
   if (A.foodN >= 3 && A.kcal != null && A.kcal < .85) bad.push([2.5, `tu as mangé environ ${Math.round((1 - A.kcal) * 100)} % de moins que ce que ta dépense demandait`]);
@@ -78,26 +78,28 @@ function wkCoach(end = wkFriday()) {
   const inj = String(S.profile?.injury || ''), back = /L3|L4|L5|lomb|dos/i.test(inj), backZ = A.zones.filter(z => /dos|lomb/i.test(z));
   if (back && backZ.length && A.pain >= 2) bad.push([5 + A.painMax / 3, `le bas du dos s'est réveillé ${A.pain} jours (jusqu'à ${A.painMax}/10), le signal n°1 avec ta reprise après L3`]);
   else if (A.pain >= 3 || A.painMax >= 6) bad.push([3 + A.painMax / 3, `une douleur revient (${A.zones.slice(0, 2).map(z => painTxt(z)).join(', ')}, jusqu'à ${A.painMax}/10)`]);
-  if (A.recov >= 60) good.push([1.5, `${A.recov} min de récup active`]);
+  if (A.recov >= 60) good.push([1.5, `tu as fait ${A.recov} min de récup active`]);
   // Le titre : l'état de forme en quelques mots.
   // Le titre suit les mêmes constats que le paragraphe (jamais « fatigue » si rien ne coince).
   const bw = bad.reduce((a, x) => a + x[0], 0), bigBad = bad.filter(x => x[0] >= 3).length;
-  const title = A.recN < 3 && A.sleepN < 3 ? 'Pas assez de données cette semaine' : (dRec != null && dRec <= -10) || bw >= 12 ? 'Semaine dure pour ton corps'
+  const few = A.recN < 3 && A.sleepN < 3;   // trop peu de nuits : on le dit, sans rien conclure sur le corps
+  const title = few ? 'Pas assez de données cette semaine' : (dRec != null && dRec <= -10) || bw >= 12 ? 'Semaine dure pour ton corps'
     : bigBad >= 2 && (dRec ?? 0) < 0 ? 'La fatigue s\'installe' : bw >= 3 ? 'Semaine correcte, quelques réglages' : 'Semaine solide, tu es en forme';
   bad.sort((a, b) => b[0] - a[0]); good.sort((a, b) => b[0] - a[0]);
   const capi = t => t.charAt(0).toUpperCase() + t.slice(1);
   // Le paragraphe : ce qui a marché, ce qui a coincé, et le lien entre les deux quand il existe.
   let para = '';
-  if (good.length) para += capi(good.slice(0, 2).map(x => x[1]).join(' et ')) + '. ';
-  if (bad.length) para += (good.length ? 'Mais ' : '') + bad.slice(0, 2).map(x => x[1]).join(', et ') + '. ';
+  if (good.length) para += capi(good.slice(0, 2).map(x => x[1]).join(', et ')) + '. ';
+  if (bad.length) { const b = bad.slice(0, 2).map(x => x[1]).join(', et ') + '. '; para += good.length ? 'Mais ' + b : capi(b); }
   const sleepBad = bad.some(x => /nuits|coucher/.test(x[1])), recBad = dRec != null && dRec <= -6;
-  if (recBad && sleepBad) para += 'Les deux sont liés : c\'est d\'abord le sommeil qui freine ta récupération, avant la charge.';
+  if (few) para += 'Il faut au moins 3 nuits avec ta montre pour faire le bilan.';
+  else if (recBad && sleepBad) para += 'Les deux sont liés : c\'est d\'abord le sommeil qui freine ta récupération, avant la charge.';
   else if (recBad && ratio && ratio >= 1.3) para += 'La baisse vient surtout de la charge : le corps a besoin de quelques jours pour l\'absorber.';
   else if (!bad.length) para += 'Rien ne coince : garde ce rythme, c\'est ce qui fait progresser.';
   else if (bad.length === 1 && !recBad) para += 'Le corps tient : règle ça avant que ça pèse.';
   // Les 3 objectifs : les plus utiles d'abord, chacun chiffré.
   const add = (w, t) => todo.push([w, t]);
-  if (A.sleep != null && A.sleep < 8) add(4 + (8 - A.sleep), `Vise ${wkH(Math.min(9, Math.max(8, A.sleep + .5)))} de sommeil : coucher avant ${wkT(Math.min(A.bed || 1410, 1395))} au moins 5 soirs.`);
+  if (dodo && A.sleep != null && A.sleep < 8) add(4 + (8 - A.sleep), `Vise ${wkH(Math.min(9, Math.max(8, A.sleep + .5)))} de sommeil : coucher avant ${wkT(Math.min(A.bed || 1410, 1395))} au moins 5 soirs.`);
   if (A.bedSd != null && A.bedSd > 50) add(3, `Couche-toi à la même heure à 30 min près, week-end compris.`);
   if (ratio != null && ratio >= 1.3) add(4, `Redescends la charge d'environ ${Math.round((1 - 1.1 / ratio) * 100)} % : ${A.hard > 2 ? 'garde 2 journées dures, pas plus' : 'une séance plus légère'}.`);
   if (A.b2b >= 2) add(3.5, `Mets au moins un jour calme entre deux grosses journées, surtout après le sprint.`);
@@ -119,7 +121,7 @@ function wkCoach(end = wkFriday()) {
 }
 // Ce qui a changé depuis le bilan d'avant (une petite phrase en plus quand c'est parlant).
 function wkCoach0(end, A) {
-  const B = wkStats(end); if (A.rec == null || B.rec == null) return '';
+  const B = wkStats(end); if (A.rec == null || B.rec == null || A.recN < 3 || B.recN < 3) return '';
   const d = A.rec - B.rec; return Math.abs(d) >= 5 ? `${d > 0 ? '+' : '−'}${Math.round(Math.abs(d))} pts de récup sur la semaine d'avant` : '';
 }
 let WK = null;
@@ -138,7 +140,7 @@ vHome = () => `<div class="hm one-hm" id="hm"><header class="hm-head" id="hm-hea
 let WKIN = 0;
 new MutationObserver(() => { const w = document.querySelector('#hm .wk:not([data-in])'); if (!w) return; w.dataset.in = '1'; // seulement juste après être arrivé sur l'accueil (pas à chaque mise à jour des données)
   // Arrivé au pouce : la page était déjà là pendant le glissement, elle ne se « réécrit » pas.
-  if (performance.now() - (ONE.swiped || 0) < 1200 || document.documentElement.classList.contains('one-fd')) return;
+  if (performance.now() - (ONE.swiped || 0) < 1200 || document.documentElement.classList.contains('one-fd') && !ONE_FADE.out) return;
   if (performance.now() - (ONE.act || 0) > 1600 || performance.now() - WKIN < 1600 || matchMedia('(prefers-reduced-motion: reduce)').matches) return; WKIN = performance.now();
   [...w.querySelectorAll('.wk-h, .wk-t, .wk-p, .wk-n .eyebrow, li')].forEach((el, i) => el.animate([{opacity: 0, transform: 'translateY(10px)'}, {opacity: 1, transform: 'none'}], {duration: 520, delay: 80 + i * 70, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards'})); }).observe(document.body, {childList: true, subtree: true});
 // Le vendredi à 20 h, le bilan change tout seul si l'appli est ouverte.

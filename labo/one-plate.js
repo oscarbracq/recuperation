@@ -254,7 +254,7 @@ function platePane(m) {
       ${RPS.L.map(asiCard).join('')}
       ${!aiOn() ? '<div class="card asiz"><b>L\'IA est coupée dans Paramètres.</b><button type="button" class="btn" data-asiai>La rallumer</button></div>' : `<div class="sec-label">${RPS.L.length ? 'Une autre assiette' : 'Ton assiette'}</div><div class="xacts two"><button type="button" data-asicam="">${ASI_IC.cam}<b>Photo</b></button><button type="button" data-asipick="">${xIc('imp')}<b>Importer</b></button></div>`}
       ${L.length ? `<div class="rph2"><span class="sec-label">Déjà dans ce repas</span>${repOff(L, m)}</div>${repList(L)}` : ''}
-      ${aiOn() ? `<div class="list asil"><button type="button" class="row" data-asidim><span class="l">Tes repères de taille<span class="hint">${D.length ? D.map(x => `${x[3]} ${fx(ASI.dim[x[0]], ASI.dim[x[0]] % 1 ? 1 : 0)} cm`).join(' · ') : 'Ta main, ton assiette : la lecture tombe plus juste'}</span></span><span aria-hidden="true">›</span></button><button type="button" class="row" data-asikey><span class="l">Clé de lecture<span class="hint">${ASI.key ? 'Active' : 'À créer une fois, gratuite'}</span></span><span aria-hidden="true">›</span></button></div>` : ''}
+      ${aiOn() ? `<div class="list asil"><button type="button" class="row" data-asidim><span class="l">Tes repères de taille<span class="hint${D.length ? ' dt' : ''}">${D.length ? D.map(x => `${x[3]} ${fx(ASI.dim[x[0]], ASI.dim[x[0]] % 1 ? 1 : 0)} cm`).join(' · ') : 'Ta main, ton assiette : la lecture tombe plus juste'}</span></span><span aria-hidden="true">›</span></button><button type="button" class="row" data-asikey><span class="l">Clé de lecture<span class="hint dt">${ASI.key ? 'Active' : 'À créer une fois, gratuite'}</span></span><span aria-hidden="true">›</span></button></div>` : ''}
       ${n ? `<div class="asiok"><button type="button" class="btn" data-rpadd>${n > 1 ? `Ajouter les ${n} assiettes` : 'Ajouter l\'assiette'}</button></div>` : ''}`; }});
 }
 const ASI_IC = {cam: '<span class="xi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5h3.2L8.8 6h6.4l1.6 2.5H20a1.5 1.5 0 0 1 1.5 1.5v8a1.5 1.5 0 0 1-1.5 1.5H4A1.5 1.5 0 0 1 2.5 18v-8A1.5 1.5 0 0 1 4 8.5z"/><circle cx="12" cy="13.6" r="3.6"/></svg></span>'};
@@ -274,7 +274,7 @@ async function asiGo(id) { await asiWait(); if (ASI.key) asiCam(id); else if (as
 const asiNet = () => ASI.ok || (toast('Pas de réseau'), false), asiWait = () => Promise.race([asiLoad(), new Promise(r => setTimeout(r, 4e3))]);
 
 /* ---------- ses repères de taille ---------- */
-function asiDimPane() { openPane({title: 'Tes repères de taille', rep: RPS.m, render: () => `<div class="list asid" style="margin-top:14px">${ASI_D.map(([k, l, h]) => `<label class="row"><span class="l">${l}<span class="hint">${h}</span></span><span class="rpg"><input inputmode="decimal" value="${ASI.dim[k] ? fx(ASI.dim[k], ASI.dim[k] % 1 ? 1 : 0) : ''}" data-asid="${k}" aria-label="${l}, en centimètres">cm</span></label>`).join('')}</div>`}); }
+function asiDimPane() { openPane({title: 'Tes repères de taille', rep: RPS.m, render: () => `<div class="list asid" style="margin-top:14px">${ASI_D.map(([k, l, h]) => `<label class="row"><span class="l">${l}<span class="hint dt">${h}</span></span><span class="rpg"><input inputmode="decimal" value="${ASI.dim[k] ? fx(ASI.dim[k], ASI.dim[k] % 1 ? 1 : 0) : ''}" data-asid="${k}" aria-label="${l}, en centimètres">cm</span></label>`).join('')}</div>`}); }
 
 /* ---------- la clé, une seule fois ---------- */
 function asiKeyPane() {
@@ -320,8 +320,9 @@ async function rpArrive(txt) {
   const h = new Date().getHours(), m = o?.m || (h < 11 ? 'breakfast' : h < 15 ? 'lunch' : h < 19 ? 'snack' : 'dinner'), k = o && o.k <= TODAY ? o.k : TODAY;
   closeAllPanes(); go('N'); setTab('today'); S.fday = k; renderMod(true); repPane(m); platePane(m); if (rpIn(txt)) paneRender();
 }
-function rpHash() { if (!/^#assiette=/.test(location.hash)) return; const x = location.hash; history.replaceState(null, '', location.pathname + location.search); rpArrive(x); }
-addEventListener('hashchange', rpHash); setTimeout(rpHash, 0);
+// Appli déjà ouverte (e) : l'adresse reçue a ajouté une étape au téléphone, elle est comptée puis retirée (BK, dans sprint-lab.html).
+function rpHash(e) { if (!/^#assiette=/.test(location.hash)) return; const x = location.hash; if (e) { BK.cur++; bkSoon(); } history.replaceState({bk: BK.cur}, '', location.pathname + location.search); rpArrive(x); }
+addEventListener('hashchange', rpHash); setTimeout(() => rpHash(), 0);
 
 /* ---------- les gestes ---------- */
 document.addEventListener('click', async e => {

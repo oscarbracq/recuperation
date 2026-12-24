@@ -2,7 +2,7 @@
    Comme le Coach muscu, mais pour la piste, avec le skill « coach-sprint » (biomécanicien et entraîneur de sprint).
    L'appli ajoute ce qu'elle sait : saison, créneaux d'athlé du planning, séances déjà calées (celles du coach du club
    ne sont pas écrasées sans le dire), axes de travail de « Ton cap », points faibles vus en vidéo, records, douleurs.
-   Chaque séance revient avec UNE consigne (« cue ») tirée de ses défauts. */
+   Chaque bloc principal revient avec UN mot (« mot », deux au plus) tiré de ses défauts. */
 const CSP = {goal: '', until: '', comp: '', weeks: 4, per: 3, notes: '', paste: '', parsed: null, err: '', over: false};
 const TRACK_WARM = {sel: ['jbm_m1', 'jbm_m2', 'jbm_m3', 'jbm_m4', 'jbm_m5', 'jbm_d1', 'jbm_d2', 'jbm_d3', 'jbm_d4', 'jbm_d5', 'jbm_p1', 'jbm_p2', 'jbm_p3'], preset: 'jbm'};
 function sprintChip() { return typeof isPC === 'function' && isPC() ? `<button type="button" class="seachip coachchip" data-coachsp aria-label="Coach sprint : créer des séances de piste"><span>Coach</span><b>Sprint</b></button>` : ''; }
@@ -45,18 +45,21 @@ Ce qu'Oscar demande :
 Ce que l'appli sait déjà :
 ${spContext()}
 
-Règles : une qualité principale par séance ; la vitesse et les départs frais, en début de séance ; récupération complète ; échauffement de piste (preset « jbm » de l'appli + gammes liées à la consigne) ; UNE consigne technique par séance (champ "cue", 3 à 7 mots), tirée de l'axe le plus prioritaire qui se travaille dans cette séance, gardée 2 à 3 séances avant d'en changer ; "axe" = l'identifiant de cet axe ; cohérence avec la muscu du matin (méthode haut-bas). Identifiants des courses : blocks, accel, start3, fly, speedend, tempo, hill, sled, bandres, techplace, techrelax, wickets, strides, tw_course, tw_plio, tw_renfo.
+Règles : une qualité principale par séance ; la vitesse et les départs frais, en début de séance ; récupération complète ; échauffement de piste (preset « jbm » de l'appli + gammes liées au défaut travaillé) ; ${MOT_RULE} ; cohérence avec la muscu du matin (méthode haut-bas). Identifiants des courses : blocks, accel, start3, fly, speedend, tempo, hill, sled, bandres, techplace, techrelax, wickets, strides, tw_course, tw_plio, tw_renfo.
 
-Réponds d'abord par un tableau court par semaine (jour, séance, consigne), puis TERMINE par un seul bloc \`\`\`json, exactement de cette forme :
-{"tnr":"plan","kind":"track","sessions":[{"date":"AAAA-MM-JJ","name":"PPS S2 · Vitesse max","title":"…","cue":"Pied sous la hanche","axe":"contact","desc":"…","tech":"Lattes à 1,9 m","twMin":15,"items":[{"ex":"tw_course","tw":"course","min":15},{"ex":"fly","seq":[30],"blocks":4,"pct":100,"start":"fly","run":20,"rest":360,"brest":480,"note":"…"},{"ex":"sled","seq":[20],"blocks":4,"pct":95,"res":"sled","kg":20,"rest":180}]}]}`;
+Réponds d'abord par un tableau court par semaine (jour, séance, mots), puis TERMINE par un seul bloc \`\`\`json, exactement de cette forme :
+{"tnr":"plan","kind":"track","sessions":[{"date":"AAAA-MM-JJ","name":"PPS S2 · Vitesse max","title":"…","axe":"contact","desc":"…","tech":"Lattes à 1,9 m","twMin":15,"items":[{"ex":"tw_course","tw":"course","min":15},{"ex":"fly","seq":[30],"blocks":4,"pct":100,"start":"fly","run":20,"rest":360,"brest":480,"mot":"Frappe","note":"…"},{"ex":"sled","seq":[20],"blocks":4,"pct":95,"res":"sled","kg":20,"rest":180,"mot":"Pousse loin"}]}]}`;
 }
 function spParse(txt) {
   CSP.err = ''; CSP.parsed = null; if (!txt.trim()) return;
+  if (/"tnr"\s*:\s*"point"/.test(txt)) { CSP.paste = ''; closeAllPanes(); pointOpen(txt); return; }
   const m = txt.match(/```json\s*([\s\S]*?)```/) || txt.match(/(\{[\s\S]*"sessions"[\s\S]*\})/);
   let j; try { j = JSON.parse((m ? m[1] : txt).trim()); } catch (e) { CSP.err = 'Je n\'arrive pas à lire la réponse : recolle tout le bloc json de Claude.'; return; }
   const unk = new Set(), ses = (Array.isArray(j.sessions) ? j.sessions : []).filter(s => /^\d{4}-\d\d-\d\d$/.test(s.date || ''));
   for (const s of ses) { s.items = (s.items || []).filter(it => { const ok = EXI[it.ex] && exOf(it.ex).t === 'track'; if (!ok) unk.add(it.ex); return ok; });
-    for (const it of s.items) if (it.seq) { it.seq = (Array.isArray(it.seq) ? it.seq : [it.seq]).map(Number).filter(x => x > 0); it.blocks = +it.blocks || 1; if (it.seq.length > 1 && it.blocks === 1 && it.seq.every(x => x === it.seq[0])) { it.blocks = it.seq.length; it.seq = [it.seq[0]]; } it.reps = it.seq.length * it.blocks; it.dist = Math.round(it.seq.reduce((a, b) => a + b, 0) / it.seq.length); } }
+    for (const it of s.items) if (it.seq) { it.seq = (Array.isArray(it.seq) ? it.seq : [it.seq]).map(Number).filter(x => x > 0); it.blocks = +it.blocks || 1; if (it.seq.length > 1 && it.blocks === 1 && it.seq.every(x => x === it.seq[0])) { it.blocks = it.seq.length; it.seq = [it.seq[0]]; } it.reps = it.seq.length * it.blocks; it.dist = Math.round(it.seq.reduce((a, b) => a + b, 0) / it.seq.length); }
+    for (const it of s.items) { const w = motMain(it) ? motClean(it.mot) : ''; if (w) it.mot = w; else delete it.mot; }
+    if (!s.cue) s.cue = s.items.find(it => it.mot)?.mot || ''; }
   CSP.tests = (Array.isArray(j.tests) ? j.tests : []).filter(t => t && /^\d{4}-\d\d-\d\d$/.test(t.date || '') && typeof t.id === 'string').slice(0, 20).map(t => ({id: t.id.slice(0, 12), date: t.date, why: String(t.why || '').slice(0, 90)}));
   CSP.parsed = ses.filter(s => s.items.length); CSP.unk = [...unk]; if (!CSP.parsed.length) { CSP.parsed = null; CSP.err = 'Aucune séance de piste dans la réponse.'; }
 }
@@ -66,7 +69,7 @@ async function spSend() {
   for (const s of ses) { const k = s.date + '|t';
     if (dated[k] && !CSP.over) { kept++; continue; }
     const id = 'csp-' + s.date + '-' + Math.random().toString(36).slice(2, 6);
-    const p = {id, kind: 'track', name: String(s.name || 'Piste').slice(0, 40), title: s.title || '', desc: s.desc || '', cue: String(s.cue || '').slice(0, 60), axe: s.axe || null, tech: s.tech || '', twMin: +s.twMin || (s.tech ? 15 : 0),
+    const p = {id, kind: 'track', name: String(s.name || 'Piste').slice(0, 60), title: s.title || '', desc: s.desc || '', cue: String(s.cue || '').slice(0, 60), axe: s.axe || null, tech: s.tech || '', twMin: +s.twMin || (s.tech ? 15 : 0),
       warm: s.warm?.sel?.length ? s.warm : TRACK_WARM, items: s.items, seqAuto: true, coach: true, updatedAt: now};
     S.plans = {...(S.plans || {}), [id]: p}; await dbSet('plans/' + id, p); dated[k] = id; put++; }
   await saveTset({dated, ...(CSP.tests?.length ? {testPlan: [...(S.tset.testPlan || []).filter(x => !CSP.tests.some(y => y.id === x.id)), ...CSP.tests]} : {})});
@@ -88,7 +91,7 @@ function spPane() {
       <p class="small muted" style="margin:6px 2px 0">Colle-la dans Claude, onglet Code (le skill coach-sprint y est). Puis recolle sa réponse ci-dessous.</p>
       <div class="card" style="margin-top:12px"><span class="eyebrow">3 · La réponse de Claude</span><textarea data-spk="paste" rows="5" placeholder="Colle ici toute la réponse (avec le bloc json)">${esc(CSP.paste)}</textarea>
         ${CSP.err ? `<p class="small" style="color:var(--bad);margin:6px 2px 0">${esc(CSP.err)}</p>` : ''}
-        ${Pp ? `<div class="ctlist">${Pp.map(s => `<div class="row"><span class="l">${esc(cap(fmtShort(s.date)))}<span class="hint">${esc(s.name || '')} · ${s.items.length} parties${s.cue ? ` · consigne « ${esc(s.cue)} »` : ''}${S.tset?.dated?.[s.date + '|t'] ? ' · <b style="color:var(--warn)">jour déjà calé</b>' : ''}</span></span></div>`).join('')}</div>
+        ${Pp ? `<div class="ctlist">${Pp.map(s => `<div class="row"><span class="l">${esc(cap(fmtShort(s.date)))}<span class="hint dt">${esc(s.name || '')} · ${s.items.length} parties${(() => { const W = [...new Set(motsOf({...s, kind: 'track'}).filter(Boolean))]; return W.length ? ' · ' + W.map(w => `« ${esc(w)} »`).join(', ') : ''; })()}${S.tset?.dated?.[s.date + '|t'] ? ' · <b style="color:var(--warn)">jour déjà calé</b>' : ''}</span></span></div>`).join('')}</div>
           ${CSP.unk?.length ? `<p class="small" style="color:var(--warn);margin:6px 2px 0">Exercices inconnus de l'appli, retirés : ${esc(CSP.unk.join(', '))}</p>` : ''}
           ${taken ? `<label class="ctck" style="margin-top:8px"><input type="checkbox" data-spover${CSP.over ? ' checked' : ''}> Remplacer les ${taken} séances déjà calées (celles de ton coach de club)</label>` : ''}
           <button class="btn" style="margin-top:10px;width:100%" data-spsend>Envoyer dans le planning (${Pp.length - (CSP.over ? 0 : taken)} séances)</button>` : ''}</div>`;

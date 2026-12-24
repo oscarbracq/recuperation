@@ -119,13 +119,15 @@ img{max-width:100%}
 '@
 $scripts = @'
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="supabase-db.js?v=68"></script>
+<script src="supabase-db.js?v=69"></script>
 <script>if ('serviceWorker' in navigator) {
   // No automatic reload when a new version takes over: at opening the page already comes fresh from the network, and a
-  // reload made the phone show its thin white loading bar under the clock. Only a pull-to-refresh (asked by hand) reloads.
+  // reload made the phone show its thin white loading bar under the clock. Only a pull-to-refresh (asked by hand) reloads,
+  // and never once the screen has been touched again, nor with a page open or a session running.
   const had = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.register('sw.js');
-  navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && window.__ptrUpd && Date.now() - window.__ptrUpd < 30000) location.reload(); });
+  const free = () => { try { return USE_T <= window.__ptrUpd && !S.live && !S.sheet && !P.stack.length; } catch (e) { return false; } };
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && window.__ptrUpd && Date.now() - window.__ptrUpd < 30000 && free()) location.reload(); });
 }</script>
 <script>
 '@

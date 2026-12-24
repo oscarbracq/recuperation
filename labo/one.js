@@ -23,21 +23,21 @@ const oneSaved = () => ({m: 'R', i: 0});
 // Change de module en gardant la même position d'onglet. La page apparaît sur place (pas de glissement : ça, c'est pour les onglets).
 function oneSwitch(m, i = oneIdx()) {
   if (!ONE.mods.includes(m)) return;
+  if (ONE_FADE.k != null && m !== S.mod && ONE.mods.includes(S.mod)) oneFadeOn(m, true);   // un autre module touché pendant le fondu
   if (S.sheet) closeSheet(); while (P.stack.length) closePane();
   const k = ONE.keys[m][i] || ONE.keys[m][0];
   if (m === 'R') S.tab = k; else if (m === 'T') S.ttab = k; else { S.ftab = k; if (k === 'journal') S.fday = TODAY; } S.tday = S.rday = null;
   saveUi(); ONE.act = performance.now(); const y0 = scrollY; oneCalmIn();
-  oneGo0(m, false); try { history.replaceState({...(history.state || {}), mod: m}, ''); if (i > 0 && !history.state?.one) history.pushState({mod: m, one: 1}, ''); } catch (e) {}
+  oneGo0(m, false);
   oneSync(); oneHap(8);
   // Même onglet, autre module : la page reste à la même hauteur (le planning, le corps… ne bougent pas), juste un échange.
   if (y0 > 0) { const y = Math.min(y0, document.documentElement.scrollHeight - innerHeight); window.scrollTo(0, Math.max(0, y)); }
 }
 function oneTab(i) {
-  if (oneSolo()) { if (S.mod === 'home' && !oneCalm()) oneFade(-1, 1, 650); oneSwitch(ONE.lm || 'T', i); return; }
+  if (oneSolo()) { if (!oneCalm()) oneFade(-1, 1, 650); oneSwitch(ONE.lm || 'T', i); return; }
   const k = ONE.keys[S.mod]?.[i]; if (!k) return;
   if (k === oneCur()) { window.scrollTo({top: 0, behavior: 'smooth'}); return; }
-  // Le retour du téléphone depuis un onglet ramène à Aujourd'hui (une seule étape dans l'historique).
-  if (i > 0 && !history.state?.one) try { history.pushState({mod: S.mod, one: 1}, ''); } catch (e) {}
+  bkSoon();   // le retour du téléphone depuis un onglet ramène à Aujourd'hui, puis à l'accueil (bkL, dans sprint-lab.html)
   // La nouvelle page arrive sur place : pas de titres ni de blocs qui remontent.
   oneCalmIn();
   if (S.mod === 'R') setTab(k); else { if (S.mod === 'T') S.ttab = k; else { S.ftab = k; if (k === 'journal') S.fday = TODAY; } S.tday = S.rday = null; saveUi(); renderMod(true); window.scrollTo(0, 0); pcSync(); }
@@ -53,7 +53,7 @@ function oneMount() {
     <button class="one-sq one-aib one-hai" data-one-ai aria-label="Ouvrir Claude (projet TNR)" title="Ouvrir Claude (projet TNR)">${oneIc('ai')}<span>IA</span></button>
     <nav id="one-tabs" class="one-tabs" aria-label="Sections"><span class="one-pill"></span><button data-one-x aria-label="Tests">${XIC}<span class="lb">Tests</span></button><button data-one-h aria-label="Accueil"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11l8-6.5 8 6.5"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-5h4v5"/></svg><span class="lb">Accueil</span></button>${[0, 1, 2, 3, 4, 5].map(i => `<button data-one-t="${i}"></button>`).join('')}</nav>`);
   document.addEventListener('click', e => {
-    const m = e.target.closest('[data-one-m]'); if (m) { if (oneSolo()) { ONE.lm = m.dataset.oneM; if (S.mod === 'home' && !oneCalm()) oneFade(-1, 1, 650); oneSwitch(m.dataset.oneM, 0); } else if (m.dataset.oneM !== S.mod) oneSwitch(m.dataset.oneM); else window.scrollTo({top: 0, behavior: 'smooth'}); return; }
+    const m = e.target.closest('[data-one-m]'); if (m) { if (oneSolo()) { ONE.lm = m.dataset.oneM; if (!oneCalm()) oneFade(-1, 1, 650); oneSwitch(m.dataset.oneM, 0); } else if (m.dataset.oneM !== S.mod) oneSwitch(m.dataset.oneM); else window.scrollTo({top: 0, behavior: 'smooth'}); return; }
     const t = e.target.closest('[data-one-t]'); if (t) { oneTab(+t.dataset.oneT); return; }
     if (e.target.closest('[data-one-h]')) { oneHome(); return; }
     if (e.target.closest('[data-one-x]')) { oneTests(); return; }
@@ -126,15 +126,16 @@ function oneTopX(v, ms, ease) {
 function oneHome() {
   if (S.mod === 'home') { window.scrollTo({top: 0, behavior: 'smooth'}); return; }
   if (ONE.mods.includes(S.mod)) ONE.lm = S.mod; if (S.sheet) closeSheet(); while (P.stack.length) closePane();
-  if (S.mod === 'X') try { history.replaceState({mod: 'home'}, ''); } catch (e) {}
-  ONE.act = performance.now(); oneCalmIn(); oneGo0('home', false); window.scrollTo(0, 0); oneSync(); oneHap(6);
+  const out = oneFadeOut(false), x = S.mod === 'X' && !oneCalm() && b3Light(); if (x && !ONE_FADE.sol) { ONE_FADE.k = null; oneFadeSol(1); }
+  ONE.act = performance.now(); oneCalmIn(); oneGo0('home', false); window.scrollTo(0, 0); oneSync(); oneHap(6); if (out) oneFade(0, -1, 420); else if (x) oneFadeSol(0, 420);
 }
 // Tests : la page à gauche de l'Accueil (labo/one-tests.js). Le retour du téléphone ramène là d'où l'on vient.
 function oneTests() {
   if (S.mod === 'X') { window.scrollTo({top: 0, behavior: 'smooth'}); return; }
   if (S.sheet) closeSheet(); while (P.stack.length) closePane();
-  ONE.act = performance.now(); oneCalmIn(); oneGo0('X', false); try { history.pushState({mod: 'X'}, ''); } catch (e) {}
-  window.scrollTo(0, 0); oneSync(); oneHap(6);
+  ONE.xm = ONE.mods.includes(S.mod) ? S.mod : ''; const out = oneFadeOut(true), h = S.mod === 'home' && !oneCalm() && b3Light(); if (h && ONE_FADE.k == null) oneFadeSol(0);
+  ONE.act = performance.now(); oneCalmIn(); oneGo0('X', false);
+  window.scrollTo(0, 0); oneSync(); oneHap(6); if (out) oneFade(0, -1, 420); else if (h) oneFadeSol(1, 420);
 }
 // Pendant un changement de module, les petites entrées animées de l'appli d'origine (blocs qui montent de quelques pixels)
 // sont coupées : la page s'échange sur place, sans rebond. Les chiffres et courbes du labo s'animent toujours.
@@ -170,9 +171,9 @@ function oneAnim(root) {
 }
 // Le chiffre monte de 0 jusqu'à sa valeur (le premier nombre de chaque élément, le reste du texte ne bouge pas).
 function oneBal(b, from, to) {
-  const n = b.firstChild; if (!n || n.nodeType !== 3) return; const fin = n.nodeValue, t0 = performance.now(), D = 1300;
+  const n = b.firstChild; if (!n || n.nodeType !== 3) return; n._cnt = true; const fin = n.nodeValue, t0 = performance.now(), D = 1300;
   const txt = v => { const r = Math.round(v); return (r < 0 ? '−' : r > 0 ? '+' : '') + fx(Math.abs(r)); };
-  const step = t => { if (!n.isConnected) return; const k = Math.min(1, (t - t0) / D), e = 1 - Math.pow(1 - k, 3); n.nodeValue = k < 1 ? txt(from + (to - from) * e) : fin; if (k < 1) requestAnimationFrame(step); };
+  const step = t => { if (!n.isConnected) return; const k = Math.min(1, (t - t0) / D), e = 1 - Math.pow(1 - k, 3); n.nodeValue = k < 1 ? txt(from + (to - from) * e) : fin; if (k < 1) requestAnimationFrame(step); else n._cnt = false; };
   n.nodeValue = txt(from); requestAnimationFrame(step);
 }
 function oneCount(els) {
@@ -208,11 +209,6 @@ const oneSetTab0 = setTab; setTab = function (t) { const v = $('#v-' + t); if (v
 const oneRender0 = render; render = function (...a) { const r = oneRender0(...a); if (S.mod === 'R') oneAfter(); return r; };
 const oneRenderMod0 = renderMod; renderMod = function (f) { oneRenderMod0(f); oneSync(); if (S.mod === 'T' || S.mod === 'N') oneAfter(); };
 oneMount();
-// Retour du téléphone : on revient à Aujourd'hui seulement si l'étape où l'on revient n'est pas déjà un onglet
-// (fermer un volet, comme le détail de la masse musculaire, ramène à l'onglet où l'on était : Tendances reste Tendances).
-addEventListener('popstate', e => {
-  if (e.state?.one || e.state?.sheet || S.sheet || P.stack.length || PLFS.on || POP_SKIP || !ONE.mods.includes(S.mod)) return; if (oneIdx() > 0) oneTab(0);
-}, true);
 // Au démarrage : directement dans le dernier module et le dernier onglet utilisés (Training · Aujourd'hui la première fois).
 try { history.scrollRestoration = 'manual'; } catch (e) {}
 (function oneStart(n = 0) {
@@ -283,6 +279,12 @@ window.ONE_SPLASH = function (el, svg, bars) {
   const tg = [...document.querySelectorAll('#one-top .one-mods button b')], ps = svg.querySelectorAll('path');
   if (tg.length !== 3 || ps.length < 4 || oneCalm()) return false;
   ONE.spl = true;
+  // L'appli s'ouvre dans la séance en cours (ou une autre page posée par-dessus) : la barre du haut est cachée, les lettres
+  // n'ont pas où se poser. Le logo s'efface sur place, avec son fond.
+  if (P.stack.length) {
+    const fin = () => { if (el.isConnected) { el.remove(); bars(); } }, a = el.animate([{opacity: 1}, {opacity: 0}], {duration: 420, easing: 'ease', fill: 'forwards'});
+    oneSplashBar(el); a.finished.then(fin, fin); setTimeout(fin, 4000); return true;
+  }
   // L'appli s'ouvre sur l'Accueil : on mesure la barre dans sa forme finale (T N R serrés), sans attendre ses transitions.
   const de = document.documentElement; de.classList.add('one-home', 'one-notr'); void de.offsetWidth;
   const ink = tg.map(oneInk); de.classList.remove('one-notr');
@@ -342,11 +344,11 @@ fBody = () => {
 
 /* ---------- au pouce, l'Accueil est la page juste à gauche d'Aujourd'hui (et Aujourd'hui juste à droite de l'Accueil) ---------- */
 window.TAB_XNB = (k, T, html) => {
-  if (S.mod === 'X') return k < 0 ? null : {cls: '', box: $('#mod-X'), html: () => (ONE.hmc && Date.now() - ONE.hmc.at < 600000 ? ONE.hmc.html : vHome()), go: () => oneHome()};
-  if (T.home && k < 0) return {cls: '', vid: 'x-page', box: $('#home-view'), html: () => `<div class="wrap"><section class="gv-x-view">${ONE.xc && Date.now() - ONE.xc.at < 600000 ? ONE.xc.html : vTests()}</section></div>`, go: () => oneTests()};
+  if (S.mod === 'X') return k < 0 ? null : {cls: '', box: $('#mod-X'), html: () => homeCopy(), go: () => oneHome()};
+  if (T.home && k < 0) return {cls: '', vid: 'x-page', box: $('#home-view'), html: () => `<div class="wrap"><section class="gv-x-view">${vTests()}</section></div>`, go: () => oneTests()};
   if (T.home) { const m = ONE.lm || 'T', key = ONE.keys[m][0];
     return {cls: '', box: $('#home-view'), html: () => `<div class="wrap">${m === 'R' ? '<div class="mm-space"></div>' : ''}<section class="gv-${m === 'R' ? 'v-' + key : m === 'T' ? 't-view' : 'f-view'}">${html(m, key, true)}</section></div>`, go: () => oneSwitch(m, 0)}; }
-  if (k < 0 && T.i === 0 && ONE.mods.includes(S.mod)) return {cls: '', box: $('#mod-' + S.mod), html: () => (ONE.hmc && Date.now() - ONE.hmc.at < 600000 ? ONE.hmc.html : vHome()), go: () => oneHome()};
+  if (k < 0 && T.i === 0 && ONE.mods.includes(S.mod)) return {cls: '', box: $('#mod-' + S.mod), html: () => homeCopy(), go: () => oneHome()};
   return null;
 };
 /* ---------- la bulle du bas suit le pouce pendant qu'on glisse d'un onglet à l'autre (dès le premier pixel) ---------- */
@@ -359,7 +361,7 @@ window.TAB_DRAG = (i, f, ms) => {
   const ib = bs[ia + Math.sign(f)] ? ia + Math.sign(f) : ia, q = ib === ia ? 0 : Math.abs(f);
   oneTabsSet(tabs, bs.map((_, j) => j === ia ? 1 - q : j === ib ? q : 0), ms, 'swipe');
   // Entre l'Accueil et Tests : deux pages noires, aucune couleur à fondre ; les petits boutons de l'Accueil s'effacent ou reviennent au lâcher.
-  if (S.mod === 'X' || (S.mod === 'home' && f <= 0 && ONE_FADE.k == null)) { if (!oneCalm()) oneTopX(S.mod === 'X' ? 1 - Math.max(0, f) : -f, ms || 0); if (ms && f) document.documentElement.classList.toggle('one-x', S.mod === 'home'); return; }
+  if (S.mod === 'X' || (S.mod === 'home' && f <= 0 && (ONE_FADE.k == null || ONE_FADE.sol))) { const v = S.mod === 'X' ? 1 - Math.max(0, f) : -f; oneFadeSol(v, ms); if (!oneCalm()) oneTopX(v, ms || 0); if (ms && f) document.documentElement.classList.toggle('one-x', S.mod === 'home'); return; }
   if (S.mod === 'home' && ONE.xv) oneTopX(0, 0);
   if (S.mod === 'home' && ms && f > 0 && !oneCalm()) { document.documentElement.classList.remove('one-home'); oneFade(i, f, Math.max(ms, 650)); return; }
   // Lâché vers l'Accueil : la barre du haut se referme déjà en TNR pendant que la page glisse (plus de saut à l'arrivée).
@@ -393,28 +395,48 @@ function oneTabsSet(tabs, ks, ms, why) {
   bs.forEach((b, j) => { b.style.setProperty('--g', (1 + (ONE_G - 1) * ks[j]).toFixed(4)); b.style.setProperty('--k', ks[j].toFixed(4)); b.classList.toggle('one-big', j === ix); });
 }
 /* ---------- Accueil ↔ Aujourd'hui : la couleur du module s'efface (ou arrive) au rythme du pouce, jusqu'au noir de l'Accueil ---------- */
-const ONE_FADE = {raf: 0, t: 0, k: null};
+const ONE_FADE = {raf: 0, t: 0, k: null, m: '', out: false, doux: false, sol: false};
+// Prépare le fondu avec les couleurs du module m. solo : l'Accueil ou Tests est à l'écran (ou va l'être) ; leurs couleurs à eux sont noires, donc on écrit celles du module.
+// Un fondu déjà en route change de module : la teinte glisse vers la nouvelle, au lieu de sauter.
+function oneFadeOn(m, solo, x) {
+  const R = document.documentElement, t = window.DA_TRI?.[m] || {T: ['#FF3B30', '#FF5240', '#D92B22'], N: ['#30D158', '#3BDB6A', '#22B04A'], R: ['#0A84FF', '#2D7BFF', '#0A6FE0']}[m] || [];
+  const suite = R.classList.contains('one-fd') && (ONE.mods.includes(S.mod) || !!R.style.getPropertyValue('--o1')); if (suite && ONE_FADE.m !== m) ONE_FADE.doux = true;
+  R.classList.add('one-fd'); R.classList.toggle('one-snap', !ONE_FADE.doux); R.classList.toggle('one-fx', !!x); ONE_FADE.m = m; ONE_FADE.mp = null; ONE_FADE.c = oneRgb(t[0]);
+  if (!solo) return;
+  const box = $('#one-top .one-mods'), mp = box?.querySelector('.one-mp'), tb = box?.querySelector(`[data-one-m="${m}"]`);
+  if (mp && tb) { mp._i = null; oneMp(box, mp, tb); mp.style.transition = 'none'; ONE_FADE.mp = mp; }
+  ['--o1', '--o2', '--o3'].forEach((v, j) => R.style.setProperty(v, t[j], 'important')); R.style.setProperty('--band', 'color-mix(in srgb,var(--o1) 30%,#000)', 'important');
+}
+// Toucher « Accueil » ou « Tests » : la couleur du module s'éteint en douceur, comme au glissement (avant : noir d'un seul coup).
+function oneFadeOut(x) {
+  const m = S.mod, k = ONE_FADE.k ?? 1; if (oneCalm() || !ONE.mods.includes(m) || k < .05) return false;
+  oneFadeOn(m, true, x); ONE_FADE.k = k; ONE_FADE.out = true; return true;
+}
 function oneFade(i, f, ms) {
-  const R = document.documentElement, home = S.mod === 'home';
+  const R = document.documentElement, home = oneSolo();
   const k = home ? Math.max(0, f) : i === 0 && (f < 0 || ONE_FADE.k != null) ? 1 + Math.min(0, f) : null;
   if (k == null) return;
-  if (!R.classList.contains('one-fd')) {
-    R.classList.add('one-fd', 'one-snap');
-    // Depuis l'Accueil : le fond prend déjà les couleurs de Training (invisibles au départ).
-    const lm = ONE.lm || 'T', TRI = {T: ['#FF3B30', '#FF5240', '#D92B22'], N: ['#30D158', '#3BDB6A', '#22B04A'], R: ['#0A84FF', '#2D7BFF', '#0A6FE0']};
-    ONE_FADE.mp = null; ONE_FADE.c = oneRgb(home ? (window.DA_TRI?.[lm] || TRI[lm])[0] : (window.DA_TRI?.[S.mod] || {T: ['#FF3B30'], N: ['#30D158'], R: ['#0A84FF']}[S.mod] || [])[0]);
-    if (home) { const box = $('#one-top .one-mods'), mp = box?.querySelector('.one-mp'), tb = box?.querySelector(`[data-one-m="${lm}"]`);
-      if (mp && tb) { mp._i = null; oneMp(box, mp, tb); mp.style.transition = 'none'; ONE_FADE.mp = mp; } }
-    if (home) { const t = window.DA_TRI?.[lm] || TRI[lm], c = {o1: t[0], o2: t[1], o3: t[2]}; for (const v in c) R.style.setProperty('--' + v, c[v], 'important'); R.style.setProperty('--band', `color-mix(in srgb,${t[0]} 30%,#000)`, 'important'); }
-  }
-  cancelAnimationFrame(ONE_FADE.raf); clearTimeout(ONE_FADE.t);
+  // Depuis l'Accueil : le fond prend déjà les couleurs du module où l'on va (invisibles au départ).
+  const m = home ? ONE.lm || 'T' : S.mod; if (!R.classList.contains('one-fd') || home && (ONE_FADE.m !== m || !R.style.getPropertyValue('--o1'))) oneFadeOn(m, home, S.mod === 'X');
+  ONE_FADE.sol = false; oneFadeRun(k, ms, home ? 0 : 1);
+}
+// Accueil ↔ Tests en thème clair : le fond va du noir au clair avec le doigt (en thème sombre les deux pages sont noires, rien à fondre). v : 0 = Accueil, 1 = Tests.
+function oneFadeSol(v, ms) {
+  if (!b3Light()) return; const R = document.documentElement;
+  if (!ONE_FADE.sol) { ['--o1', '--o2', '--o3', '--band'].forEach(x => R.style.removeProperty(x)); R.classList.add('one-fd', 'one-snap'); R.classList.remove('one-fx'); ONE_FADE.m = ''; ONE_FADE.c = ONE_FADE.mp = null; ONE_FADE.sol = true; }   // un fondu déjà en route continue de là où il en est
+  oneFadeRun(v, ms, v);
+}
+function oneFadeRun(k, ms, dep) {
+  const R = document.documentElement; cancelAnimationFrame(ONE_FADE.raf); clearTimeout(ONE_FADE.t);
   const set = v => { ONE_FADE.k = v; R.style.setProperty('--one-fade', v.toFixed(3)); oneFadeBar(v); const mp = ONE_FADE.mp; if (mp) { const e = Math.max(0, Math.min(1, v)); mp.style.opacity = e.toFixed(3); mp.style.scale = (.25 + .75 * (1 - Math.pow(1 - e, 2))).toFixed(3); } };
   if (!ms) { set(k); return; }
-  const k0 = ONE_FADE.k ?? (home ? 0 : 1), t0 = performance.now(), E = t => 1 - Math.pow(1 - t, 3);
-  const step = now => { const t = Math.min(1, (now - t0) / ms); set(k0 + (k - k0) * E(t)); if (t < 1) ONE_FADE.raf = requestAnimationFrame(step); };
-  ONE_FADE.raf = requestAnimationFrame(step);
+  const k0 = ONE_FADE.k ?? dep, E = t => 1 - Math.pow(1 - t, 3); let t = 0, vu = 0; set(k0);
+  // Le temps avance image par image, de 34 ms au plus : une page lourde à préparer ne fait jamais sauter la couleur.
   // Une fois la page changée (ou revenue), on rend la main aux vraies couleurs, sans transition : rien ne clignote.
-  ONE_FADE.t = setTimeout(oneFadeEnd, ms + 160);
+  const step = now => { if (vu) t += Math.min(34, now - vu); vu = now; const q = Math.min(1, t / ms); set(k0 + (k - k0) * E(q));
+    if (q < 1) ONE_FADE.raf = requestAnimationFrame(step); else { clearTimeout(ONE_FADE.t); ONE_FADE.t = setTimeout(oneFadeEnd, 160); } };
+  ONE_FADE.raf = requestAnimationFrame(step);
+  ONE_FADE.t = setTimeout(oneFadeEnd, ms * 4 + 1500);   // appli cachée : aucune image ne passe, le fondu se termine quand même
 }
 // La barre du haut du téléphone (heure, batterie) suit le fondu image par image : du noir à la couleur du module, au même rythme que l'écran.
 function oneFadeBar(v) {
@@ -422,10 +444,10 @@ function oneFadeBar(v) {
   if (ONE_BAR.cur === hx) return; ONE_BAR.cur = hx; ONE.barTo = hx; cancelAnimationFrame(ONE_BAR.raf); document.querySelectorAll('meta[name="theme-color"]').forEach(m => { m.media = ''; m.content = hx; });
 }
 function oneFadeEnd() {
-  const R = document.documentElement; cancelAnimationFrame(ONE_FADE.raf); ONE_FADE.k = null; const hadC = !!ONE_FADE.c; ONE_FADE.c = null;
+  const R = document.documentElement, doux = ONE_FADE.doux; cancelAnimationFrame(ONE_FADE.raf); clearTimeout(ONE_FADE.t); ONE_FADE.k = null; ONE_FADE.out = ONE_FADE.doux = ONE_FADE.sol = false; const hadC = !!ONE_FADE.c; ONE_FADE.c = null;
   if (ONE_FADE.mp) { const mp = ONE_FADE.mp; ONE_FADE.mp = null; mp.style.opacity = mp.style.scale = ''; requestAnimationFrame(() => { mp.style.transition = ''; }); }
-  R.classList.add('one-snap'); ['--o1', '--o2', '--o3', '--band', '--one-fade'].forEach(v => R.style.removeProperty(v));
-  getComputedStyle(R).getPropertyValue('--o1'); R.classList.remove('one-fd');
+  if (!doux) R.classList.add('one-snap'); ['--o1', '--o2', '--o3', '--band', '--one-fade'].forEach(v => R.style.removeProperty(v));
+  getComputedStyle(R).getPropertyValue('--o1'); R.classList.remove('one-fd', 'one-fx');
   const un = () => R.classList.remove('one-snap'); requestAnimationFrame(() => requestAnimationFrame(un)); setTimeout(un, 120);
   if (hadC) try { syncBars(); } catch (e) {}
 }
@@ -462,13 +484,22 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) { ON
 
 /* ---------- Planning et questionnaire du jour : une page à part, toute noire (sans fond coloré, sans dégradé en haut,
    sans les barres). Le planning monte du bas en s'ouvrant, comme le questionnaire. ---------- */
+// Le planning et « Ma saison » montent du bas, et redescendent par le même chemin. Rouverts pendant la descente, ils repartent d'où ils sont.
+function oneRise(el) {
+  let was = false, bye = null;
+  const f = () => {
+    const on = el.classList.contains('on'); if (on === was) return; was = on; if (oneCalm()) return;
+    const y = bye ? new DOMMatrixReadOnly(getComputedStyle(el).transform).m42 : 0, ea = {easing: 'cubic-bezier(.32,.72,0,1)'}; bye?.cancel(); bye = null;
+    if (on) { el.classList.remove('bye'); el.animate([{transform: y ? `translateY(${y}px)` : 'translateY(100%)'}, {transform: 'none'}], {...ea, duration: 420}); return; }
+    el.classList.add('bye'); const a = bye = el.animate([{transform: 'none'}, {transform: 'translateY(100%)'}], {...ea, duration: 360});
+    a.finished.then(() => { if (bye === a) { bye = null; el.classList.remove('bye'); } }, () => {});
+  };
+  new MutationObserver(f).observe(el, {attributes: true, attributeFilter: ['class']});
+}
 (function onePlanWatch() {
-  const el = document.getElementById('plfs'), sh = document.getElementById('sheet'); if (!el || !sh) { setTimeout(onePlanWatch, 300); return; }
-  let was = false;
+  const el = plfsEl(), sh = document.getElementById('sheet'); oneRise(el);
   const sync = () => {
     const pl = el.classList.contains('on'), full = sh.classList.contains('on') && sh.classList.contains('full'), on = pl || full;
-    if (pl && !was && !oneCalm()) el.animate([{transform: 'translateY(100%)'}, {transform: 'none'}], {duration: 420, easing: 'cubic-bezier(.32,.72,0,1)'});
-    was = pl;
     if (on === document.documentElement.classList.contains('one-pl')) return; document.documentElement.classList.toggle('one-pl', on); syncBars(); };
   new MutationObserver(sync).observe(el, {attributes: true, attributeFilter: ['class']});
   new MutationObserver(sync).observe(sh, {attributes: true, attributeFilter: ['class']}); sync();

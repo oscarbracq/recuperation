@@ -33,15 +33,15 @@ const OL = {on: null};
 function olOpen(el, cls, close) {
   olClose(); const d = document.createElement('div'); d.className = 'olay ' + cls; d.innerHTML = '<div class="olst"><div class="olbox"></div></div><div class="olhud"></div><button type="button" class="olx" data-olx aria-label="Fermer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>';
   for (const ev of ['touchstart', 'touchmove', 'touchend', 'wheel']) d.addEventListener(ev, e => e.stopPropagation(), {passive: true});
-  document.body.appendChild(d); const box = d.querySelector('.olbox'); box.prepend(el); OL.on = {d, box, hud: d.querySelector('.olhud'), el, close, tok: Date.now()}; try { history.pushState({...(history.state || {}), ol: OL.on.tok}, ''); } catch (e) {}
+  document.body.appendChild(d); const box = d.querySelector('.olbox'); box.prepend(el); OL.on = {d, box, hud: d.querySelector('.olhud'), el, close, tok: Date.now()}; bkSoon();
   el.addEventListener('resize', olFit); el.addEventListener('loadedmetadata', olFit); addEventListener('resize', olFit); olFit();
   // Les commandes changent de hauteur (le chiffre arrive, les passages s'ajoutent) : l'image se recale toute seule.
   if (window.ResizeObserver) { OL.on.ro = new ResizeObserver(() => olFit()); OL.on.ro.observe(d.querySelector('.olst')); } return OL.on;
 }
 function olFit() { const o = OL.on; if (!o) return; const e = o.d.querySelector('.olst'), c = getComputedStyle(e), r = {width: e.clientWidth - parseFloat(c.paddingLeft) - parseFloat(c.paddingRight), height: e.clientHeight - parseFloat(c.paddingTop) - parseFloat(c.paddingBottom)}, a = (o.el.videoWidth || o.el.width || 16) / (o.el.videoHeight || o.el.height || 9), w = Math.min(r.width, r.height * a); o.box.style.width = w + 'px'; o.box.style.height = w / a + 'px'; }
-function olClose(back) { const o = OL.on; if (!o) return; OL.on = null; if (!back && history.state?.ol === o.tok) { try { POP_SKIP = true; history.back(); } catch (e) {} } removeEventListener('resize', olFit); o.ro?.disconnect(); o.d.remove(); try { screen.orientation?.unlock?.(); } catch (e) {} oWake(false); o.close?.(); }
+function olClose() { const o = OL.on; if (!o) return; OL.on = null; bkSoon(); removeEventListener('resize', olFit); o.ro?.disconnect(); o.d.remove(); try { screen.orientation?.unlock?.(); } catch (e) {} oWake(false); o.close?.(); }
 const olHud = h => { if (OL.on) OL.on.hud.innerHTML = h; };
-// Le bouton retour du téléphone ferme d'abord la caméra, pas l'outil : écouteur « popstate » de sprint-lab.html.
+// Le bouton retour du téléphone ferme d'abord la caméra, pas l'outil : bkL, dans sprint-lab.html.
 
 /* ================= 1) LA CELLULE PHOTO ================= */
 const CEL = {mode: 'lance', d: 10, dd: 30, run: 30, L: [.2, .8], F: [.5], R: [], ph: 'idle', rot: 0, S: null, cam: null, gun: null};
@@ -127,8 +127,9 @@ function celCheck(K) {
     if (S.hit && Math.abs(S.hit - Z[1].t) < 60) return; S.hit = Z[1].t;   // la même personne, suivie deux fois
     // Deux contrôles : la vitesse vue à chaque trait doit coller à la vitesse entre les deux (sinon deux personnes se sont
     // mélangées), et la distance entre les traits doit coller à la taille du coureur (sinon la distance choisie est fausse).
+    // Plus de 12,5 m/s, personne ne l'a jamais couru (Bolt, 12,4 m/s sur 20 m à Berlin) : les plots sont à vérifier.
     const q = px / (s * 1000) / ((Z[0].v + Z[1].v) / 2); if (v > 14 || q < .8 || q > 1.25) { celMiss(); return; }
-    const m = px / H * (S_height() * .96 / 100), far = m / CEL.d; celHit({t: s, v, prec, fps, seen: far < .62 || far > 1.75 ? Math.round(m) : 0});
+    const m = px / H * (S_height() * .96 / 100), far = m / CEL.d; celHit({t: s, v, prec, fps, seen: far < .62 || far > 1.75 ? Math.round(m) : v > 12.5 ? -1 : 0});
   } else if (CEL.gun && fast && Z[0].t > CEL.gun + 700) { const s = (Z[0].t - CEL.gun) / 1000 - Math.hypot(CEL.dd, 5) / 343; CEL.gun = null; celHit({t: s, prec: +(Z[0].prec / 1000).toFixed(4), fps}); }
 }
 const S_height = () => { const h = +S.profile?.height; return h > 120 && h < 220 ? h : 178; };
@@ -151,9 +152,9 @@ function celPaintLines() {
 function celHud() {
   const l = CEL.mode === 'lance', b = celBest(), r = CEL.R.at(-1), fps = CEL.S ? Math.round(1000 / CEL.S.dt) : 0, z = CEL.cam?.caps?.zoom;
   if (CEL.ph === 'set') { olHud(`${oDemoTag()}<b class="olt">Cale ${l ? 'les traits' : 'le trait'}</b><p>${l ? `Un trait sur chaque plot, à ${CEL.d} m. Ensuite, enlève les plots.` : 'Glisse le trait sur la ligne d\'arrivée.'}</p>${z && z.max > z.min ? `<label class="olz">Zoom<input type="range" data-celz min="${z.min}" max="${Math.min(z.max, 4)}" step="${z.step || .1}" value="${CEL.cam.zoom}"></label>` : ''}<p class="olwarn"></p><button type="button" class="btn" data-celok>C'est calé</button>`); return; }
-  const big = r ? (l ? `<b class="olbig">${fx(r.v, 2)}<small> m/s</small></b><p>${celTxt(r.t)} sur ${CEL.d} m · ${fx(r.v * 3.6, 1)} km/h</p>` : `<b class="olbig">${celTxt(r.t)}</b><p>${CEL.dd} m départ arrêté, réaction comprise</p>`) : `<b class="olt" id="celm">${l ? 'Passe quand tu veux' : 'Prêt pour le départ'}</b><p>${l ? 'Tu peux passer plusieurs fois.' : 'Tu auras le temps d\'aller te placer.'}</p>`;
-  olHud(`${oDemoTag()}${big}${r ? `<p class="olsub">± ${fx(Math.max(.01, r.prec * 2), 2)} s · ${r.fps} images/s</p>` : ''}${r?.seen ? `<p class="olwarn">Vérifie tes plots : ils semblent à ${r.seen} m, pas ${CEL.d}.</p>` : ''}${CEL.R.length > 1 ? `<div class="olchips">${CEL.R.map(x => `<span class="${x === b ? 'on' : ''}">${l ? fx(x.v, 2) : celTxt(x.t)}</span>`).join('')}</div>` : ''}<p class="olwarn">${fps && fps < 45 && !OT.demo ? `Caméra à ${fps} images/s : cherche plus de lumière.` : ''}</p>
-    ${l ? '' : `<button type="button" class="btn" data-celdep ${CEL.run0 ? 'disabled' : ''}>${CEL.run0 ? 'Départ lancé…' : 'Lancer le départ'}</button>`}${b ? `<button type="button" class="btn ${l ? '' : 'ghost'}" data-celsave ${OT.demo ? 'disabled' : ''}>Enregistrer ${l ? fx(b.v, 2) + ' m/s' : celTxt(b.t)}</button>` : ''}<button type="button" class="btn ghost" data-celset>Recaler</button>`);
+  const run = !l && !!CEL.run0, big = run ? `<b class="olt" id="celm">Va te placer</b><p>${CEL.dd} m départ arrêté</p>` : r ? (l ? `<b class="olbig">${fx(r.v, 2)}<small> m/s</small></b><p>${celTxt(r.t)} sur ${CEL.d} m · ${fx(r.v * 3.6, 1)} km/h</p>` : `<b class="olbig">${celTxt(r.t)}</b><p>${CEL.dd} m départ arrêté, réaction comprise</p>`) : `<b class="olt" id="celm">${l ? 'Passe quand tu veux' : 'Prêt pour le départ'}</b><p>${l ? 'Tu peux passer plusieurs fois.' : 'Tu auras le temps d\'aller te placer.'}</p>`;
+  olHud(`${oDemoTag()}${big}${r && !run ? `<p class="olsub">± ${fx(Math.max(.01, r.prec * 2), 2)} s · ${r.fps} images/s</p>` : ''}${r?.seen ? `<p class="olwarn">${r.seen > 0 ? `Vérifie tes plots : ils semblent à ${r.seen} m, pas ${CEL.d}.` : 'Vitesse impossible : vérifie la distance entre tes plots.'}</p>` : ''}${CEL.R.length > 1 ? `<div class="olchips">${CEL.R.map(x => `<span class="${x === b ? 'on' : ''}">${l ? fx(x.v, 2) : celTxt(x.t)}</span>`).join('')}</div>` : ''}<p class="olwarn">${fps && fps < 45 && !OT.demo ? `Caméra à ${fps} images/s : cherche plus de lumière.` : ''}</p>
+    ${l ? '' : `<button type="button" class="btn" data-celdep ${CEL.run0 ? 'disabled' : ''}>${CEL.run0 ? 'Départ lancé…' : 'Lancer le départ'}</button>`}${b && !run ? `<button type="button" class="btn ${l ? '' : 'ghost'}" data-celsave ${OT.demo ? 'disabled' : ''}>Enregistrer ${l ? fx(b.v, 2) + ' m/s' : celTxt(b.t)}</button>` : ''}<button type="button" class="btn ghost" data-celset>Recaler</button>`);
 }
 async function celGo(demo) {
   OT.demo = demo; rcAudio(); Object.assign(CEL, {ph: 'set', R: [], rot: 0, S: celNew(), gun: null, cant: false, mv: false}); let el;
@@ -222,8 +223,8 @@ function celSim(o) {
 }
 
 /* ================= 2) LA POSITION DANS LES BLOCS ================= */
-const POS = {ph: 'idle', cam: null, S: null, V: null}, POS_R = {sh: [-3, 15], tr: [2, 25], kF: [90, 110], kR: [115, 135]};
-const POS_L = [['sh', 'Épaules devant les mains', '%', '0 à 15 % du bras'], ['tr', 'Hanches plus hautes que les épaules', '°', '2 à 25°'], ['kF', 'Genou avant', '°', '90 à 110°'], ['kR', 'Genou arrière', '°', '115 à 135°']];
+const POS = {ph: 'idle', cam: null, S: null, V: null}, POS_R = {sh: [-3, 15], tr: [2, 25], kF: [85, 115], kR: [110, 140]};   // la fourchette écrite à l'écran est celle qui donne la couleur et la consigne
+const POS_L = [['sh', 'Épaules devant les mains', '%', `jusqu'à ${POS_R.sh[1]} % du bras`], ['tr', 'Hanches plus hautes que les épaules', '°', POS_R.tr.join(' à ') + '°'], ['kF', 'Genou avant', '°', POS_R.kF.join(' à ') + '°'], ['kR', 'Genou arrière', '°', POS_R.kR.join(' à ') + '°']];
 // Les 4 repères, à partir des points du corps (asp : largeur ÷ hauteur de l'image). Null si ce n'est pas la position.
 function posCalc(lm, asp) {
   const p = i => ({x: lm[i].x * asp, y: lm[i].y}), mid = (a, b) => ({x: (a.x + b.x) / 2, y: (a.y + b.y) / 2}), D = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), ang = (a, b, c) => oDeg(Math.acos(Math.max(-1, Math.min(1, ((a.x - b.x) * (c.x - b.x) + (a.y - b.y) * (c.y - b.y)) / (D(a, b) * D(c, b) || 1)))));
@@ -236,8 +237,8 @@ function posAdvice(o) {
   const C = [], add = (d, t) => d > 0 && C.push([d, t]), {sh, tr, kF, kR} = o;
   add((sh - POS_R.sh[1]) / 6, 'Recule les épaules, juste au-dessus de la ligne'); add((POS_R.sh[0] - sh) / 8, 'Avance les épaules au-dessus de la ligne');
   add((POS_R.tr[0] - tr) / 6, 'Monte les hanches, plus haut que les épaules'); add((tr - POS_R.tr[1]) / 10, 'Descends un peu les hanches');
-  add((POS_R.kF[0] - 4 - kF) / 9, 'Monte les hanches, ouvre le genou avant'); add((kF - POS_R.kF[1] - 4) / 9, 'Descends un peu, plie le genou avant');
-  add((POS_R.kR[0] - 5 - kR) / 11, 'Pousse le talon arrière dans le bloc'); add((kR - POS_R.kR[1] - 5) / 11, 'Plie un peu le genou arrière');
+  add((POS_R.kF[0] - kF) / 9, 'Monte les hanches, ouvre le genou avant'); add((kF - POS_R.kF[1]) / 9, 'Descends un peu, plie le genou avant');
+  add((POS_R.kR[0] - kR) / 11, 'Pousse le talon arrière dans le bloc'); add((kR - POS_R.kR[1]) / 11, 'Plie un peu le genou arrière');
   return C.sort((a, b) => b[0] - a[0])[0]?.[1] || '';
 }
 function posFeed(lm, asp, t) {
@@ -251,7 +252,7 @@ function posFeed(lm, asp, t) {
   if (!S.pt || t - S.pt > 120) { S.pt = t; posPaint(); }
 }
 function posPaint() {
-  const V = POS.S?.V, S = POS.S, ok = (k, v) => v >= POS_R[k][0] - (k === 'kR' ? 5 : k === 'kF' ? 4 : 0) && v <= POS_R[k][1] + (k === 'kR' ? 5 : k === 'kF' ? 4 : 0);
+  const V = POS.S?.V, S = POS.S, ok = (k, v) => v >= POS_R[k][0] && v <= POS_R[k][1];
   olHud(`${oDemoTag()}<b class="olt">${esc(!V ? S?.msg || 'Mets-toi dans les blocs' : S.adv == null ? 'Tiens la position…' : S.adv || 'Parfait, garde ça')}</b><div class="poss">${POS_L.map(([k, n, u, r]) => `<div class="${!V ? '' : ok(k, V[k]) ? 'ok' : 'no'}"><span>${n}<small>${r}</small></span><b>${V ? fx(V[k]).replace('-', '−') + (u === '%' ? ' %' : u) : '–'}</b></div>`).join('')}</div>${POS.V ? `<button type="button" class="btn" data-possave ${OT.demo ? 'disabled' : ''}>Enregistrer ma position</button>` : ''}`);
 }
 async function posGo(demo) {
@@ -297,7 +298,7 @@ document.addEventListener('click', async e => {
   if ((b = at('[data-celopt]'))) { const [k, v] = b.dataset.celopt.split('|'); CEL[k] = k === 'mode' ? v : +v; paneRender(); return; }
   if ((b = at('[data-celgo]'))) { celGo(b.dataset.celgo === 'demo'); return; }
   if (at('[data-celok]')) { celArm(); return; }
-  if (at('[data-celset]')) { if (CEL.run0) { CEL.run0.on = false; CEL.run0 = null; } CEL.ph = 'set'; OL.on?.box.classList.remove('arm'); celHud(); return; }
+  if (at('[data-celset]')) { if (CEL.run0) { CEL.run0.on = false; try { CEL.run0.src?.stop(); } catch (e2) {} oHush(); CEL.run0 = null; CEL.gun = null; } CEL.ph = 'set'; OL.on?.box.classList.remove('arm'); celHud(); return; }
   if (at('[data-celdep]')) { celDepart(); return; }
   if (at('[data-celsave]')) { celSave(); return; }
   if ((b = at('[data-posgo]'))) { posGo(b.dataset.posgo === 'demo'); return; }

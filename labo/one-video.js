@@ -28,7 +28,7 @@ const vidTxt = r => [r.chrono != null ? `chrono ${fx(r.chrono, 2)} s` : '', r.co
 function vidMeasure(axId) {
   const L = vids().filter(v => (v.axes || []).includes(axId)).sort((a, b) => (b.d || '').localeCompare(a.d || ''));
   // D'abord l'analyse du corps (toutes les vidéos de course), puis les mesures à la main.
-  for (const v of vids().filter(x => (x.kind || 'run') === 'run' && x.an?.rows?.length).sort((a, b) => (b.d || '').localeCompare(a.d || ''))) { const r = v.an.rows.find(x => x.axe === axId); if (r) return `Vidéo du ${fmtShort(v.d)} : ${r.n.toLowerCase()} ${r.txt}`; }
+  for (const v of vids().filter(x => (x.kind || 'run') === 'run' && x.an?.rows?.length && !(typeof TV !== 'undefined' && TV.old(x))).sort((a, b) => (b.d || '').localeCompare(a.d || ''))) { const r = v.an.rows.find(x => x.axe === axId); if (r) return `Vidéo du ${fmtShort(v.d)} : ${r.n.toLowerCase()} ${r.txt}`; }
   for (const v of L) { const r = vidCalc(v); if (axId === 'contact' && r.contact != null) return `Dernière mesure : ${Math.round(r.contact * 1000)} ms`; if (axId === 'freq' && r.freq != null) return `Dernière mesure : ${fx(r.freq, 2)} pas/s`; const t = vidTxt(r); if (t && !['contact', 'freq'].includes(axId)) return 'Dernière vidéo : ' + t; }
   return '';
 }

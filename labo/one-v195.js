@@ -47,7 +47,7 @@ spPrompt = function () {
   return `Utilise le skill « coach-sprint ». L'IMAGE JOINTE à ce message (capture ou fichier) contient les séances de piste que mon coach de club m'a envoyées. Si aucune image n'est jointe, réponds seulement : « Il manque l'image : colle-la avec la demande. »
 
 1. RECOPIE-LES EXACTEMENT : mêmes dates, même contenu (distances, séries, répétitions, récupérations, charges, intensités), mêmes conseils du coach. N'invente rien, ne change rien.
-2. Pour CHAQUE séance, ajoute en haut une seule phrase (« cue », 2 à 10 mots) pour corriger un de mes défauts, choisie selon le contenu de la séance (départs → défaut de départ, vitesse → contact ou fréquence, lactique → relâchement). "axe" = l'identifiant de ce défaut.
+2. Pour CHAQUE séance, ajoute ${MOT_RULE}. Choisis selon le contenu du bloc : départs → défaut de départ, vitesse → contact ou fréquence, lactique → relâchement.
 
 Mes compétitions : ${CSP.comps?.trim() || 'je n\'en ai indiqué aucune : je ne cours pas les compétitions de ce tableau'}.
 
@@ -70,8 +70,8 @@ ${spWeeks()}
 Ce que l'appli sait de moi :
 ${ctx}
 
-Réponds d'abord par un tableau (semaine, date, séance du coach, ma phrase), puis la liste de ce qui manque ou ne tombe pas juste, puis TERMINE par un seul bloc \`\`\`json :
-{"tnr":"plan","kind":"track","sessions":[{"date":"AAAA-MM-JJ","name":"S49 · Départs","title":"…","cue":"…","axe":"…","desc":"le texte du coach, recopié","tech":"ses conseils","items":[{"ex":"tw_course","tw":"course","note":"Technique : tenir la position 10 s"},{"ex":"blocks","seq":[30],"blocks":5,"start":"blocks"}]}]}`;
+Réponds d'abord par un tableau (semaine, date, séance du coach, mes mots), puis la liste de ce qui manque ou ne tombe pas juste, puis TERMINE par un seul bloc \`\`\`json :
+{"tnr":"plan","kind":"track","sessions":[{"date":"AAAA-MM-JJ","name":"S49 · Départs","title":"…","axe":"…","desc":"le texte du coach, recopié","tech":"ses conseils","items":[{"ex":"tw_course","tw":"course","note":"Technique : tenir la position 10 s"},{"ex":"blocks","seq":[30],"blocks":5,"start":"blocks","mot":"Pousse loin"}]}]}`;
 };
 const spPane0 = spPane;
 spPane = function () {

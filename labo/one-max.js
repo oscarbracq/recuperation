@@ -17,10 +17,10 @@ function xmReview() {
   return out;
 }
 // Combien de séances à venir suivent ce max toutes seules (en %), et combien ont une charge écrite en kilos.
-function xmNext(id) { let a = 0, b = 0; for (let i = 1; i <= 60; i++) { const L = (planForK(addDays(TODAY, i), 'gym')?.items || []).filter(it => it.ex === id); if (L.some(it => +it.kg > 0)) b++; else if (L.some(it => +it.pct > 0 || +it.rpe > 0)) a++; } return {a, b}; }
+function xmNext(id, g) { let a = 0, b = 0; for (let i = 1; i <= 60; i++) { const q = sesOf(planForK(addDays(TODAY, i), 'gym')), L = !q || g && q.gym && q.gym !== g ? [] : q.items.filter(it => it.ex === id); if (L.some(it => +it.kg > 0)) b++; else if (L.some(it => +it.pct > 0 || +it.rpe > 0)) a++; } return {a, b}; }
 function xmCard() {
   try { const L = xmReview(); if (!L.length) return '';
-    return `<article class="card xmax"><span class="eyebrow">Tes séances et tes max</span>${L.slice(0, 3).map(x => { const n = xmNext(x.id); return `<div class="xmr"><h3>${esc(exOf(x.id).n)}</h3><p class="xmv"><s>${xKg(x.old)}</s> → <b>${xKg(x.v)} kg</b> ${xrPill(x.g)}</p><p>${x.odd ? 'Écart énorme : vérifie la charge notée. ' : ''}${esc(cap(fmtShort(x.d)))} : ${esc(x.s)}${x.rpe ? `, RPE ${fx(x.rpe, x.rpe % 1 ? 1 : 0)}${x.up ? '' : ' ou plus'}` : ''}.</p>${n.a || n.b ? `<p>${n.a ? `${n.a} séance${n.a > 1 ? 's' : ''} à venir en suivront les charges.` : ''}${n.b ? ` ${n.b} avec des kilos écrits : à revoir avec ton préparateur.` : ''}</p>` : ''}
+    return `<article class="card xmax"><span class="eyebrow">Tes séances et tes max</span>${L.slice(0, 3).map(x => { const n = xmNext(x.id, x.g); return `<div class="xmr"><h3>${esc(exOf(x.id).n)}</h3><p class="xmv"><s>${xKg(x.old)}</s> → <b>${xKg(x.v)} kg</b> ${xrPill(x.g)}</p><p>${x.odd ? 'Écart énorme : vérifie la charge notée. ' : ''}${esc(cap(fmtShort(x.d)))} : ${esc(x.s)}${x.rpe ? `, RPE ${fx(x.rpe, x.rpe % 1 ? 1 : 0)}${x.up ? '' : ' ou plus'}` : ''}.</p>${n.a || n.b ? `<p>${n.a ? `${n.a} séance${n.a > 1 ? 's' : ''} à venir en suivront les charges.` : ''}${n.b ? ` ${n.b} avec des kilos écrits : à revoir avec ton préparateur.` : ''}</p>` : ''}
       <div class="btnrow two"><button type="button" class="btn ghost" data-xmno="${esc(x.k)}">Garder ${xKg(x.old)}</button>${x.odd ? `<button type="button" class="btn" data-xrm="${esc(x.k)}">Noter un test</button>` : `<button type="button" class="btn" data-xmok="${esc(x.k)}">Passer à ${xKg(x.v)}</button>`}</div></div>`; }).join('')}</article>`;
   } catch (e) { return ''; }
 }

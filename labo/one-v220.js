@@ -33,7 +33,8 @@ function sprModel() {
   const b100 = t100 ? Math.max(t100 - SPR_RT, tAt(100)) : tAt(100) + .35;
   return {vmax, t: d => d <= 60 ? tAt(d) : d <= 100 ? a + (b100 - a) * (d - 60) / 40 : b100 * Math.pow(d / 100, 1.08)};
 }
-const RESISTED = /^(sled|bandres|heavysled)$/;
+// Freiné, porté ou sur une pente : le temps du plat n'y a aucun sens, donc pas de temps visé.
+const RESISTED = /^(sled|bandres|heavysled|hill|longhill|resband|stairs|downhill|parachute|sand|harness|vest)$/;
 function sprBest(d, fly) {
   let b = null;
   for (const l of logs()) for (const it of l.items || []) {
@@ -59,12 +60,12 @@ function runAimTxt(it) {
 }
 function runAim(it) { const s = runAimTxt(it); return s ? `<p class="aim">${esc(s)}</p>` : ''; }
 // L'aperçu de la séance (avant de la commencer) : la même ligne grise.
-function planAim(it, trk) {
+function planAim(it, trk, raw) {
   const e = exOf(it.ex); if (e.t === 'test' || it.ex === 'warmup' || it.min) return '';
   let s = '';
   if (e.t === 'track' || trk) { const ds = it.seq ? it.seq : [+it.dist].filter(Boolean); s = runAimTxt({ex: it.ex, tg: it, p: {pct: it.pct, start: it.start, res: it.res}, reps: ds.map(d => ({dist: d}))}); }
   else s = effAimTxt(it, it, +it.sets || 1);
-  return s ? `<p class="aim">${esc(s)}</p>` : '';
+  return raw ? s : s ? `<p class="aim">${esc(s)}</p>` : '';
 }
 
 /* ---------- 3. Chaussures, pour chaque exercice de sprint ---------- */
@@ -167,12 +168,15 @@ function gdApply(kind, root, u, O, to) {
   if (ord.every((k, n) => k === n)) return false;
   const B = ord.map(k => A[k]), head = B[pos];
   // Le premier exercice déplacé n'est plus enchaîné à celui d'avant.
-  if (kind === 'live') { if (head.tg?.link) head.tg = {...head.tg, link: false}; S.live.items = B; saveLive(); }
+  // En séance, les exercices finis restent devant, dans leur ordre.
+  if (kind === 'live') { if (head.tg?.link) head.tg = {...head.tg, link: false}; S.live.items = B; liveSort(); saveLive(); }
   else if (kind === 'ed') { if (head.link) B[pos] = {...head, link: false}; ED.items = B; }
   else { const id = root.dataset.ptid, p = S.plans[id]; if (head.link) B[pos] = {...head, link: false}; const q = {...p, items: B, updatedAt: new Date().toISOString()}; S.plans = {...S.plans, [id]: q}; dbSet('plans/' + id, q); }
   paneRender();
-  return true;
+  return head;
 }
+// Le bloc qui contient l'exercice déplacé, à sa nouvelle place.
+const gdMoved = (kind, r, head, to) => r && (kind === 'live' ? gdUnits(kind, r).find(x => x.idx.some(k => S.live?.items[k] === head)) : gdUnits(kind, r)[to]);
 function gdPaint() {
   const d = GD; if (!d?.on) return;
   const el = d.u.els[0], nat = el.getBoundingClientRect().top - d.dy;
@@ -229,10 +233,10 @@ function gdEnd(cancel) {
   d.u.els.forEach(el => { el.classList.remove('glift'); el.style.transform = ''; });
   d.root.querySelectorAll('.gdrop-b, .gdrop-a').forEach(x => x.classList.remove('gdrop-b', 'gdrop-a'));
   document.body.classList.remove('gdragging');
-  if (cancel || !gdApply(d.kind, d.root, d.u, O, to)) { d.sc.scrollTop = d.s0; return; }
+  const head = !cancel && gdApply(d.kind, d.root, d.u, O, to); if (!head) { d.sc.scrollTop = d.s0; return; }
   if (PREFS?.haptic) navigator.vibrate?.(8);
   // Redéplié : on montre l'exercice à sa nouvelle place.
-  requestAnimationFrame(() => { const r = gdRoot(d.kind), el = r && gdUnits(d.kind, r)[to]?.els[0]; if (!el) return;
+  requestAnimationFrame(() => { const el = gdMoved(d.kind, gdRoot(d.kind), head, to)?.els[0]; if (!el) return;
     const sc = gdScroller(el), top = el.getBoundingClientRect().top - (sc === document.scrollingElement ? 0 : sc.getBoundingClientRect().top);
     sc.scrollTop += top - 72; });
 }
@@ -243,6 +247,6 @@ document.addEventListener('keydown', e => {
   if (!/^Arrow(Up|Down)$/.test(e.key)) return; const g = e.target.closest?.('[data-grip]'); if (!g || GD) return;
   const f = gdFind(g); if (!f) return; e.preventDefault();
   const k = f.U.indexOf(f.u), O = f.U.filter(x => x !== f.u && x.els.length), to = e.key === 'ArrowUp' ? Math.max(0, k - 1) : Math.min(O.length, k + 1);
-  if (!gdApply(f.kind, f.root, f.u, O, to)) return;
-  requestAnimationFrame(() => { const r = gdRoot(f.kind), el = r && gdUnits(f.kind, r)[to]?.els.at(-1).querySelector(':scope > [data-grip], :scope [data-grip]'); el?.focus(); el?.scrollIntoView({block: 'nearest'}); });
+  const head = gdApply(f.kind, f.root, f.u, O, to); if (!head) return;
+  requestAnimationFrame(() => { const el = gdMoved(f.kind, gdRoot(f.kind), head, to)?.els.at(-1).querySelector(':scope > [data-grip], :scope [data-grip]'); el?.focus(); el?.scrollIntoView({block: 'nearest'}); });
 });

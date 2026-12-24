@@ -338,7 +338,7 @@ function barDraw(el, cv) {
     const x1 = cxp, y1 = cyp, x2 = x1 + Math.cos(ang) * len, y2 = y1 + Math.sin(ang) * len, hw = Math.max(6, rr * .28);
     g.lineCap = 'round'; g.strokeStyle = 'rgba(0,0,0,.55)'; g.lineWidth = 8; g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); g.strokeStyle = col; g.lineWidth = 5; g.stroke();
     g.fillStyle = col; g.beginPath(); g.moveTo(x2 + Math.cos(ang) * hw, y2 + Math.sin(ang) * hw); g.lineTo(x2 + Math.cos(ang + 2.5) * hw, y2 + Math.sin(ang + 2.5) * hw); g.lineTo(x2 + Math.cos(ang - 2.5) * hw, y2 + Math.sin(ang - 2.5) * hw); g.closePath(); g.fill();
-    const lab = D.kg ? `${Math.round(D.kg * ratio * 9.81)} N` : `${fx(ratio, 1)} × le poids de la barre`; g.font = '700 13px system-ui'; const tw = g.measureText(lab).width, lx = Math.min(r.width - tw - 8, Math.max(6, x2 + 10)), ly = Math.max(16, Math.min(r.height - 8, y2));
+    const lb = D.kg ? `${Math.round(D.kg * ratio * 9.81)} N` : `${fx(ratio, 1)} × le poids de la barre`, lab = window.tnrEn?.(lb) || lb; g.font = '700 13px system-ui'; const tw = g.measureText(lab).width, lx = Math.min(r.width - tw - 8, Math.max(6, x2 + 10)), ly = Math.max(16, Math.min(r.height - 8, y2));
     g.fillStyle = 'rgba(0,0,0,.65)'; g.fillRect(lx - 5, ly - 13, tw + 10, 19); g.fillStyle = '#fff'; g.fillText(lab, lx, ly); }
   const mk = document.querySelector('[data-barmk]'); if (mk && e0 > s0) { const xx = 30 + Math.max(0, Math.min(1, (t - K.t[s0]) / (K.t[e0] - K.t[s0]))) * 280; mk.setAttribute('x1', xx.toFixed(1)); mk.setAttribute('x2', xx.toFixed(1)); }
 }

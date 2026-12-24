@@ -120,10 +120,12 @@ function anaRun(v, P) {
   const thigh = (i, s) => { const h = pt(i, AN_SIDE[s].hip), k = pt(i, AN_SIDE[s].knee); return anVA((k[0] - h[0]) * dir, k[1] - h[1]); };
   const shin = (i, s) => { const a = pt(i, AN_SIDE[s].ank), k = pt(i, AN_SIDE[s].knee); return anVA((k[0] - a[0]) * dir, a[1] - k[1]); };
   const Wp = i => P.F[i]?.w, J3 = (i, s, k) => Wp(i)?.[AN_SIDE[s][k]];
-  // Le genou : en 3D quand MediaPipe le donne (vidéos analysées depuis la v194), sinon dans l'image.
-  const knee = (i, s) => { const a = anA3w(J3(i, s, 'hip'), J3(i, s, 'knee'), J3(i, s, 'ank')); return Number.isFinite(a) ? a : anA3(pt(i, AN_SIDE[s].hip), pt(i, AN_SIDE[s].knee), pt(i, AN_SIDE[s].ank)); };
+  // v237 : le genou et le coude se lisent dans l'image quand on filme de côté. La 3D de MediaPipe s'y trompe de 15 à 20° (vérifié sur de vraies vidéos) ;
+  // elle ne sert que de biais, où l'angle vu dans l'image est écrasé.
+  const shR = anMed(idx.map(i => Math.abs(pt(i, 11)[0] - pt(i, 12)[0]) / (anDist(shC(i), hipC(i)) || 1)));
+  const ang3 = (i, s, a, b, c) => { const q = shR > .45 ? anA3w(J3(i, s, a), J3(i, s, b), J3(i, s, c)) : NaN; return Number.isFinite(q) ? q : anA3(pt(i, AN_SIDE[s][a]), pt(i, AN_SIDE[s][b]), pt(i, AN_SIDE[s][c])); };
+  const knee = (i, s) => ang3(i, s, 'hip', 'knee', 'ank'), elbA = (i, s) => ang3(i, s, 'sh', 'el', 'wr');
   const ankA = (i, s) => anA3(pt(i, AN_SIDE[s].knee), pt(i, AN_SIDE[s].ank), pt(i, AN_SIDE[s].toe));
-  const elbA = (i, s) => { const a = anA3w(J3(i, s, 'sh'), J3(i, s, 'el'), J3(i, s, 'wr')); return Number.isFinite(a) ? a : anA3(pt(i, AN_SIDE[s].sh), pt(i, AN_SIDE[s].el), pt(i, AN_SIDE[s].wr)); };
   const armA = (i, s) => { const h = pt(i, AN_SIDE[s].sh), e = pt(i, AN_SIDE[s].el); return anVA((e[0] - h[0]) * dir, e[1] - h[1]); };
   const head = i => { const s = shC(i), h = hipC(i), e = anMid(pt(i, 7), pt(i, 8)); return anVA((e[0] - s[0]) * dir, s[1] - e[1]) - anVA((s[0] - h[0]) * dir, h[1] - s[1]); };
   // Les appuis : le pied au plus bas de sa trajectoire, presque immobile (caméra fixe : aussi immobile de côté).
@@ -164,14 +166,13 @@ function anaRun(v, P) {
     const s = (ppm(a.a) + ppm(b.a)) / 2; if (s > 0) lens.push((foot(b.a, b.s)[0] - foot(a.a, a.s)[0]) * dir / s); }
   const dts = S.slice(1).map((x, k) => x.t - S[k].t).filter(d => d >= .15 && d <= .7), len = anMed(lens.filter(x => x > .3 && x < 3.2));
   const drift = S.length >= 2 && ppm(C[0].a) ? Math.abs(ppm(C.at(-1).a) / ppm(C[0].a) - 1) : 0;
-  const shR = anMed(idx.map(i => Math.abs(pt(i, 11)[0] - pt(i, 12)[0]) / (anDist(shC(i), hipC(i)) || 1)));
   // Les appuis tout au bord de l'image sont vus de biais par l'objectif : on les écarte des moyennes s'il en reste assez.
   const Sc = S.filter((x, k) => { const fx0 = foot(C[k].a, C[k].s)[0]; return fx0 > .08 * P.W && fx0 < .92 * P.W; }), SS = Sc.length >= 3 ? Sc : S;
   const view = {q: shR > .45 || drift > .15 ? 'biais' : shR > .3 || drift > .08 ? 'moyenne' : 'bonne', sh: +shR.toFixed(2), drift: +drift.toFixed(2), edge: S.length - SS.length};
   const tr = anMed(SS.map(x => x.trunk)), ph = v.phase && v.phase !== 'auto' ? v.phase : set ? 'depart' : tr > 22 ? 'acc' : 'vmax', acc = ph === 'depart' || ph === 'acc';
   const R = [], T = L => L.filter(Boolean), cts = S.map(x => x.ct), fq = dts.length >= 2 ? 1 / anMed(dts) : NaN;
   const pr = dtr > .02 ? ` · précision ± ${prec} ms (filme au ralenti pour mieux)` : '';
-  if (set) R.push(anRow('set', 'Épaules au-dessus des mains', set.off, `${set.off > 0 ? 'devant' : 'derrière'} de ${Math.round(Math.abs(set.off) * 100)} % du bras`, anLv(set.off, .15, .3), 'juste au-dessus, au plus 15 % du bras devant'));
+  if (set) R.push(anRow('set', 'Épaules au-dessus des mains', set.off, `${set.off > 0 ? 'devant' : 'derrière'} de ${Math.round(Math.abs(set.off) * 100)} % du bras`, set.off >= -.03 && set.off <= .15 ? 'good' : 'warn', 'juste au-dessus, au plus 15 % du bras devant'));
   if (S.length) {
     const ctm = anMean(cts);
     R.push(acc ? anRow('ct', 'Temps de contact (premiers appuis)', ctm, Math.round(ctm * 1000) + ' ms' + pr, anLv(ctm, .2, .25), '0,17 à 0,23 s au départ') : anRow('ct', 'Temps de contact', ctm, Math.round(ctm * 1000) + ' ms' + pr, anLv(ctm, .11, .13), 'moins de 0,11 s à vitesse max (meilleurs : 0,08 à 0,10)'));
@@ -277,11 +278,12 @@ const LV_SC = {good: 2, warn: 1, bad: 0}, LV_N = {good: 'Point fort', warn: 'À 
 const LIFT_CUE = {depth: 'Hanches sous les genoux', par: 'Poitrine et tibias parallèles', shin: 'Genoux vers l\'avant', heel: 'Talons vissés au sol', valgus: 'Genoux au-dessus des pieds', hipfirst: 'Poitrine et hanches ensemble', knee: 'Genoux souples et fixes', ext: 'Grandis-toi jusqu\'au bout', exth: 'Hanches à fond devant', catch: 'Reçois bas et solide', vloss: 'Chaque répétition à fond', desc: 'Descends vite, repars vite', trunk: 'Dos plat, poitrine fière', fly: 'Pousse le sol, vite'};
 const anCue = (kind, k, axe) => kind === 'run' ? (k === 'sym' ? 'Mêmes appuis à gauche et à droite' : AXE_CUE[axe || K_AXE[k]] || 'Vite et relâché') : LIFT_CUE[k] || 'Vite et propre';
 function anaAgg(kind) {
-  const L = vids().filter(v => vKind(v) === kind && ((v.an?.rows?.length && v.an?.rel?.ok !== false) || v.coach)).sort((a, b) => (a.taken || Date.parse(a.d) || 0) - (b.taken || Date.parse(b.d) || 0));
+  // Une ancienne analyse (appuis ou répétitions mal comptés) ne nourrit plus les conseils : elle attend d'être refaite.
+  const old = v => typeof TV !== 'undefined' && TV.old(v), L = vids().filter(v => vKind(v) === kind && ((v.an?.rows?.length && v.an?.rel?.ok !== false && !old(v)) || v.coach)).sort((a, b) => (a.taken || Date.parse(a.d) || 0) - (b.taken || Date.parse(b.d) || 0));
   const exN = id => LIFT_EX.find(x => x[0] === id)?.[1] || '', M = new Map();
   const add = (key, name, it) => { if (!M.has(key)) M.set(key, {key, n: name, k: it.k, axe: it.axe, ex: it.ex, seq: []}); const o = M.get(key); o.seq.push(it); if (it.axe) o.axe = it.axe; };
   for (const v of L) { const acc = ['depart', 'acc'].includes(v.an?.ph);
-    for (const r of v.an?.rows || []) add(kind === 'lift' ? (v.ex || 'squat') + ':' + r.k : r.k + (['ct', 'fq', 'td', 'shin'].includes(r.k) ? (acc ? '|a' : '|v') : ''), kind === 'lift' ? `${exN(v.ex)} · ${r.n}` : r.n, {k: r.k, lvl: r.lvl, txt: r.txt, ref: r.ref, axe: r.axe, d: v.d, vid: v.id, ex: v.ex, b: v.an?.view?.q === 'biais' && !['ct', 'fq', 'sym', 'vloss', 'tempo', 'desc'].includes(r.k)});
+    for (const r of old(v) ? [] : v.an?.rows || []) if (r.lvl !== 'none' && (r.k !== 'set' || r.lvl === 'good') && (typeof TV === 'undefined' || TV.sure(v, r))) add(kind === 'lift' ? (v.ex || 'squat') + ':' + r.k : r.k + (['ct', 'fq', 'td', 'shin'].includes(r.k) ? (acc ? '|a' : '|v') : ''), kind === 'lift' ? `${exN(v.ex)} · ${r.n}` : r.n, {k: r.k, lvl: r.lvl, txt: r.txt, ref: r.ref, axe: r.axe, d: v.d, vid: v.id, ex: v.ex, b: v.an?.view?.q === 'biais' && !['ct', 'fq', 'sym', 'vloss', 'tempo', 'desc'].includes(r.k)});
     for (const [L2, lv] of [[v.coach?.forts || [], 'good'], [v.coach?.faibles || [], 'bad']]) for (const it of L2) add('c:' + (it.k || it.t), it.t, {k: it.k, lvl: lv, txt: it.t, axe: it.axe || K_AXE[it.k] || null, cue: it.cue, drill: it.drill, d: v.d, vid: v.id, coach: 1}); }
   const out = [...M.values()].map(o => { const last = o.seq.slice(-5), sc = last.reduce((a, x) => a + LV_SC[x.lvl], 0) / last.length, lvl = sc >= 1.5 ? 'good' : sc < .75 ? 'bad' : 'warn';
     const f = o.seq[0], z = o.seq.at(-1), trend = o.seq.length >= 2 ? Math.sign(LV_SC[z.lvl] - LV_SC[f.lvl]) : 0;
@@ -486,4 +488,4 @@ const tProfile0 = tProfile;
 tProfile = function () { const h = tProfile0(); return h.replace('<div class="sec-label">Mes résultats</div>', proAnaCards() + '<div class="sec-label">Mes résultats</div>'); };
 // La consigne aussi pendant la séance de sprint.
 const liveBody0 = liveBody;
-liveBody = function () { const h = liveBody0(), L = S.live, p = L && L.kind === 'track' ? planById(L.plan) : null; return (p ? cueCard(p) : '') + h; };
+liveBody = function () { const h = liveBody0(), L = S.live, p = L && L.kind === 'track' ? liveSes() : null; return (p ? cueCard(p) : '') + h; };

@@ -9,29 +9,32 @@ window.RECUP_SUPABASE = {
 // Must match, letter for letter, the address entered in the Withings developer dashboard.
 const WITHINGS_REDIRECT = 'https://oscarbracq.github.io/recuperation/';
 
-// v219 · A copy of the last data on this device (IndexedDB), shown at once when the app opens; the server's fresh
-// data replaces it a moment later. Only for showing: nothing is written from it, and writes still merge with the server.
+// v237 · La copie des données sur l'appareil (IndexedDB). L'appli s'ouvre avec elle, sans attendre le réseau ; les nouveautés
+// du serveur arrivent derrière. Chaque document y est gardé en texte, avec la date du serveur : relire est immédiat.
 const TNR_IDB = (() => {
   let p = null; const open = () => p || (p = new Promise((res, rej) => { const r = indexedDB.open('tnr-cache', 1); r.onupgradeneeded = () => r.result.createObjectStore('c'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }));
   return {
-    get: k => open().then(db => new Promise(res => { const q = db.transaction('c').objectStore('c').get(k); q.onsuccess = () => res(q.result || null); q.onerror = () => res(null); })).catch(() => null),
-    put: (k, v) => open().then(db => { db.transaction('c', 'readwrite').objectStore('c').put(v, k); }).catch(() => {})
+    // Plusieurs collections d'un coup, en une seule lecture.
+    many: keys => open().then(db => new Promise(res => { const o = {}, s = db.transaction('c').objectStore('c'); let n = keys.length; if (!n) res(o);
+      for (const k of keys) { const q = s.get(k), end = () => { if (q.result) o[k] = q.result; if (!--n) res(o); }; q.onsuccess = end; q.onerror = e => { e.preventDefault?.(); end(); }; } })).catch(() => ({})),
+    put: (k, v) => open().then(db => { db.transaction('c', 'readwrite').objectStore('c').put(v, k); }).catch(() => {}),
+    // Les copies de l'ancien format (v219) ne servent plus : elles s'en vont.
+    tidy: () => open().then(db => { const s = db.transaction('c', 'readwrite').objectStore('c'), q = s.getAllKeys(); q.onsuccess = () => q.result.forEach(k => { if (String(k).startsWith('v1/')) s.delete(k); }); }).catch(() => {})
   };
 })();
-function makeSupabaseDb(SB) {
-  const cache = {};
-  const saveT = {}, keep = col => { clearTimeout(saveT[col]); saveT[col] = setTimeout(() => { if (cache[col]) TNR_IDB.put('v1/' + col, {at: Date.now(), d: Object.fromEntries(cache[col])}); }, 1500); };
-  const listeners = new Set();
-  const loading = {};
-  // What this phone wrote last, per document. A reload or a live event that left the server before
-  // that write must not bring the old version back (a note saved, then gone when coming back).
-  const mine = {};
-  const fresher = (col, id, at) => { const w = mine[col + '/' + id]; return w && (!at || Date.parse(at) < w.t) ? w : null; };
-  // v210 · The last version the server gave us, per document: its time and a frozen copy. Before writing, the app
-  // checks whether the server changed since (another phone or computer, or this app left open asleep). If so, it keeps
-  // those changes and puts only its own on top, instead of writing an old version over a newer one.
-  const seenT = {}, baseJ = {};
-  const remember = (col, id, data, at) => { const k = col + '/' + id; seenT[k] = Date.parse(at || '') || 0; baseJ[k] = JSON.stringify(data === undefined ? null : data); };
+/* v237 · Ce que l'appli montre ne revient jamais en arrière.
+   · Un enregistrement s'affiche tout de suite, reste gardé sur l'appareil, puis part au serveur. Les envois d'un même document
+     se suivent (jamais deux à la fois) et c'est toujours le dernier état qui part.
+   · Une version du serveur lue AVANT son dernier enregistrement n'est jamais affichée. Une version plus récente écrite par un
+     autre appareil est fusionnée : on garde les deux changements (merge3, v210).
+   · Sans réseau, rien n'est perdu : l'envoi repart tout seul au retour du réseau, même si l'appli a été fermée entre-temps.
+   · À l'ouverture, une seule petite demande : ce qui a changé depuis la dernière fois. Tout est relu en entier une fois par jour. */
+function makeSupabaseDb(SB, signed) {
+  const PEND = 'tnr-pend:', DAY = 20 * 3600e3, ms = () => performance.now(), sleep = t => new Promise(r => setTimeout(r, t));
+  const cache = {}, readAt = {}, fullAt = {}, D = {}, listeners = new Set();
+  const st = k => D[k] || (D[k] = {base: null, t: 0, at: 0, want: undefined, has: false, job: null, sending: 0, late: false});
+  const cut = k => { const i = k.lastIndexOf('/'); return [k.slice(0, i), k.slice(i + 1)]; };
+  const stamp = v => Date.parse(v || '') || 0;
   const plain = v => !!v && typeof v === 'object' && !Array.isArray(v);
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   // What we had (base), what we want (ours), what the server has now (theirs): ours wins only where we changed something.
@@ -46,102 +49,156 @@ function makeSupabaseDb(SB) {
     }
     return out;
   }
-
-  async function load(col) {
-    if (loading[col]) return loading[col];
-    loading[col] = (async () => {
-      const rows = [];
-      for (let from = 0; ; from += 1000) {
-        const {data, error} = await SB.from('docs').select('id,data,updated_at').eq('collection', col).range(from, from + 999);
-        if (error) throw error;
-        rows.push(...data);
-        if (data.length < 1000) break;
-      }
-      rows.forEach(r => remember(col, r.id, r.data, r.updated_at));
-      const m = new Map(rows.map(r => { const w = fresher(col, r.id, r.updated_at); return [r.id, w ? w.data : r.data]; }));
-      for (const [key, w] of Object.entries(mine)) { const i = key.lastIndexOf('/'); if (key.slice(0, i) === col && !m.has(key.slice(i + 1))) m.set(key.slice(i + 1), w.data); }
-      cache[col] = m; keep(col);
-    })();
-    try { await loading[col]; } finally { delete loading[col]; }
+  // Rien n'est lu ni écrit sans être connecté : sans session, le serveur répond « vide », et l'appli croirait avoir tout perdu.
+  async function authed() {
+    if (navigator.onLine === false) throw new Error('hors connexion');
+    await signed; const {data: {session}, error} = await SB.auth.getSession(); if (!session) throw error || new Error('pas de session');
   }
-  const meta = {fromCache: false, hasPendingWrites: false};
-  const docSnap = (col, id) => { const d = cache[col]?.get(id); return {id, exists: d !== undefined, data: () => d, metadata: meta}; };
-  const colSnap = col => {
-    const docs = [...(cache[col] || new Map()).keys()].sort().map(id => docSnap(col, id));
-    return {docs, size: docs.length, empty: !docs.length, metadata: meta, docChanges: () => []};
-  };
-  const notify = col => { keep(col); listeners.forEach(l => { if (l.col === col) l.fn(l.id ? docSnap(col, l.id) : colSnap(col)); }); };
-  // The copy kept on the device, as snapshots marked fromCache (the app opens with them, then gets the fresh ones).
-  const metaC = {fromCache: true, hasPendingWrites: false};
-  const savedSnap = (col, id, d) => { const one = k => ({id: k, exists: d[k] !== undefined, data: () => d[k], metadata: metaC});
-    if (id) return one(id); const docs = Object.keys(d).sort().map(one); return {docs, size: docs.length, empty: !docs.length, metadata: metaC, docChanges: () => []}; };
+
+  /* ----- la copie sur l'appareil ----- */
+  const saveT = {};
+  const store = col => { clearTimeout(saveT[col]); delete saveT[col]; if (!cache[col] || !fullAt[col]) return;
+    const rows = []; for (const id of cache[col].keys()) { const s = D[col + '/' + id]; if (s?.base != null) rows.push([id, s.t, s.base]); }
+    TNR_IDB.put('v2/' + col, {read: readAt[col], full: fullAt[col], rows}); };
+  const keep = col => { if (!saveT[col]) saveT[col] = setTimeout(() => store(col), 1500); };
+  const flush = () => { for (const col in saveT) store(col); };
+  addEventListener('pagehide', flush);
+  // Ce qui n'est pas encore parti au serveur reste écrit sur l'appareil, document par document.
+  const pendSave = k => { const s = D[k]; try { if (s && (s.has || s.job)) localStorage.setItem(PEND + k, JSON.stringify({d: s.want, b: s.base, t: s.t})); else localStorage.removeItem(PEND + k); } catch (e) { /* mémoire pleine : l'envoi direct continue */ } };
+  try { for (let i = 0; i < localStorage.length; i++) { const key = localStorage.key(i); if (!key.startsWith(PEND)) continue;
+    const o = JSON.parse(localStorage.getItem(key)); Object.assign(st(key.slice(PEND.length)), {want: o.d, base: o.b ?? null, t: o.t || 0, has: true}); } } catch (e) { /* rien en attente */ }
+
+  /* ----- ce que l'appli reçoit ----- */
+  const metaOf = x => ({fromCache: false, hasPendingWrites: false, ...x});
+  const docSnap = (col, id, meta) => { const d = cache[col]?.get(id); return {id, exists: d !== undefined, data: () => d, metadata: meta || metaOf()}; };
+  const colSnap = (col, meta) => { const docs = [...(cache[col] || new Map()).keys()].sort().map(id => docSnap(col, id, meta)); return {docs, size: docs.length, empty: !docs.length, metadata: meta || metaOf(), docChanges: () => []}; };
+  const give = (l, meta) => { try { l.fn(l.id ? docSnap(l.col, l.id, meta) : colSnap(l.col, meta)); } catch (e) { console.error(e); } };
+  // ids : les documents qui ont changé. Un abonné à un autre document de la même collection n'est pas dérangé.
+  function notify(col, ids) { keep(col); listeners.forEach(l => { if (l.col === col && (!l.id || !ids || ids.has(l.id))) give(l); }); }
+  // Une version du serveur arrive. since : quand la lecture est partie (rien pour un message en direct). Rend vrai si l'affichage change.
+  function take(col, id, data, at, since) {
+    const k = col + '/' + id, s = st(k), t = stamp(at), m = cache[col];
+    if (t && t === s.t && (s.has || s.job || m.has(id))) return false;
+    if (s.has || s.job) { if (t !== s.sending) s.late = true; return false; }                              // son envoi va lire et fusionner
+    if (s.t && t < s.t && (since != null ? since < s.at : ms() - s.at < 10000)) return false;              // plus vieille, partie avant
+    const j = JSON.stringify(data === undefined ? null : data), ch = j !== s.base || !m.has(id);
+    s.base = j; s.t = t; s.at = ms(); if (ch) m.set(id, data); return ch;
+  }
+  const lim = q => typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? q.abortSignal(AbortSignal.timeout(20000)) : q;
+  const rowsOf = async q => { const out = []; for (let from = 0; ; from += 1000) { const {data, error} = await lim(q().range(from, from + 999)); if (error) throw error; out.push(...data); if (data.length < 1000) return out; } };
+
+  /* ----- lectures ----- */
+  const loading = {};
+  // Toute une collection.
+  const loadAll = col => loading[col] ||= (async () => {
+    try {
+      await authed(); const t0 = Date.now(), p0 = ms(), first = !cache[col];
+      const rows = await rowsOf(() => SB.from('docs').select('id,data,updated_at').eq('collection', col).order('id'));
+      const m = cache[col] ||= new Map(), ids = new Set(), here = new Set(rows.map(r => r.id));
+      if (first) for (const k in D) { const [c, id] = cut(k); if (c === col && D[k].has) { m.set(id, D[k].want); ids.add(id); } }
+      for (const r of rows) if (take(col, r.id, r.data, r.updated_at, p0)) ids.add(r.id);
+      for (const id of [...m.keys()]) { const s = st(col + '/' + id); if (!here.has(id) && !s.has && !s.job && s.at < p0) { m.delete(id); delete D[col + '/' + id]; ids.add(id); } }
+      readAt[col] = t0; fullAt[col] = t0; keep(col); return ids;
+    } finally { delete loading[col]; }
+  })();
+  // Seulement ce qui a changé, pour plusieurs collections en une demande (marge de 30 min pour les horloges décalées).
+  async function news(cols) {
+    const L = cols.filter(c => cache[c] && readAt[c]), out = {}; if (!L.length) return out; await authed();
+    const t0 = Date.now(), p0 = ms(), since = new Date(Math.min(...L.map(c => readAt[c])) - 30 * 60e3).toISOString();
+    const rows = await rowsOf(() => SB.from('docs').select('collection,id,data,updated_at').in('collection', L).gt('updated_at', since).order('updated_at').order('id'));
+    for (const r of rows) if (take(r.collection, r.id, r.data, r.updated_at, p0)) (out[r.collection] ||= new Set()).add(r.id);
+    L.forEach(c => { readAt[c] = t0; keep(c); }); return out;
+  }
+  // Chaque abonné reçoit une fois sa version « fraîche » ; same : rien de neuf depuis la copie déjà montrée, inutile de redessiner.
+  function fresh(cols, ch) { listeners.forEach(l => { if (!cols.includes(l.col) || !cache[l.col]) return; const c = ch[l.col], hit = c && (!l.id || c.has(l.id));
+    if (!l.fresh) { l.fresh = true; give(l, metaOf({same: !hit && l.shown})); l.shown = true; } else if (hit) give(l); }); cols.forEach(c => { if (ch[c]?.size) keep(c); }); }
+  const failed = (cols, e) => listeners.forEach(l => { if (cols.includes(l.col) && !l.fresh && l.err) try { l.err(e); } catch (x) { console.error(x); } });
+
+  /* ----- ouverture : toutes les collections demandées ensemble ----- */
+  let asked = new Set(), opening = null, openedOk; const opened = new Promise(r => { openedOk = r; });
+  const open = col => { asked.add(col); return opening ||= sleep(0).then(async () => {
+    const L = [...asked]; asked = new Set(); opening = null; const saved = await TNR_IDB.many(L.map(c => 'v2/' + c)), kept = [];
+    for (const c of L) { const s = saved['v2/' + c]; if (!s?.rows || cache[c]) continue; const m = cache[c] = new Map(); readAt[c] = s.read; fullAt[c] = s.full; kept.push(c);
+      for (const [id, t, j] of s.rows) { const x = st(c + '/' + id); if (x.has) { m.set(id, x.want); continue; } x.base = j; x.t = t; m.set(id, JSON.parse(j)); }
+      for (const k in D) { const [c2, id] = cut(k); if (c2 === c && D[k].has) m.set(id, D[k].want); } }
+    listeners.forEach(l => { if (kept.includes(l.col) && !l.shown) { give(l, metaOf({fromCache: true})); l.shown = true; } });
+    const rest = L.filter(c => !cache[c]); if (!rest.length) openedOk();
+    await Promise.all([
+      kept.length ? news(kept).then(ch => fresh(kept, ch), e => failed(kept, e)) : null,
+      ...rest.map(c => loadAll(c).then(ids => fresh([c], {[c]: ids}), e => failed([c], e)))]);
+    openedOk(); sendAll(); TNR_IDB.tidy();
+    // Une fois par jour, au calme : tout relire, au cas où un changement n'aurait pas été daté.
+    setTimeout(async () => { for (const c of kept) if (Date.now() - (fullAt[c] || 0) > DAY) try { const ids = await loadAll(c); if (ids.size) notify(c, ids); await sleep(400); } catch (e) { return; } }, 12000);
+  }); };
+
+  // Au retour dans l'appli, au retour du réseau, et quand le direct se (re)connecte : ce qui a changé pendant l'absence.
+  let hiddenAt = 0, busy = null;
+  const refresh = () => busy ||= (async () => { const L = Object.keys(cache).filter(c => !loading[c]);
+    try { const ch = await news(L); fresh(L, ch); } finally { busy = null; }
+    // Une collection jamais lue (première ouverture sans réseau) : on la lit maintenant.
+    const miss = [...new Set([...listeners].filter(l => !cache[l.col]).map(l => l.col))]; await Promise.all(miss.map(c => loadAll(c).then(ids => fresh([c], {[c]: ids}))));
+  })();
+  const again = () => { refresh().catch(() => {}); sendAll(); };
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { hiddenAt = Date.now(); flush(); } else if (hiddenAt && Date.now() - hiddenAt > 15000) again(); });
+  addEventListener('online', again);
 
   // Live updates: the cloud sync writes, the open app redraws.
-  let subOnce = false;
-  SB.channel('docs-live').on('postgres_changes', {event: '*', schema: 'public', table: 'docs'}, p => {
-    const r = p.new && p.new.collection ? p.new : p.old;
-    if (!r || !r.collection || !cache[r.collection]) return;
-    if (p.eventType !== 'DELETE' && fresher(r.collection, r.id, p.new.updated_at)) return;
-    if (p.eventType === 'DELETE') { cache[r.collection].delete(r.id); delete seenT[r.collection + '/' + r.id]; delete baseJ[r.collection + '/' + r.id]; }
-    else { cache[r.collection].set(r.id, p.new.data); remember(r.collection, r.id, p.new.data, p.new.updated_at); }
-    notify(r.collection);
-  }).subscribe(st => { if (st === 'SUBSCRIBED') { if (subOnce) refresh(); subOnce = true; } });
+  const live = p => {
+    const r = p.new && p.new.collection ? p.new : p.old; if (!r || !r.collection) return; const c = r.collection;
+    if (!cache[c]) { loading[c]?.then(() => live(p), () => {}); return; }
+    if (p.eventType === 'DELETE') { const s = st(c + '/' + r.id); if (s.has || s.job) return; if (cache[c].delete(r.id)) { delete D[c + '/' + r.id]; notify(c, new Set([r.id])); } return; }
+    if (p.new.data === undefined) { again(); return; }   // message coupé (trop lourd) : on relit
+    if (take(c, r.id, p.new.data, p.new.updated_at)) notify(c, new Set([r.id]));
+  };
+  signed.then(() => SB.channel('docs-live').on('postgres_changes', {event: '*', schema: 'public', table: 'docs'}, live).subscribe(x => { if (x === 'SUBSCRIBED') again(); }));
 
-  // v210 · Live updates missed while the app was asleep or offline are not sent again: when it comes back,
-  // it reads what changed on the server since (another device may have written), so it never works on an old copy.
-  let lastSync = Date.now(), hiddenAt = 0, busy = null;
-  function refresh() {
-    if (busy) return busy;
-    busy = (async () => {
-      const cols = Object.keys(cache).filter(c => !loading[c]); if (!cols.length) return;
-      const t0 = Date.now(), since = new Date(lastSync - 30 * 60e3).toISOString(), touched = new Set();
-      for (let from = 0; ; from += 1000) {
-        const {data, error} = await SB.from('docs').select('collection,id,data,updated_at').in('collection', cols).gt('updated_at', since).range(from, from + 999);
-        if (error || !data) return;
-        for (const r of data) {
-          const k = r.collection + '/' + r.id;
-          if (!cache[r.collection] || (Date.parse(r.updated_at) || 0) === seenT[k] || fresher(r.collection, r.id, r.updated_at)) continue;
-          cache[r.collection].set(r.id, r.data); remember(r.collection, r.id, r.data, r.updated_at); touched.add(r.collection);
+  /* ----- envois ----- */
+  let retry = 0, tries = 0, told = false;
+  const waiting = () => Object.keys(D).filter(k => D[k].has || D[k].job);
+  const say = e => { const n = waiting().length; if (!n) { told = false; tries = 0; } if (e && !told) { told = true; dispatchEvent(new CustomEvent('tnr-attente', {detail: {n, reseau: navigator.onLine === false || e.name === 'TypeError' || /fetch|network|connexion/i.test(String(e.message))}})); } };
+  function sendAll() { clearTimeout(retry); retry = 0; waiting().forEach(k => { if (!D[k].job) push(k); }); }
+  function push(k) {
+    const s = st(k), [col, id] = cut(k); if (s.job) return s.job;
+    return s.job = (async () => {
+      let err = null;
+      try {
+        while (s.has) {
+          s.has = false; const sent = JSON.stringify(s.want), ours = JSON.parse(sent); let out = ours;
+          try {
+            await authed();
+            // v210 · Has the server changed since we last read this document? Then keep its changes and add ours.
+            const {data: row, error} = await lim(SB.from('docs').select('data,updated_at').eq('collection', col).eq('id', id)).maybeSingle(); if (error) throw error;
+            if (row && plain(row.data) && plain(ours) && stamp(row.updated_at) !== s.t) out = merge3(s.t && s.base ? JSON.parse(s.base) : {}, ours, row.data);
+            const at = new Date(Math.max(Date.now(), stamp(row?.updated_at) + 1)).toISOString(); s.sending = stamp(at);
+            const up = await lim(SB.from('docs').upsert({collection: col, id, data: out, updated_at: at})); if (up.error) throw up.error;
+            s.base = JSON.stringify(out); s.t = stamp(at); s.at = ms();
+          } catch (e) { s.has = true; err = e; break; }
+          // Le serveur avait autre chose (un autre appareil) : ses changements passent sous les siens, même s'il a continué à écrire.
+          if (out !== ours && s.base !== sent) { const v = s.has ? merge3(ours, s.want, out) : out; if (s.has) s.want = v; (cache[col] ||= new Map()).set(id, v); notify(col, new Set([id])); } else keep(col);
         }
-        if (data.length < 1000) break;
-      }
-      lastSync = t0; touched.forEach(notify);
-    })().catch(() => {}).finally(() => { busy = null; });
-    return busy;
+      } finally { s.job = null; s.sending = 0; if (!s.has) s.want = undefined; pendSave(k); }
+      if (!err && s.late) { s.late = false; again(); }
+      say(err); if (err && !retry) { tries++; retry = setTimeout(sendAll, Math.min(60000, 4000 * 2 ** Math.min(4, tries - 1))); }
+    })();
   }
-  document.addEventListener('visibilitychange', () => { if (document.hidden) hiddenAt = Date.now(); else if (hiddenAt && Date.now() - hiddenAt > 15000) refresh(); });
-  addEventListener('online', () => refresh());
 
   function listen(col, id, fn, err) {
-    const l = {col, id, fn};
-    listeners.add(l);
-    let fresh = false;
-    if (!cache[col]) TNR_IDB.get('v1/' + col).then(s => { if (s?.d && !fresh && !cache[col]) try { fn(savedSnap(col, id, s.d)); } catch (e) { /* the fresh data follows */ } });
-    (cache[col] ? Promise.resolve() : load(col)).then(() => { fresh = true; fn(id ? docSnap(col, id) : colSnap(col)); }).catch(e => err && err(e));
+    const l = {col, id, fn, err, fresh: false, shown: false}; listeners.add(l);
+    if (cache[col]) Promise.resolve().then(() => { l.shown = l.fresh = true; give(l); }); else open(col);
     return () => listeners.delete(l);
   }
+  // Relire : renvoie l'état à jour ; l'affichage n'est prévenu que si quelque chose a changé.
+  const read = async col => { if (!cache[col]) { const ids = await loadAll(col); fresh([col], {[col]: ids}); } else { const ch = await news([col]); fresh([col], ch); } };
   function docRef(col, id) {
     return {
       id, path: col + '/' + id,
       onSnapshot: (fn, err) => listen(col, id, fn, err),
-      async get() { await load(col); notify(col); return docSnap(col, id); },
-      async one() { const {data, error} = await SB.from('docs').select('data').eq('collection', col).eq('id', id).maybeSingle(); if (error) throw error; return data?.data ?? null; },
+      async get() { await read(col); return docSnap(col, id); },
+      async one() { await authed(); const {data, error} = await SB.from('docs').select('data').eq('collection', col).eq('id', id).maybeSingle(); if (error) throw error; return data?.data ?? null; },
       async set(data) {
-        const k = col + '/' + id;
-        let out = data;
-        // v210 · Has the server changed since we last read this document? Then keep its changes and add ours.
-        try {
-          const {data: row, error} = await SB.from('docs').select('data,updated_at').eq('collection', col).eq('id', id).maybeSingle();
-          if (!error && row && plain(row.data) && plain(data) && (Date.parse(row.updated_at) || 0) !== (seenT[k] || 0))
-            out = merge3(seenT[k] && baseJ[k] ? JSON.parse(baseJ[k]) : {}, data, row.data);
-        } catch (e) { /* offline: plain write below */ }
-        const at = new Date().toISOString();
-        mine[k] = {data: out, t: Date.parse(at)};
-        const {error} = await SB.from('docs').upsert({collection: col, id, data: out, updated_at: at});
-        if (error) throw error;
-        remember(col, id, out, at);
-        (cache[col] ||= new Map()).set(id, out);
-        notify(col);
+        const k = col + '/' + id, s = st(k); s.want = JSON.parse(JSON.stringify(data)); s.has = true; pendSave(k);   // photo de ce qu'il a enregistré : la suite de sa saisie ne part pas sans lui
+        if (cache[col]) { cache[col].set(id, data); notify(col, new Set([id])); }
+        push(k);
       }
     };
   }
@@ -149,10 +206,11 @@ function makeSupabaseDb(SB) {
     collection: col => ({
       path: col,
       onSnapshot: (fn, err) => listen(col, null, fn, err),
-      async get() { await load(col); notify(col); return colSnap(col); },
+      async get() { await read(col); return colSnap(col); },
       doc: id => docRef(col, id)
     }),
-    doc: path => { const i = path.lastIndexOf('/'); return docRef(path.slice(0, i), path.slice(i + 1)); }
+    doc: path => { const [c, id] = cut(path); return docRef(c, id); },
+    opened, refresh, waiting: () => waiting().length, sent: async () => { while (waiting().length) await sleep(60); }
   };
 }
 
@@ -160,32 +218,42 @@ function makeSupabaseDb(SB) {
 // Once signed in without a password, the app asks once to choose one, so another browser can sign in too.
 async function recupGetDb() {
   const SB = window.supabase.createClient(RECUP_SUPABASE.url, RECUP_SUPABASE.key, {auth: {persistSession: true, detectSessionInUrl: true}});
-  let {data: {session}} = await SB.auth.getSession();
-  if (!session) {
-    session = await new Promise(resolve => {
-      const box = document.getElementById('login');
-      box.hidden = false;
-      const form = box.querySelector('form'), msg = box.querySelector('.msg');
-      form.addEventListener('submit', async e => {
-        e.preventDefault();
-        const email = form.email.value.trim(), password = form.password.value;
-        if (password.length < 6) { msg.textContent = 'Mot de passe : au moins 6 caractères.'; return; }
-        msg.textContent = 'Connexion…';
-        const {error} = await SB.auth.signInWithPassword({email, password});
-        if (error) msg.textContent = 'E-mail ou mot de passe incorrect.';
-      });
-      box.querySelector('.link').addEventListener('click', async () => {
-        const email = form.email.value.trim();
-        if (!email) { msg.textContent = 'Écris d\'abord ton e-mail.'; return; }
-        msg.textContent = 'Envoi…';
-        const {error} = await SB.auth.signInWithOtp({email, options: {emailRedirectTo: location.origin + location.pathname, shouldCreateUser: true}});
-        msg.textContent = error ? 'Envoi impossible : ' + error.message : 'Lien envoyé : ouvre le mail et touche « Sign in ».';
-      });
-      SB.auth.onAuthStateChange((_ev, s) => { if (s) { box.hidden = true; resolve(s); } });
+  // v237 · Déjà connecté sur cet appareil : l'appli s'ouvre tout de suite avec la copie gardée, la connexion se vérifie derrière.
+  // Avant, sans réseau (au sous-sol d'une salle), elle attendait puis montrait la page de connexion.
+  let known = false; try { known = !!JSON.parse(localStorage.getItem('sb-' + new URL(RECUP_SUPABASE.url).hostname.split('.')[0] + '-auth-token') || 'null')?.refresh_token; } catch (e) { /* rien de gardé */ }
+  const login = () => new Promise(resolve => {
+    const box = document.getElementById('login');
+    box.hidden = false;
+    const form = box.querySelector('form'), msg = box.querySelector('.msg');
+    form.addEventListener('submit', async e => {
+      e.preventDefault();
+      const email = form.email.value.trim(), password = form.password.value;
+      if (password.length < 6) { msg.textContent = 'Mot de passe : au moins 6 caractères.'; return; }
+      msg.textContent = 'Connexion…';
+      const {error} = await SB.auth.signInWithPassword({email, password});
+      if (error) msg.textContent = 'E-mail ou mot de passe incorrect.';
     });
-  }
-  if (!session.user.user_metadata?.hasPassword) askPassword(SB, session.user.email);
-  window.RECUP_SIGNOUT = async () => { await SB.auth.signOut(); location.reload(); };
+    box.querySelector('.link').addEventListener('click', async () => {
+      const email = form.email.value.trim();
+      if (!email) { msg.textContent = 'Écris d\'abord ton e-mail.'; return; }
+      msg.textContent = 'Envoi…';
+      const {error} = await SB.auth.signInWithOtp({email, options: {emailRedirectTo: location.origin + location.pathname, shouldCreateUser: true}});
+      msg.textContent = error ? 'Envoi impossible : ' + error.message : 'Lien envoyé : ouvre le mail et touche « Sign in ».';
+    });
+    SB.auth.onAuthStateChange((_ev, s) => { if (s) { box.hidden = true; resolve(s); } });
+  });
+  const signed = (async () => {
+    for (;;) {
+      const {data: {session}, error} = await SB.auth.getSession();
+      if (session) return session;
+      // Pas de réseau : ce n'est pas une déconnexion. On attend qu'il revienne.
+      if (known && (navigator.onLine === false || error?.name === 'AuthRetryableFetchError')) { await new Promise(r => { const t = setTimeout(r, 15000); addEventListener('online', () => { clearTimeout(t); r(); }, {once: true}); }); continue; }
+      return login();
+    }
+  })();
+  if (!known) await signed;
+  signed.then(s => { if (!s.user.user_metadata?.hasPassword) askPassword(SB, s.user.email); });
+  window.RECUP_SIGNOUT = async () => { await SB.auth.signOut(); try { indexedDB.deleteDatabase('tnr-cache'); } catch (e) { /* rien */ } location.reload(); };
   // The Claude app connector (function `tnr`) reads this summary, written by the app whenever it changes.
   window.RECUP_AI_SAVE = async text => { const at = new Date().toISOString(); const {error} = await SB.from('docs').upsert({collection: 'ai', id: 'contexte', data: {text, at}, updated_at: at}); if (error) throw error; };
   // Pull to refresh: the sync function asks Garmin and Withings right away (a few seconds).
@@ -219,7 +287,8 @@ async function recupGetDb() {
     if (!r.ok || j.error) throw new Error(j.error || 'notify ' + r.status);
     return j;
   };
-  const pushReady = async () => 'PushManager' in window && 'serviceWorker' in navigator ? navigator.serviceWorker.ready : null;
+  // La copie pour téléphone ne s'abonne pas : les notifications arrivent déjà par TNR Athletics (sinon, chacune deux fois).
+  const pushReady = async () => !window.TNR_COPIE && 'PushManager' in window && 'serviceWorker' in navigator ? navigator.serviceWorker.ready : null;
   window.RECUP_PUSH = {
     state: async () => {
       if (!('Notification' in window) || !(await pushReady())) return 'unsupported';
@@ -258,11 +327,12 @@ async function recupGetDb() {
   };
   // Au démarrage, une fois connecté : le téléphone renvoie en silence son abonnement, la liste du serveur se répare seule
   // (avant, seulement en ouvrant Paramètres › Notifications ; la liste vide = plus aucune notification).
-  setTimeout(() => { try { window.RECUP_PUSH.state().catch(() => {}); } catch (e) { /* rien */ } }, 3000);
+  signed.then(() => setTimeout(() => { try { window.RECUP_PUSH.state().catch(() => {}); } catch (e) { /* rien */ } }, 6000));
   const back = new URLSearchParams(location.search);
   if (back.get('state') === 'withings') {
     history.replaceState(null, '', location.pathname);
     window.RECUP_WITHINGS_DONE = (async () => {
+      const session = await signed;
       if (!back.get('code')) return 'Connexion Withings annulée';
       const r = await fetch(RECUP_SUPABASE.url + '/functions/v1/sync?days=8', {method: 'POST', headers: {Authorization: 'Bearer ' + session.access_token, apikey: RECUP_SUPABASE.key, 'Content-Type': 'application/json'},
         body: JSON.stringify({withingsCode: back.get('code'), redirect: WITHINGS_REDIRECT})});
@@ -270,7 +340,7 @@ async function recupGetDb() {
       return j.linked ? 'Withings connecté' : 'Withings : ' + (j.error || 'connexion impossible');
     })();
   }
-  return makeSupabaseDb(SB);
+  return makeSupabaseDb(SB, signed);
 }
 
 function askPassword(SB, email) {

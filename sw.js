@@ -1,12 +1,31 @@
-// TNR Athletics â€” offline fallback only. Every same-origin file is network-first, so the phone
-// always runs one consistent version when online; the cache only serves when there is no network.
-// Supabase data is never cached here: the app reads it live.
-const CACHE = 'recup-v236';
-const SHELL = ['./', './index.html', './supabase-db.js', './manifest.webmanifest', './icon-192.png', './icon-256.png', './splash-512.png', './apple-touch-icon.png'];
+// TNR Athletics · le gardien. Avec du réseau, le téléphone prend toujours la dernière version en ligne ; sa réserve sert quand le
+// réseau est coupé, trop lent ou que le serveur est en panne. Les données (Supabase) ne passent jamais par ici.
+const CACHE = 'recup-v237';
+const SHELL = ['./index.html', './manifest.webmanifest', './icon-192.png', './icon-256.png', './splash-512.png', './apple-touch-icon.png'];
+const LIB = new URL('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js', self.location.href).href;   // la même adresse que dans build.ps1
+const ROOT = new URL('./', self.location.href).pathname;
 
-self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL))); self.skipWaiting(); });
+// Une page ouverte avec la réserve prend aussi ses fichiers dans la réserve : jamais deux versions mélangées.
+const HORS = new Set();
+// Un programme (.js) se prend avec son numéro exact ; une image, quel que soit son numéro.
+const garde = async (k, tout) => { const c = await caches.open(CACHE); return (await c.match(k)) || (tout || !/\.js(\?|$)/.test(k.url || k) ? c.match(k, {ignoreSearch: true}) : undefined); };
+// Ranger un fichier, seulement s'il a changé. La page n'entre dans la réserve qu'avec son propre supabase-db.js : elle s'ouvrira entière, même sans réseau.
+async function range(key, r) {
+  const c = await caches.open(CACHE), old = await c.match(key), tag = r.headers.get('etag'); if (tag && old?.headers.get('etag') === tag) return;
+  if (key === './index.html') { const m = (await r.clone().text()).match(/supabase-db\.js\?v=\d+/); if (m && !(await c.match('./' + m[0]))) await c.add(new Request('./' + m[0], {cache: 'no-cache'})); }
+  await c.put(key, r);
+}
+
+self.addEventListener('install', e => {
+  e.waitUntil((async () => {
+    const c = await caches.open(CACHE); await c.addAll(SHELL.slice(1).map(u => new Request(u, {cache: 'no-cache'})));
+    const r = await fetch('./index.html', {cache: 'no-cache'}); if (!r.ok) throw new Error('index.html ' + r.status); await range('./index.html', r);
+    await c.add(LIB).catch(() => {});
+  })());
+  self.skipWaiting();
+});
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE && k !== 'jump-share' && !/^(fam|boites|corbeille|tnr2)-/.test(k)).map(k => caches.delete(k)))));
+  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k.startsWith('recup-') && k !== CACHE).map(k => caches.delete(k)))));
   self.clients.claim();
 });
 self.addEventListener('fetch', e => {
@@ -23,13 +42,23 @@ self.addEventListener('fetch', e => {
     })());
     return;
   }
-  if (e.request.method !== 'GET' || url.origin !== location.origin) return;
-  // The LABO test version (labo/) is never cached: it can never take the place of the real app offline.
-  if (url.pathname.includes('/labo/')) return;
-  const key = e.request.mode === 'navigate' ? './index.html' : e.request;
-  e.respondWith(fetch(e.request, {cache: 'no-cache'})
-    .then(r => { const copy = r.clone(); caches.open(CACHE).then(c => c.put(key, copy)); return r; })
-    .catch(() => caches.match(key)));
+  if (e.request.method !== 'GET') return;
+  if (e.request.url === LIB) { e.respondWith(garde(LIB).then(r => r || fetch(e.request))); return; }   // son numéro est dans l'adresse : elle ne change jamais
+  // Seulement les fichiers de l'appli : les autres pages du site (labo/, essais…) ne prennent jamais sa place.
+  if (url.origin !== location.origin || !url.pathname.startsWith(ROOT) || url.pathname.slice(ROOT.length).includes('/')) return;
+  if (url.pathname.slice(ROOT.length) === 'sw.js') return;   // la question « une nouvelle version ? » va toujours en ligne, jamais dans la réserve
+  const page = e.request.mode === 'navigate'; if (page && !['', 'index.html'].includes(url.pathname.slice(ROOT.length))) return;
+  const key = page ? './index.html' : e.request;
+  e.respondWith((async () => {
+    if (!page && HORS.has(e.clientId)) { const g = await garde(key); if (g) return g; }
+    const net = fetch(e.request, {cache: 'no-cache'});
+    e.waitUntil(net.then(r => { if (r.ok) return range(key, r.clone()); }).catch(() => {}));
+    // Trois secondes sans réponse, réseau coupé ou serveur en panne : la version gardée s'ouvre, la neuve finit d'arriver derrière.
+    const r = await Promise.race([net.catch(() => null), new Promise(ok => setTimeout(ok, 3000))]);
+    if (r?.ok) return r;
+    const g = await garde(key); if (g) { if (page) HORS.add(e.resultingClientId); return g; }
+    const n = r || await net.catch(() => null); return n?.ok ? n : (await garde(key, true)) || n || Response.error();
+  })());
 });
 // The 9 h and 20 h summaries (sent by the Supabase function `notify`): show them, and open the app when touched.
 self.addEventListener('push', e => {

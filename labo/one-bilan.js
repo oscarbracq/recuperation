@@ -8,13 +8,13 @@
    Rangé dans settings/app.monthRev["AAAA-MM"] = {notes, at, rev}. */
 
 // Chaque chiffre d'une phrase : en gras, et relié à sa courbe d'après le mot qui le précède.
-const WK_MET = [[/récup(?!s)/i, 'recovery'], [/VFC/i, 'hrv'], [/pouls|FC|battements/i, 'rhr'], [/nuit|sommeil|coucher|couché/i, 'sleepH'], [/charge|journées?|séances?|effort/i, 'effort'], [/poids|kg/i, 'weight']];
+const WK_MET = [[/récup(?!s)|recovery/i, 'recovery'], [/VFC|HRV/i, 'hrv'], [/pouls|FC|battements|pulse|beats/i, 'rhr'], [/nuit|sommeil|coucher|couché|night|sleep|bed/i, 'sleepH'], [/charge|journées?|séances?|effort|load|days|sessions?/i, 'effort'], [/poids|kg|weight/i, 'weight']];
 function wkLinks(t) {
-  const h = esc(t);
-  return h.replace(/(?<![&#\w,.])(\d+(?:[,.]\d+)?(?:\s?h(?:\s?\d{2})?)?(?:\s?(?:%|g|kcal|min|L|ms|pts|points|battements|jours?|soirs?|\/10))?)/g, (m, x, off) => {
+  const en = window.tnrEn?.(t), h = esc(en ?? t), out = h.replace(/(?<![&#\w,.])((?:\d{1,3}(?:[ \u00a0\u202f]\d{3})+(?!\d)|\d+)(?:[,.]\d+)?(?:\s?h(?![a-zà-ÿœ])(?:\s?\d{2})?)?(?:\s?(?:%|\/10|(?:g|kcal|min|L|ms|pts|points|battements|jours?|soirs?)(?![a-zà-ÿœ])))?)/g, (m, x, off) => {
     const unit = /(%|h\d{0,2}|kcal|g|min|L|ms|pts|points|battements|\/10)$/.test(m.replace(/\s/g, '')) && !/J-$/.test(h.slice(Math.max(0, off - 2), off));
     const before = h.slice(Math.max(0, off - 80), off + m.length + 30), mt = unit ? WK_MET.find(([re]) => re.test(before))?.[1] : null;
     return `<b class="wkv"${mt ? ` data-metric="${mt}" role="button"` : ''}>${m}</b>`; });
+  return en == null ? out : `<bdi data-noi18n>${out}</bdi>`;
 }
 // La semaine qui vient : séances prévues et compétition proche, pour des conseils qui servent vraiment.
 function wkNext(end, A, N) {

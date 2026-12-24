@@ -90,7 +90,9 @@ function rcPoseLive() {
     if (!RCT.cam || RCT.cam !== cam) { RCP.live = false; rcPoseClear(); return; }
     cam.el.requestVideoFrameCallback(tick);
     // La cadence réelle de la caméra, mesurée sur les images reçues.
-    RCP.n++; if (!RCP.t0) RCP.t0 = now; if (now - RCP.t0 > 1500) { cam.real = RCP.n * 1000 / (now - RCP.t0); RCP.n = 0; RCP.t0 = now; const f = document.querySelector('.rcfps'); if (f) f.textContent = Math.round(cam.real) + ' im/s mesurées'; }
+    RCP.n++; const pf = md.presentedFrames ?? null; if (!RCP.t0) { RCP.t0 = now; RCP.pf = pf; }   // presentedFrames compte aussi les images que le bonhomme fait sauter : c'est la vraie cadence
+    if (now - RCP.t0 > 1500) { cam.real = (pf != null && RCP.pf != null ? pf - RCP.pf : RCP.n) * 1000 / (now - RCP.t0); RCP.n = 0; RCP.t0 = now; RCP.pf = pf; const f = document.querySelector('.rcfps'), g = document.querySelector('.rcprec'), lo = document.querySelector('.rclow');
+      if (f) f.textContent = Math.round(cam.real) + ' im/s mesurées'; if (g) g.textContent = 'précision ± ' + Math.round(1000 / cam.real / 2 + 2) + ' ms'; if (lo) lo.hidden = cam.real >= 45; }
     if (!rcCfg().pose || RCT.run || RCT.last?.body?.busy || !RCP.lm || now - RCP.lastLive < 33) return; RCP.lastLive = now;
     const c = rcCrop(cam.el, RCT.roi); if (!c) return;
     let lm = null; try { RCP.ts = Math.max(RCP.ts + 1, now); lm = RCP.lm.detectForVideo(c, RCP.ts)?.landmarks?.[0] || null; } catch (e) {}
@@ -116,7 +118,7 @@ function rcPoseDrawLive(lm) {
 function rcGrab(el, roi, t, cap, bp) {
   if (bp != null && t > bp + 900) return;
   const vw = el.videoWidth, vh = el.videoHeight; if (!vw) return;
-  const sx = roi.x * vw, sy = roi.y * vh, sw = Math.max(8, roi.w * vw), sh = Math.max(8, roi.h * vh), k = Math.min(1, 640 / Math.max(sw, sh));
+  const sx = roi.x * vw, sy = roi.y * vh, sw = Math.max(8, roi.w * vw), sh = Math.max(8, roi.h * vh), g = Math.max(sw, sh), k = g < 480 ? 480 / g : Math.min(1, 640 / g);   // une petite vidéo : agrandie, sinon le ralenti est minuscule
   const f = {t, bmp: null}; cap.push(f);
   createImageBitmap(el, sx, sy, sw, sh, {resizeWidth: Math.round(sw * k), resizeHeight: Math.round(sh * k), resizeQuality: 'high'}).then(b => { if (f.dead) b.close(); else f.bmp = b; }).catch(() => {});
   if (bp == null) while (cap.length && cap[0].t < t - 600) { const o = cap.shift(); o.dead = true; o.bmp?.close?.(); }
@@ -203,7 +205,7 @@ function rcReplay(L) {
   queueMicrotask(() => { rcRepDraw(); rcBodyStat(L); });
   return `<div class="rcrep"><canvas class="rcrepc"></canvas><span class="rcreplab"></span></div>
     <div class="rcrepbar">${ic != null ? `<i class="mk coup" style="left:${pct(ic)}%"></i>` : ''}${id != null ? `<i class="mk dep" style="left:${pct(id)}%"></i>` : ''}<input type="range" min="0" max="${n - 1}" step="1" value="${Math.min(R.i, n - 1)}" data-rcrepi aria-label="Image"></div>
-    <div class="rcrepbtns"><button type="button" class="btn ghost" data-rcrepstep="-1" aria-label="Image d'avant">‹</button><button type="button" class="btn" data-rcrepplay>${R.play ? 'Pause' : '▶ Ralenti'}</button><button type="button" class="btn ghost" data-rcrepstep="1" aria-label="Image d'après">›</button></div>
+    <div class="rcrepbtns"><button type="button" class="btn ghost" data-rcrepstep="-1" aria-label="Image d'avant">‹</button><button type="button" class="btn" data-rcrepplay>${R.play ? 'Pause' : 'Ralenti'}</button><button type="button" class="btn ghost" data-rcrepstep="1" aria-label="Image d'après">›</button></div>
     <div class="seg rcspeed">${[[.05, '× 1/20'], [.1, '× 1/10'], [.25, '× 1/4'], [1, '× 1']].map(([v, l]) => `<button type="button" data-rcrepspeed="${v}" aria-pressed="${R.speed === v}">${l}</button>`).join('')}</div>
     <div class="rcrepgo">${ic != null ? '<button type="button" class="chip" data-rcrepgo="coup">Au coup</button>' : ''}${id != null ? '<button type="button" class="chip" data-rcrepgo="dep">Au départ</button>' : ''}<button type="button" class="chip" data-rcposeon aria-pressed="${!!rcCfg().pose}">Bonhomme</button></div>
     <p class="rcnote">${n} images · une toutes les ${fx(dt, 1)} ms (${Math.round(1000 / (dt || 1))} im/s) · <span class="rcbodystat"></span></p>`;
@@ -215,10 +217,10 @@ function rcRepDraw() {
   const g = cv.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(f.bmp, 0, 0);
   if (rcCfg().pose && f.pose) rcDrawPose(g, f.pose, x => x * cv.width, y => y * cv.height, Math.max(1, cv.width / 360));
   const d = f.t - L.tb, ic = rcRepIdx(L, 'coup'), id = rcRepIdx(L, 'dep');
-  const lab = document.querySelector('.rcreplab'); if (lab) { lab.textContent = (d >= 0 ? '+' : '−') + Math.abs(Math.round(d)) + ' ms' + (i === ic ? ' · COUP' : '') + (i === id ? ' · DÉPART' : ''); lab.className = 'rcreplab' + (i === id ? ' dep' : i === ic ? ' coup' : d < 0 ? ' pre' : ''); }
+  const lab = document.querySelector('.rcreplab'); if (lab) { lab.textContent = i === id ? 'DÉPART · ' + rcMs(rcResult(L.F, L.tb, L.i)) : (d >= 0 ? '+' : '−') + Math.abs(Math.round(d)) + ' ms' + (i === ic ? ' · COUP' : ''); lab.className = 'rcreplab' + (i === id ? ' dep' : i === ic ? ' coup' : d < 0 ? ' pre' : ''); }
   const s = document.querySelector('[data-rcrepi]'); if (s && +s.value !== i) s.value = i;
 }
-function rcRepStop() { const R = RCT.rep; if (R?.play) { R.play = false; const b = document.querySelector('[data-rcrepplay]'); if (b) b.textContent = '▶ Ralenti'; } }
+function rcRepStop() { const R = RCT.rep; if (R?.play) { R.play = false; const b = document.querySelector('[data-rcrepplay]'); if (b) b.textContent = 'Ralenti'; } }
 function rcRepPlay() {
   const L = RCT.last, R = RCT.rep; if (!L?.frames?.length) return;
   if (R.play) { rcRepStop(); return; }

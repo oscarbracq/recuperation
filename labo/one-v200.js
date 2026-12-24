@@ -81,7 +81,7 @@ wkCard = function () {
     upd = old ? {at: Date.now(), why} : null; wkStore({txt, sig, upd, fresh: !!old});
   } else if (JSON.stringify(old.sig) !== JSON.stringify(sig)) wkStore({...old, sig});   // données nouvelles, mais rien d'important : le texte ne bouge pas
   const fresh = upd && Date.now() - upd.at < 6 * 3600e3, hh = upd ? new Date(upd.at).toLocaleTimeString('fr-FR', {hour: '2-digit', minute: '2-digit'}) : '';
-  const range = `${fmtShort(C.from).replace(/\.$/, '')} – aujourd'hui`;
+  const dN = k => +k.slice(8), dM = k => new Date(k + 'T12:00:00').toLocaleDateString('fr-FR', {month: 'short'}), range = `${dN(C.from)}${C.from.slice(0, 7) === TODAY.slice(0, 7) ? '' : ' ' + dM(C.from)} – ${dN(TODAY)} ${dM(TODAY)}`;
   return `<section class="wk wkb${fresh && wkStore()?.fresh ? ' wkupd' : ''}" data-bilan role="button" tabindex="0" aria-label="Bilan de la semaine : ouvrir"><div class="wk-h"><span class="eyebrow">Bilan de la semaine</span><small>${esc(range)} ›</small></div>
     ${fresh ? `<p class="wk-up"><i aria-hidden="true"></i>Mis à jour à ${esc(hh)}${upd.why?.length ? ' · ' + esc(upd.why.join(', ')) : ''}</p>` : ''}
     <h2 class="wk-t">${esc(C.title)}</h2><p class="wk-p">${wkLinks(C.para)}</p>
