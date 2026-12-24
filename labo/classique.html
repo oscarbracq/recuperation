@@ -1549,7 +1549,7 @@ input[type=date].mini-in,input[type=date]{min-width:165px;flex:none}
 <div class="toast" id="toast" role="status"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="../supabase-db.js?v=69"></script>
+<script src="../supabase-db.js?v=70"></script>
 
 <script>const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -6041,7 +6041,7 @@ function dayCheck(loin) {
   if (loin ? !note && (typing || S.sheet || [...document.querySelectorAll('textarea')].some(t => t.offsetParent && t.value !== t.defaultValue))
     : typing || S.sheet || (P.stack.length && !P.live) || Date.now() - USE_T < 30e3) return;
   try { if (note) noteKeep(); if (NOTE_T) noteFlush(); } catch (e) {}
-  if (window.TNR_COPIE) TNR_COPIE.recharge(); else location.reload();
+  if (window.TNR_LEGER) TNR_LEGER.recharge(); else location.reload();
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden) { OUT_T = Date.now(); return; } IN_T = Date.now(); dayCheck(IN_T - OUT_T > 18e5); });
 setInterval(() => { if (!document.hidden) dayCheck(); }, 20e3);
@@ -6427,7 +6427,7 @@ async function refreshAll(silent = false) {
   } catch (e) { failed = true; }
   // Tirer pour actualiser prend aussi une nouvelle version de l'appli, s'il y en a une. Jamais pendant la synchro de l'ouverture (silent) : la page
   // vient d'arriver du réseau. Avant, à la première ouverture de chaque nouvelle version, l'appli se rechargeait toute seule quelques secondes après.
-  try { if (silent) {} else if (window.TNR_COPIE) TNR_COPIE.update(true); else { window.__ptrUpd = Date.now(); (await navigator.serviceWorker?.getRegistration?.())?.update(); } } catch (e) {}
+  try { if (silent) {} else if (window.TNR_LEGER) TNR_LEGER.update(true); else { window.__ptrUpd = Date.now(); (await navigator.serviceWorker?.getRegistration?.())?.update(); } } catch (e) {}
   REST = null;
   setTimeout(() => {
     // The wheel drops down and its space folds away; only a failure is said, and only when asked by hand.
@@ -8114,7 +8114,7 @@ async function saveNotifTimes(times) {
   await dbSet('settings/app', {...S.app, updatedAt: new Date().toISOString()});
 }
 function notifSection() {
-  const st = NOTIF, hint = window.TNR_COPIE ? 'Elles arrivent par TNR Athletics, une seule fois : rien à régler ici.' : st === 'unsupported' ? 'Disponible dans l\'appli installée sur ton téléphone.' : st === 'denied' ? 'Bloquées par le téléphone : Paramètres > Applications > TNR Athletics > Notifications.' : 'Un rappel pour le questionnaire du matin et celui du soir, aux heures que tu choisis.';
+  const st = NOTIF, hint = st === 'unsupported' ? 'Disponible dans l\'appli installée sur ton téléphone.' : st === 'denied' ? 'Bloquées par le téléphone : Paramètres > Applications > TNR Athletics > Notifications.' : 'Un rappel pour le questionnaire du matin et celui du soir, aux heures que tu choisis.';
   return `<h2>Notifications</h2>
     <div class="list"><div class="row"><label for="hs-notif">Recevoir les notifications<span class="hint${st === 'denied' || st === 'unsupported' ? ' dt' : ''}">${hint}</span></label><span class="switch"><input type="checkbox" id="hs-notif" data-hnotif${st === 'on' ? ' checked' : ''}${!st || st === 'unsupported' || st === 'denied' ? ' disabled' : ''}><span></span></span></div>
       ${st === 'on' ? `${[['questTime', 'Questionnaire du matin', 'sommeil, jambes, douleurs, moral · pas envoyé si tu y as déjà répondu'], ['questEve', 'Questionnaire du soir', 'séances, RPE, énergie, douleurs · pas envoyé si ta journée est déjà enregistrée']].map(([f, l, h]) => { const v = questAt(f); return `<div class="row"><label for="hs-${f}">${l}<span class="hint">${h}</span></label><span style="display:flex;gap:10px;align-items:center">${v ? `<input type="time" id="hs-${f}" class="mini-in" style="width:110px" value="${v}" data-hqt="${f}">` : ''}<span class="switch"><input type="checkbox" aria-label="${l}" data-hqon="${f}"${v ? ' checked' : ''}><span></span></span></span></div>`; }).join('')}
@@ -12544,7 +12544,7 @@ go('home', false);
   let fresh = false;
   // v237 : l'écran d'ouverture ne part que quand TOUTES les données gardées sont lues et que la première page est déjà dessinée
   // derrière lui. Avant, il partait à la première donnée : l'accueil se refaisait ensuite 12 à 17 fois sous les yeux.
-  const show = () => { if (!DRAW.hold) return; DRAW.hold = false; try { render(); if (!/[?&]q=/.test(location.search)) liveBack(true); } catch (e) { console.error(e); } requestAnimationFrame(() => requestAnimationFrame(() => window.TNR_SPLASH?.ready('data'))); };
+  const show = () => { if (!DRAW.hold) return; DRAW.hold = false; try { render(); if (typeof liveBack === 'function' && !/[?&]q=/.test(location.search)) liveBack(true); } catch (e) { console.error(e); } requestAnimationFrame(() => requestAnimationFrame(() => window.TNR_SPLASH?.ready('data'))); };
   if (db.opened) db.opened.then(show); else setTimeout(show, 2500);
   const slow = () => { if (S.status !== 'slow') { S.status = 'slow'; drawSoon(); } show(); };
   const timer = setTimeout(() => { if (!fresh) slow(); }, 10000);

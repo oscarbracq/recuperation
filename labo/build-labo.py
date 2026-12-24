@@ -1,12 +1,13 @@
 # Builds the two apps from the same page (sprint-lab.html):
-#   · index.html (the real app, phone and computer) = the page + labo/one.css + labo/one.js: floating glass bars,
-#     T/N/R switch, Accueil, animations, opening where the letters fly into place;
+#   · labo/entiere.html (the real app, phone and computer) = the page + labo/one.css + labo/one.js: floating glass bars,
+#     T/N/R switch, Accueil, animations, opening where the letters fly into place. Never published: labo/build-leger.py turns it into
+#     the light version that is (index.html, app.*.js, db.*.js, en.*.js, app.*.css, index.*.html, sw.js, all at the root);
 #   · labo/classique.html = the classic page (the app as it was before the switch), kept to reach what only it still has;
 #   · labo/essai.html = TNR Lab (the real app in a sandbox). labo/index.html is the family app (TNR Famille, labo/fam*.js),
 #     written by hand, not built here.
 # Both read and write the real account (no sandbox any more).
 # Run from the app folder:  python -I labo/build-labo.py
-import os, re, shutil, subprocess
+import os, re, shutil, subprocess, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 os.chdir(ROOT)
 src = open('sprint-lab.html', encoding='utf-8', newline='').read()
@@ -62,4 +63,7 @@ L = must(L, '<meta name="apple-mobile-web-app-title" content="TNR Athletics">', 
 k = L.rindex('</body>')
 L = L[:k] + '<style>' + open('labo/da.css', encoding='utf-8').read() + '</style><script>' + open('labo/da.js', encoding='utf-8').read() + '</script>' + L[k:]
 open('labo/essai.html', 'w', encoding='utf-8', newline='').write(L)
-print('built: index.html (nouvelle appli)', len(h), '· labo/essai.html (TNR Lab, tests de couleurs) · labo/classique.html')
+print('built: labo/entiere.html (nouvelle appli)', len(h), '· labo/essai.html (TNR Lab, tests de couleurs) · labo/classique.html', flush=True)
+# 4) La version légère, celle qui est en ligne : la page complète est rangée autrement (petite page d'entrée, code et style à part, gardien).
+os.replace('index.html', 'labo/entiere.html')
+subprocess.run([sys.executable, '-I', 'labo/build-leger.py'], check=True)

@@ -287,8 +287,7 @@ async function recupGetDb() {
     if (!r.ok || j.error) throw new Error(j.error || 'notify ' + r.status);
     return j;
   };
-  // La copie pour téléphone ne s'abonne pas : les notifications arrivent déjà par TNR Athletics (sinon, chacune deux fois).
-  const pushReady = async () => !window.TNR_COPIE && 'PushManager' in window && 'serviceWorker' in navigator ? navigator.serviceWorker.ready : null;
+  const pushReady = async () => 'PushManager' in window && 'serviceWorker' in navigator ? navigator.serviceWorker.ready : null;
   window.RECUP_PUSH = {
     state: async () => {
       if (!('Notification' in window) || !(await pushReady())) return 'unsupported';

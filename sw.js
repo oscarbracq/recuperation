@@ -1,80 +1,90 @@
-// TNR Athletics · le gardien. Avec du réseau, le téléphone prend toujours la dernière version en ligne ; sa réserve sert quand le
-// réseau est coupé, trop lent ou que le serveur est en panne. Les données (Supabase) ne passent jamais par ici.
-const CACHE = 'recup-v237';
-const SHELL = ['./index.html', './manifest.webmanifest', './icon-192.png', './icon-256.png', './splash-512.png', './apple-touch-icon.png'];
-const LIB = new URL('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js', self.location.href).href;   // la même adresse que dans build.ps1
-const ROOT = new URL('./', self.location.href).pathname;
-
-// Une page ouverte avec la réserve prend aussi ses fichiers dans la réserve : jamais deux versions mélangées.
-const HORS = new Set();
-// Un programme (.js) se prend avec son numéro exact ; une image, quel que soit son numéro.
-const garde = async (k, tout) => { const c = await caches.open(CACHE); return (await c.match(k)) || (tout || !/\.js(\?|$)/.test(k.url || k) ? c.match(k, {ignoreSearch: true}) : undefined); };
-// Ranger un fichier, seulement s'il a changé. La page n'entre dans la réserve qu'avec son propre supabase-db.js : elle s'ouvrira entière, même sans réseau.
-async function range(key, r) {
-  const c = await caches.open(CACHE), old = await c.match(key), tag = r.headers.get('etag'); if (tag && old?.headers.get('etag') === tag) return;
-  if (key === './index.html') { const m = (await r.clone().text()).match(/supabase-db\.js\?v=\d+/); if (m && !(await c.match('./' + m[0]))) await c.add(new Request('./' + m[0], {cache: 'no-cache'})); }
-  await c.put(key, r);
+// TNR Athletics · le gardien. Fabriqué par labo/build-leger.py à partir de labo/leger/gardien.js : c'est là-bas qu'il se change.
+// Dans sw.js, on ne touche qu'au numéro de version, avant de reconstruire.
+// L'appli s'ouvre toujours avec ce que le téléphone garde déjà : pas d'attente du réseau, jamais deux versions mélangées. Une nouvelle
+// version se prépare derrière, dans sa propre réserve, avec une fiche posée en dernier (PRETE) : la page qui s'ouvre est toujours celle
+// de la version la plus récente rangée en entier, quel que soit le gardien en service.
+// Les données (Supabase) ne passent jamais par ici : l'appli les lit en direct et garde sa propre copie.
+const CACHE = 'recup-v238-2cc16f5f78', INDEX = 'index.64cafbaa99.html', FILES = ["index.64cafbaa99.html", "app.da48aa8c55.css", "db.427c306aef.js", "app.c41208cd8a.js", "en.c2564e4385.js", "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js", "manifest.webmanifest", "icon-192.png", "icon-256.png", "apple-touch-icon.png"];
+const MOI = 'e58a801159', PRETE = new URL('./prete.json', self.location.href).href;
+const ROOT = new URL('./', self.location.href).pathname, EMPREINTE = /\.[0-9a-f]{10}\.(js|css|html)$/, FIXE = u => EMPREINTE.test(u) || /^http/.test(u);
+const abs = u => new URL(u, self.location.href).href, MIENS = new Map(FILES.map(u => [abs(u), u]));
+const autres = async () => (await caches.keys()).filter(k => k.startsWith('recup-') && k !== CACHE);   // jamais celles des autres applis de la même adresse
+const fiche = async k => { const p = await (await caches.open(k)).match(PRETE); return p ? p.json() : null; };
+const bon = r => r?.ok ? r : null;                  // une page d'erreur rangée par un ancien gardien ne ressort jamais
+// La page à ouvrir : celle de la version la plus récente rangée en entier.
+async function entree() {
+  const L = await autres(); let m = L.length ? await fiche(CACHE) : null, ou = CACHE;
+  for (const k of L) { const f = await fiche(k); if (f && (!m || f.t > m.t)) { m = f; ou = k; } }
+  return (m && ou !== CACHE && await (await caches.open(ou)).match(abs(m.i))) || (await caches.open(CACHE)).match(abs(INDEX));
+}
+// Range la version en entier, puis pose sa fiche.
+async function range() {
+  const c = await caches.open(CACHE), avant = await autres();
+  await Promise.all(FILES.map(async u => {
+    if (FIXE(u) && bon(await c.match(abs(u)))) return;   // préparation coupée en route (réseau perdu, appli fermée) : ce qui est déjà rangé ne se reprend pas
+    // Un fichier dont le nom porte son empreinte n'a pas changé : on le reprend de la version d'avant, sans rien télécharger.
+    if (FIXE(u)) for (const k of avant) { const r = bon(await (await caches.open(k)).match(abs(u))); if (r) return c.put(abs(u), r); }
+    const r = await fetch(abs(u), FIXE(u) ? {} : {cache: 'reload'}); if (!r.ok) throw new Error(u + ' ' + r.status);
+    return c.put(abs(u), r);
+  }));
+  await c.put(PRETE, new Response(JSON.stringify({t: Date.now(), i: INDEX, m: MOI})));
+}
+// Les réserves plus anciennes que la sienne s'effacent. Une réserve sans fiche est peut-être celle d'une version qui se prépare : on n'y touche alors pas.
+async function menage() {
+  const moi = await fiche(CACHE), occupe = self.registration.installing || self.registration.waiting;
+  if (!moi && !occupe) return range();              // sa propre réserve a été vidée (par le téléphone, ou par le bouton d'une ancienne version) : elle se refait
+  for (const k of await autres()) { const f = await fiche(k); if (f ? moi && f.t < moi.t : !occupe) await caches.delete(k); }
 }
 
-self.addEventListener('install', e => {
-  e.waitUntil((async () => {
-    const c = await caches.open(CACHE); await c.addAll(SHELL.slice(1).map(u => new Request(u, {cache: 'no-cache'})));
-    const r = await fetch('./index.html', {cache: 'no-cache'}); if (!r.ok) throw new Error('index.html ' + r.status); await range('./index.html', r);
-    await c.add(LIB).catch(() => {});
-  })());
-  self.skipWaiting();
-});
-self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k.startsWith('recup-') && k !== CACHE).map(k => caches.delete(k)))));
-  self.clients.claim();
-});
+self.addEventListener('install', e => e.waitUntil((async () => {
+  // Les gardiens d'avant la version 238 n'ont pas de fiche, et leurs pages ne savent pas demander la relève : elle est alors immédiate.
+  const premier = !(await Promise.all((await autres()).map(fiche))).some(Boolean);
+  await range(); if (premier) self.skipWaiting();
+})()));
+// Le ménage se fait quand la page le demande, une dizaine de secondes après l'ouverture : effacer prend une seconde au téléphone, et l'ouverture attendrait.
+self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
+self.addEventListener('message', e => { if (e.data === 'maj') self.skipWaiting(); if (e.data === 'menage') e.waitUntil(menage().catch(() => {})); });
+
 self.addEventListener('fetch', e => {
-  const url = new URL(e.request.url);
-  // A My Jump export shared to the app (manifest share_target): keep the file, then open the app to import it.
-  if (e.request.method === 'POST' && url.origin === location.origin && url.pathname.endsWith('/share-jump')) {
+  const r = e.request, u = new URL(r.url), chez = u.origin === location.origin && u.pathname.startsWith(ROOT);
+  // Un fichier My Jump partagé vers l'appli (manifest, share_target) : on le garde, puis on ouvre l'appli pour le lire.
+  if (r.method === 'POST' && chez && u.pathname.endsWith('/share-jump')) {
     e.respondWith((async () => {
-      try {
-        const fd = await e.request.formData(), f = fd.get('file');
-        const txt = f && typeof f !== 'string' ? await f.text() : String(fd.get('text') || '');
-        await (await caches.open('jump-share')).put('./jump-share.txt', new Response(txt));
-      } catch (err) {}
+      try { const fd = await r.formData(), f = fd.get('file'), txt = f && typeof f !== 'string' ? await f.text() : String(fd.get('text') || '');
+        await (await caches.open('jump-share')).put('./jump-share.txt', new Response(txt)); } catch (err) { /* rien à lire */ }
       return Response.redirect('./?jumpshare=1', 303);
     })());
     return;
   }
-  if (e.request.method !== 'GET') return;
-  if (e.request.url === LIB) { e.respondWith(garde(LIB).then(r => r || fetch(e.request))); return; }   // son numéro est dans l'adresse : elle ne change jamais
-  // Seulement les fichiers de l'appli : les autres pages du site (labo/, essais…) ne prennent jamais sa place.
-  if (url.origin !== location.origin || !url.pathname.startsWith(ROOT) || url.pathname.slice(ROOT.length).includes('/')) return;
-  if (url.pathname.slice(ROOT.length) === 'sw.js') return;   // la question « une nouvelle version ? » va toujours en ligne, jamais dans la réserve
-  const page = e.request.mode === 'navigate'; if (page && !['', 'index.html'].includes(url.pathname.slice(ROOT.length))) return;
-  const key = page ? './index.html' : e.request;
+  if (r.method !== 'GET') return;
+  // Seulement la page de l'appli : les autres pages du même site (TNR Famille, coach, essais dans labo/) vont droit au réseau.
+  const page = r.mode === 'navigate'; if (page && !(chez && ['', 'index.html'].includes(u.pathname.slice(ROOT.length)))) return;
+  u.search = ''; u.hash = '';
+  const k = page ? abs(INDEX) : MIENS.has(u.href) ? u.href : MIENS.has(r.url) ? r.url : chez && EMPREINTE.test(u.href) ? u.href : null;
+  if (!k) return;                                   // tout le reste (données, sw.js, petites vidéos…) aussi
   e.respondWith((async () => {
-    if (!page && HORS.has(e.clientId)) { const g = await garde(key); if (g) return g; }
-    const net = fetch(e.request, {cache: 'no-cache'});
-    e.waitUntil(net.then(r => { if (r.ok) return range(key, r.clone()); }).catch(() => {}));
-    // Trois secondes sans réponse, réseau coupé ou serveur en panne : la version gardée s'ouvre, la neuve finit d'arriver derrière.
-    const r = await Promise.race([net.catch(() => null), new Promise(ok => setTimeout(ok, 3000))]);
-    if (r?.ok) return r;
-    const g = await garde(key); if (g) { if (page) HORS.add(e.resultingClientId); return g; }
-    const n = r || await net.catch(() => null); return n?.ok ? n : (await garde(key, true)) || n || Response.error();
+    // Un fichier dont le nom porte son empreinte est bon, quelle que soit la réserve où il se trouve.
+    const c = await caches.open(CACHE), hit = page ? await entree() : await c.match(k) || (EMPREINTE.test(k) ? bon(await caches.match(k)) : null); if (hit) return hit;
+    // Réserve vidée par le téléphone : elle se refait. Et si cette version n'est plus en ligne, on ouvre celle qui y est.
+    const x = await fetch(k).catch(() => null); if (x?.ok) { if (page || MIENS.has(k)) c.put(k, x.clone()).catch(() => {}); return x; }
+    return page ? fetch(abs('index.html'), {cache: 'reload'}) : x || Response.error();
   })());
 });
-// The 9 h and 20 h summaries (sent by the Supabase function `notify`): show them, and open the app when touched.
+// Les rappels du matin et du soir (envoyés par la fonction Supabase « notify ») : les montrer, et ouvrir l'appli quand on les touche.
 self.addEventListener('push', e => {
   let d = {}; try { d = e.data.json(); } catch (err) { d = {body: e.data ? e.data.text() : ''}; }
   // Grande icône = l'icône de l'appli ; petite icône de la barre d'état = « TNR » blanc (Android n'en garde que la forme) ;
   // image = la bannière du matin ou du soir ; un bouton qui ouvre directement le questionnaire.
-  const abs = u => new URL(u, self.registration.scope).href;
+  const la = u => new URL(u, self.registration.scope).href;
   e.waitUntil(self.registration.showNotification(d.title || 'TNR Athletics', {body: d.body || '', tag: d.tag || 'tnr', renotify: true,
-    icon: abs('icon-192.png?v=tnr'), badge: abs('notif-badge.png?v=1'), ...(d.image ? {image: abs(d.image)} : {}),
+    icon: la('icon-192.png?v=tnr'), badge: la('notif-badge.png?v=1'), ...(d.image ? {image: la(d.image)} : {}),
     ...(d.action ? {actions: [{action: 'open', title: d.action}]} : {}), vibrate: [80, 40, 80], data: {url: d.url || './'}}));
 });
 self.addEventListener('notificationclick', e => {
   e.notification.close();
-  e.waitUntil(self.clients.matchAll({type: 'window', includeUncontrolled: true}).then(list => {
-    const w = list.find(c => c.url.startsWith(self.registration.scope));
-    if (w) { try { w.postMessage({open: e.notification.data?.url || './'}); } catch (err) {} return w.focus(); }
+  e.waitUntil(self.clients.matchAll({type: 'window', includeUncontrolled: true}).then(L => {
+    const w = L.find(c => c.url.startsWith(self.registration.scope));
+    if (w) { try { w.postMessage({open: e.notification.data?.url || './'}); } catch (err) { /* rien */ } return w.focus(); }
     return self.clients.openWindow(e.notification.data?.url || './');
   }));
 });

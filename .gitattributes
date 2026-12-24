@@ -1,0 +1,6 @@
+# Ces fichiers portent l'empreinte de leur contenu dans leur nom : git ne doit jamais changer leurs fins de ligne.
+/app.*.js -text
+/db.*.js -text
+/en.*.js -text
+/app.*.css -text
+/index.*.html -text

@@ -259,9 +259,9 @@
   let was = false, wait = null;
   function apply() {
     const on = ON(); if (on === was) return;
-    // Dans la copie pour téléphone, la table anglaise est un fichier à part, chargé seulement quand on choisit l'anglais.
+    // La table anglaise est un fichier à part, chargé seulement quand on choisit l'anglais (labo/build-leger.py).
     if (on && typeof I18N_EN === 'undefined') {
-      wait ||= loadJs(window.TNR_COPIE?.en).then(() => { wait = null; apply(); if (P.stack.length) paneRender(); renderMod(true); }, () => { wait = null; S.lang = 'fr'; saveUi(); toast('Il faut du réseau une première fois pour passer en anglais'); if (P.stack.length) paneRender(); renderMod(true); });
+      wait ||= loadJs(window.TNR_LEGER?.en).then(() => { wait = null; apply(); if (P.stack.length) paneRender(); renderMod(true); }, () => { wait = null; S.lang = 'fr'; saveUi(); toast('Il faut du réseau une première fois pour passer en anglais'); if (P.stack.length) paneRender(); renderMod(true); });
       return;
     }
     was = on; on ? start() : stop();
