@@ -13,6 +13,12 @@ async function oWake(on) { OT.want = on; try { if (on) { const l = await navigat
 function oBeep(f = 880, d = .12, vol = .5, at = 0) { try { const c = rcAudio(), o = c.createOscillator(), g = c.createGain(), t = c.currentTime + at; o.frequency.value = f; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .005); g.gain.setValueAtTime(vol, t + d - .02); g.gain.linearRampToValueAtTime(0, t + d); o.connect(g).connect(c.destination); o.start(t); o.stop(t + d + .02); } catch (e) {} }
 // La voix est coupée d'office (demande d'Oscar) : des bips suffisent. Un bouton la rallume, sur ce téléphone seulement.
 const oVoix = () => { try { return localStorage.getItem('tnr-voix') === '1'; } catch (e) { return false; } };
+// La voix française la plus naturelle de l'appareil.
+function sayVoice() {
+  const V = (window.speechSynthesis?.getVoices() || []).filter(v => /^fr(-|_)?(FR)?/i.test(v.lang));
+  const score = v => (/natural|neural|online/i.test(v.name) ? 40 : 0) + (/google/i.test(v.name) ? 30 : 0) + (/fr-FR|fr_FR/i.test(v.lang) ? 10 : 0) + (/denise|vivienne|eloise|henri|remy/i.test(v.name) ? 5 : 0) - (v.localService === false ? 0 : 1);
+  return V.sort((a, b) => score(b) - score(a))[0] || null;
+}
 function oSay(t) { if (!oVoix()) { if (/^(Terminé|Test terminé)/.test(t)) { oBeep(660, .12); oBeep(880, .12, .5, .16); oBeep(1180, .2, .5, .32); } else if (/Change de/.test(t)) { oBeep(520, .14); oBeep(520, .14, .5, .22); } return; } try { const u = new SpeechSynthesisUtterance(t), v = sayVoice(); u.lang = v?.lang || 'fr-FR'; if (v) u.voice = v; u.rate = 1.02; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) {} }
 const oHush = () => { try { speechSynthesis.cancel(); } catch (e) {} };
 const oVib = p => { try { if (PREFS.haptic !== false) navigator.vibrate?.(p); } catch (e) {} };
@@ -183,7 +189,8 @@ function fraJump(o, t, a) {
    Pour travailler sa fréquence sans la forcer : on part de la sienne (mesurée sur ses vidéos) et on monte de 3 à 5 %.
    L'étude faite sur 40 m va de −10 à +10 % : l'appli s'arrête là. Un bip = un pied qui touche. */
 const MTR = {f: 0, kind: 'course', one: false, run: null, t: null};
-function mtrBase() { const L = TV.list().filter(v => v.kind !== 'lift' && +v.an?.key?.fq > 3 && +v.an.key.fq < 5.6).map(v => +v.an.key.fq); return L.length ? {f: +Math.max(...L).toFixed(2), mine: true} : {f: 4.3, mine: false}; }
+// Seulement ses vidéos fiables : une vidéo floue donnait 5,45 appuis par seconde au lieu de 4,1 (corrigé en v241).
+function mtrBase() { const L = TV.list().filter(v => v.kind !== 'lift' && !TV.old(v) && v.an?.rel?.ok !== false && +v.an?.key?.fq > 3 && +v.an.key.fq < 5.6).map(v => +v.an.key.fq); return L.length ? {f: +Math.max(...L).toFixed(2), mine: true} : {f: 4.3, mine: false}; }
 function mtrPane() { MTR.f ||= mtrBase().f; openPane({title: 'Métronome', onClose: mtrStop, render: mtrHtml}); }
 // Le grand chiffre : le temps entre deux appuis. Il baisse quand on va plus vite ; la fréquence, elle, monte.
 const mtrSub = () => `entre deux appuis · ${fx(MTR.f, 2)} appuis par seconde`;

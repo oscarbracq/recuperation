@@ -24,7 +24,7 @@ function rqList() {
     return musBalance().filter(b => b.off && P[b.n]).map(b => { const [A, B] = P[b.n], low = b.r < lim[b.n][3], big = low ? B : A, sm = low ? A : B, r = low ? (b.r > 0 ? 1 / b.r : 9) : b.r;
       return {m: sm[1], n: cap(sm[0]), r, t: `${cap(sm[0])} en retard : ${r >= 9 ? 'beaucoup' : fx(r, 1) + ' ×'} moins de travail que ${/^(dos|psoas|moyen|tibial)/i.test(big[0]) ? 'le' : 'les'} ${big[0].toLowerCase()} en 7 jours.`}; }).sort((a, b) => b.r - a.r); });
 }
-function rqDays() { return Array.from({length: 10}, (_, i) => addDays(TODAY, i)).map(k => ({k, p: kindDone(k, 'gym') ? null : planForK(k, 'gym')})).filter(x => x.p); }
+function rqDays() { return Array.from({length: 10}, (_, i) => addDays(TODAY, i)).map(k => ({k, p: kindDone(k, 'gym') || k === TODAY && sessWhen(k, 'gym').st === 'past' ? null : planForK(k, 'gym')})).filter(x => x.p); }
 // Un exercice ciblé : de la liste, ou qui charge fort ce muscle et un autre au plus (un squat bulgare ne « rééquilibre » pas le moyen fessier).
 function rqAim(ex, m) { return rqHit(ex, m) && (rqEx(m).includes(ex) || Object.values(musCoef(ex)).filter(v => v >= .75).length <= 2); }
 // Déjà prévu dans les 7 jours ? La première séance qui travaille ce muscle.

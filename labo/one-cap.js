@@ -91,7 +91,7 @@ function capHub() {
   const off = Object.keys(CAP_PROC).filter(k => !(c.proc || []).some(p => p.k === k));
   const chronos = (c.chronos || []).map((x, i) => ({...x, i})).sort((a, b) => (b.d || '').localeCompare(a.d || ''));
   return `${capSec('goal', 'Ton objectif')}${goal}
-    ${capSec('steps', 'Les jalons', 'touche pour cocher')}${jal}
+    ${capSec('steps', 'Mes courses et jalons', 'touche pour cocher')}${jal}<button type="button" class="chip crsgo" data-crslist>Mes jours de course ›</button>
     <div class="cap-sec"><span class="sec-label">Tes axes de travail <small>tes objectifs de moyens</small></span></div>
     <p class="small muted" style="margin:0 4px 8px">Tes défauts, classés : important × rapide à corriger.</p>
     <div class="cap-axes">${axes}</div><button type="button" class="cap-add" data-capadd="axe">+ Ajouter un axe de travail</button>

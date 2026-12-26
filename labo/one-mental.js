@@ -114,8 +114,7 @@ function mnResult(r) {
     ${m === mnMonth() ? '<button type="button" class="btn ghost" data-mnredo style="width:100%;margin-top:14px">Refaire le bilan de ce mois</button>' : ''}</div>`;
 }
 document.addEventListener('click', async e => {
-  const b = e.target.closest?.('[data-mna],[data-mngo],[data-mnsee],[data-mnredo],[data-mnstart],[data-one-mental]'); if (!b) return;
-  if (b.dataset.oneMental != null) { try { oneHap(6); } catch (er) {} mnOpen(); return; }
+  const b = e.target.closest?.('[data-mna],[data-mngo],[data-mnsee],[data-mnredo],[data-mnstart]'); if (!b) return;
   if (b.dataset.mnsee) { MN.on = 0; MN.res = {...mnAll()[b.dataset.mnsee], m: b.dataset.mnsee}; paneRender(); return; }
   if (b.dataset.mnredo != null) { MN = {i: 0, a: {}, res: null, on: 1}; paneRender(); $('#pane-scroll')?.scrollTo(0, 0); return; }
   if (b.dataset.mna) { const [q, v] = b.dataset.mna.split('.'); MN.a[q] = +v; try { oneHap(5); } catch (er) {}
@@ -125,16 +124,11 @@ document.addEventListener('click', async e => {
   if (b.dataset.mnstart != null) { MN.on = 1; MN.i = 0; paneRender(); $('#pane-scroll')?.scrollTo(0, 0); return; }
   if (b.dataset.mngo) { const d = +b.dataset.mngo;
     if (d > 0 && MN.i === MN_SEC.length - 1) { const r = {...mnScore(MN.a), a: {...MN.a}, at: new Date().toISOString()};
-      S.app = {...(S.app || {}), mental: {...mnAll(), [mnMonth()]: r}}; MN.res = {...r, m: mnMonth()}; MN.on = 0; paneRender(); $('#pane-scroll')?.scrollTo(0, 0); mnDot();
+      S.app = {...(S.app || {}), mental: {...mnAll(), [mnMonth()]: r}}; MN.res = {...r, m: mnMonth()}; MN.on = 0; paneRender(); $('#pane-scroll')?.scrollTo(0, 0);
       try { await dbSet('settings/app', {...S.app, updatedAt: new Date().toISOString()}); toast('Bilan enregistré'); } catch (er) { toast('Pas enregistré : réessaie avec du réseau'); } return; }
     MN.i = Math.max(0, Math.min(MN_SEC.length - 1, MN.i + d)); paneRender(); $('#pane-scroll')?.scrollTo({top: 0, behavior: 'smooth'}); }
 });
-// Les deux carrés de l'accueil : à gauche le bilan mental (point rouge s'il reste à faire ce mois-ci), à droite Ton cap.
-function mnDot() { const b = $('.one-hmen'); if (b) b.classList.toggle('due', !mnDone()); const c = $('.one-hcap .one-capn'); if (c && typeof capGet === 'function') { const l = daysBetween(TODAY, capGet().date); c.textContent = l > 0 ? 'J-' + l : l === 0 ? 'J' : 'Cap'; } }
-document.body.insertAdjacentHTML('beforeend', `<button class="one-sq one-aib one-hmen" data-one-mental aria-label="Bilan mental du mois" title="Bilan mental du mois"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21v-3.2A7 7 0 1 1 18.6 12l1.4 3h-2v2.5a1.5 1.5 0 0 1-1.5 1.5H14v2"/><path d="M10.5 9.5a2 2 0 1 1 2.5 1.9V12"/></svg></button>
-  <button class="one-sq one-aib one-hcap" data-capview aria-label="Ton cap" title="Ton cap"><span class="one-capn">CAP</span></button>`);
-setTimeout(mnDot, 0); setInterval(mnDot, 60e3);
 // La notification du mois (./?q=mental) ouvre directement le bilan.
-function mnAuto() { const t = setInterval(() => { if (!S.app || window.TNR_SPLASH_ON || document.getElementById('splash')) return; clearInterval(t); mnDot(); mnOpen(); }, 250); }
+function mnAuto() { const t = setInterval(() => { if (!S.app || window.TNR_SPLASH_ON || document.getElementById('splash')) return; clearInterval(t); mnOpen(); }, 250); }
 navigator.serviceWorker?.addEventListener('message', e => { if (/[?&]q=mental/.test(e.data?.open || '')) mnAuto(); });
 if (new URLSearchParams(location.search).get('q') === 'mental') { history.replaceState(history.state, '', location.pathname); mnAuto(); }

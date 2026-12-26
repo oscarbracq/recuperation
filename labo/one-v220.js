@@ -44,17 +44,44 @@ function sprBest(d, fly) {
   }
   return b;
 }
+/* L'intensité d'une course : celle de la séance, sinon celle de son genre (son coach n'écrit pas toujours le %).
+   À fond pour les départs, les lancés et les côtes ; 95 % jusqu'à 150 m et 90 % au-delà : à plusieurs, on ne tient pas le maximum. */
+function runQ(it) { const p = it.p || {}, g = it.tg || {}; return {ex: it.ex, seq: Array.isArray(it.reps) && it.reps.length ? it.reps.map(r => +r.dist || 0) : null, dist: it.dist, pct: p.pct ?? g.pct ?? it.pct, start: p.start || g.start || it.start, res: p.res ?? g.res ?? it.res}; }
+function runPct(it) { const q = runQ(it), v = +q.pct; if (v > 0) return v; const t = motType(q), d = Math.max(0, ...(q.seq || [+q.dist || 0])); return t === 'tech' ? 85 : t === 'easy' ? 75 : t === 'se' ? d > 150 ? 90 : 95 : 100; }
+// En côte, au traîneau, retenu : le temps du plat n'y a aucun sens. Son dernier temps noté sur la même course, sinon rien.
+function runLast(it, d) {
+  const p = it.p || {}; for (const l of logs()) { const v = []; for (const x of l.items || []) if (x.ex === it.ex && (x.res || '') === (p.res || '')) for (const r of x.reps || []) if (+r.dist === +d && +r.t > 0) v.push(+r.t); if (v.length) return mean(v); } return null;
+}
+/* L'effort attendu, sur 10 : ce qu'il note d'habitude sur ce genre de course (60 jours), plus dur vers la fin si c'est son habitude.
+   Sans note : un repère. Il ne remplace jamais une vraie note. */
+var RUN_RPE = {s20: 6, s30: 6, s50: 7, fly: 7, res: 7, hill: 8, se: 8, easy: 5, tech: 5}, RUN_H = null;
+function runHist(t) {
+  const k = TODAY + '|' + logs().length; if (RUN_H?.k !== k) { RUN_H = {k, m: {}}; const lim = addDays(TODAY, -60);
+    for (const l of logs()) if (l.kind === 'track' && l.date >= lim && l.date < TODAY) for (const it of l.items || []) if (Array.isArray(it.reps)) it.reps.forEach((r, j) => { if (+r.rpe > 0) (RUN_H.m[motType(runQ(it))] ||= []).push([it.reps.length > 1 ? j / (it.reps.length - 1) : .5, +r.rpe]); }); }
+  return RUN_H.m[t] || [];
+}
+function runRpe(it, j) {
+  const t = motType(runQ(it)), H = runHist(t), n = it.reps?.length || 1; let v = RUN_RPE[t] ?? 7;
+  if (H.length > 2) { const mx = mean(H.map(h => h[0])), my = mean(H.map(h => h[1])), s = H.reduce((a, h) => a + (h[0] - mx) ** 2, 0), b = s > 0 ? H.reduce((a, h) => a + (h[0] - mx) * (h[1] - my), 0) / s : 0; v = my + Math.max(0, Math.min(3, b)) * ((n > 1 ? j / (n - 1) : .5) - mx); }
+  return Math.max(1, Math.min(10, Math.round(v * 2) / 2));
+}
+// L'effort de la séance proposé à la fin quand rien n'est noté : ce que ses courses faites demandent, les plus dures en premier.
+function runSes(L) {
+  const V = L?.kind === 'track' ? L.items.flatMap(it => Array.isArray(it.reps) && exOf(it.ex).u === 'm' ? it.reps.map((r, j) => r.done ? runRpe(it, j) : 0).filter(Boolean) : []).sort((a, b) => b - a) : []; if (!V.length) return null;
+  return Math.max(1, Math.min(10, Math.round(.4 * mean(V) + .6 * mean(V.slice(0, Math.max(1, Math.ceil(V.length / 3)))))));
+}
 function runAim1(it, d) {
-  const p = it.p || {}, pct = +(p.pct ?? it.tg?.pct) || 0; d = +d;
+  const p = it.p || {}, pct = runPct(it); d = +d;
   if (!pct || !d || p.res || it.tg?.res || RESISTED.test(it.ex) || exOf(it.ex).u === 'min') return null;
   const fly = (p.start || it.tg?.start) === 'fly' || it.ex === 'fly', M = sprModel();
-  let best = fly ? d / M.vmax : M.t(d);
+  // Lancé : son élan (20 m sauf s'il est écrit) compte ; après 20 m, il n'est pas encore à sa vitesse maximale.
+  const e = fly ? Math.max(5, +(p.run ?? it.tg?.run) || 20) : 0; let best = fly ? M.t(e + d) - M.t(e) : M.t(d);
   const rec = sprBest(d, fly); if (rec && rec < best && rec > best * .9) best = rec;
   return best / (Math.min(100, pct) / 100);
 }
-const runAimT = (it, j) => { const r = it.reps?.[j], v = r ? runAim1(it, r.dist) : null; return v ? fx(v, 2) : 's'; };
+const runAimT = (it, j) => { const r = it.reps?.[j]; if (!r) return '–'; const v = runAim1(it, r.dist); if (v) return fx(v, 2); const l = runLast(it, r.dist); return l ? fx(l, 1) : '–'; };
 function runAimTxt(it) {
-  const pct = +(it.p?.pct ?? it.tg?.pct) || 0, ds = [...new Set((it.reps || []).map(r => +r.dist).filter(Boolean))];
+  const pct = runPct(it), ds = [...new Set((it.reps || []).map(r => +r.dist).filter(Boolean))];
   const L = ds.map(d => { const v = runAim1(it, d); return v ? `${d} m en ${fx(v, 2)} s` : ''; }).filter(Boolean);
   return L.length ? `Temps visé à ${pct} % : ${L.join(' · ')}` : '';
 }
@@ -68,27 +95,15 @@ function planAim(it, trk, raw) {
   return raw ? s : s ? `<p class="aim">${esc(s)}</p>` : '';
 }
 
-/* ---------- 3. Chaussures, pour chaque exercice de sprint ---------- */
-const SHOES = [['spikes', 'Pointes'], ['run', 'Running'], ['socks', 'Chaussettes'], ['bare', 'Pieds nus']];
-const shoeTxt = v => ({spikes: 'en pointes', run: 'en running', socks: 'en chaussettes', bare: 'pieds nus'})[v] || '';
+/* ---------- 3. Chaussures de chaque bloc de sprint (le choix, une seule fois : labo/one-gear.js) ---------- */
 // Ce que dit la séance, sinon ce qu'il avait la dernière fois, sinon : running pour le tempo et les courses longues ou lentes, pointes sinon.
+// La paire de course ne se reprend jamais de la dernière fois : c'est la règle des pointes carbone qui les place (labo/one-sp4.js).
 function shoeDefault(it) {
   if (it.tg?.shoe) return it.tg.shoe;
-  const h = exHistory(it.ex).find(x => x.it?.shoe); if (h) return h.it.shoe;
+  const h = exHistory(it.ex).find(x => x.it?.shoe && x.it.shoe !== 'carbon'); if (h) return h.it.shoe;
   const pct = +(it.p?.pct ?? it.tg?.pct) || 0, d = Math.max(0, ...(it.reps || []).map(r => +r.dist || 0));
   return it.ex === 'tempo' || it.tg?.tw || (pct && pct < 85) || d >= 150 ? 'run' : 'spikes';
 }
-function shoeRow(it, i) {
-  const p = it.p || (it.p = runP(it.tg || {ex: it.ex})); p.shoe ??= shoeDefault(it);
-  return `<div class="ctrow shoerow"><span>Chaussures</span><div class="seg">${SHOES.map(([v, l]) => `<button type="button" data-lpshoe="${i}.${v}" aria-pressed="${p.shoe === v}">${l}</button>`).join('')}</div></div>`;
-}
-const shoeEdRow = (it, i) => `<div class="ctrow shoerow"><span>Chaussures</span><div class="seg">${SHOES.map(([v, l]) => `<button type="button" data-edshoe="${i}.${v}" aria-pressed="${it.shoe === v}">${l}</button>`).join('')}</div></div>`;
-document.addEventListener('click', e => {
-  let b = e.target.closest?.('[data-lpshoe]');
-  if (b && S.live) { const [i, v] = b.dataset.lpshoe.split('.'), it = S.live.items[+i]; if (!it) return; (it.p ||= runP(it.tg || {ex: it.ex})).shoe = v; saveLive(); paneRender(); return; }
-  b = e.target.closest?.('[data-edshoe]');
-  if (b && ED) { const [i, v] = b.dataset.edshoe.split('.'), it = ED.items[+i]; if (!it) return; if (it.shoe === v) delete it.shoe; else it.shoe = v; paneRender(); }
-});
 
 /* ---------- 4. Flash : toujours faisable à la maison ---------- */
 // Le plus proche que la maison permet : mêmes muscles principaux, même famille, puis une vidéo. Jamais de saut à

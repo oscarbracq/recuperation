@@ -6,7 +6,7 @@
    Ce fichier est chargé en dernier : il entoure les fonctions dans leur version finale. */
 (() => {
   const W = window, memo = (n, copy) => { if (typeof W[n] === 'function') W[n] = passMemo(n, W[n], copy); };
-  ['recovery', 'bodyRec', 'feelScore', 'dayForm', 'formNow', 'efDay', 'efUse', 'efOth', 'loadDay', 'fuelGoal', 'dayTotals', 'fday', 'waterOf', 'tdvLast', 'tdvNumFor', 'energyWeek', 'needDay', 'planForK', 'sesInfo', 'maxPain', 'wkStats', 'repDay', 'gymAct', 'trackAct', 'bedGoal', 'effortDay', 'planItems', 'homeGreeting', 'wkFriday'].forEach(n => memo(n));
+  ['recovery', 'bodyRec', 'feelScore', 'dayForm', 'formNow', 'efDay', 'en3Day', 'efUse', 'efOth', 'loadDay', 'fuelGoal', 'dayTotals', 'fday', 'waterOf', 'tdvLast', 'tdvNumFor', 'energyWeek', 'needDay', 'planForK', 'sesInfo', 'maxPain', 'wkStats', 'repDay', 'gymAct', 'trackAct', 'bedGoal', 'effortDay', 'planItems', 'homeGreeting', 'wkFriday'].forEach(n => memo(n));
   ['base', 'avgN', 'sumN'].forEach(n => memo(n));
   // Charge des muscles et séance de récup du jour : recalculées à chaque case du tableau de la semaine (100 ms sur un téléphone).
   const by = (n, id) => { const f = W[n]; if (typeof f !== 'function') return; W[n] = function (...a) { if (!PASS.d) return f.apply(this, a); const k = n + '|' + id(...a); if (!PASS.m.has(k)) PASS.m.set(k, f.apply(this, a)); return PASS.m.get(k).slice(); }; };

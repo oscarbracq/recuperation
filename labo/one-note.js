@@ -134,11 +134,18 @@ document.addEventListener('click', e => { const b = e.target.closest?.('[data-cn
   openPane({title: 'Vitesse du mouvement', render: () => `<div class="card cnsc">${[5, 4, 3, 2, 1].map(i => `<div class="cnsr${i === l ? ' on' : ''}">${cnBars(i)}<span><b>${CN_SPD[i]}</b><small>${esc(CN_WHAT[i])}</small></span></div>`).join('')}</div>`}); });
 
 /* ---------- Sprint : un mot par bloc ---------- */
-const AXE_MOT = {contact: 'Frappe', freq: 'Rapide', releve: 'Tunnel', tete: 'Regard bas', talons: 'Genou devant', relache: 'Visage mou', ligne: 'Aplomb', fv: 'Vite'};
+/* Oscar, le 26 décembre : « Tunnel, pour moi je fais quoi ? » Un mot se comprend tout de suite, ou il ne sert à rien.
+   Chez des sportifs entraînés, le mieux est une sensation de tout le corps (Explose, Rebondis, Fluide), puis un but loin de soi
+   (Pousse loin) ; penser à une partie du corps (genou, bras, visage) fait moins bien (Peng 2026, 87 études). Au sprint, le gain
+   est petit (Li 2022). Ce que veut dire chaque mot, et comment en changer : labo/one-mots.js. */
+const AXE_MOT = {contact: 'Frappe', freq: 'Rapide', releve: 'Pousse longtemps', tete: 'Fixe le sol', talons: 'Rase le sol', relache: 'Relâché', ligne: 'Sur la ligne', fv: 'Vite'};
 // Une ancienne phrase, réduite à son image.
-const MOT_RE = [[/(rapide|vite).*tunnel|tunnel.*(rapide|vite)/i, 'Tunnel rapide'], [/tunnel/i, 'Tunnel'], [/pench[ée]/i, 'Penché'], [/pousse/i, 'Pousse loin'], [/frappe|griffe/i, 'Frappe'], [/br[ûu]lant/i, 'Sol brûlant'], [/visage|m[âa]choire/i, 'Visage mou'], [/sans bruit|silenc/i, 'Sans bruit'], [/bras/i, 'Bras rapides'], [/genou/i, 'Genou devant'], [/regard/i, 'Regard bas'], [/épaules? (sur|au-dessus)|aplomb/i, 'Aplomb'], [/pas haut|rasant/i, 'Rasant'], [/sous (la hanche|toi|le bassin)/i, 'Frappe'], [/relâch|détend/i, 'Relâché'], [/grandi/i, 'Grandis']];
-const motCut = t => { t = String(t || '').replace(/[«»"]/g, '').trim(); if (!t) return ''; if (t.split(/\s+/).length <= 2 && t.length <= 18) return cnUp(t); return MOT_RE.find(([re]) => re.test(t))?.[1] || ''; };
-const MOT_TYPE = {res: ['Pousse', 'Penché', 'Bras rapides'], hill: ['Pousse loin', 'Penché'], s20: ['Explose', 'Pousse loin', 'Penché'], s30: ['Tunnel', 'Pousse loin', 'Penché', 'Bras rapides'], s50: ['Tunnel long', 'Grandis', 'Bras rapides'], fly: ['Frappe', 'Sol brûlant', 'Relâché'], se: ['Visage mou', 'Bras rapides', 'Sol brûlant'], easy: ['Sans bruit', 'Relâché'], tech: ['Grand', 'Relâché', 'Genou devant']};
+const MOT_RE = [[/(rapide|vite).*tunnel|tunnel.*(rapide|vite)/i, 'Pousse vite'], [/pousse loin/i, 'Pousse loin'], [/pousse longtemps|tunnel|pench[ée]/i, 'Pousse longtemps'], [/pousse/i, 'Pousse loin'], [/frappe|griffe/i, 'Frappe'], [/br[ûu]lant/i, 'Sol brûlant'], [/rebond/i, 'Rebondis'], [/visage|m[âa]choire|épaules? bas/i, 'Relâché'], [/sans bruit|silenc/i, 'Sans bruit'], [/bras|fréquence/i, 'Rapide'], [/regard/i, 'Fixe le sol'], [/épaules? (sur|au-dessus)|aplomb/i, 'Sur la ligne'], [/ras(e|ant)\b|pas haut|genou|talon/i, 'Rase le sol'], [/sous (la hanche|toi|le bassin)/i, 'Frappe'], [/relâch|détend/i, 'Relâché'], [/fluide/i, 'Fluide'], [/grandi/i, 'Grandis']];
+// Deux mots au plus ; un petit mot (le, la, sur…) ne compte pas : « Rase le sol ».
+const motTrim = t => { let n = 0; const R = []; for (const w of String(t || '').replace(/[«»"]/g, '').trim().split(/\s+/)) { if (!/^(le|la|les|du|de|des|sur|en|au)$/i.test(w) && ++n > 2) break; R.push(w); } return R.join(' ').slice(0, 18).trim(); };
+const MOT_OLD = {'tunnel': 'Pousse longtemps', 'tunnel long': 'Pousse longtemps', 'tunnel rapide': 'Pousse vite'};
+const motCut = t => { t = String(t || '').replace(/[«»"]/g, '').trim(); if (!t) return ''; const o = MOT_OLD[t.toLowerCase()]; if (o) return o; if (motTrim(t) === t) return cnUp(t); return MOT_RE.find(([re]) => re.test(t))?.[1] || ''; };
+const MOT_TYPE = {res: ['Pousse fort', 'Explose', 'Pousse loin'], hill: ['Pousse loin', 'Grimpe', 'Explose'], s20: ['Explose', 'Pousse loin', 'Rapide'], s30: ['Pousse longtemps', 'Explose', 'Rapide'], s50: ['Grandis', 'Pousse longtemps', 'Rapide'], fly: ['Frappe', 'Rebondis', 'Relâché', 'Sol brûlant'], se: ['Relâché', 'Rebondis', 'Fluide'], easy: ['Sans bruit', 'Relâché', 'Léger'], tech: ['Grand', 'Relâché', 'Rebondis']};
 const MOT_AXE = {contact: ['fly', 'se', 'easy', 'tech'], relache: ['fly', 'se', 'easy'], freq: ['s30', 's50', 's20', 'fly', 'se'], releve: ['s30', 's50', 's20', 'hill', 'res'], tete: ['s30', 's20', 's50', 'res'], talons: ['s30', 's20', 's50'], ligne: ['s30', 's20', 's50'], fv: ['s30', 'fly']};
 // Les blocs principaux : pas l'échauffement, pas le travail technique, pas un test.
 const motMain = it => !!it && it.ex !== 'warmup' && !it.tw && !/^tw_/.test(it.ex) && exOf(it.ex).t === 'track' && exOf(it.ex).u !== 'min' && !it.min;
@@ -149,38 +156,43 @@ function motType(it) {
 }
 /* Le mot de chaque bloc : celui écrit dans la séance (mot), sinon l'image de la séance pour le bloc où elle se travaille le
    plus, sinon un mot pour le type de course. Deux blocs différents n'ont jamais le même mot. */
-function motsOf(p) {
+function motsRaw(p) {
   const I = p?.items || [], R = I.map(() => ''); if (!p || p.kind !== 'track') return R;
   const M = I.map((it, i) => ({it, i})).filter(x => motMain(x.it)); if (!M.length) return R;
   M.forEach(x => { x.t = motType(x.it); x.v = (+x.it.blocks || +x.it.reps || 1) * (x.it.seq || [+x.it.dist || 0]).reduce((a, b) => a + b, 0); const w = motCut(x.it.mot); if (w) R[x.i] = w; });
   const f = M.findIndex(x => x.t !== 'tech'); if (f > 0) M.splice(0, f); // le bloc technique du début, juste après l'échauffement : pas de mot
   const c = typeof sprintCue === 'function' ? sprintCue(p) : null, w = c ? motCut(c.t) || AXE_MOT[c.axe] || '' : '';
   if (w && !M.some(x => R[x.i] === w)) {
-    const A = MOT_AXE[c.axe] || [], fit = x => A.includes(x.t) ? 2 : 0, best = M.filter(x => !R[x.i]).sort((a, b) => fit(b) - fit(a) || (a.t === 'res') - (b.t === 'res') || b.v - a.v || a.i - b.i)[0]; if (best) R[best.i] = w;
+    const A = MOT_AXE[c.axe] || [], fit = x => A.includes(x.t) ? 2 : 0, dep = /^(releve|tete|talons|ligne)$/.test(c.axe || ''); // un mot de départ ne va jamais sur une course déjà lancée
+    const best = M.filter(x => !R[x.i] && !(dep && /^(fly|se|easy|tech)$/.test(x.t))).sort((a, b) => fit(b) - fit(a) || (a.t === 'res') - (b.t === 'res') || b.v - a.v || a.i - b.i)[0]; if (best) R[best.i] = w;
   }
   for (const x of M) if (!R[x.i]) { const same = M.find(y => y !== x && R[y.i] && y.t === x.t && String(y.it.seq || y.it.dist) === String(x.it.seq || x.it.dist)), rel = /relâché/i.test(x.it.note || '') && x.t === 'fly'; R[x.i] = same ? R[same.i] : rel && !R.includes('Relâché') ? 'Relâché' : MOT_TYPE[x.t].find(m => !R.some(r => r && r.split(' ')[0] === m.split(' ')[0])) || MOT_TYPE[x.t][0]; }
   return R;
 }
-const motHtml = w => w ? `<div class="cmot"><span aria-hidden="true">«</span>${esc(w)}<span aria-hidden="true">»</span></div>` : '';
+// Son mot à lui passe devant : S.app.mots = {mot de l'appli: le sien}. Deux blocs différents gardent deux mots différents.
+const motMy = w => w && S.app?.mots?.[w] || w;
+function motsOf(p) { const R = motsRaw(p); return S.app?.mots ? R.map((w, i) => { const m = motMy(w); return m !== w && R.some((x, j) => j !== i && x && x !== w && motMy(x) === m) ? w : m; }) : R; }
+// Le mot du bloc i, à toucher : ce qu'il veut dire, et d'autres au choix.
+const motHtml = (w, p, i) => { if (!w) return ''; const k = p ? `${motsRaw(p)[i]}|${motType(p.items[i])}` : '', h = `<span aria-hidden="true">«</span>${esc(w)}<span aria-hidden="true">»</span>`; return k ? `<button type="button" class="cmot" data-mot="${esc(k)}">${h}</button>` : `<div class="cmot">${h}</div>`; };
 const motLbl = it => { const s = it.seq || [+it.dist || 0], n = +it.blocks || +it.reps || 1; return `${n} × ${s.length > 1 ? '(' + s.join(' + ') + ')' : s[0]} m${it.start === 'fly' || it.ex === 'fly' ? ' lancés' : it.res || /^(bandres|sled)$/.test(it.ex) ? ' en résistance' : it.ex === 'hill' ? ' en côte' : ''}`; };
 // En haut de la séance : un mot par bloc, dans l'ordre où il court. À la place de l'ancienne phrase.
 cueCard = function (p) {
-  const W = motsOf(p), L = (p?.items || []).map((it, i) => [it, W[i]]).filter(x => x[1]); if (!L.length) return '';
-  if (L.length === 1) return `<div class="card cuec"><span class="eyebrow">Le mot de la séance</span><b class="cuet">${esc(L[0][1])}</b></div>`;
-  return `<div class="card cuec"><span class="eyebrow">Un mot par bloc</span><div class="motl">${L.map(([it, w]) => `<div><small>${esc(motLbl(it))}</small><b>${esc(w)}</b></div>`).join('')}</div></div>`;
+  const W = motsOf(p), R = motsRaw(p), o = typeof sp4Of === 'function' ? sp4Of(p) : null, L = (p?.items || []).map((it, i) => [it, W[i], o ? sp4B(o.by[i], sp4N(it)) : '', `data-mot="${esc(R[i] + '|' + motType(it))}"`]).filter(x => x[1]); if (!L.length) return '';
+  if (L.length === 1) { const [, w, s, k] = L[0]; return `<button type="button" class="card cuec one" ${k}><span class="eyebrow">Le mot de la séance</span><b class="cuet">${esc(w)}</b>${motSay(w) ? `<small>${esc(motSay(w))}</small>` : ''}${s}</button>`; }
+  return `<div class="card cuec"><span class="eyebrow">Un mot par bloc</span><div class="motl">${L.map(([it, w, s, k]) => `<button type="button" ${k}><small>${esc(motLbl(it))}${s}</small><b>${esc(w)}</b></button>`).join('')}</div></div>`;
 };
 
 // La séance en cours, comme elle est à l'écran (exercices ajoutés, déplacés ou changés compris).
 const liveSes = () => { const L = S.live, p = L && planById(L.plan); return L ? {...(p || {}), kind: L.kind, items: (L.items || []).map(x => ({...(x.tg || {}), ex: x.ex}))} : null; };
 function liveNote(it, i) {
-  const tg = it.tg || {}, p = liveSes(); if (p?.kind === 'track') return motHtml(motsOf(p)[i]) + (tg.note ? `<p class="cn">${esc(tg.note)}</p>` : '');
+  const tg = it.tg || {}, p = liveSes(); if (p?.kind === 'track') return motHtml(motsOf(p)[i], p, i) + (tg.note ? `<p class="cn">${esc(tg.note)}</p>` : '');
   // Un autre exercice choisi en route : la note écrite pour le premier ne vaut plus.
   return cnHtml({...tg, ex: it.ex, ...(it.u ? {u: it.u} : {}), ...(it.ct ? {ct: it.ct} : {}), note: tg.ex && tg.ex !== it.ex ? '' : tg.note}, p, S.live.date || TODAY);
 }
 // Dans l'éditeur : ce que l'appli dira s'il n'écrit rien, en gris dans la case.
 function edNotePh(it) { const o = exOf(it.ex).t === 'gym' ? cnOf({...it, note: ''}, ED) : null; return o?.t ? `${o.lvl ? CN_SPD[o.lvl] + '. ' : ''}${o.t}` : 'Note du coach'; }
 const motEdRow = (it, i) => ED?.kind !== 'track' || !motMain(it) ? '' : `<div class="field exnote"><input class="mini-in" data-edmot="${i}" maxlength="18" value="${esc(it.mot || '')}" placeholder="${esc('Le mot : ' + (motsOf({...ED, items: ED.items.map((x, j) => j === i ? {...x, mot: ''} : x)})[i] || 'aucun (bloc technique)'))}" aria-label="Le mot de ce bloc, deux au plus"></div>`;
-document.addEventListener('change', e => { const i = e.target.dataset?.edmot; if (i == null || !ED?.items?.[+i]) return; const v = e.target.value.trim().split(/\s+/).slice(0, 2).join(' '); if (v) ED.items[+i].mot = v; else delete ED.items[+i].mot; e.target.value = v; });
+document.addEventListener('change', e => { const i = e.target.dataset?.edmot; if (i == null || !ED?.items?.[+i]) return; const v = motTrim(e.target.value); if (v) ED.items[+i].mot = v; else delete ED.items[+i].mot; e.target.value = v; });
 
 /* La même règle, écrite une seule fois, pour toutes les demandes copiées vers Claude (coach muscu, coach sprint, tableau
    du club, point du dimanche). */
@@ -188,5 +200,5 @@ const CN_RULE = `- "note" : une petite consigne de coach sous presque CHAQUE exe
 - Si le même exercice doit aller plus vite que la dernière fois, prends un mot plus fort que la dernière fois.
 - Après ce mot : ce qui manquerait à celui qui fait la séance (hauteur de la box, environ 70 % de son saut max ; poids du ballon ; réglage du banc ; en chaussettes ; distance au mur) ou une image (« repousse le sol »). Isométrie : pas de mot de vitesse.
 - Avant d'envoyer, mets-toi à sa place : fais la séance dans ta tête, exercice par exercice, série par série, et ajoute ce que tu as oublié d'écrire (matériel, réglage, côté, hauteur, installation entre deux exercices enchaînés).`;
-const MOT_RULE = `un mot par bloc de travail principal (champ "mot" sur la ligne) : UN mot, DEUX au plus, jamais une phrase (Tunnel, Pousse loin, Penché, Frappe, Sol brûlant, Visage mou, Sans bruit, Bras rapides, Genou devant, Rasant, Explose…) ; un seul bloc principal = un seul mot ; deux blocs différents = deux mots différents ; aucun mot sur le bloc technique qui suit l'échauffement ("tw_course", gammes). Le mot vient du défaut le plus prioritaire qui se travaille dans ce bloc, et tu le gardes 2 à 3 séances avant d'en changer ; "axe" = l'identifiant de ce défaut`;
-const motClean = t => String(t || '').replace(/[«»"]/g, '').trim().split(/\s+/).slice(0, 2).join(' ').slice(0, 18);
+const MOT_RULE = `un mot par bloc de travail principal (champ "mot" sur la ligne) : UN mot, DEUX au plus, jamais une phrase (Explose, Pousse loin, Pousse longtemps, Pousse vite, Rebondis, Frappe, Sol brûlant, Relâché, Fluide, Grandis, Rapide, Sans bruit, Rase le sol, Fixe le sol…). Le mot se comprend tout de suite, sans explication : une sensation de tout le corps ou un but loin de soi, jamais une partie du corps (pas « genou », « bras », « visage », « buste ») ni une image à deviner (pas « Tunnel »). Un seul bloc principal = un seul mot ; deux blocs différents = deux mots différents ; aucun mot sur le bloc technique qui suit l'échauffement ("tw_course", gammes). Le mot vient du défaut le plus prioritaire qui se travaille dans ce bloc, et tu le gardes 2 à 3 séances avant d'en changer ; "axe" = l'identifiant de ce défaut`;
+const motClean = motTrim;

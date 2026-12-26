@@ -23,8 +23,10 @@
   // Ces tables ne se préparent que quand l'anglais est choisi : en français, l'ouverture les calculait pour rien (v237).
   let SORTED = null;
   function tables() {
-  for (const [fr0, en] of Object.entries(I18N_EN)) {
-    const fr = norm(fr0);
+  // § : le nom de sa paire de course du moment (labo/one-gear.js).
+  const rs = typeof raceShoe === 'function' ? raceShoe() : 'race spikes';
+  for (const [fr0, en0] of Object.entries(I18N_EN)) {
+    const fr = norm(fr0.replace(/§/g, rs)), en = en0.replace(/§/g, rs);
     if (!fr.includes('{}')) { EXACT.set(fr, en); continue; }
     const parts = fr.split('{}');
     // The extraction dropped holes at both ends ("{} kcal" became "kcal…"): accept a number or a sign there.

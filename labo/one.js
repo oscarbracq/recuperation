@@ -118,7 +118,7 @@ function oneSync() {
 function oneTopX(v, ms, ease) {
   const R = document.documentElement, top = $('#one-top'); if (!top) return; v = Math.max(0, Math.min(1, v)); ONE.xv = v; clearTimeout(ONE.xvt);
   R.classList.toggle('one-xm', ms != null);
-  document.querySelectorAll('#one-top,.one-hai,.one-act,.one-hset,.one-hmen,.one-hcap').forEach(e => { e.style.setProperty('--xt', (ms || 0) + 'ms'); e.style.setProperty('--xe', ease || 'cubic-bezier(.22,.8,.3,1)'); e.style.setProperty('--xf', v.toFixed(4)); });
+  document.querySelectorAll('#one-top,.one-hai,.one-act,.one-hset,.one-hpt,.one-hrc').forEach(e => { e.style.setProperty('--xt', (ms || 0) + 'ms'); e.style.setProperty('--xe', ease || 'cubic-bezier(.22,.8,.3,1)'); e.style.setProperty('--xf', v.toFixed(4)); });
   top.querySelector('.one-mods').inert = v === 1;
   if (ms != null && (v === 0 || v === 1)) ONE.xvt = setTimeout(() => R.classList.remove('one-xm'), ms + 80);
 }

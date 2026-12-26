@@ -4,9 +4,10 @@
    Sous le nom : la note du coach en muscu, le mot du bloc en sprint (labo/one-note.js). */
 function planTable(p, day = TODAY) {
   if (!p.src) p = sesOf(p);
-  const L = itemLabels(p.items), trk = p.kind === 'track', src = p.src, MW = trk ? motsOf(p) : [];
+  const L = itemLabels(p.items), trk = p.kind === 'track', src = p.src, MW = trk ? motsOf(p) : [], CB = trk && typeof sp4Of === 'function' ? sp4Of(p, day) : null;
   // La forme du jour ne baisse que la séance d'aujourd'hui. Les charges et les max sont ceux de la salle de CETTE séance.
   const fk = trk ? null : day === TODAY ? recFactor(p.items) : FK_ONE;
+  let camU = 0; const FB = trk && day >= TODAY && typeof flmBest === 'function' ? flmBest(flmBlocks(p.items), day) : null;
   const cell = v => `<span>${v == null || v === '' ? '–' : v}</span>`;
   // sesOf : la séance telle qu'il la fera dans la salle choisie (hip thrust guidé à Decathlon Marcq…), avec la charge du max de cette variante.
   const gy = p.gym;
@@ -26,10 +27,10 @@ function planTable(p, day = TODAY) {
       let n = 0;
       rows = Array.from({length: B}, (_, b) => (multi && B > 1 ? `<div class="ptbs">Série ${b + 1}</div>` : '') + sq.map((d, j) => {
         const r = j < sq.length - 1 ? it.rest : b < B - 1 ? (multi ? it.brest || it.rest : it.rest || it.brest) : null;
-        return `<div class="ptbr"><span class="n">${++n}</span>${cell(d + ' m')}${cell(inten)}${cell(r ? fmtRest(r) : '')}</div>`; }).join('')).join('');
+        return `<div class="ptbr"><span class="n">${++n}</span>${cell(d + ' m' + (CB ? sp4T(n <= CB.by[i]) : ''))}${cell(inten)}${cell(r ? fmtRest(r) : '')}</div>`; }).join('')).join('');
     } else if (e.t === 'track' || trk) {
       head = '<span>#</span><span>Distance</span><span>Intensité</span><span>Récup</span>';
-      rows = Array.from({length: +it.reps || 1}, (_, j) => `<div class="ptbr"><span class="n">${j + 1}</span>${cell((it.dist || '') + ' m')}${cell(it.pct ? it.pct + ' %' : '')}${cell(it.rest ? fmtRest(it.rest) : '')}</div>`).join('');
+      rows = Array.from({length: +it.reps || 1}, (_, j) => `<div class="ptbr"><span class="n">${j + 1}</span>${cell((it.dist || '') + ' m' + (CB ? sp4T(j < CB.by[i]) : ''))}${cell(it.pct ? it.pct + ' %' : '')}${cell(it.rest ? fmtRest(it.rest) : '')}</div>`).join('');
     } else {
       const sg = atGym(gy, () => suggest(it, fk)), k = sg?.kg ? +sg.kg : +it.kg > 0 ? +it.kg : 0, kg = k ? fx(k, k % 1 ? 1 : 0) + ' kg' : it.pct ? it.pct + ' %' : e.u === 'kg' ? '' : 'corps';
       const reps = uVal(it, it.reps);
@@ -38,9 +39,11 @@ function planTable(p, day = TODAY) {
       rows = Array.from({length: +it.sets || 1}, (_, j) => `<div class="ptbr"><span class="n">${j + 1}</span>${cell(reps)}${cell(kg)}${nx ? '<span class="supx" title="Enchaîne tout de suite">X</span>' : cell(rAt(j) ? fmtRest(rAt(j)) : '')}</div>`).join('');
     }
     const no = it.from && gy && !gymHas(gy, it.from); // matériel absent : dit en couleur ; simple variante de la salle : en gris
-    const sub = [it.from && !no ? 'à la place de : ' + exLow(it.from) : '', it.rpct ? 'retenu à ' + it.rpct + ' %' : '', it.pct && !(e.t === 'track' || trk) ? it.pct + ' % du max' : '', it.ct && it.ct !== 'iso' ? ctName(it.ct) : it.ct === 'iso' ? 'isométrique' : '', it.link ? 'enchaîné avec le précédent' : '', it.shoe && typeof shoeTxt === 'function' ? shoeTxt(it.shoe) : '', typeof planAim === 'function' ? planAim(it, trk, true) : ''].filter(Boolean).join(' · ');
+    const sub = [it.from && !no ? 'à la place de : ' + exLow(it.from) : '', it.rpct ? 'retenu à ' + it.rpct + ' %' : '', it.pct && !(e.t === 'track' || trk) ? it.pct + ' % du max' : '', it.ct && it.ct !== 'iso' ? ctName(it.ct) : it.ct === 'iso' ? 'isométrique' : '', it.link ? 'enchaîné avec le précédent' : '', it.shoe && it.shoe !== 'carbon' && typeof shoeTxt === 'function' ? shoeTxt(it.shoe) : '', typeof planAim === 'function' ? planAim(it, trk, true) : ''].filter(Boolean).join(' · ');
+    // Le bloc conseillé pour la vidéo : où poser le téléphone se regarde avant d'y aller.
+    const cam = trk && FB && typeof flmSpec === 'function' && flmSpec(it)?.lb === FB.lb && !camU ? (camU = 1, `<button type="button" class="flb on" data-flblk="${esc('|' + day + '|' + FB.lb)}">${FLM_CAM}<b>À filmer</b></button>`) : '';
     return `<div class="ptab${it.link ? ' plink' : ''}"><button type="button" class="ptab-h" data-tex="${it.ex}">${lab}<b>${esc(e.n)}</b><span class="ptab-go" aria-hidden="true">›</span></button>
-      ${trk ? motHtml(MW[i]) + (it.note ? `<p class="cn">${esc(it.note)}</p>` : '') : cnHtml(it, p, day)}${sub ? `<p class="ptab-s">${esc(sub)}</p>` : ''}${no ? `<p class="ptab-s no">à la place de : ${esc(exLow(it.from))}</p>` : gy && gymNo(it, gy) ? '<p class="ptab-s no">pas de matériel ici</p>' : ''}
+      ${cam}${trk ? motHtml(MW[i], p, i) + (it.note ? `<p class="cn">${esc(it.note)}</p>` : '') : cnHtml(it, p, day)}${sub ? `<p class="ptab-s">${esc(sub)}</p>` : ''}${no ? `<p class="ptab-s no">à la place de : ${esc(exLow(it.from))}</p>` : gy && gymNo(it, gy) ? '<p class="ptab-s no">pas de matériel ici</p>' : ''}
       <div class="ptbr hd${head.split('<span').length - 1 === 2 ? ' p2' : ''}">${head}</div>${rows}
       ${own ? GRIP_BTN : ''}</div>`;
   };

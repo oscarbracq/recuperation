@@ -1,56 +1,18 @@
 /* ================= Accueil · le bilan : la carte de la semaine, puis la page Bilan (semaine + mois) =================
-   · La carte : le résumé et les 3 conseils. Chaque chiffre est un peu plus gras et se touche : il ouvre sa courbe.
-     Les conseils tiennent compte de la semaine qui vient (séances prévues, compétition proche), pas seulement du passé.
-   · Toucher la carte ouvre la page Bilan : la synthèse de la semaine (tous les chiffres face à ta normale, les 4
-     dernières semaines), puis plus bas le bilan du mois : toutes les données du mois, tes notes (enregistrées toutes
+   · La carte (3 signes, un titre, 3 actions) : one-accueil.js.
+   · Toucher la carte ouvre la page Bilan : un graphique et les vrais chiffres derrière chaque ligne de la carte (26 décembre : « si je
+     clique dessus, c'est pour avoir un peu plus de détails »), les chiffres de la semaine face à ta normale, puis plus bas le bilan du mois : toutes les données du mois, tes notes (enregistrées toutes
      seules), et « Copier pour Claude » → la réponse de Claude se colle ici et reste dans l'appli.
    · Notifications : le vendredi soir (./?q=bilan) ouvre la page ; le 1er du mois (./?q=mois) ouvre le bilan du mois.
    Rangé dans settings/app.monthRev["AAAA-MM"] = {notes, at, rev}. */
-
-// Chaque chiffre d'une phrase : en gras, et relié à sa courbe d'après le mot qui le précède.
-const WK_MET = [[/récup(?!s)|recovery/i, 'recovery'], [/VFC|HRV/i, 'hrv'], [/pouls|FC|battements|pulse|beats/i, 'rhr'], [/nuit|sommeil|coucher|couché|night|sleep|bed/i, 'sleepH'], [/charge|journées?|séances?|effort|load|days|sessions?/i, 'effort'], [/poids|kg|weight/i, 'weight']];
-function wkLinks(t) {
-  const en = window.tnrEn?.(t), h = esc(en ?? t), out = h.replace(/(?<![&#\w,.])((?:\d{1,3}(?:[ \u00a0\u202f]\d{3})+(?!\d)|\d+)(?:[,.]\d+)?(?:\s?h(?![a-zà-ÿœ])(?:\s?\d{2})?)?(?:\s?(?:%|\/10|(?:g|kcal|min|L|ms|pts|points|battements|jours?|soirs?)(?![a-zà-ÿœ])))?)/g, (m, x, off) => {
-    const unit = /(%|h\d{0,2}|kcal|g|min|L|ms|pts|points|battements|\/10)$/.test(m.replace(/\s/g, '')) && !/J-$/.test(h.slice(Math.max(0, off - 2), off));
-    const before = h.slice(Math.max(0, off - 80), off + m.length + 30), mt = unit ? WK_MET.find(([re]) => re.test(before))?.[1] : null;
-    return `<b class="wkv"${mt ? ` data-metric="${mt}" role="button"` : ''}>${m}</b>`; });
-  return en == null ? out : `<bdi data-noi18n>${out}</bdi>`;
-}
-// La semaine qui vient : séances prévues et compétition proche, pour des conseils qui servent vraiment.
-function wkNext(end, A, N) {
-  const D = [...Array(7)].map((_, i) => addDays(end, i + 1)), out = [];
-  const has = (k, kind) => { try { return !!planForK(k, kind); } catch (e) { return false; } };
-  const dbl = D.filter(k => has(k, 'gym') && has(k, 'track')), trk = D.filter(k => has(k, 'track')), gym = D.filter(k => has(k, 'gym'));
-  const dn = k => new Date(k + 'T12:00:00').toLocaleDateString('fr-FR', {weekday: 'short'}).replace('.', '');
-  const c = typeof capGet === 'function' ? capGet() : null;
-  const comp = c ? [...(c.steps || []).filter(s => s.d && !s.done), {d: c.date, t: c.res}].filter(s => s.d > end && s.d <= addDays(end, 10)).sort((a, b) => a.d.localeCompare(b.d))[0] : null;
-  if (comp) { const j = daysBetween(end, comp.d), nm = String(comp.t || 'Compétition').split(':')[0].trim();
-    out.push([6, `${nm} ${fmtShort(comp.d).replace(/\.$/, '')} (J-${j}) : dernière séance de sprint intense ${j >= 5 ? '3 jours avant' : 'au plus tard 2 jours avant'}, puis léger ; même heure de coucher 3 soirs avant.`]); }
-  const recLow = A.rec != null && N.rec != null && A.rec < N.rec - 3;
-  if (dbl.length >= 3) out.push([recLow ? 4.6 : 3.4, `${dbl.length} jours doubles prévus (${dbl.map(dn).join(', ')}) : les jours entre eux restent vraiment calmes (marche, mobilité), sinon la piste du soir perd sa qualité.`]);
-  else if (trk.length + gym.length === 0 && (N.gym + N.track) >= 2) out.push([2.5, 'Aucune séance prévue la semaine prochaine : place-les dans le planning pour que l\'appli adapte tes conseils.']);
-  if (recLow && trk.length) out.push([4.2, `Récup sous ta normale et ${trk.length} séance${trk.length > 1 ? 's' : ''} de piste prévue${trk.length > 1 ? 's' : ''} : garde la vitesse max, coupe 1 ou 2 répétitions si le matin est rouge.`]);
-  return out;
-}
-const wkCoach0b = wkCoach;
-wkCoach = function (end = wkFriday()) {
-  const C = wkCoach0b(end); try { const X = wkNext(end, C.A, C.N); if (X.length) { const L = [...X.sort((a, b) => b[0] - a[0]).map(x => x[1]), ...C.todo]; C.todo = [...new Set(L)].slice(0, 3); } } catch (e) {} return C;
-};
-wkCard = function () {
-  const C = wkSafe(() => (WK = wkCoach())); if (!C) return '';
-  const range = `${fmtShort(C.from).replace(/\.$/, '')} – ${fmtShort(C.end)}`;
-  return `<section class="wk wkb" data-bilan role="button" tabindex="0" aria-label="Bilan de la semaine : ouvrir"><div class="wk-h"><span class="eyebrow">Bilan de la semaine</span><small>${esc(range)} ›</small></div>
-    <h2 class="wk-t">${esc(C.title)}</h2><p class="wk-p">${wkLinks(C.para)}</p>
-    <div class="wk-n"><span class="eyebrow">Pour la semaine qui vient</span><ol>${C.todo.map(t => `<li><span>${wkLinks(t)}</span></li>`).join('')}</ol></div></section>`;
-};
 
 /* ---------- la page Bilan ---------- */
 let BLN = {off: 0, mo: null};
 const blnMonth = () => { const d = +TODAY.slice(8, 10); return d <= 7 ? addDays(TODAY.slice(0, 8) + '01', -1).slice(0, 7) : TODAY.slice(0, 7); };
 const moName = m => cap(new Date(m + '-15T12:00:00').toLocaleDateString('fr-FR', {month: 'long', year: 'numeric'}));
-function blnOpen(part) { BLN = {off: 0, mo: blnMonth()}; openPane({title: 'Bilan', full: true, render: blnHtml}); if (part === 'mois') setTimeout(() => document.getElementById('blnmo')?.scrollIntoView({behavior: 'smooth', block: 'start'}), 450); }
+function blnOpen(part) { sayStop(); BLN = {off: 0, mo: blnMonth()}; openPane({title: 'Bilan', full: true, render: blnHtml, onClose: () => sayStop()}); if (part === 'mois') setTimeout(() => document.getElementById('blnmo')?.scrollIntoView({behavior: 'smooth', block: 'start'}), 450); }
 const bf = (v, d = 0, u = '') => v == null || Number.isNaN(v) ? '–' : fx(v, d) + u;
-function blnRows(A, N) {
+function blnRows(A, N, end) {
   const dd = (a, b, d = 0, u = '', inv) => a == null || b == null ? '' : (() => { const x = a - b, good = inv ? x < 0 : x > 0; return Math.abs(x) < Math.pow(10, -d) / 2 ? '<span class="bln-eq">=</span>' : `<span class="${good ? 'bln-up' : 'bln-dn'}">${x > 0 ? '+' : '−'}${fx(Math.abs(x), d)}${u}</span>`; })();
   const R = [
     ['recovery', 'Récupération', bf(A.rec, 0, ' %'), bf(N.rec, 0, ' %'), dd(A.rec, N.rec, 0, ' pts')],
@@ -67,17 +29,82 @@ function blnRows(A, N) {
     ['', 'Douleur', A.pain ? `${A.pain} j · max ${A.painMax}/10` : 'aucune', '', ''],
     ['', 'Récup active', bf(A.recov, 0, ' min'), bf(N.recov, 0, ' min'), ''],
     ['weight', 'Poids', bf(A.weight, 1, ' kg'), bf(N.weight, 1, ' kg'), dd(A.weight, N.weight, 1, ' kg')]];
-  return `<div class="bln-t"><div class="bln-r bln-hd"><span></span><b>Cette semaine</b><b>Ta normale</b><b>Écart</b></div>${R.map(([m, l, a, n, d]) => `<div class="bln-r${m ? ' bln-go' : ''}"${m ? ` data-metric="${m}" role="button"` : ''}><span>${l}</span><b>${a}</b><span>${n}</span><span>${d}</span></div>`).join('')}</div>`;
+  return `<div class="bln-t"><div class="bln-r bln-hd"><span></span><b>Cette semaine</b><b>Ta normale</b><b>Écart</b></div>${blnReu(end, dd)}${R.map(([m, l, a, n, d]) => `<div class="bln-r${m ? ' bln-go' : ''}"${m ? ` data-metric="${m}" role="button"` : ''}><span>${l}</span><b>${a}</b><span>${n}</span><span>${d}</span></div>`).join('')}</div>`;
 }
+// v241 : la réussite de cette semaine-là, face à la moyenne des 4 d'avant.
+function blnReu(end, dd) {
+  const X = typeof reuPast === 'function' ? reuSafe(() => reuPast(end)) : null; if (!X) return '';
+  const n = wkMean([1, 2, 3, 4].map(i => reuSafe(() => reuPast(addDays(end, -7 * i)))?.v)); return `<div class="bln-r bln-go" data-reussite role="button"><span>Réussite</span><b>${bf(X.v, 0, ' %')}</b><span>${bf(n, 0, ' %')}</span><span>${dd(X.v, n, 0, n != null && Math.abs(X.v - n) < 1.5 ? ' pt' : ' pts')}</span></div>`;
+}
+/* ---------- le détail d'une ligne : son graphique, puis 2 ou 3 chiffres ----------
+   Une fonction par graphique : [titre, graphique, [[libellé, valeur], …]]. Rien d'inventé : pas assez de valeurs, pas de graphique. */
+const BP_RED = '#FF453A', BP_GRN = '#30D158', BP_BLU = '#0A84FF', BP_LOW = 'color-mix(in srgb,var(--fg) 26%,transparent)';
+const bpDays = (end, n) => [...Array(n)].map((_, i) => addDays(end, i - n + 1)), bpDay = k => bsDay(k).replace(/^le /, '');
+const bpWk = k => fmtMemo('bs', k, {day: 'numeric', month: 'short'});
+const BPG = {
+  // Ses mètres de sprint, semaine par semaine : faits puis prévus, avec sa course.
+  load(C) { const r = bsTry(crsNext, null), j = r ? daysBetween(TODAY, r.d) : 99;
+    // Les mêmes semaines que « Préparer ma course » : S-1 finit la veille.
+    if (j >= 1 && j <= 21 && C.end === TODAY) { const now = prpS(j), L = [6, 5, 4, 3, 2, 1].map(w => { const a = addDays(r.d, -7 * w); return {w, k: a, e: addDays(a, 6), v: prpVol(a, addDays(a, 6)).m}; }), at = w => L.find(x => x.w === w);
+      return ['Tes mètres de sprint par semaine', chart(L.map(x => ({k: x.k, v: x.v, lab: 'S-' + x.w, tip: `${bpWk(x.k)} – ${bpWk(x.e)}${x.w < now ? ' · prévu' : ''}`, plan: x.w < now})), {bars: true, noTrend: true, unit: 'm', color: BP_RED, colorFn: (v, p) => p?.plan ? `color-mix(in srgb,${BP_RED} 45%,transparent)` : BP_RED}),
+        [...(at(now + 1) ? [['La semaine d\'avant', fx(at(now + 1).v) + ' m']] : []), ['Cette semaine', fx(at(now)?.v || 0) + ' m'], ...(at(now - 1) ? [['La suivante', fx(at(now - 1).v) + ' m']] : [])]]; }
+    const L = [5, 4, 3, 2, 1, 0].map(i => ({k: addDays(C.end, -7 * i), v: i ? wkStats(addDays(C.end, -7 * i)).load : C.A.load}));
+    return ['Ta charge, semaine par semaine', chart(L.map(x => ({k: x.k, v: Math.round(x.v), lab: bpWk(addDays(x.k, -6)), tip: `${bpWk(addDays(x.k, -6))} – ${bpWk(x.k)}`})), {bars: true, noTrend: true, unit: 'points', color: BP_RED, band: C.N.load ? [C.N.load * .85, C.N.load * 1.15] : null}), [['Cette semaine', fx(C.A.load)], ['Ta normale', bf(C.N.load)], ['Jours durs', `${C.A.hard}`]]]; },
+  eff(C) { const D = bpDays(C.end, 14), E = D.map(k => Math.round((effortDay(k) || 0) * 10) / 10);
+    return ['Ton effort, jour par jour', chart(D.map((k, i) => ({k, v: E[i], tip: `${fmtShort(k)}${E[i] >= 14 ? ' · jour dur' : ''}`})), {bars: true, noTrend: true, dec: 1, color: BP_BLU, colorFn: v => v >= 14 ? BP_RED : v >= 10 ? '#FF9F0A' : BP_BLU}), [['Jours durs', `${C.A.hard}`], ['D\'habitude', bf(C.N.hard, 1)], ['Collés', C.A.b2b ? `${C.A.b2b + 1} de suite` : 'aucun']]]; },
+  carb(C) { const cb = bsCarb(C.end), D = bpDays(C.end, 28).filter(k => k < TODAY && kindDone(k, 'gym') && kindDone(k, 'track')).map(k => ({k, t: dayTotals(k)})).filter(x => x.t.kcal > 1200).slice(-8); if (!cb || D.length < 2) return null;
+    const g = Math.max(0, Math.round((4 * cb.kg - cb.c) / 10) * 10), al = g ? [['En riz cuit', `+ ${Math.round(g / .28 / 10) * 10} g`], ['Ou en pain', `+ ${Math.round(g / .55 / 10) * 10} g`]] : [];
+    return ['Tes glucides, les jours à deux séances', chart(D.map(x => ({k: x.k, v: Math.round(x.t.c / cb.kg * 10) / 10, lab: bpWk(x.k), tip: `${fmtShort(x.k)} · ${Math.round(x.t.c)} g`})), {bars: true, noTrend: true, dec: 1, unit: 'g par kilo', color: BP_GRN, band: [4, 6]}), [['Ton menu', `${Math.round(cb.c)} g`], ...(al.length ? al : [['Repère', '4 à 6 g par kilo']])]]; },
+  kcal(C) { const D = bpDays(C.end, 14).filter(k => k <= TODAY), T = D.map(k => dayTotals(k)), G0 = D.map(k => wkSafe(() => fuelGoal(k).kcal)); if (T.filter(t => t.kcal).length < 3) return null;
+    return ['Ce que tu manges, face à ton besoin', chart(D.map((k, i) => ({k, v: T[i].kcal ? Math.round(T[i].kcal) : null, tip: `${fmtShort(k)} · besoin ${G0[i] ? fx(G0[i]) : '–'}`})), {bars: true, noTrend: true, unit: 'kcal', color: BP_GRN, lines: [{vals: G0, color: 'var(--fg)'}]}), [['Mangé', bf(C.A.kcal != null ? C.A.kcal * 100 : null, 0, ' % du besoin')], ['Protéines', bf(C.A.prot, 0, ' g par jour')], ['Jours notés', `${C.A.foodN} sur 7`]]]; },
+  prot(C) { const D = bpDays(C.end, 14), T = D.map(k => dayTotals(k)); return ['Tes protéines, jour par jour', chart(D.map((k, i) => ({k, v: T[i].kcal ? Math.round(T[i].p) : null})), {bars: true, noTrend: true, unit: 'g', color: BP_GRN, target: C.A.weight ? Math.round(C.A.weight * 1.8) : null, tlab: '1,8 g par kilo'}), [['Par jour', bf(C.A.prot, 0, ' g')]]]; },
+  rec(C) { const D = bpDays(C.end, 21), V0 = D.map(k => wkSafe(() => recovery(k)?.score) ?? null); if (V0.filter(v => v != null).length < 4) return null;
+    return ['Ta récup, matin par matin', chart(D.map((k, i) => ({k, v: V0[i]})), {bars: true, noTrend: true, unit: '%', color: BP_BLU, max: 100, colorFn: v => v >= 67 ? 'var(--good)' : v >= 34 ? '#FF9F0A' : 'var(--bad)'}), [['Cette semaine', bf(C.A.rec, 0, ' %')], ['Ta normale', bf(C.N.rec, 0, ' %')], ['Matins verts', `${C.A.green} sur ${C.A.recN}`]]]; },
+  hrv: C => bpVit(C, 'hrv', 'Ta VFC, nuit par nuit', 'ms', BP_BLU), rhr: C => bpVit(C, 'rhr', 'Ton pouls au repos', 'bpm', BP_RED),
+  // Une zone du corps, 45 jours : chaque douleur notée.
+  pain(C, z) { const n = bsZone(z).n, D = bpDays(C.end, 45), v = D.map(k => Math.max(0, ...Object.entries(wkSafe(() => pains(k)) || {}).filter(([l]) => bsZone(l).n === n).map(([, x]) => +x || 0))), i = v.findLastIndex(x => x > 0); if (i < 0) return null;
+    return [`Douleur ${bsZone(z).a}, 45 jours`, chart(D.map((k, i) => ({k, v: v[i]})), {bars: true, noTrend: true, unit: 'sur 10', color: 'var(--warn)', max: 10, colorFn: x => x >= 3 ? 'var(--bad)' : 'var(--warn)'}), [['Dernière fois', bpWk(D[i])], ['Au plus fort', `${fx(Math.max(...v), 0)} sur 10`], ['Jours avec douleur', `${v.filter(x => x > 0).length}`]]]; },
+  // Son poids de forme : une valeur par semaine depuis avant son record.
+  form(C) { const F = bsForm(C.end); if (!F) return null; const n = Math.min(52, Math.ceil(daysBetween(F.d, C.end) / 7) + 4), sg = v => `${v < 0 ? '−' : '+'}${fx(Math.abs(v), 1)} kg`;
+    const L = [...Array(n)].map((_, i) => { const e = addDays(C.end, -7 * (n - 1 - i)); return {k: e, v: bsMean(wkDays(e).map(k => +W(k, 'weight') || null)), tip: `semaine du ${bpWk(addDays(e, -6))}`}; });
+    return ['Ton poids, semaine par semaine', chart(L, {unit: 'kg', dec: 1, color: BP_BLU, noTrend: true, target: F.kg0, tlab: 'ton ' + F.rec}), [['Autour de ton ' + F.rec, fx(F.kg0, 1) + ' kg'], ...(F.mus && F.mus0 ? [['Muscle depuis', sg(F.mus - F.mus0)]] : []), ...(F.fat && F.fat0 ? [['Gras depuis', sg(F.fat - F.fat0)]] : [])]]; },
+  // Une force : le même exercice, au même matériel, et rien d'autre.
+  force(C, x) { const L = bsHist(x.ex, x.gym).filter(h => h.date <= C.end && h.date >= addDays(C.end, -150)).map(h => ({k: h.date, b: bsBest([h])})).filter(p => p.b).sort((a, b) => a.k.localeCompare(b.k)); if (!L.length) return null;
+    const c = L.length > 1 ? chart(L.map(p => ({k: p.k, v: Math.round(p.b.v * 2) / 2, tip: `${fmtShort(p.k)} · ${bsSet(p.b)}`})), {unit: 'kg', dec: 1, color: BP_RED, noTrend: L.length < 4}) : '', s = b => `${bsKg(b.kg)} kg × ${b.n}`;
+    return [`${exOf(x.ex).n} : ton max estimé${/^barre/i.test(exOf(x.ex).eq || '') || !x.gym ? '' : ', à ' + gymName(x.gym)}`, c, [...(x.old ? [['Avant, ' + bpWk(x.old.d), s(x.old)]] : []), ['Maintenant', s(x.now)], ...(x.now.rr != null ? [['En réserve', `${x.old?.rr != null ? bsKg(x.old.rr) + ' puis ' : ''}${bsKg(x.now.rr)}`]] : [])]]; },
+  // Une vitesse : toutes les courses de la dernière séance, puis ce qu'elle a donné.
+  vite(C, x) { const R = x.run; if (!R) return null; const last = R.L.map(q => q.k).sort().at(-1), T = R.L.filter(q => q.k === last).map(q => q.t), old = R.L.filter(q => q.k < last), kh = t => Math.round(R.d / t * 36) / 10, b = Math.min(...T); if (!T.length) return null;
+    // Toutes au même temps (ou une seule) : la meilleure de chaque séance dit plus que ces points-là.
+    const S0 = {}; for (const q of R.L) S0[q.k] = Math.min(S0[q.k] || 99, q.t); const E = Object.entries(S0).sort(), same = Math.max(...T) - b < .015;
+    if (same) return E.length > 1 ? [`Ta meilleure, séance par séance : ${R.n}`, chart(E.map(([k, t]) => ({k, v: kh(t), tip: `${fmtShort(k)} · ${fx(t, 2)} s`})), {unit: 'km/h', dec: 1, color: BP_RED, noTrend: true}), [['Avant', fx(E.at(-2)[1], 2) + ' s'], ['Maintenant', fx(b, 2) + ' s'], ['Courses', T.length + '']]] : [`${cap(R.n)}, ${bpDay(last)}`, '', [['Ton temps', fx(b, 2) + ' s'], ['Courses', T.length + ''], ...(R.run ? [['Élan', R.run + ' m']] : [])]];
+    return [`Tes ${T.length} courses : ${R.n}, ${bpDay(last)}`, chart(T.map((t, i) => ({k: last, v: kh(t), lab: i + 1 + '', tip: `course ${i + 1} · ${fx(t, 2)} s`})), {unit: 'km/h', dec: 1, color: BP_RED, noTrend: true}), [['La meilleure', fx(b, 2) + ' s'], ['La moyenne', fx(bsMean(T), 2) + ' s'], ...(T.length > 2 ? [['La dernière', fx(T.at(-1), 2) + ' s']] : []), ...(old.length ? [['Avant', fx(Math.min(...old.map(q => q.t)), 2) + ' s']] : [])].slice(0, 4)]; },
+};
+function bpVit(C, f, t, u, c) { const D = bpDays(C.end, 28), z = wkSafe(() => swcZone(f, C.end)), v = D.map(k => wkSafe(() => G(k, f)) ?? null); if (v.filter(x => x != null).length < 5) return null;
+  return [t, chart(D.map((k, i) => ({k, v: v[i]})), {unit: u, color: c, avg: true, noTrend: true, band: z ? [z.lo, z.hi] : null}), [['Cette semaine', bf(C.A[f], 0, ' ' + u)], ['Ta normale', bf(C.N[f], 0, ' ' + u)]]]; }
+// Quel graphique derrière quelle ligne.
+function bpOf(x, C) {
+  const m = {'met:recovery': 'rec', 'met:hrv': 'hrv', 'met:rhr': 'rhr', 'met:effort': 'eff', 'met:weight': 'form', fuel: 'carb'};
+  return bsTry(() => x.f ? (x.g ? BPG[x.g.split(':')[0]](C, x.g.split(':')[1]) : null) : x.dom === 'force' ? BPG.force(C, x) : x.dom === 'vite' && x.go === 'prog' ? BPG.vite(C, x) : x.z ? BPG.pain(C, x.z) : m[x.go] ? BPG[m[x.go]](C) : null, null);
+}
+const BP_GO = {prog: 'Tous tes progrès', fuel: 'Tes repas', cal: 'Ton calendrier', pain: 'Ton corps', sick: 'Ta santé', met: 'Voir la courbe entière', ex: 'La page de l\'exercice', vid: 'Ta vidéo', crs: 'Ta course', cmenu: 'Mes repas de course'};
+function bpCard(x, C, head) {
+  const g = bpOf(x, C), go = BP_GO[(x.go || '').split(':')[0]], f = x.f || {vite: 'S', force: 'S', assiette: 'N', corps: 'R'}[x.dom], e = x.f ? BSF[x.f][0] : {vite: 'Vitesse', force: 'Force', assiette: 'Assiette', corps: x.form ? 'Poids de forme' : 'Corps'}[x.dom];
+  return `<section class="bp${x.neg ? ' neg' : ''}"><i class="bp-e f${f}">${e}</i>${head}${g ? `<div class="bp-l">${esc(g[0])}</div>${g[1] || ''}${g[2]?.length ? `<div class="bp-c">${g[2].map(([l, v]) => `<div><small>${esc(l)}</small><b>${esc(v)}</b></div>`).join('')}</div>` : ''}` : ''}${x.why && (x.f || !g) ? `<p class="bp-w">${esc(bsDot(x.why))}</p>` : ''}${go ? `<button type="button" class="bp-g" data-bsgo="${esc(x.go)}">${go}</button>` : ''}</section>`;
+}
+// La même semaine que la carte : les 7 derniers jours. Puis on recule de 7 jours en 7 jours.
 function blnHtml() {
-  const end = addDays(wkFriday(), -7 * BLN.off), C = wkCoach(end), A = C.A, N = C.N;
+  const end = addDays(TODAY, -7 * BLN.off), C = bsWeek(end), A = C.A, N = C.N, now = !BLN.off, u = now ? wkStore()?.upd : null; if (now) BSC = C;
   const W4 = [0, 1, 2, 3].map(i => ({e: addDays(end, -7 * i), s: i ? wkStats(addDays(end, -7 * i)) : A})).reverse();
-  const range = `${fmtShort(C.from).replace(/\.$/, '')} – ${fmtShort(C.end)}`;
+  const upd = u && Date.now() - u.at < 6 * 3600e3 ? `<p class="wk-up"><i aria-hidden="true"></i>Mis à jour à ${esc(new Date(u.at).toLocaleTimeString('fr-FR', {hour: '2-digit', minute: '2-digit'}).replace(':', ' h '))}${u.why?.length ? ' · ' + esc(u.why.join(', ')) : ''}</p>` : '';
+  const F = bsTry(() => bsForm(end), null), sig = C.sig.map(s => bpCard(s, C, `<div class="bp-t"><b>${esc(s.v)}${s.u ? `<small>\u202f${esc(s.u)}</small>` : ''}</b><span>${esc(s.t)}</span></div>`)).join('');
+  const form = F && !C.sig.some(s => s.form) ? bpCard({dom: 'corps', form: F, go: 'met:weight'}, C, `<div class="bp-t"><b>${fx(F.kg, 1)}<small>\u202fkg</small></b><span>${Math.abs(F.dw) < .3 ? `comme à ton ${F.rec}` : `${fx(Math.abs(F.dw), 1)} kg ${F.dw > 0 ? 'de plus' : 'de moins'} qu'à ton ${F.rec}${F.dw > 0 && F.mus - F.mus0 >= .3 ? `, dont ${fx(F.mus - F.mus0, 1)} de muscle` : ''}`}</span></div>`) : '';
   return `<div class="bln">
-    <div class="bln-nav"><button type="button" class="chip" data-blnoff="1" aria-label="Semaine d'avant">‹</button><span>${esc(range)}</span><button type="button" class="chip" data-blnoff="-1"${BLN.off ? '' : ' disabled'} aria-label="Semaine d'après">›</button></div>
-    <h2 class="bln-h">${esc(C.title)}</h2><p class="bln-p">${wkLinks(C.para)}</p>
-    <div class="sec-label">Pour la semaine qui vient</div><ol class="bln-todo">${C.todo.map(t => `<li><span>${wkLinks(t)}</span></li>`).join('')}</ol>
-    <div class="sec-label">Tes chiffres <small>face aux 4 semaines d'avant · touche une ligne pour sa courbe</small></div>${blnRows(A, N)}
+    <div class="bln-nav"><button type="button" class="chip" data-blnoff="1" aria-label="Semaine d'avant">‹</button><span>${esc(bsRange(C.from, C.end))}</span><button type="button" class="chip" data-blnoff="-1"${BLN.off ? '' : ' disabled'} aria-label="Semaine d'après">›</button></div>
+    ${upd}<div class="bs-hh"><h2 class="bln-h">${esc(C.title)}</h2>${now && C.sig.length ? sayBtn() : ''}</div>
+    <div class="bp-s">${sig}</div>
+    ${C.todo.length ? `<div class="sec-label bs-al">Pour les 7 jours qui viennent</div><div class="bp-a">${C.todo.map(x => bpCard(x, C, `<div class="bp-t2"><b>${esc(x.t)}</b><em>${esc(bsDot(x.s))}</em></div>`)).join('')}</div>` : ''}
+    ${form ? `<div class="sec-label">Ton poids de forme</div>${form}` : ''}
+    <div class="sec-label">Tes chiffres <small>face aux 4 semaines d'avant · touche une ligne pour sa courbe</small></div>${blnRows(A, N, end)}
     <div class="sec-label">Les 4 dernières semaines</div>
     <div class="bln-t bln-4"><div class="bln-r bln-hd"><span></span>${W4.map(w => `<b>${esc(fmtShort(addDays(w.e, -6)).replace(/\.$/, ''))}</b>`).join('')}</div>
       ${[['Récup', w => bf(w.rec, 0, ' %')], ['Sommeil', w => w.sleep != null ? wkH(w.sleep) : '–'], ['Charge', w => bf(w.load, 0)], ['Séances', w => `${w.gym + w.track}`], ['Douleur', w => w.pain ? `${w.pain} j` : '0'], ['Poids', w => bf(w.weight, 1)]].map(([l, f]) => `<div class="bln-r"><span>${l}</span>${W4.map(w => `<b>${f(w.s)}</b>`).join('')}</div>`).join('')}</div>
@@ -147,7 +174,7 @@ function moSave(m, patch, now) { S.app = {...(S.app || {}), monthRev: {...(S.app
   const go = () => dbSet('settings/app', {...S.app, updatedAt: new Date().toISOString()}).catch(() => {}); if (now) return go(); BLNT = setTimeout(go, 800); }
 document.addEventListener('click', async e => { let b; const at = q => (b = e.target.closest?.(q));
   if (at('[data-bilan]')) { if (e.target.closest('[data-metric]')) return; try { oneHap(6); } catch (er) {} blnOpen(); return; }
-  if (at('[data-blnoff]')) { if (b.disabled) return; BLN.off = Math.max(0, BLN.off + +b.dataset.blnoff); paneRender(); return; }
+  if (at('[data-blnoff]')) { if (b.disabled) return; sayStop(); BLN.off = Math.max(0, BLN.off + +b.dataset.blnoff); paneRender(); return; }
   if (at('[data-blnmo]')) { BLN.mo = b.dataset.blnmo; const y = $('#pane-scroll')?.scrollTop; paneRender(); if (y != null) $('#pane-scroll').scrollTop = y; return; }
   if (at('[data-blncopy]')) { try { await navigator.clipboard.writeText(moPrompt(b.dataset.blncopy)); toast('Bilan copié : colle-le dans Claude'); } catch (er) { toast('Copie impossible'); } return; }
   if (at('[data-blnpaste]')) { const t = document.querySelector(`[data-blnin="${b.dataset.blnpaste}"]`); if (t) { t.style.display = ''; t.focus(); } return; }

@@ -15,14 +15,9 @@ const pdLast = () => pdList()[0] || null;
 function pdFrom() { const l = pdLast(), a = l ? addDays(l.date, 1) : addDays(TODAY, -13), min = addDays(TODAY, -27), max = addDays(TODAY, -6); return a < min ? min : a > max ? max : a; }
 // La pastille : le dimanche, tant que le point du jour n'est pas fait.
 const pdDue = () => dow(TODAY) === 0 && !!S.tsetReady && pdLast()?.date !== TODAY;
-// Le bouton : dans le questionnaire (« + »), à côté de « Santé mentale » (demande d'Oscar, 24 décembre). Il n'est plus dans Séances.
-document.querySelector('#sheet header')?.insertAdjacentHTML('afterbegin', `<button type="button" class="sh-men sh-pt" data-sh-point hidden aria-label="Point du dimanche : réadapter la planification" title="Point du dimanche"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M8 3v4M16 3v4M3.5 10h17M9 15.2l2.2 2.1 4-4.1"/></svg><span>Point du<br>dimanche</span></button>`);
-const shPt = () => { const b = document.querySelector('[data-sh-point]'); if (!b) return; b.hidden = S.sheet?.kind !== 'note'; b.classList.toggle('due', pdDue()); };
-const openSheetPt = openSheet; openSheet = function () { const r = openSheetPt.apply(this, arguments); shPt(); return r; };
+// Le bouton : en haut de l'accueil, entre la roue et « + » (labo/one-haut.js).
 // Muscu par défaut ; Sprint s'il vient d'une page réglée sur Sprint. « Les deux » reste à un toucher.
 const pdSide = () => [...document.querySelectorAll('[data-tkind="track"][aria-pressed="true"]')].some(b => b.checkVisibility ? b.checkVisibility() && b.getBoundingClientRect().left >= 0 && b.getBoundingClientRect().left < innerWidth : false) ? 'track' : 'gym';
-document.addEventListener('click', e => { if (!e.target.closest?.('[data-sh-point]')) return; e.preventDefault(); e.stopPropagation(); const who = pdSide();
-  (async () => { try { await noteFlush(); } catch (er) {} closeSheet(); setTimeout(() => pointOpen('', who), 280); })(); }, true);
 // La notification du dimanche (./?q=point) ouvre directement la page.
 function pdAuto() { const t = setInterval(() => { if (!S.app || !S.tsetReady || window.TNR_SPLASH_ON || document.getElementById('splash')) return; clearInterval(t); if (S.sheet) closeSheet(); setTimeout(() => pointOpen('', 'gym'), 280); }, 250); }
 navigator.serviceWorker?.addEventListener('message', e => { if (/[?&]q=point/.test(e.data?.open || '')) pdAuto(); });
@@ -50,7 +45,7 @@ function pdDays(from) {
 const pdGrp = L => { const o = []; for (const t of L) { if (o.at(-1)?.t === t) o.at(-1).n++; else o.push({t, n: 1}); } return o.map(x => x.n > 1 ? `${x.n} × (${x.t})` : x.t).join(', '); };
 // Gauche et droite pareilles : une seule série « par côté ».
 function pdSides(L) { const o = []; for (let i = 0; i < L.length; i++) { const a = L[i], b = L[i + 1]; if (a.side && b?.side && a.side !== b.side && a.kg === b.kg && a.reps === b.reps && a.rpe === b.rpe && a.rir === b.rir) { o.push({...a, side: 'par côté'}); i++; } else o.push(a); } return o; }
-const pdSets = it => Array.isArray(it.reps) ? pdGrp(it.reps.map(r => [r.dist ? r.dist + ' m' : '', r.t ? fx(+r.t, 2) + ' s' : '', r.rpe ? 'RPE ' + r.rpe : ''].filter(Boolean).join(' '))) || (it.min ? it.min + ' min' : '')
+const pdSets = it => Array.isArray(it.reps) ? pdGrp(it.reps.map(r => [r.dist ? r.dist + ' m' : '', r.t ? fx(+r.t, 2) + ' s' : '', r.v ? fx(+r.v, 2) + ' m/s' : '', r.rpe ? 'RPE ' + r.rpe : ''].filter(Boolean).join(' '))) || (it.min ? it.min + ' min' : '')
   : pdGrp(pdSides(it.sets || []).map(s => [`${s.kg ? fx(+s.kg, +s.kg % 1 ? 1 : 0) + ' kg × ' : ''}${uVal(it, s.reps)}`, s.side || '', s.rir != null && s.rir !== '' ? 'RIR ' + s.rir : s.rpe ? 'RPE ' + s.rpe : ''].filter(Boolean).join(' ')));
 // La dose prévue, avec les kilos que son max donne : de quoi voir s'il a pris plus lourd ou plus léger.
 function pdPlan(it, g) { it = planFix(it); const r = it.pct && !it.kg && exOf(it.ex).t === 'gym' ? wkSafe(() => rmOf(it.ex, '', g || undefined)) : null; return (itemText({...it, note: ''}) || '') + (r?.kg ? ` (≈ ${fx(Math.round(r.kg * it.pct / 250) * 2.5, 1).replace(/,0$/, '')} kg)` : ''); }
@@ -59,9 +54,9 @@ function pdLog(l, p) {
   for (const it of I) { const i = left.findIndex(x => x.ex === it.ex); if (i >= 0) own.set(it, left.splice(i, 1)[0]); }
   for (const it of I) if (!own.has(it) && exOf(it.ex).t === 'gym') { const F = famOf(it.ex) || [], c = exOf(it.ex).cat, i = left.findIndex(x => F.includes(x.ex) || x.from === it.ex); if (i >= 0) own.set(it, {...left.splice(i, 1)[0], swap: true}); }
   for (const it of I) { const pl = own.get(it), min = it.min || it.tw || exOf(it.ex).u === 'min';
-    L.push(`  - ${exOf(it.ex).n} (${it.ex}) : ${pl ? `prévu ${pl.swap ? exOf(pl.ex).n + ' ' : ''}${pdPlan(pl, l.gym)} → ` : q && !min ? 'ajouté → ' : ''}fait ${pdSets(it) || 'sans détail'}${it.note ? ` · note : ${String(it.note).slice(0, 160)}` : ''}`); }
+    L.push(`  - ${exOf(it.ex).n} (${it.ex}) : ${pl ? `prévu ${pl.swap ? exOf(pl.ex).n + ' ' : ''}${pdPlan(pl, l.gym)} → ` : q && !min ? 'ajouté → ' : ''}fait ${pdSets(it) || 'sans détail'}${it.shoe === 'carbon' ? ' · en ' + raceShoe(l.date) : +it.cb ? ` · les ${it.cb} premières en ${raceShoe(l.date)}` : ''}${it.note ? ` · note : ${String(it.note).slice(0, 160)}` : ''}`); }
   if (left.length) L.push('  - pas fait : ' + left.map(it => `${exOf(it.ex).n} (${it.ex}) ${pdPlan(it)}`).join(' ; '));
-  return `${pdDn(l.date)} · ${PD_W[l.kind] || l.kind} · ${l.name}${l.gym && l.kind === 'gym' ? ' · ' + gymName(l.gym) : ''} · FAITE · ${l.min || '?'} min${p && l.kind === 'gym' ? ` (prévu ${estMin(p)})` : ''} · RPE ${l.rpe || '?'}${l.sprintM ? ` · ${l.sprintM} m de sprint` : ''}${l.shoes ? ' · ' + l.shoes : ''}${l.note ? ` · son commentaire : « ${String(l.note).replace(/\s+/g, ' ').slice(0, 400)} »` : ''}\n${L.join('\n')}`;
+  return `${pdDn(l.date)} · ${PD_W[l.kind] || l.kind} · ${l.name}${l.gym && l.kind === 'gym' ? ' · ' + gymName(l.gym) : ''} · FAITE · ${l.min || '?'} min${p && l.kind === 'gym' ? ` (prévu ${estMin(p)})` : ''} · RPE ${l.rpe || '?'}${l.sprintM ? ` · ${l.sprintM} m de sprint` : ''}${l.shoes ? ' · ' + l.shoes : ''}${l.sp4 != null && l.sp4 < 9 ? ` · ${raceShoe(l.date)} : ` + SP4_FEEL.find(f => f[0] === l.sp4)[1].toLowerCase() : ''}${l.note ? ` · son commentaire : « ${String(l.note).replace(/\s+/g, ' ').slice(0, 400)} »` : ''}\n${L.join('\n')}`;
 }
 function pdDone(from) {
   const L = [];
@@ -86,6 +81,7 @@ function pdWho() {
   const L = [], n = seasonNow(TODAY), pr = S.profile || {}, sp = pr.sprinter || {}, c = wkSafe(() => capGet()), se = S.tset?.season, l = pdLast();
   if (n && !n.before && !n.after) L.push(`Saison : bloc « ${n.name} », semaine ${n.week} sur ${n.of}${n.goal ? ' (' + n.goal + ')' : ''}${n.comp != null ? `, compétition dans ${n.comp} jours` : ''}.`);
   if (se?.blocks?.length) L.push(`Blocs, depuis le ${se.start} : ${se.blocks.map(b => `${b[0]} ${b[1]} sem.`).join(' → ')}.${se.comp ? ` Dernières compétitions de 60 m : ${se.comp}.` : ''}${se.comp2 ? ` De 100 m : ${se.comp2}.` : ''}`);
+  if (crsLine()) L.push(crsLine());
   if (sp.pb60 || sp.pb100) L.push(`Records : 60 m ${sp.pb60 || '?'} · 100 m ${sp.pb100 || '?'}.`);
   if (c) { L.push(`Objectif : ${c.ev || '60 m'} en ${c.to ? chr(c.to) : '?'} (${c.res || 'championnats'}, ${c.date}).${(c.steps || []).length ? ` Étapes : ${c.steps.map(x => `${x.d} ${x.t}${x.done ? ' (fait)' : ''}`).join(' ; ')}.` : ''}${(c.chronos || []).length ? ` Derniers chronos : ${c.chronos.slice(-6).map(x => `${x.d || ''} ${x.ev || ''} ${x.t}`).join(' ; ')}.` : ''}`); const A = capAxes(c).filter(a => a.st !== 'done').slice(0, 6); if (A.length) L.push('Défauts à corriger, le plus important d\'abord : ' + A.map(a => `${a.n} (« ${a.id} »)`).join(' ; ') + '.'); }
   if (pr.injury || pr.notes) L.push('Profil : ' + [pr.injury, pr.notes].filter(Boolean).join(' · ').slice(0, 900));
@@ -187,6 +183,7 @@ ${s(pdIds)}
 
 SES SÉANCES À VENIR (${N.n}), telles qu'elles sont dans l'appli
 ${N.txt}
+${s(() => PD.who === 'gym' ? sp4Gym() : `${sp4Coach()} ${sp4Gym()} Règle : ${sp4Rule()}.`, '')}
 
 ${PD_FORM.replace('"date":"AAAA-MM-JJ","bilan"', `"date":"${TODAY}","bilan"`)}`;
 }

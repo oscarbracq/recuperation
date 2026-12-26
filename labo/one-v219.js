@@ -202,19 +202,19 @@ setInterval(() => { if (!S.sheet || S.sheet.kind !== 'note' || !document.querySe
 
 /* ---------- 2) Le bilan de la semaine s'écrit (v220) ----------
    La bulle part petite (juste l'en-tête), à sa largeur, et grandit en douceur ligne par ligne pendant que le texte
-   s'écrit. La place finale est réservée dessous dès le départ : rien d'autre ne bouge. À la fin : le haut-parleur
-   dans le coin (lecture à voix haute), et sous la bulle ce qui est déconnecté (Garmin, Withings, Automate). */
+   s'écrit. La place finale est réservée dessous dès le départ : rien d'autre ne bouge. À la fin, sous la bulle :
+   « À ne pas oublier » (one-rappels.js). Le haut-parleur est dans l'en-tête de la bulle (one-accueil.js). */
 const WKT = {sig: '', n: 0, total: 0, raf: 0, think: 0, first: false, done: false, el: null, L: [], H: [], h: 0, turn: false};
 addEventListener('resize', () => { WKT.turn = !!WKT.raf; });   // téléphone tourné pendant l'écriture : les lignes se remesurent
-const wkParts = el => [...el.querySelectorAll('.wk-t, .wk-p, .wk-n')];
+const wkParts = el => [...el.querySelectorAll('.wk-t, .wk-s, .wk-n')];
 function wkNodes(el) {
   const out = []; for (const p of wkParts(el)) { const w = document.createTreeWalker(p, NodeFilter.SHOW_TEXT); let n;
-    while ((n = w.nextNode())) { if (n._full == null) n._full = window.tnrNode ? tnrNode(n) : n.data; n._blk = n.parentElement.closest('li') || (p.matches('.wk-n') ? p.querySelector('.eyebrow') || p : p); out.push(n); } }
+    while ((n = w.nextNode())) { if (n._full == null) n._full = window.tnrNode ? tnrNode(n) : n.data; n._sig = n.parentElement.closest('.wk-s > div'); n._blk = n._sig || n.parentElement.closest('li') || (p.matches('.wk-n') ? p.querySelector('.eyebrow') || p : p); out.push(n); } }
   return out;
 }
 function wkReveal(el, k) {
-  let left = k; const seen = new Map();
-  for (const n of WKT.el === el ? WKT.L : wkNodes(el)) { const f = n._full, v = left >= f.length ? f : f.slice(0, Math.max(0, left)); left = Math.max(0, left - f.length); if (n.data !== v) { if (n.__en != null) n.__en = v; n.data = v; } seen.set(n._blk, (seen.get(n._blk) || 0) + v.trim().length); }
+  let left = k, on = null; const seen = new Map();
+  for (const n of WKT.el === el ? WKT.L : wkNodes(el)) { const f = n._full; if (n._sig && left > 0) on = n._sig; const v = n._sig ? (on === n._sig ? f : '') : left >= f.length ? f : f.slice(0, Math.max(0, left)); left = Math.max(0, left - f.length); if (n.data !== v) { if (n.__en != null) n.__en = v; n.data = v; } seen.set(n._blk, (seen.get(n._blk) || 0) + v.trim().length); }
   for (const [b, c] of seen) b.classList.toggle('wk-e', !c);
   const nb = el.querySelector('.wk-n'); if (nb) nb.classList.toggle('wk-e', !(seen.get(nb.querySelector('.eyebrow') || nb) > 0));
   el.classList.toggle('wk-typing', k < WKT.total);
@@ -222,8 +222,10 @@ function wkReveal(el, k) {
 // La hauteur de la bulle à chaque ligne : mesurée une seule fois, au départ, quand le texte est encore là en entier. Pendant
 // l'écriture, le téléphone n'a plus rien à mesurer (avant : toute la page remesurée à chaque image, juste après l'ouverture).
 function wkSteps(el) {
-  const R = document.createRange(), T = []; let k = 0, y = -1e9;
+  const R = document.createRange(), T = []; let k = 0, y = -1e9, on = null;
   for (const n of WKT.L) {
+    // Un signe s'affiche d'un bloc : sa place aussi.
+    if (n._sig) { if (n._sig !== on) { on = n._sig; const b = on.getBoundingClientRect().bottom; if (b > y + 4) { y = b; T.push([k, k + 1]); } } k += n._full.length; continue; }
     for (const m of n._full.matchAll(/\S+/g)) { R.setStart(n, m.index); R.setEnd(n, m.index + m[0].length); const b = R.getBoundingClientRect().bottom; if (b > y + 4) { y = b; T.push([k + m.index, k + m.index + m[0].length]); } }
     k += n._full.length;
   }
@@ -256,9 +258,9 @@ function wkTick() {
 function wkWatch() {
   const el = document.querySelector('#hm .wkb'); if (!el || el.dataset.wkt === '1') return; el.dataset.wkt = '1';
   if (document.getElementById('splash') || window.TNR_SPLASH_ON) { el.dataset.wkt = ''; return; }
-  wkAddons(el); wkNodes(el);
+  wkNodes(el);
   const sig = wkParts(el).map(p => p.textContent).join('|');
-  el.classList.add('wk-go');
+  el.classList.add('wk-go'); if (typeof reuIn === 'function') reuIn(); HMF.k = ''; hmFitNew();
   if (matchMedia('(prefers-reduced-motion: reduce)').matches || (sig === WKT.sig && WKT.done)) { WKT.sig = sig; WKT.done = true; el.classList.add('wk-fin'); return; }
   if (sig === WKT.sig && WKT.raf) { wkStart(el, true); return; }
   // Nouveau texte (ouverture de l'appli, ou nouvelles données) : une courte « réflexion », puis l'écriture.
@@ -277,55 +279,7 @@ function wkStart(el, resume) {
   el.after(sp); el.style.height = h0 + 'px'; WKT.h = h0; void el.offsetHeight; el.classList.add('wk-grow');
 }
 
-/* ---------- Le haut-parleur : lire le bilan à voix haute ----------
-   Phrase par phrase, avec de vraies pauses (plus longues après le titre et entre les conseils), un débit un peu
-   plus lent, et un ton qui appuie sur ce qui compte (le titre, la première phrase, le premier conseil). Voix :
-   la meilleure voix française de l'appareil (sur PC « Natural » / « Online », sur Android les voix Google). */
-const SAY = {on: false, q: [], t: 0};
-const SAY_IC = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 9.5h3.2L12 5.5v13l-4.8-4H4z" fill="currentColor"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.6a7.6 7.6 0 0 1 0 10.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
-const SAY_STOP = '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><rect x="6.5" y="6.5" width="11" height="11" rx="2.5" fill="currentColor"/></svg>';
-function sayVoice() {
-  const V = (window.speechSynthesis?.getVoices() || []).filter(v => /^fr(-|_)?(FR)?/i.test(v.lang));
-  const score = v => (/natural|neural|online/i.test(v.name) ? 40 : 0) + (/google/i.test(v.name) ? 30 : 0) + (/fr-FR|fr_FR/i.test(v.lang) ? 10 : 0) + (/denise|vivienne|eloise|henri|remy/i.test(v.name) ? 5 : 0) - (v.localService === false ? 0 : 1);
-  return V.sort((a, b) => score(b) - score(a))[0] || null;
-}
-// Le texte pour l'oreille : abréviations dites en entier, chiffres lisibles.
-const sayClean = s => ' ' + s.replace(/\s+/g, ' ')
-  .replace(/(\d+) ?h ?(\d\d)\b/g, '$1 heures $2').replace(/(\d+) ?h\b/g, '$1 heures').replace(/(\d+) ?min\b/g, '$1 minutes')
-  .replace(/(\d+(?:,\d+)?) ?\/ ?(\d+)/g, '$1 sur $2').replace(/(\d+(?:,\d+)?) ?kcal/g, '$1 kilocalories').replace(/g\/kg/g, 'grammes par kilo')
-  .replace(/(\d+(?:,\d+)?) ?kg\b/g, '$1 kilos').replace(/(\d+(?:,\d+)?) ?g\b/g, '$1 grammes').replace(/(\d+) ?m\b/g, '$1 mètres')
-  .replace(/\bVFC\b/g, 'V F C').replace(/\bFC\b/g, 'fréquence cardiaque').replace(/\bRPE\b/g, 'R P E').replace(/\bRIR\b/g, 'R I R')
-  .replace(/ ?[›→] ?/g, ', ').replace(/[«»"]/g, '').replace(/\s*;\s*/g, '. ').trim();
-const saySplit = s => sayClean(s).split(/(?<=[.!?])\s+(?=[A-ZÀ-ÖØ-Ý0-9])/).map(x => x.trim()).filter(Boolean);
-function sayPlan(el) {
-  const T = q => el.querySelector(q)?.textContent?.trim() || '', P = [];
-  const t = T('.wk-t'); if (t) P.push({s: sayClean(t) + '.', rate: .9, pitch: 1.06, gap: 650});
-  saySplit(T('.wk-p')).forEach((s, i) => P.push({s, rate: i === 0 ? .93 : .97, pitch: i === 0 ? 1.03 : 1, gap: 380}));
-  const L = [...el.querySelectorAll('.wk-n li')].map(li => li.textContent.trim()).filter(Boolean);
-  if (L.length) { P.push({s: 'Pour les sept jours qui viennent.', rate: .92, pitch: 1.02, gap: 520});
-    const ord = L.length === 1 ? ['À faire'] : L.length === 2 ? ['D\'abord', 'Ensuite'] : ['D\'abord', 'Ensuite', 'Et enfin', 'Et aussi', 'Et aussi'];
-    L.forEach((s, i) => saySplit(s).forEach((x, j) => P.push({s: (j ? '' : ord[i] + ', ') + x.replace(/^./, c => j ? c : c.toLowerCase()), rate: i === 0 ? .93 : .96, pitch: i === 0 ? 1.03 : 1, gap: j ? 300 : 480}))); }
-  return P;
-}
-function sayStop() { SAY.on = false; clearTimeout(SAY.t); try { speechSynthesis.cancel(); } catch (e) {} document.querySelectorAll('.wk-say').forEach(b => { b.classList.remove('on'); b.innerHTML = SAY_IC; b.setAttribute('aria-label', 'Écouter le bilan'); }); }
-function sayGo(el, b) {
-  if (!('speechSynthesis' in window)) { toast('La lecture à voix haute n\'est pas disponible ici'); return; }
-  if (SAY.on) { sayStop(); return; }
-  const P = sayPlan(el), v = sayVoice(); if (!P.length) return;
-  SAY.on = true; b.classList.add('on'); b.innerHTML = SAY_STOP; b.setAttribute('aria-label', 'Arrêter la lecture');
-  speechSynthesis.cancel(); let i = 0;
-  const next = () => { if (!SAY.on) return; if (i >= P.length) { sayStop(); return; }
-    const p = P[i++], u = new SpeechSynthesisUtterance(p.s); u.lang = v?.lang || 'fr-FR'; if (v) u.voice = v; u.rate = p.rate; u.pitch = p.pitch;
-    u.onend = () => { SAY.t = setTimeout(next, p.gap); }; u.onerror = () => { SAY.t = setTimeout(next, 120); };
-    speechSynthesis.speak(u); };
-  // Chrome charge les voix un peu après : on attend qu'elles soient là la première fois.
-  if (!speechSynthesis.getVoices().length) { speechSynthesis.onvoiceschanged = () => { speechSynthesis.onvoiceschanged = null; }; setTimeout(next, 250); } else next();
-}
-document.addEventListener('click', e => { const b = e.target.closest('.wk-say'); if (!b) return; e.preventDefault(); e.stopPropagation(); sayGo(b.closest('.wkb'), b); }, true);
-document.addEventListener('visibilitychange', () => { if (document.hidden && SAY.on) sayStop(); });
-try { speechSynthesis?.getVoices(); } catch (e) {}
-
-/* ---------- Ce qui est déconnecté, sous la bulle ---------- */
+/* ---------- Ce qui est déconnecté (montré dans « À ne pas oublier », one-rappels.js) ---------- */
 const AUTOMATE = 'intent:#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package=com.llamalab.automate;end';
 const offWhen = ms => { const d = new Date(ms), k = key(d); return (k === TODAY ? 'aujourd\'hui' : k === addDays(TODAY, -1) ? 'hier' : d.toLocaleDateString('fr-FR', {weekday: 'long'})) + ' à ' + d.toTimeString().slice(0, 5).replace(':', ' h '); };
 function offList() {
@@ -339,28 +293,16 @@ function offList() {
   if (L.length) { const m = Math.max(...L); if ((Date.now() - m) / 36e5 > 3 && new Date().getHours() >= 9) out.push({n: 'Automate', txt: 'temps d\'écran arrêté ' + offWhen(m), u: AUTOMATE, app: true}); }
   return out;
 }
-let OFFSIG = '';
-const sayBtn = () => `<button type="button" class="wk-say" aria-label="Écouter le bilan">${SAY_IC}</button>`;
-const offHtml = L => `<div class="wk-off" role="status">${L.map(o => `<a class="wk-off-i" href="${esc(o.u)}"${o.app ? '' : ' target="_blank" rel="noopener"'}><i aria-hidden="true"></i><b>${esc(o.n)}</b><span>${esc(o.txt)}</span><em aria-hidden="true">›</em></a>`).join('')}</div>`;
 // La copie de l'accueil qui glisse à côté : la bulle y est déjà telle qu'on va la trouver (avant : repliée sur son titre, puis ouverte d'un coup à l'arrivée).
 function homeCopy() {
   const d = document.createElement('div'); d.innerHTML = vHome(); const el = d.querySelector('.wkb'); if (!el) return d.innerHTML;
   const u = s => s.replace(/\s+/g, ' ');   // les espaces insécables sont posés après coup
   wkNodes(el); if (!WKT.done || u(wkParts(el).map(p => p.textContent).join('|')) !== u(WKT.sig)) return d.innerHTML;   // un texte nouveau : il s'écrira à l'arrivée
-  el.classList.add('wk-go', 'wk-fin'); el.insertAdjacentHTML('beforeend', sayBtn()); const L = offList(); if (L.length) el.insertAdjacentHTML('afterend', offHtml(L));
+  el.classList.add('wk-go', 'wk-fin'); d.querySelector('.reu-t')?.classList.add('go'); hmFitHtml(d.querySelector('#hm'));
   return d.innerHTML;
 }
-function wkAddons(el, keep) {
-  if (!el.querySelector('.wk-say')) el.insertAdjacentHTML('beforeend', sayBtn());
-  const L = offList(), sig = JSON.stringify(L), cur = document.querySelector('#hm .wk-off');
-  if (keep && sig === OFFSIG && (cur || !L.length)) return;
-  OFFSIG = sig; document.querySelectorAll('#hm .wk-off').forEach(x => x.remove());
-  if (!L.length) return;
-  (el.nextElementSibling?.classList.contains('wk-sp') ? el.nextElementSibling : el).insertAdjacentHTML('afterend', offHtml(L));
-}
-// L'écran d'accueil se redessine souvent (nouvelles données) : on remet le haut-parleur et la liste s'ils ont sauté.
-new MutationObserver(() => { wkWatch(); const el = document.querySelector('#hm .wkb.wk-go'); if (el) wkAddons(el, true); }).observe(document.body, {childList: true, subtree: true});
-setInterval(() => { const el = document.querySelector('#hm .wkb.wk-go'); if (el) wkAddons(el, true); }, 60000);
+// L'écran d'accueil se redessine souvent (nouvelles données) : on suit chaque nouveau dessin.
+new MutationObserver(() => { wkWatch(); hmFitNew(); }).observe(document.body, {childList: true, subtree: true});
 
 /* ================= v220 · 3. Training ================= */
 // « Adapter la séance » et le rééquilibrage : retirés pour l'instant (demande d'Oscar, 19/12).

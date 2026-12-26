@@ -163,9 +163,22 @@ function liveLess(it, any) {
 // Celui d'après, enchaîné à l'exercice retiré, ne se colle pas à celui d'avant ; remis, l'enchaînement revient.
 function liveOut(i, more) {
   const L = S.live, [item] = L.items.splice(i, 1), nx = L.items[i], cut = !!nx?.tg?.link && !item.tg?.link; if (cut) nx.tg = {...nx.tg, link: false};
-  (L.removed ||= []).push({at: i, item, ...(cut ? {cut: 1} : {}), ...(more || {})});
+  // La liste reste dans l'ordre de la séance : chaque bloc retiré garde sa place, « Remettre » est écrit juste là.
+  const R = L.removed ||= [], q = R.findIndex(x => x.at > i), n = q < 0 ? R.length : q; R.splice(n, 0, {at: i, item, ...(cut ? {cut: 1} : {}), ...(more || {})}); for (const x of R.slice(n + 1)) x.at--; return n;
 }
-function liveIn(r) { const L = S.live, i = Math.min(r.at, L.items.length), nx = L.items[i]; L.items.splice(i, 0, r.item); if (r.cut && nx?.tg?.link === false) nx.tg = {...nx.tg, link: true}; }
+function liveIn(r, after) { const L = S.live, i = Math.min(r.at, L.items.length), nx = L.items[i]; L.items.splice(i, 0, r.item); if (r.cut && nx?.tg?.link === false) nx.tg = {...nx.tg, link: true}; for (const x of after || []) x.at++; return i; }
+/* Oscar, le 26 décembre : « si j'ai supprimé un bloc, je puisse le rajouter facilement ». La ligne du bloc retiré reste à sa place
+   jusqu'à la fin de la séance ; remis, il retrouve ses séries cochées. */
+function liveRmName(it) { const A = liveRows(it), n = A.filter(x => x.done).length, d = it.reps?.[0]?.dist; return [d ? `${A.length} × ${d} m` : '', n ? `${n} déjà faite${n > 1 ? 's' : ''}` : ''].filter(Boolean).join(' · ') || 'Retiré'; }
+function liveRms(a, b) { return (S.live?.removed || []).map((r, n) => r.at >= a && r.at < b ? `<div class="rmline" data-rmn="${n}"><span><b>${esc(exOf(r.item.ex).n)}</b><small>${esc(liveRmName(r.item))}</small></span><button type="button" class="chip" data-tlback="${n}">Remettre</button></div>` : '').join(''); }
+// Retiré ou remis : la ligne (ou le bloc) reste sous les yeux.
+function liveSee(sel) { const sc = $('#pane-scroll'), el = document.querySelector('#pane-body ' + sel); if (!sc || !el) return; const r = el.getBoundingClientRect(), s = sc.getBoundingClientRect(); if (r.top < s.top + 70 || r.top > s.bottom - 120) sc.scrollTop += r.top - s.top - Math.min(220, s.height * .3); if (!oneCalm()) el.animate([{opacity: 0, transform: 'scale(.97)'}, {opacity: 1, transform: 'none'}], {duration: 280, easing: 'cubic-bezier(.32,.72,0,1)'}); }
+/* Une séance abandonnée avec des séries faites : gardée jusqu'au soir, « Reprendre » la remet comme elle était. */
+var BIN_K = 'trf-live-bin';
+function binPut() { try { const L = S.live; if (L?.items?.some(it => liveRows(it).some(x => x.done))) localStorage.setItem(BIN_K, JSON.stringify({t: Date.now(), L})); } catch (e) {} }
+function binGet() { try { const b = JSON.parse(localStorage.getItem(BIN_K) || 'null'); return b?.L?.date === TODAY && !S.live && !S.logs?.[b.L.id] ? b : null; } catch (e) { return null; } }
+function binDrop() { try { localStorage.removeItem(BIN_K); } catch (e) {} }
+function binLine(kd) { const b = binGet(); if (!b || kd && b.L.kind !== kd) return ''; const A = b.L.items.flatMap(liveRows), n = A.filter(x => x.done).length; return `<div class="rmline bin"><span><b>Séance abandonnée</b><small>${n} série${n > 1 ? 's' : ''} sur ${A.length}</small></span><button type="button" class="chip" data-tbin="1">Reprendre</button></div>`; }
 // La charge proposée d'un exercice de la séance : son programme, son max, la dernière fois, la forme du jour.
 const liveSug = it => it?.sets ? suggest({...(it.tg || {}), ex: it.ex, u: it.u}, formF(it)) : null;
 // Les séries pas encore faites, et pas écrites par lui, reprennent la charge proposée.
