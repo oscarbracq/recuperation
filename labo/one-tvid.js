@@ -2,7 +2,7 @@
    La page Vidéo de TNR Athletics 2 (labo/boites/b-video.js et b-veng.js, décembre 2026), recopiée ici pour que chaque appli
    évolue de son côté. Elle vit dans son propre cadre (shadow DOM) : son style ne touche pas l'appli, et l'inverse non plus.
    Mêmes vidéos qu'avant : la liste settings/app.videos, les fichiers dans la base du téléphone 'tnr-videos'. Rien n'est envoyé.
-   TV.add('run' | 'lift') : choisir une vidéo ; TV.open(id) : la revoir ; TV.list, TV.speed… : pour la page Tests. */
+   TV.add('run' | 'lift', partie) : choisir une vidéo ; TV.take(fichier, …) : une vidéo déjà reçue ; TV.open(id) : la revoir ; TV.list, TV.speed… : pour la page Tests. */
 const TV = (() => {
 'use strict';
 /* ---------- les petites fonctions attendues par la page, branchées sur l'appli ---------- */
@@ -248,6 +248,15 @@ async function vdbPut(id, val) { const d = await vdb(); return new Promise((ok, 
 const vdbRead = (d, id) => new Promise(ok => { const r = d.transaction('v').objectStore('v').get(id); r.onsuccess = () => ok(r.result || null); r.onerror = () => ok(null); });
 async function vdbGet(id) { const m = await vdbRead(await vdb(), id); if (m || !VESSAI) return m; try { return await vdbRead(await vdbReal(), id); } catch (e) { return null; } }
 async function vdbDel(id) { const d = await vdb(); return new Promise(ok => { const t = d.transaction('v', 'readwrite'); t.objectStore('v').delete(id); t.oncomplete = ok; t.onerror = ok; }); }
+// v241 : l'heure exacte de chaque image, écrite dans le fichier. Un téléphone ne filme pas à intervalles réguliers (de 13 à 34 ms entre deux images à « 60 par seconde ») :
+// sans elle, un contact ou une vitesse se trompe d'une image. X : {ts, mts, st, ct, el} = les tables du fichier ; rend les heures en secondes, ou null.
+function vidPts(X) {
+  if (!X.ts || !X.st?.length) return null; const n = X.st.reduce((a, x) => a + x[0], 0); if (n < 4 || n > 40000) return null;
+  const p = new Array(n); let k = 0, t = 0; for (const [q, d] of X.st) for (let i = 0; i < q; i++) { p[k++] = t; t += d; }
+  k = 0; for (const [q, o] of X.ct || []) for (let i = 0; i < q && k < n; i++) p[k++] += o;
+  let s0 = null, vide = 0; for (const [d, m] of X.el || []) { if (m === -1) { if (s0 == null) vide += d / (X.mts || 1000); } else if (s0 == null) s0 = m; else return null; }
+  const L = p.sort((a, b) => a - b).map(x => (x - (s0 || 0)) / X.ts + vide).filter(x => x > -1e-4); return L.length > 3 && L.every((x, i) => !i || x >= L[i - 1]) ? L : null;
+}
 async function vidMeta(f) {
   const out = {}, N = f.size, s4 = (d, p) => String.fromCharCode(d.getUint8(p), d.getUint8(p + 1), d.getUint8(p + 2), d.getUint8(p + 3));
   const kids = (d, a, b, cb) => { let p = a; while (p + 8 <= b) { let sz = d.getUint32(p), hs = 8; const ty = s4(d, p + 4); if (sz === 1) { sz = Number(d.getBigUint64(p + 8)); hs = 16; } else if (sz === 0) sz = b - p; if (sz < 8 || p + sz > b) break; cb(ty, p + hs, p + sz, p); p += sz; } };
@@ -265,15 +274,17 @@ async function vidMeta(f) {
         else if (t2 === 'ilst') kids(moov, c, e, (t3, c3, e3, p3) => { const name = keys[moov.getUint32(p3 + 4) - 1];
           if (name === 'com.android.capture.fps') kids(moov, c3, e3, (t4, c4) => { if (t4 === 'data') { const typ = moov.getUint32(c4) & 0xffffff, val = typ === 23 ? moov.getFloat32(c4 + 8) : typ === 24 ? moov.getFloat64(c4 + 8) : NaN; if (val > 0) out.capFps = Math.round(val); } }); }); }); };
     kids(moov, 0, moov.byteLength, (ty, a, b) => {
-      if (ty === 'mvhd') { const v = moov.getUint8(a), ct = v ? Number(moov.getBigUint64(a + 4)) : moov.getUint32(a + 4), ms = (ct - 2082844800) * 1000; if (ct && ms > Date.UTC(2005, 0, 1) && ms < Date.now() + 864e5) out.taken = ms; }
-      if (ty === 'trak') { let vide = false, ts = 0, du = 0, n = 0, sd = 0;
+      if (ty === 'mvhd') { out.mts = moov.getUint32(a + (moov.getUint8(a) ? 20 : 12)); const v = moov.getUint8(a), ct = v ? Number(moov.getBigUint64(a + 4)) : moov.getUint32(a + 4), ms = (ct - 2082844800) * 1000; if (ct && ms > Date.UTC(2005, 0, 1) && ms < Date.now() + 864e5) out.taken = ms; }
+      if (ty === 'trak') { let vide = false, ts = 0, du = 0, n = 0, sd = 0; const TB = {st: [], ct: [], el: []};
         const walk = (a2, b2) => kids(moov, a2, b2, (t2, c, e) => {
-          if (['mdia', 'minf', 'stbl'].includes(t2)) walk(c, e);
+          if (['mdia', 'minf', 'stbl', 'edts'].includes(t2)) walk(c, e);
+          else if (t2 === 'ctts') { const k = moov.getUint32(c + 4); for (let i = 0; i < k; i++) TB.ct.push([moov.getUint32(c + 8 + i * 8), moov.getInt32(c + 12 + i * 8)]); }
+          else if (t2 === 'elst') { const v = moov.getUint8(c), k = moov.getUint32(c + 4); for (let i = 0; i < k; i++) TB.el.push(v ? [Number(moov.getBigUint64(c + 8 + i * 20)), Number(moov.getBigInt64(c + 16 + i * 20))] : [moov.getUint32(c + 8 + i * 12), moov.getInt32(c + 12 + i * 12)]); }
           else if (t2 === 'hdlr') vide = s4(moov, c + 8) === 'vide';
           else if (t2 === 'mdhd') { const v = moov.getUint8(c); ts = moov.getUint32(c + (v ? 20 : 12)); du = v ? Number(moov.getBigUint64(c + 24)) : moov.getUint32(c + 16); }
-          else if (t2 === 'stts') { const k = moov.getUint32(c + 4); for (let i = 0; i < k; i++) { const q = moov.getUint32(c + 8 + i * 8); n += q; sd += q * moov.getUint32(c + 12 + i * 8); } } });
+          else if (t2 === 'stts') { const k = moov.getUint32(c + 4); for (let i = 0; i < k; i++) { const q = moov.getUint32(c + 8 + i * 8); n += q; sd += q * moov.getUint32(c + 12 + i * 8); TB.st.push([q, moov.getUint32(c + 12 + i * 8)]); } } });
         // v222 : la durée des images elles-mêmes (stts), pas celle de la piste (mdhd, qui compte aussi un décalage de début) : 30 et non 29.
-        walk(a, b); if (vide && ts && (sd || du) && n) out.fps = Math.round(n / ((sd || du) / ts)); }
+        walk(a, b); if (vide && ts && (sd || du) && n) { out.fps = Math.round(n / ((sd || du) / ts)); out.pts = vidPts({...TB, ts, mts: out.mts}); } }
       if (ty === 'meta') meta(a, b);
       if (ty === 'udta') kids(moov, a, b, (t2, c, e) => { if (t2 === 'meta') meta(c, e); });
     });
@@ -289,7 +300,7 @@ const LIFT_EX = [['squat', 'Squat complet'], ['halfsquat', 'Demi-squat'], ['fron
 const RUN_PH = [['auto', 'Je ne sais pas'], ['depart', 'Départ, blocs'], ['acc', 'Accélération'], ['vmax', 'Vitesse max'], ['fin', 'Fin de course']];
 const vKind = v => v?.kind || 'run';
 const K_AXE = {ank: 'contact', hipx: 'releve', rk: 'freq', arm: 'relache', elb: 'relache', ct: 'contact', td: 'contact', shin: 'contact', knee: 'contact', fq: 'freq', sep: 'freq', thigh: 'freq', rise: 'releve', trunk1: 'releve', head: 'tete', heel: 'talons', set: 'ligne', trunk: 'relache'};
-const AXE_CUE = {contact: 'Pied sous la hanche', freq: 'Genou devant, vite', releve: 'Pousse le sol derrière toi', tete: 'Regarde le sol à 3 m', talons: 'Genou devant, pied bas', relache: 'Visage mou, épaules basses', ligne: 'Épaules sur les mains', fv: 'Vite, pas fort'};
+const AXE_CUE = {contact: 'Frappe le sol sous toi', freq: 'Le plus de pas possible', releve: 'Pousse longtemps derrière toi', tete: 'Regarde le sol à 3 m', talons: 'Rase le sol au départ', relache: 'Vite et relâché', ligne: 'Épaules sur la ligne', fv: 'Vite, pas fort'};
 const anDg = r => r * 180 / Math.PI;
 const anVA = (dx, up) => anDg(Math.atan2(dx, up));
 const anA3 = (a, b, c) => { const ux = a[0] - b[0], uy = a[1] - b[1], wx = c[0] - b[0], wy = c[1] - b[1], n = Math.hypot(ux, uy) * Math.hypot(wx, wy); return n ? anDg(Math.acos(Math.max(-1, Math.min(1, (ux * wx + uy * wy) / n)))) : NaN; };
@@ -375,19 +386,27 @@ async function anaPose(id, onp) {
   const v = vids().find(x => x.id === id), blob = await vdbGet(id); if (!v || !blob) throw new Error('La vidéo n\'est pas sur cet appareil.');
   let lm = await (typeof rcPoseMany === 'function' ? rcPoseMany() : rcPoseHeavy()); if (!lm) throw new Error('Le bonhomme ne se charge pas (connexion ?).');
   const el = anVidEl(blob), url = el.src;
-  let W = 1, H = 1, T = [], C = [], step = 0, step2 = 0, a = 0, b = 0, fps = 30;
+  let W = 1, H = 1, T = [], C = [], step = 0, step2 = 0, a = 0, b = 0, fps = 30, exact = 0;
   try {
   await new Promise((ok, ko) => { el.onloadeddata = ok; el.onerror = () => ko(new Error('Vidéo illisible')); setTimeout(ok, 6000); });
   const m = v.m || {}, D = el.duration || 0, mk = m.t0 != null && m.t1 > m.t0; a = mk ? Math.max(0, m.t0 - .3) : 0; b = mk ? Math.min(D, m.t1 + .3) : D;
   fps = +v.fps || 30; step = Math.max(1 / fps, (b - a) / 1800); step2 = Math.max(2 * step, D / 700); W = el.videoWidth || 1; H = el.videoHeight || 1;
-  for (let t = 0; t < a - 1e-6; t += step2) T.push(t);
-  for (let t = a; t <= b + 1e-6; t += step) T.push(t);
-  for (let t = b + step2; t < D - 1e-3; t += step2) T.push(t);
+  // v241 : l'heure exacte de chaque image si le fichier la donne ; chaque image est lue une seule fois, au milieu de son affichage (au bord, le navigateur peut montrer la précédente).
+  const X = await vidMeta(blob).then(m => m.pts).catch(() => null), SK = [];
+  if (X?.length > 5 && Math.abs(X.at(-1) - D) < Math.max(.3, .1 * D)) {
+    const ds = X.slice(1).map((x, i) => x - X[i]).sort((p, q) => p - q), md = ds[ds.length >> 1] || 1 / fps, eps = Math.min(.002, .25 * md), In = X.filter(x => x >= a - 1e-4 && x <= b + 1e-4).length, e = Math.max(1, Math.ceil(In / 1800)); exact = 1; step = md * e; step2 = Math.max(2 * step, D / 700);
+    let last = -9, c = 0; X.forEach((x, i) => { const inn = x >= a - 1e-4 && x <= b + 1e-4; if (inn ? c++ % e : x - last < step2 - 1e-4) return; const nx = X[i + 1] ?? x + md; if (nx - x < 1e-4) return; last = x; T.push(x + eps); SK.push(x + .5 * Math.min(nx - x, .1)); });
+  } else {
+    for (let t = 0; t < a - 1e-6; t += step2) T.push(t);
+    for (let t = a; t <= b + 1e-6; t += step) T.push(t);
+    for (let t = b + step2; t < D - 1e-3; t += step2) T.push(t);
+    for (const t of T) SK.push(t + .4 / fps); T = T.map(t => t + Math.min(.002, .25 / fps));
+  }
   const zoom = vKind(v) === 'run' && !bx0(v) ? await anaZoom(el, a, b, +v.slow || 1, W, H, v.pick || null, q => onp?.(q * .1)).catch(() => null) : null, zN = 640, zc = zoom ? document.createElement('canvas') : null, zg = zc ? (zc.width = zc.height = zN, zc.getContext('2d')) : null;
   if (zoom) lm = await rcPoseHeavy() || lm; const p0 = zoom || vKind(v) === 'run' ? .1 : 0;
   for (let k = 0; k < T.length; k++) { const t = T[k], z = zoom ? zoom(t) : null;
     if (zoom && !z) { C.push([]); onp?.(p0 + (1 - p0) * k / Math.max(1, T.length - 1)); continue; }
-    await anSeek(el, Math.min(t, D - .001));
+    await anSeek(el, Math.min(SK[k], D - .001));
     ANA.ts = Math.max(performance.now(), ANA.ts + 1);
     if (z) { zg.fillStyle = '#000'; zg.fillRect(0, 0, zN, zN); zg.drawImage(el, z.x, z.y, z.s, z.s, 0, 0, zN, zN); }
     let r = null; try { r = lm.detectForVideo(z ? zc : el, ANA.ts); } catch (e) {}
@@ -397,7 +416,7 @@ async function anaPose(id, onp) {
   } finally { URL.revokeObjectURL(url); el.remove(); }
   const bx = v.box, at0 = t0 => T.reduce((bi, t, k) => Math.abs(t - t0) < Math.abs(T[bi] - t0) ? k : bi, 0), sb = bx ? {i: at0(bx.t), x0: bx.x0 * W, y0: bx.y0 * H, x1: bx.x1 * W, y1: bx.y1 * H} : v.pick ? {i: at0(v.pick.t), px: v.pick.x * W, py: v.pick.y * H} : null;
   const C2 = C.map(L => L.map(x => x.p)), S1 = anaPick(C2, W, H, sb, vKind(v) === 'run'), F = T.map((t, k) => { const j = S1[k] ? C2[k].indexOf(S1[k]) : -1; return {t, p: S1[k], w: j >= 0 ? C[k][j].w : null}; });
-  const P = {W, H, step, step2, wa: a, wb: b, fps, F, v: 3}; await vdbPut('p:' + id, P); ANA.cache[id] = P; return P;
+  const P = {W, H, step, step2, wa: a, wb: b, fps, F, v: 3, ...(exact ? {x: 1} : {})}; await vdbPut('p:' + id, P); ANA.cache[id] = P; return P;
 }
 function anaSmooth(F) {
   const n = F.length, out = F.map(f => f.p ? f.p.map(q => q.slice()) : null);
@@ -417,9 +436,10 @@ const anRow = (k, n, val, txt, lvl, ref) => lvl ? {k, n, v: val, txt, lvl, ref, 
 /* v237 : le départ. Prêt = le dernier moment immobile, une main au sol ; mouvement = la première image où le corps part ; sortie = le pied avant
    quitte sa place (fin de la poussée). Avant, « prêt » était cherché seulement dans le premier tiers de la vidéo, avec les mains sous les genoux :
    à genoux, ou dans les premiers appuis, l'appli croyait voir la position prêt, et les petits pas d'avant comptaient comme des appuis. */
-function anaGo(L, ok, leg, dtr, dir, L0 = L) {
+function anaGo(L, ok, leg, dtr, dir, L0 = L, raw = null) {
   const n = L.length, ft = (i, s) => anMid(L[i][AN_SIDE[s].heel], L[i][AN_SIDE[s].toe]), hp = i => anMid(L[i][23], L[i][24]), sh = i => anMid(L[i][11], L[i][12]);
-  const hand = i => ok[i] && Math.max(L[i][15][1], L[i][16][1]) > Math.max(ft(i, 'G')[1], ft(i, 'D')[1]) - .22 * leg;
+  // v241 : regardée aussi sur l'image brute : à 30 images par seconde, le lissage efface une main qui vient de quitter le sol.
+  const onG = p => Math.max(p[15][1], p[16][1]) > Math.max(anMid(p[AN_SIDE.G.heel], p[AN_SIDE.G.toe])[1], anMid(p[AN_SIDE.D.heel], p[AN_SIDE.D.toe])[1]) - .22 * leg, hand = i => ok[i] && (onG(L[i]) || !!raw?.[i]?.p && onG(raw[i].p));
   // Les moments où une main est au sol (un trou de 2 images accepté). Un moment très court ne compte que si la vidéo commence là :
   // plus tard, c'est le bonhomme qui se trompe (athlète coupé par le bord de l'image).
   const HR = []; let run = null; for (let i = 0; i < n; i++) if (hand(i)) { if (run && i - run[1] <= 3) { run[1] = i; run[2]++; } else HR.push(run = [i, i, 1]); }
@@ -451,6 +471,170 @@ function anaStay(P, leg, dir, dtr) {
   for (const s of ['G', 'D']) { const on = X[s].map((x, i) => { if (!num(x)) return false; const a = Math.max(0, i - kv), c = Math.min(n - 1, i + kv), v = (X[s][c] - X[s][a]) / ((c - a) * dtr); return Y[s][i] - b * x > G[Math.min(G.length - 1, Math.round(i / st))] - .1 && !(v > .6); });
     for (let i = 0; i < n; i++) if (on[i]) { let j = i; for (let k = i + 1; k < n && k - j <= gap + 1; k++) if (on[k]) j = k; if (i > 1 && j < n - 2 && (j - i + 1) * dtr > .06) C.push({s, a: i, b: j}); i = j; } }
   return C;
+}
+/* v241 : le cycle reconstruit. En course, chaque foulée ressemble à la précédente et la jambe droite refait ce que la gauche a fait un demi-tour plus tôt.
+   On superpose donc toutes les foulées de la vidéo sur un seul tour : 40 images à 30 par seconde donnent 80 points sur ce tour, au lieu de 13.
+   Chaque angle devient une courbe continue (série de Fourier, Skejø 2021 : 5 paires suffisent à 0,5° près), ajustée au mieux : un point mal vu compte peu,
+   une valeur impossible est écartée, et on sait à combien de degrés près on lit. */
+// Pour chaque courbe : l'erreur d'une lecture, puis la taille habituelle de chaque harmonique (degrés, ou longueurs de jambe).
+const CYC_S = {
+  th: [2.5, [40, 50, 14, 8, 5, 3, 2, 1.2, .8]], sh: [3, [60, 60, 30, 16, 9, 5, 3.5, 2.5, 1.6]], ft: [5, [70, 60, 35, 20, 12, 8, 6, 4, 3]], ua: [4, [40, 50, 12, 6, 4, 2.5]], fa: [6, [90, 50, 16, 9, 5, 3]],
+  hx: [.018, [.4, .7, .22, .11, .06, .035, .022, .014, .01]], hy: [.018, [1, .3, .2, .11, .06, .035, .022, .014, .01]], tx: [.02, [.5, .7, .22, .11, .06, .035, .022, .014, .01]], ty: [.02, [1, .3, .2, .11, .06, .035, .022, .014, .01]]};
+// Résout (A + pénalité) x = b et rend aussi l'inverse (l'incertitude).
+function cycSolve(A, b) {
+  const n = b.length, L = Array.from({length: n}, () => new Float64Array(n));
+  for (let i = 0; i < n; i++) for (let j = 0; j <= i; j++) { let s = A[i][j]; for (let k = 0; k < j; k++) s -= L[i][k] * L[j][k]; if (i === j) { if (!(s > 0)) return null; L[i][i] = Math.sqrt(s); } else L[i][j] = s / L[j][j]; }
+  const sv = v => { const y = new Float64Array(n); for (let i = 0; i < n; i++) { let s = v[i]; for (let k = 0; k < i; k++) s -= L[i][k] * y[k]; y[i] = s / L[i][i]; } for (let i = n - 1; i >= 0; i--) { let s = y[i]; for (let k = i + 1; k < n; k++) s -= L[k][i] * y[k]; y[i] = s / L[i][i]; } return y; };
+  return {x: sv(b), inv: () => { const M = []; for (let i = 0; i < n; i++) { const e = new Float64Array(n); e[i] = 1; M.push(sv(e)); } return M; }};
+}
+// Moindres carrés avec tailles attendues ; les points trop loin de la courbe comptent de moins en moins (5 tours).
+function cycFit(X, y, w0, pr, sg, tours = 5) {
+  const n = y.length, p = pr.length; let w = Float64Array.from(w0), S = null, s2 = 1;
+  for (let it = 0; it < tours; it++) {
+    const A = Array.from({length: p}, () => new Float64Array(p)), b = new Float64Array(p);
+    for (let i = 0; i < n; i++) { const q = w[i]; if (!(q > 0)) continue; const x = X[i]; for (let a = 0; a < p; a++) { const z = q * x[a]; if (!z) continue; b[a] += z * y[i]; for (let c = 0; c <= a; c++) A[a][c] += z * x[c]; } }
+    for (let a = 0; a < p; a++) { A[a][a] += 1 / (pr[a] * pr[a]); for (let c = 0; c < a; c++) A[c][a] = A[a][c]; }
+    S = cycSolve(A, b); if (!S) return null;
+    const R = []; for (let i = 0; i < n; i++) { let s = 0; for (let a = 0; a < p; a++) s += X[i][a] * S.x[a]; R.push(y[i] - s); }
+    const Z = R.map((r, i) => w0[i] > 0 ? Math.abs(r) * Math.sqrt(w0[i]) : NaN).filter(Number.isFinite), m = Math.max(.6, 1.4826 * anMed(Z)); s2 = m * m;
+    w = w0.map((q, i) => { const z = Math.abs(R[i]) * Math.sqrt(q) / m; return z < 1.6 ? q : q * 1.6 / z / (z > 4 ? z - 3 : 1); }); S.R = R; }
+  S.w = w; S.s2 = Math.max(1, s2); S.V = S.inv(); return S;
+}
+/* Ce que CE pas a de différent des autres. Autour de la courbe commune, l'écart d'une lecture mélange l'erreur du bonhomme (elle change au hasard d'une image à l'autre)
+   et la vraie différence de ce pas (elle dure plusieurs images). Deux écarts voisins qui se ressemblent = une vraie différence : la vidéo dit donc elle-même combien
+   on peut en garder. Presque rien à 30 images/s si les foulées sont régulières, presque tout au ralenti. */
+const CYC_W = .11, cycK = d => { const r = Math.abs(d) / CYC_W; return r < 1 ? (1 - r) ** 4 * (4 * r + 1) : 0; };
+function cycRest(T, R, w, s2, v0, dt, gr) {
+  const n = T.length; let a = 0, q = 0, m = 0; for (let k = 1; k < n; k++) { const d = T[k] - T[k - 1]; if (d > 1.6 * dt) continue; const z = Math.min(w[k], w[k - 1]); a += z * R[k] * R[k - 1]; q += z; m++; }
+  const v = clamp((m * (q ? a / q / cycK(dt) : 0) + 25 * v0) / (m + 25), .15 * v0, gr * v0), N = i => w[i] > 0 ? s2 / w[i] : 1e6;
+  const B = Math.min(n - 1, Math.ceil(CYC_W / dt)), L = Array.from({length: n}, () => new Float64Array(B + 1)); // matrice en bande : L[i][j] = colonne i − B + j
+  for (let i = 0; i < n; i++) for (let j = Math.max(0, i - B); j <= i; j++) { let s = v * cycK(T[i] - T[j]) + (i === j ? N(i) : 0); for (let k = Math.max(0, i - B, j - B); k < j; k++) s -= L[i][k - i + B] * L[j][k - j + B]; L[i][j - i + B] = i === j ? Math.sqrt(Math.max(1e-12, s)) : s / L[j][B]; }
+  const y = new Float64Array(n); for (let i = 0; i < n; i++) { let s = R[i]; for (let k = Math.max(0, i - B); k < i; k++) s -= L[i][k - i + B] * y[k]; y[i] = s / L[i][B]; }
+  for (let i = n - 1; i >= 0; i--) { let s = y[i]; for (let k = i + 1; k <= Math.min(n - 1, i + B); k++) s -= L[k][i - k + B] * y[k]; y[i] = s / L[i][B]; }
+  const lo = t => { let a = 0, b = n; while (a < b) { const c = (a + b) >> 1; if (T[c] < t - CYC_W) a = c + 1; else b = c; } return a; };
+  return {v, at: t => { let s = 0; for (let k = lo(t); k < n && T[k] < t + CYC_W; k++) s += cycK(T[k] - t) * y[k]; return s * v; }, sd: t => { let s = 0; for (let k = lo(t); k < n && T[k] < t + CYC_W; k++) s += cycK(T[k] - t) ** 2 / N(k); return Math.sqrt(v / (1 + v * s)); }};
+}
+/* L'horloge abîmée. Une vidéo convertie (envoyée par une messagerie, reprise sur un réseau) garde ses images mais pas leur heure : elles sont rangées à intervalles
+   réguliers alors qu'elles ne l'étaient pas. Le corps, lui, avance sans à-coups : une image où il a « sauté » trop loin a été prise plus tard qu'écrit. X : le milieu du
+   corps, en jambes. Une vraie accélération dure plusieurs images ; une heure fausse saute d'une image à l'autre : c'est ce saut qu'on mesure (j). Corrige T sur place
+   s'il dépasse 6 ms (au-dessous, c'est l'imprécision du bonhomme) et rend ce qui reste d'incertitude. */
+function cycClock(T, X, dt, f0) {
+  const n = T.length, a = T[0], hw = (T[n - 1] - a) / 2, s = X.slice().sort((p, q) => p - q); if (n < 14 || hw < .25 || s[Math.floor(.85 * n)] - s[Math.floor(.15 * n)] < 1) return 0;
+  const R = T.map(t => { const u = (t - a) / hw - 1, z = 2 * Math.PI * (f0 || 2.1) * (t - a); return [1, u, u * u, u ** 3, u ** 4, u ** 5, Math.cos(2 * z), Math.sin(2 * z), Math.cos(z), Math.sin(z)]; }), S = cycFit(R, X, X.map(() => 1 / .015 ** 2), [40, 40, 10, 5, 2, 1, .06, .06, .06, .06], 1); if (!S) return 0;
+  const v = R.map(([, u]) => (S.x[1] + 2 * u * S.x[2] + 3 * u * u * S.x[3] + 4 * u ** 3 * S.x[4] + 5 * u ** 4 * S.x[5]) / hw), e = S.R.map((r, k) => v[k] > 1.5 ? r / v[k] : NaN), g = e.filter(Number.isFinite); if (g.length < .7 * n) return 0;
+  const j = 1.21 * anMed(e.map((x, k) => Math.abs(x - (e[k - 1] + e[k + 1]) / 2)).filter(Number.isFinite)); if (!(j > .006)) return 0; const w = 1 - (.003 / j) ** 2, m = .75 * dt;
+  for (let k = 0; k < n; k++) if (Number.isFinite(e[k])) T[k] += clamp(e[k] * w, -m, m); for (let k = 1; k < n; k++) if (T[k] < T[k - 1] + .15 * dt) T[k] = T[k - 1] + .15 * dt; return .004;
+}
+/* P : les points ; o : {slow, dir, leg, acc (départ ou accélération), f0 (foulées par seconde si on les connaît)}. Rend les courbes, ou null si la vidéo ne s'y prête pas. */
+function anaCyc(P, o) {
+  const F = P.F, slow = o.slow || 1, dir = o.dir || 1, leg = o.leg, I = []; F.forEach((f, i) => { const t = f.t / slow; if (f.p && !(t < o.lo) && !(t > o.hi)) I.push(i); }); if (I.length < 12 || !(leg > 0)) return null;
+  const T = I.map(i => F[i].t / slow), n = I.length, pt = (k, j) => F[I[k]].p[j], C = (k, a, b) => anMid(pt(k, a), pt(k, b)), tj = cycClock(T, I.map((i, k) => (C(k, 11, 12)[0] + C(k, 23, 24)[0]) / 2 * dir / leg), P.step / slow, o.f0);
+  const t0 = T[0], t1 = T[n - 1], tc = (t0 + t1) / 2, hw = (t1 - t0) / 2; if (hw < .25) return null;
+  const vis = (k, L) => Math.min(...L.map(j => pt(k, j)[2] ?? 1)), nx = 2 * Math.PI;
+  const seg = (a, b) => anDg(Math.atan2((b[0] - a[0]) * dir, b[1] - a[1]));
+  // Les lectures, image par image et jambe par jambe.
+  const Y = {}; for (const c in CYC_S) Y[c] = {G: [], D: []}; const W = {}; for (const c in CYC_S) W[c] = {G: [], D: []};
+  for (let k = 0; k < n; k++) { const H = C(k, 23, 24); for (const s of ['G', 'D']) { const J = AN_SIDE[s], q = j => pt(k, j), v = (...L) => { const x = clamp(vis(k, L), 0, 1); return (.15 + .85 * x * x) ** 2; };
+      const add = (c, y, w) => { Y[c][s].push(y); W[c][s].push(w / CYC_S[c][0] ** 2); };
+      add('th', seg(q(J.hip), q(J.knee)), v(J.hip, J.knee)); add('sh', seg(q(J.knee), q(J.ank)), v(J.knee, J.ank)); add('ft', seg(q(J.ank), q(J.toe)), v(J.ank, J.toe)); add('ua', seg(q(J.sh), q(J.el)), v(J.sh, J.el)); add('fa', seg(q(J.el), q(J.wr)), v(J.el, J.wr));
+      add('hx', (q(J.heel)[0] - H[0]) * dir / leg, v(J.heel, J.ank)); add('hy', (q(J.heel)[1] - H[1]) / leg, v(J.heel, J.ank)); add('tx', (q(J.toe)[0] - H[0]) * dir / leg, v(J.toe, J.ank)); add('ty', (q(J.toe)[1] - H[1]) / leg, v(J.toe, J.ank)); } }
+  // 1. Le rythme : l'écart entre les deux cuisses est presque une sinusoïde. On cherche la fréquence (et son changement) qui la décrit le mieux.
+  const st = Math.max(1, Math.floor(n / 160)), Z = []; for (let k = 0; k < n; k += st) { const z = Y.th.G[k] - Y.th.D[k]; Z.push([T[k] - tc, z, Math.min(W.th.G[k], W.th.D[k])]); }
+  const cost = (f, g) => { const X = Z.map(([u]) => { const a = nx * (f * u + .5 * f * g * u * u / hw); return [1, Math.cos(a), Math.sin(a), Math.cos(3 * a), Math.sin(3 * a)]; }), S = cycFit(X, Z.map(q => q[1]), Z.map(q => q[2]), [20, 90, 90, 15, 15], 1, 3); if (!S) return 1e9;
+    return S.R.reduce((a, r, i) => a + Math.min(400, r * r * Z[i][2]), 0) / Z.length + (g / (o.acc ? .35 : .08)) ** 2 * .05; };
+  let best = [1e9, 0, 0]; const f0 = o.f0, lo = f0 ? .8 * f0 : 1.05, hi = f0 ? 1.25 * f0 : 3.0; for (let f = lo; f <= hi; f += .04) for (const g of o.acc ? [0, .15, .3] : [0]) { const c = cost(f, g); if (c < best[0]) best = [c, f, g]; }
+  for (let d = .02, e = o.acc ? .08 : .03; d > .0004; d /= 2, e /= 2) { let mv = true, it = 0; while (mv && it++ < 12) { mv = false; for (const [a, b] of [[d, 0], [-d, 0], [0, e], [0, -e]]) { const c = cost(best[1] + a, best[2] + b); if (c < best[0]) { best = [c, best[1] + a, best[2] + b]; mv = true; } } } }
+  const f = best[1], g = best[2], ph = (t, s) => nx * (f * (t - tc) + .5 * f * g * (t - tc) ** 2 / hw) + (s === 'D' ? Math.PI : 0), dph = t => nx * f * (1 + g * (t - tc) / hw);
+  if ((t1 - t0) * f < 1.1) return null;
+  // 2. Les courbes. Les images manquent entre deux harmoniques trop hautes : on n'en garde pas plus que la vidéo ne peut en montrer.
+  const NS = 2 * n, cy = (t1 - t0) * f, H = c => Math.min(CYC_S[c][1].length - 1, Math.max(3, Math.floor(.22 * NS))), nt = o.acc ? 3 : 2;
+  const base = (t, s, h) => { const a = ph(t, s), u = (t - tc) / hw, d = s === 'G' ? .5 : -.5, r = [1]; const cs = [], sn = []; for (let q = 1; q <= h; q++) { cs.push(Math.cos(q * a)); sn.push(Math.sin(q * a)); r.push(cs[q - 1], sn[q - 1]); } r.push(u); for (let q = 0; q < nt; q++) r.push(u * cs[q], u * sn[q]); r.push(d); for (let q = 0; q < 2; q++) r.push(d * cs[q], d * sn[q]); return r; };
+  const prior = (c, h) => { const A = CYC_S[c][1], r = [A[0]]; for (let q = 1; q <= h; q++) r.push(A[q], A[q]); const k = o.acc ? .45 : .1; r.push((o.acc ? .5 : .12) * A[1]); for (let q = 1; q <= nt; q++) r.push(k * A[q], k * A[q]); r.push(.16 * A[1]); for (let q = 1; q <= 2; q++) r.push(.14 * A[q], .14 * A[q]); return r; };
+  const M = {}; for (const c in CYC_S) { const h = H(c), X = [], y = [], w = []; for (const s of ['G', 'D']) for (let k = 0; k < n; k++) { X.push(base(T[k], s, h)); y.push(Y[c][s][k]); w.push(W[c][s][k]); }
+    // Les angles font le tour (−180° = 180°) : on les ramène près du milieu, puis près de la courbe.
+    if (c.length === 2 && !/[xy]$/.test(c)) { const m = anMed(y); for (let i = 0; i < y.length; i++) y[i] -= 360 * Math.round((y[i] - m) / 360); }
+    let S = cycFit(X, y, w, prior(c, h), 1); if (!S) return null;
+    if (!/[xy]$/.test(c)) { let ch = 0; for (let i = 0; i < y.length; i++) { const z = Math.round(S.R[i] / 360); if (z) { y[i] -= 360 * z; ch = 1; } } if (ch) S = cycFit(X, y, w, prior(c, h), 1); }
+    M[c] = {S, h, y}; }
+  const dt = P.step / slow; for (const c in M) { const S = M[c].S, ft0 = /[xy]$/.test(c), v0 = (ft0 ? .012 : 2) ** 2, gr = ft0 ? 1 : 12; M[c].D = {G: cycRest(T, S.R.slice(0, n), S.w.slice(0, n), S.s2, v0, dt, gr), D: cycRest(T, S.R.slice(n), S.w.slice(n), S.s2, v0, dt, gr)}; }
+  const val = (c, t, s, raw) => { const x = base(t, s, M[c].h), b = M[c].S.x; let r = 0; for (let i = 0; i < x.length; i++) r += x[i] * b[i]; return raw ? r : r + M[c].D[s].at(t); };
+  const err = (c, t, s) => { const x = base(t, s, M[c].h), V = M[c].S.V; let r = 0; for (let i = 0; i < x.length; i++) { let q = 0; for (let j = 0; j < x.length; j++) q += V[i][j] * x[j]; r += x[i] * q; } return Math.hypot(Math.sqrt(Math.max(0, r) * M[c].S.s2), M[c].D[s].sd(t)); };
+  // Ce qui bouge deux fois par tour : la hanche dans l'image (la vitesse du pied par rapport au sol), le tronc, la tête.
+  const h2 = t => { const u = (t - tc) / hw, a = 2 * ph(t, 'G'); return [1, u, u * u, u * u * u, Math.cos(a), Math.sin(a), Math.cos(2 * a), Math.sin(2 * a), Math.cos(a / 2), Math.sin(a / 2)]; }, B2 = T.map(h2);
+  const two = (y, sg, pr) => cycFit(B2, y, y.map(() => 1 / sg ** 2), pr, 1), rd2 = (S, t) => h2(t).reduce((a, x, i) => a + x * S.x[i], 0);
+  const er2 = (S, t) => { const x = h2(t); let r = 0; for (let i = 0; i < x.length; i++) for (let j = 0; j < x.length; j++) r += x[i] * S.V[i][j] * x[j]; return Math.sqrt(Math.max(0, r) * S.s2); };
+  const pC = [30, 30, 6, 2, .06, .06, .02, .02, .03, .03], HX = two(I.map((i, k) => C(k, 23, 24)[0] * dir / leg), .02, pC), HY = two(I.map((i, k) => C(k, 23, 24)[1] / leg), .02, pC); if (!HX || !HY) return null;
+  const pA = [60, 25, 12, 5, 5, 5, 2, 2, 4, 4], tkR = I.map((i, k) => { const h = C(k, 23, 24), c = C(k, 11, 12); return anVA((c[0] - h[0]) * dir, h[1] - c[1]); }), TK = two(tkR, 1.5, pA);
+  const HD = two(I.map((i, k) => { const c = C(k, 11, 12), e = C(k, 7, 8); return anVA((e[0] - c[0]) * dir, c[1] - e[1]) - tkR[k]; }), 3, [40, 12, 6, 3, 5, 5, 2, 2, 4, 4]);
+  const hip = t => rd2(HX, t), hipY = t => rd2(HY, t), X = I.map((i, k) => C(k, 23, 24)[0]).sort((a, b) => a - b), moving = X[Math.floor(.85 * n)] - X[Math.floor(.15 * n)] > leg;
+  const wA = s => anMean(I.map((i, k) => clamp(vis(k, [AN_SIDE[s].sh, AN_SIDE[s].el]), .05, 1) ** 2));
+  const p0 = F[I[0] - 1]?.p, pre = s => p0 ? anDist(p0[AN_SIDE[s].toe], pt(0, AN_SIDE[s].toe)) / leg : 0;
+  const K = {pre: {G: pre('G'), D: pre('D')}, w: {G: wA('G'), D: wA('D')}, T, n, f, g, ph, dph, val, err, hip, hipY, M, t0, t1, tc, hw, cy, cost: best[0], dt, tj, slow, dir, leg, moving, trunk: t => rd2(TK, t), head: t => rd2(HD, t), eT: t => er2(TK, t), eH: t => er2(HD, t)};
+  // La vitesse du sol sous le coureur : celle de ses hanches (téléphone posé). Tapis, ou téléphone qui suit : le plus grand recul du talon sous le corps
+  // (mesuré à 1 % près sur deux vidéos).
+  const e = .004, d1 = (c, t, s) => (val(c, t + e, s) - val(c, t - e, s)) / 2 / e; if (!moving) K.vb = anMean(['G', 'D'].map(s => { const w = .5 / f, L = []; for (let t = tc - w; t < tc + w; t += .008) L.push(-(val('hx', t + .018, s, 1) - val('hx', t - .018, s, 1)) / .036); return Math.max(...L); }));
+  K.v = t => moving ? (hip(t + e) - hip(t - e)) / 2 / e : K.vb;
+  K.foot = (c, t, s) => Math.hypot(d1(c + 'x', t, s) + K.v(t), d1(c + 'y', t, s) + (hipY(t + e) - hipY(t - e)) / 2 / e);
+  return K;
+}
+/* L'appui autour de l'instant tm (jambe s) : le pied est posé tant que sa pointe ou son talon va à la vitesse du sol. V = la vitesse du coureur.
+   On trouve d'abord le moment où le pied va à moins de la moitié de V, puis on suit la pente de chaque bord : la pose est là où elle passe à 0,30 V,
+   le décollage à 0,35 V. Ces deux seuils donnent l'instant vu à l'œil, à ± 5 ms, sur deux vidéos très différentes filmées à 120 images/s. */
+function cycStance(K, s, tm, again) {
+  const T = 1 / (K.f * (1 + K.g * (tm - K.tc) / K.hw)), st = .002, a0 = Math.max(K.t0, tm - .4 * T), b0 = Math.min(K.t1, tm + .4 * T), V = K.v(tm); if (!(V > .5) || b0 - a0 < .1) return null;
+  const Q = []; for (let t = a0; t <= b0 + 1e-9; t += st) { const p = K.foot('t', t, s), h = K.foot('h', t, s); Q.push([t, Math.min(p, h) / V, p / V]); }
+  const n = Q.length, R = []; let r = null; for (let i = 0; i < n; i++) { if (Q[i][1] >= .5) continue; if (r && Q[i][0] - Q[r[1]][0] <= .025) r[1] = i; else R.push(r = [i, i]); } if (!R.length) return null;
+  // Un pied ne quitte pas le sol pour y revenir au même endroit en moins de 0,08 s : un trou si court, au même endroit, est un point mal vu.
+  const at = t => K.val('tx', t, s) + (K.moving ? K.hip(t) : K.vb * t); for (let i = 1; i < R.length; i++) { const u = Q[R[i - 1][1]][0], w = Q[R[i][0]][0]; if (w - u <= .08 && Math.abs(at(w) - at(u)) < .12) { R[i - 1][1] = R[i][1]; R.splice(i--, 1); } }
+  const sc = r => { const a = Q[r[0]][0], b = Q[r[1]][0]; return Math.min(b, tm + .12 * T) - Math.max(a, tm - .12 * T) + .2 * (b - a); }; r = R.sort((x, y) => sc(y) - sc(x))[0];
+  // Un bord : le passage à 0,5 V puis à 0,8 V en s'éloignant de l'appui ; la pente donne le passage au seuil.
+  const edge = (i, d, c, to) => { const go = z => { let k = i; while (k + d >= 0 && k + d < n && Q[k][c] < z) k += d; const w = Q[k], u = Q[k - d]; return w && w[c] >= z ? (u ? w[0] + (u[0] - w[0]) * clamp((w[c] - z) / (w[c] - u[c] || 1), 0, 1) : w[0]) : null; }, x = go(.5); if (x == null) return null; const y = go(.8), m = y == null ? .012 * d : clamp(y - x, -.03, .03); return x - m * (.5 - to) / .3; };
+  let q = r[1]; while (q > r[0] && Q[q][2] >= .5) q--; let a = edge(r[0], -1, 1, .3); const b = edge(q, 1, 2, .35);
+  // L'appui dépasse de la fenêtre (le premier repérage tombait à côté) : on se recentre sur lui, une fois.
+  if (!again && (a == null && a0 > K.t0 || b == null && b0 < K.t1)) { const z = cycStance(K, s, (Q[r[0]][0] + Q[r[1]][0]) / 2, 1); if (z && z.a != null && z.b != null) return z; }
+  // Le 1er appui d'un départ commence avec la course : le pied volait encore juste avant, la pose est donc là où commence le tour.
+  if (a == null && K.pre[s] > .12 && Q[r[0]][0] - K.t0 < .02) a = K.t0;
+  return a == null && b == null ? null : {a, b, T, V};
+}
+/* Relit chaque appui sur les courbes : pose, décollage, angles à ces deux instants, plus haut de la cuisse, retour de la jambe, bras. L : les appuis trouvés par
+   l'appli [{s, tm (milieu, en vraies secondes), ct}]. Rend la même liste, avec l'erreur attendue de chaque chiffre (e). */
+function cycRead(K, L) {
+  const flex = (t, s) => K.val('th', t, s) - K.val('sh', t, s), knee = (t, s) => 180 - Math.abs(flex(t, s)), D = (f, t) => (f(t + .004) - f(t - .004)) / .008, hyp = (...x) => Math.hypot(...x), other = s => s === 'G' ? 'D' : 'G';
+  const R = L.map(c => { const z = cycStance(K, c.s, c.tm); if (!z || (z.a == null && z.b == null)) return null; let {a, b} = z; const W = c.ct > .06 && c.ct < .4 ? c.ct : .28 * z.T; const cut = a == null ? 'a' : b == null ? 'b' : null; if (a == null) a = b - W; if (b == null) b = a + W; return b - a > .05 && b - a < .5 ? {s: c.s, a, b, T: z.T, V: z.V, cut} : null; });
+  const st = Math.hypot(Math.min(.006, .35 * K.dt + .0035), K.tj); // l'incertitude de l'instant : la lecture du pied, plus l'écart entre deux images
+  return R.map((c, k) => { if (!c) return null; const s = c.s, o = other(s), nx = R[k + 1], end = Math.min(K.t1, nx && nx.a - c.a < .8 * c.T ? nx.a : c.a + .5 * c.T);
+    const F = {shin: t => -K.val('sh', t, s), knee: t => knee(t, s), sep: t => Math.abs(K.val('th', t, s) - K.val('th', t, o)), trunk: K.trunk, head: K.head, ank: t => 180 - Math.abs(K.val('ft', t, s) - K.val('sh', t, s)), td: t => (K.val('hx', t, s) + K.val('tx', t, s)) / 2}, r = {}, e = {}, A = c.a, B = c.b;
+    for (const q in F) r[q] = F[q](A); r.hipx = -K.val('th', B, s);
+    const er = {shin: K.err('sh', A, s), knee: hyp(K.err('th', A, s), K.err('sh', A, s)), sep: hyp(K.err('th', A, s), K.err('th', A, o)), trunk: K.eT(A), head: K.eH(A), ank: hyp(K.err('ft', A, s), K.err('sh', A, s)), td: hyp(K.err('hx', A, s), K.err('tx', A, s)) / 2};
+    for (const q in F) e[q] = hyp(er[q], D(F[q], A) * st); e.hipx = hyp(K.err('th', B, s), D(t => K.val('th', t, s), B) * st); e.ct = 1.4 * st;
+    let tl = -90, tt = A, rk = 180, tr = A, hk = 180; for (let t = A; t <= end; t += .004) { const h = K.val('th', t, o), q = knee(t, o); if (h > tl) { tl = h; tt = t; } if (q < rk) { rk = q; tr = t; } if (t <= B && h < 10) hk = Math.min(hk, q); } Object.assign(r, {tl, rk, hk}); e.tl = K.err('th', tt, o); e.rk = e.hk = hyp(K.err('th', tr, o), K.err('sh', tr, o));
+    // Les bras : un aller-retour complet, chaque bras à part (avant, l'écart se prenait d'un bras à l'autre).
+    const t2 = Math.min(K.t1, Math.max(K.t0, A - .1 * c.T) + c.T), t1 = Math.max(K.t0, t2 - c.T), am = {}, el = []; for (const q of ['G', 'D']) { let x = -999, y = 999; for (let t = t1; t <= t2; t += .008) { const u = K.val('ua', t, q, 1); x = Math.max(x, u); y = Math.min(y, u); el.push(180 - Math.abs(K.val('fa', t, q) - K.val('ua', t, q))); } am[q] = x - y; }
+    const wg = K.w.G, wd = K.w.D; r.arm = (wg * am.G + wd * am.D) / (wg + wd); r.elb = anMed(el); e.arm = 1.4 * hyp(K.err('ua', tt, s), K.err('ua', tt, o)); e.elb = K.err('fa', A, s);
+    return {...c, r, e}; });
+}
+// Le même tour sert plusieurs fois pour une vidéo (les appuis se cherchent en deux passages) : on le garde tant que les points n'ont pas changé.
+const CYC_MEM = new WeakMap();
+function cycOf(P, o) {
+  const k = [o.slow, o.dir, Math.round(o.leg * 10), o.acc ? 1 : 0, o.f0?.toFixed(2), o.lo?.toFixed(2), o.hi?.toFixed(2), P.F.length].join('|'); let m = CYC_MEM.get(P.F); if (!m) CYC_MEM.set(P.F, m = {});
+  if (!(k in m)) { try { m[k] = anaCyc(P, o); } catch (e) { m[k] = null; } } return m[k];
+}
+/* Les appuis trouvés par l'appli, relus sur le tour reconstruit : S reçoit la pose, le contact et les angles exacts, avec leur erreur (e).
+   Rend la précision du contact en ms, ou null si la vidéo ne s'y prête pas (moins de 3 appuis, rythme introuvable, points trop faux) : l'ancien calcul reste. */
+function cycSteps(P, C, S, o) {
+  const n = S.length, slow = o.slow, dt = P.step / slow; if (n < 3) return null;
+  const mid = C.map((c, k) => (c.t0 != null ? c.t0 / slow : S[k].t - dt / 2) + S[k].ct / 2), gap = mid.slice(1).map((t, k) => t - mid[k]), g = gap.filter(d => d > .14 && d < .45), d = anMed(g); if (!(d > 0) || g.length < 2) return null;
+  const O = {slow, dir: o.dir, leg: o.leg, acc: o.acc, f0: .5 / d, lo: Math.max(o.from ?? -1, mid[0] - 1.2 * d), hi: mid.at(-1) + 1.2 * d}; let K = cycOf(P, O); if (!K) return null;
+  // Le rythme lu sur les cuisses est plus sûr que celui des premiers appuis trouvés : s'ils diffèrent, on refait le tour avec lui.
+  if (Math.abs(K.f / O.f0 - 1) > .02) K = cycOf(P, {...O, f0: K.f}) || K;
+  const q = c => Math.sqrt(K.M[c].S.s2) * CYC_S[c][0]; if (q('th') > 9 || q('sh') > 14) return null;
+  // Le modèle peut avoir échangé gauche et droite : la bonne jambe est celle qui est au sol à ce moment-là.
+  const fit = (s, t) => { const z = cycStance(K, s, t); if (!z || z.a == null && z.b == null) return 9; const m = z.a == null ? z.b - S[0].ct / 2 : z.b == null ? z.a + S[0].ct / 2 : (z.a + z.b) / 2; return Math.abs(m - t) / z.T; }, ot = s => s === 'G' ? 'D' : 'G';
+  const M = C.map((c, k) => [fit(c.s, mid[k]), fit(ot(c.s), mid[k])]), sum = j => M.reduce((a, m) => a + Math.min(.3, m[j]), 0), sw = sum(1) < sum(0) - .02 * n ? 1 : 0;
+  const Y = cycRead(K, C.map((c, k) => ({s: sw ? ot(c.s) : c.s, tm: mid[k], ct: S[k].ct}))).map((y, k) => y && M[k][sw] < .24 ? y : null); if (Y.filter(Boolean).length < Math.max(3, .6 * n)) return null;
+  // Les appuis marqués à la main gardent leurs temps : seuls les angles sont relus.
+  S.forEach((x, k) => { const y = Y[k]; if (y) Object.assign(x, y.r, o.man ? {e: {...y.e, ct: dt}} : {t: y.a, ct: y.b - y.a, e: y.e, s: y.s, cut: y.cut}); });
+  return {K, ms: o.man ? Math.round(dt * 1000) : Math.max(4, Math.round(1000 * anMed(Y.filter(Boolean).map(y => y.e.ct))))};
 }
 function anaRun(v, P) {
   const L = anaSmooth(P.F), n = L.length, slow = +v.slow || 1, dtr = P.step / slow, ok = L.map(Boolean);
@@ -502,7 +686,7 @@ function anaRun(v, P) {
       const hasX = Number.isFinite(sx); Cm.push({s: side || (hasX ? (Math.abs(foot(a, 'G')[0] - sx) <= Math.abs(foot(a, 'D')[0] - sx) ? 'G' : 'D') : foot(a, 'G')[1] > foot(a, 'D')[1] ? 'G' : 'D'), a, b, tm: tm ?? (o - t) / slow, t0, mx, sx: hasX ? sx : null}); }
     if (Cm.length >= 2) { C.length = 0; C.push(...Cm); manual = true; } }
   C.sort((p, q) => p.a - q.a);
-  const go = moving || lean ? anaGo(L, ok, leg, dtr, dir, P.F0 ? anaSmooth(P.F0) : L) : null, iGo = go ? Math.max(go.iT ?? -1, go.iH) : -1;
+  const go = moving || lean ? anaGo(L, ok, leg, dtr, dir, P.F0 ? anaSmooth(P.F0) : L, P.F) : null, iGo = go ? Math.max(go.iT ?? -1, go.iH) : -1;
   { const keep = C.filter(c => (c.tm ?? (c.b - c.a + 1) * dtr) <= (c.sx != null ? .65 : .45) && (manual && !M.sx || (c.a + c.b) / 2 > iGo)); C.length = 0; C.push(...keep); }
   const real = i => P.F[i].t / slow, prec = Math.round(dtr * 1000);
   // Les hanches à l'instant de la pose, estimé entre deux images (à 30 images/s elles avancent de 20 cm d'une image à l'autre).
@@ -512,11 +696,18 @@ function anaRun(v, P) {
       for (const sd of ['G', 'D']) { const a = armA(j, sd); amx = Math.max(amx, a); amn = Math.min(amn, a); el.push(elbA(j, sd)); } }
     return {n: k + 1, s: c.s, t: real(i), ct: c.tm ?? (c.b - c.a + 1) * dtr, td: ((c.mx ?? c.sx ?? foot(i, c.s)[0]) - hipT(i, c.t0)) * dir / legT, shin: shin(i, c.s), knee: knee(i, c.s),
       sep: Math.abs(thigh(i, c.s) - thigh(i, o)), trunk: trunk(i), head: head(i), tl, hk, rk, ank: ankA(i, c.s), hipx: ok[c.b] ? -thigh(c.b, c.s) : NaN, arm: amx - amn, elb: anMed(el)}; });
+  // v241 : chaque appui relu sur toutes les foulées superposées (pose et décollage entre deux images, angles à ces instants exacts).
+  const acc0 = v.phase && v.phase !== 'auto' ? v.phase === 'depart' || v.phase === 'acc' : !!go || anMed(S.map(x => x.trunk)) > 22;
+  const FI = cycSteps(P, C, S, {slow, dir, leg: legT, acc: acc0, man: manual && !M.sx, from: iGo >= 0 ? P.F[Math.min(n - 1, iGo)].t / slow : null}), fine = L => { const q = FI ? L.filter(x => x.e) : L; return q.length >= 3 ? q : L; };
+  // Un appui coupé (le coureur entre dans l'image ou en sort, pied au sol) : ses angles se lisent, pas sa durée. Avant, elle faussait la moyenne.
+  if (!manual || M.sx) { const a = P.F[idx[0]].t + .1 * P.step, b = P.F[idx.at(-1)].t - .1 * P.step, X = S.filter((x, k) => { const c = C[k]; return !!x.cut || (c.t0 != null ? c.t0 < a || c.t0 + c.tm * slow > b : c.a <= idx[0] || c.b >= idx.at(-1)); }); if (S.length - X.length >= 2) X.forEach(x => { x.ct = NaN; }); }
   // La position « prêt » (dernier moment immobile, une main au sol) et la sortie.
   let set = null, G = null; if (go) { const R3 = x => Number.isFinite(x) ? +x.toFixed(3) : null; G = {h: R3(real(go.iH)), t: R3(real(go.iT))};
     if (go.iS != null) { const i = go.iS, f = go.front, o = f === 'G' ? 'D' : 'G', low = pt(i, 15)[1] > pt(i, 16)[1] ? 15 : 16, w = pt(i, low), s = shC(i), arm = anDist(pt(i, low - 4), pt(i, low)) || leg / 2; set = {i, off: (s[0] - w[0]) * dir / arm};
       const e = go.iT, toe = pt(e, AN_SIDE[f].toe), q = [toe, pt(e, AN_SIDE[o].toe)].sort((p, r) => r[1] - p[1])[0], se = shC(e);
-      Object.assign(G, {s: R3(real(i)), m: R3(real(go.iM)), t: R3(real(e)), front: f, kf: Math.round(knee(i, f)), kr: Math.round(knee(i, o)), sh: Math.round(set.off * 100), tr: Math.round(Math.atan2(shC(i)[1] - hipC(i)[1], (shC(i)[0] - hipC(i)[0]) * dir) * 180 / Math.PI),
+      const Z = []; for (let j = i; j >= 0 && (i - j) * dtr <= .4; j--) if (ok[j] && anDist(hipC(j), hipC(i)) < .03 * leg && anDist(shC(j), shC(i)) < .04 * leg) Z.push(j); const zm = fn => anMed(Z.map(fn));
+      set.off = zm(j => (shC(j)[0] - pt(j, low)[0]) * dir / (anDist(pt(j, low - 4), pt(j, low)) || arm)) || set.off;
+      Object.assign(G, {s: R3(real(i)), m: R3(real(go.iM)), t: R3(real(e)), front: f, kf: Math.round(zm(j => knee(j, f))), kr: Math.round(zm(j => knee(j, o))), sh: Math.round(set.off * 100), tr: Math.round(zm(j => Math.atan2(shC(j)[1] - hipC(j)[1], (shC(j)[0] - hipC(j)[0]) * dir) * 180 / Math.PI)),
         push: +((e - go.iM + 1) * dtr).toFixed(3), line: Math.round(90 - anVA((se[0] - q[0]) * dir, q[1] - se[1])), trunk: Math.round(trunk(e))}); } }
   // Échelle image par image : la jambe tendue la plus longue autour de l'image (≈ 0,49 × taille). Si Oscar s'approche ou
   // s'éloigne de la caméra (parallaxe, couloir pas parallèle à l'image), l'échelle suit, et les distances restent justes.
@@ -527,38 +718,38 @@ function anaRun(v, P) {
   const dts = S.slice(1).map((x, k) => x.t - S[k].t).filter(d => d >= .15 && d <= .7), len = anMed(lens.filter(x => x > .3 && x < 3.2));
   const drift = S.length >= 2 && ppm(C[0].a) ? Math.abs(ppm(C.at(-1).a) / ppm(C[0].a) - 1) : 0;
   // Les appuis tout au bord de l'image sont vus de biais par l'objectif : on les écarte des moyennes s'il en reste assez.
-  const Sc = S.filter((x, k) => { const fx0 = C[k].sx ?? foot(C[k].a, C[k].s)[0]; return fx0 > .08 * P.W && fx0 < .92 * P.W; }), SS = Sc.length >= 3 ? Sc : S;
+  const Sc = S.filter((x, k) => { const fx0 = C[k].sx ?? foot(C[k].a, C[k].s)[0]; return fx0 > .08 * P.W && fx0 < .92 * P.W; }), SS = fine(Sc.length >= 3 ? Sc : S);
   const view = {q: shR > .45 || drift > .15 ? 'biais' : shR > .3 || drift > .08 ? 'moyenne' : 'bonne', sh: +shR.toFixed(2), drift: +drift.toFixed(2), edge: S.length - SS.length};
   const tr = anMed(SS.map(x => x.trunk)), ph = v.phase && v.phase !== 'auto' ? v.phase : go ? 'depart' : tr > 22 ? 'acc' : 'vmax', acc = ph === 'depart' || ph === 'acc';
-  const R = [], T = L => L.filter(Boolean), cts = S.map(x => x.ct), fq = dts.length >= 2 ? 1 / anMed(dts) : NaN;
-  const pr = dtr > .02 ? ` · précision ± ${prec} ms (filme au ralenti pour mieux)` : '';
+  const R = [], T = L => L.filter(Boolean), cts = fine(S).map(x => x.ct).filter(Number.isFinite), fq = dts.length >= 2 ? 1 / anMed(dts) : NaN;
+  const pr = FI ? dtr > .006 ? ` · précision ± ${FI.ms} ms` : '' : dtr > .02 ? ` · précision ± ${prec} ms (filme au ralenti pour mieux)` : '';
   if (set) R.push(anRow('set', 'Épaules au-dessus des mains', set.off, `${set.off > 0 ? 'devant' : 'derrière'} de ${Math.round(Math.abs(set.off) * 100)} % du bras`, set.off >= -.03 && set.off <= .15 ? 'good' : 'warn', 'juste au-dessus, au plus 15 % du bras devant'));
   if (S.length) {
     const ctm = anMean(cts);
     R.push(acc ? anRow('ct', 'Temps de contact (premiers appuis)', ctm, Math.round(ctm * 1000) + ' ms' + pr, anLv(ctm, .2, .25), '0,17 à 0,23 s au départ') : anRow('ct', 'Temps de contact', ctm, Math.round(ctm * 1000) + ' ms' + pr, anLv(ctm, .11, .13), 'moins de 0,11 s à vitesse max (meilleurs : 0,08 à 0,10)'));
     if (Number.isFinite(fq)) R.push(anRow('fq', 'Fréquence de foulée', fq, fx(fq, 2) + ' pas/s', acc ? anLv(fq, 4.0, 3.6, true) : anLv(fq, 4.4, 4.1, true), acc ? '3,8 à 4,4 pas/s en accélération' : '4,3 à 4,7 pas/s (bon national)'));
-    const td = anMed(SS.map(x => x.td)); R.push(acc ? anRow('td', 'Pied posé par rapport à la hanche', td, `${td > 0 ? 'devant' : 'derrière'}, ${Math.round(Math.abs(td) * 100)} % de la jambe`, anLv(td, .05, .15), 'sous ou derrière la hanche au départ')
+    const S3 = ph === 'depart' && FI && SS.length >= 3 ? SS.slice(0, 3) : SS, td = anMed(S3.map(x => x.td)); R.push(acc ? anRow('td', 'Pied posé par rapport à la hanche', td, `${td > 0 ? 'devant' : 'derrière'}, ${Math.round(Math.abs(td) * 100)} % de la jambe`, anLv(td, .05, .15), 'sous ou derrière la hanche au départ')
       : anRow('td', 'Pied posé devant la hanche', td, `${Math.round(td * 100)} % de la longueur de jambe`, anLv(td, .3, .4), 'au plus 30 % de la jambe (≈ 25 à 35 cm)'));
-    const sh = anMed(SS.map(x => x.shin)); R.push(acc ? anRow('shin', 'Tibia à la pose', sh, `${Math.round(sh)}° vers l'avant`, anLv(sh, 35, 20, true), '40 à 50° vers l\'avant au 1er appui') : anRow('shin', 'Tibia à la pose', sh, `${sh >= 0 ? Math.round(sh) + '° vers l\'avant' : Math.round(-sh) + '° vers l\'arrière (cheville devant le genou)'}`, anLv(sh, -5, -12, true), 'proche de la verticale'));
+    const sh = anMed(S3.map(x => x.shin)); R.push(acc ? anRow('shin', 'Tibia à la pose', sh, `${Math.round(sh)}° vers l'avant`, anLv(sh, 35, 20, true), '40 à 50° vers l\'avant au 1er appui') : anRow('shin', 'Tibia à la pose', sh, `${sh >= 0 ? Math.round(sh) + '° vers l\'avant' : Math.round(-sh) + '° vers l\'arrière (cheville devant le genou)'}`, anLv(sh, -5, -12, true), 'proche de la verticale'));
     if (!acc) { const kn = anMed(SS.map(x => x.knee)); R.push(anRow('knee', 'Genou à la pose', kn, Math.round(kn) + '°', kn >= 145 && kn <= 168 ? 'good' : kn >= 138 && kn <= 175 ? 'warn' : 'bad', '150 à 160°'));
       const sp = anMed(SS.map(x => x.sep)); R.push(anRow('sep', 'Écart des cuisses à la pose', sp, Math.round(sp) + '°', anLv(sp, 20, 35), 'genou libre à côté du genou d\'appui (≤ 20°)'));
       const tl = anMed(SS.map(x => x.tl)); R.push(anRow('thigh', 'Cuisse libre au plus haut', tl, `${Math.round(90 - tl)}° sous l'horizontale`, anLv(90 - tl, 20, 35), 'presque horizontale (≤ 20° dessous)'));
       R.push(anRow('trunk', 'Tronc à vitesse max', tr, Math.round(tr) + '° vers l\'avant', tr >= -3 && tr <= 12 ? 'good' : tr <= 20 ? 'warn' : 'bad', '0 à 10°, stable')); }
     if (acc) { const t1 = S[0].trunk; if (ph === 'depart') R.push(anRow('trunk1', 'Tronc au 1er appui', t1, Math.round(t1) + '° (par rapport à la verticale)', t1 >= 40 && t1 <= 60 ? 'good' : t1 >= 30 && t1 <= 70 ? 'warn' : 'bad', '40 à 50°'));
-      const k4 = S.slice(0, Math.min(5, S.length)); if (k4.length >= 3) { const drop = (k4[0].trunk - k4.at(-1).trunk) / (k4.length - 1); R.push(anRow('rise', 'Redressement du tronc', drop, `${fx(drop, 1)}° par appui (${Math.round(k4[0].trunk)}° → ${Math.round(k4.at(-1).trunk)}°)`, drop < 1 ? 'none' : anLv(drop, 5, 8), '2 à 4° par appui, régulier')); }
+      const k4 = S.slice(0, Math.min(5, S.length)); if (k4.length >= 3) { const drop = FI ? -anSlope(k4.map(x => x.trunk)) : (k4[0].trunk - k4.at(-1).trunk) / (k4.length - 1); R.push(anRow('rise', 'Redressement du tronc', drop, `${fx(drop, 1)}° par appui (${Math.round(k4[0].trunk)}° → ${Math.round(k4.at(-1).trunk)}°)`, drop < 1 ? 'none' : anLv(drop, 5, 8), '2 à 4° par appui, régulier')); }
       const hk = S.slice(0, 4).filter(x => x.hk < 180).map(x => x.hk); if (hk.length >= 2) { const m = anMed(hk); R.push(anRow('heel', 'Talon de la jambe libre', m, `genou fermé à ${Math.round(m)}°${m < 45 ? ' : talon vers la fesse' : ''}`, anLv(m, 0, 0) && (m >= 55 ? 'good' : m >= 45 ? 'warn' : 'bad'), 'talon bas, genou qui avance (≥ 55°)')); } }
     // Les autres articulations : cheville, hanche à la poussée, retour de la jambe, bras et coudes.
     const ak = anMed(SS.map(x => x.ank)); if (Number.isFinite(ak)) R.push(anRow('ank', 'Cheville à la pose', ak, `${Math.round(ak)}° entre tibia et pied`, anLv(ak, 110, 120), 'pied « armé », pointe relevée : 95 à 110°'));
     const hx = anMed(SS.map(x => x.hipx)); if (Number.isFinite(hx)) R.push(acc ? anRow('hipx', 'Hanche à la fin de la poussée', hx, `cuisse ${Math.abs(Math.round(hx))}° ${hx < 0 ? 'devant' : 'derrière'} la verticale`, anLv(hx, 25, 15, true), 'poussée complète : 25° ou plus derrière')
       : anRow('hipx', 'Hanche à la fin de la poussée', hx, `cuisse ${Math.abs(Math.round(hx))}° ${hx < 0 ? 'devant' : 'derrière'} la verticale`, anLv(hx, 22, 30), 'à vitesse max : pied qui quitte vite le sol, 22° au plus'));
     if (!acc) { const rk = anMed(SS.map(x => x.rk).filter(x => x < 180)); if (Number.isFinite(rk)) R.push(anRow('rk', 'Retour de la jambe libre', rk, `genou fermé à ${Math.round(rk)}°`, anLv(rk, 45, 60), 'talon près de la fesse : 45° ou moins (jambe courte = retour rapide)')); }
-    const am = anMed(S.map(x => x.arm)); if (Number.isFinite(am)) R.push(anRow('arm', 'Amplitude des bras', am, `${Math.round(am)}° d'avant en arrière`, anLv(am, 90, 70, true), '90° ou plus, mains du menton à la hanche'));
-    const eb = anMed(S.map(x => x.elb)); if (Number.isFinite(eb)) R.push(anRow('elb', 'Coudes', eb, `${Math.round(eb)}° en moyenne`, eb >= 70 && eb <= 115 ? 'good' : acc ? 'none' : eb >= 55 && eb <= 135 ? 'warn' : 'bad', acc ? 'au départ : 90° devant, ouvert derrière' : 'fléchis autour de 90° (70 à 115°)'));
+    const am = anMed(fine(S).map(x => x.arm)); if (Number.isFinite(am)) R.push(anRow('arm', 'Amplitude des bras', am, `${Math.round(am)}° d'avant en arrière`, anLv(am, 90, 70, true), '90° ou plus, mains du menton à la hanche'));
+    const eb = anMed(fine(S).map(x => x.elb)); if (Number.isFinite(eb)) R.push(anRow('elb', 'Coudes', eb, `${Math.round(eb)}° en moyenne`, eb >= 70 && eb <= 115 ? 'good' : acc ? 'none' : eb >= 55 && eb <= 135 ? 'warn' : 'bad', acc ? 'au départ : 90° devant, ouvert derrière' : 'fléchis autour de 90° (70 à 115°)'));
     const hd = anMed(S.slice(0, acc ? 4 : 99).map(x => x.head)); R.push(anRow('head', 'Tête', hd, hd < -10 ? `relevée de ${Math.round(-hd)}° par rapport au dos` : 'dans l\'alignement du dos', hd >= -20 ? 'good' : hd >= -32 ? 'warn' : 'bad', 'alignée avec le tronc'));
     const gd = dtr <= .02 ? anSides(S, 'ct', acc) : null;
     if (gd) { const a = gd.G, b = gd.D, gap = Math.abs(a - b) / Math.max(a, b) * 100; R.push(anRow('sym', 'Contact gauche / droite', gap, `G ${Math.round(a * 1000)} · D ${Math.round(b * 1000)} ms (${Math.round(gap)} %)`, anLv(gap, 8, 15), 'moins de 8 % d\'écart')); }
   }
-  return {at: Date.now(), kind: 'run', ph, manual, prec, view, ...(G ? {go: G} : {}), dir, key: {ct: S.length ? +anMean(cts).toFixed(3) : null, fq: Number.isFinite(fq) ? +fq.toFixed(2) : null, len: Number.isFinite(len) ? +len.toFixed(2) : null, spd: Number.isFinite(len) && Number.isFinite(fq) ? +(len * fq).toFixed(2) : null}, steps: S.map(x => ({n: x.n, s: x.s, t: +x.t.toFixed(3), ct: +x.ct.toFixed(3), td: +x.td.toFixed(2), shin: Math.round(x.shin), knee: Math.round(x.knee), sep: Math.round(x.sep), trunk: Math.round(x.trunk), ank: Math.round(x.ank), hipx: Math.round(x.hipx), elb: Math.round(x.elb)})), rows: T(R).map(r => { const m = RUN_LIM[r.k]; return m && Number.isFinite(r.v) && (r.v < m[0] || r.v > m[1]) ? {...r, u: 1} : r; }), err: S.length ? '' : 'Aucun appui trouvé : filme de côté, caméra fixe, ou marque les appuis à la main.'};
+  return {at: Date.now(), kind: 'run', ph, manual, prec, ...(FI ? {pct: FI.ms, fine: 1} : {}), view, ...(G ? {go: G} : {}), dir, key: {ct: S.length ? +anMean(cts).toFixed(3) : null, fq: Number.isFinite(fq) ? +fq.toFixed(2) : null, len: Number.isFinite(len) ? +len.toFixed(2) : null, spd: Number.isFinite(len) && Number.isFinite(fq) ? +(len * fq).toFixed(2) : null}, steps: S.map(x => ({n: x.n, s: x.s, t: +x.t.toFixed(3), ct: Number.isFinite(x.ct) ? +x.ct.toFixed(3) : null, td: +x.td.toFixed(2), shin: Math.round(x.shin), knee: Math.round(x.knee), sep: Math.round(x.sep), trunk: Math.round(x.trunk), ank: Math.round(x.ank), hipx: Math.round(x.hipx), elb: Math.round(x.elb)})), rows: T(R).map(r => { const E2 = {thigh: 'tl', heel: 'hk', trunk1: 'trunk'}, e = FI ? r.k === 'fq' ? .1 : r.k === 'rise' ? 1.5 : r.k === 'sym' ? 100 * .006 * Math.sqrt(1 / Math.max(1, S.filter(x => x.s === 'G').length) + 1 / Math.max(1, S.filter(x => x.s === 'D').length)) / Math.max(.05, anMean(cts)) : anMed(fine(S).map(x => x.e?.[E2[r.k] || r.k])) : NaN; return Number.isFinite(e) ? {...r, e: +e.toFixed(r.k === 'td' || r.k === 'ct' ? 3 : 1)} : r; }).map(r => { const m = RUN_LIM[r.k]; return m && Number.isFinite(r.v) && (r.v < m[0] || r.v > m[1]) ? {...r, u: 1} : r; }), err: S.length ? '' : 'Aucun appui trouvé : filme de côté, caméra fixe, ou marque les appuis à la main.'};
 }
 function anaLift(v, P) {
   const L = anaSmooth(P.F), n = L.length, slow = +v.slow || 1, dtr = P.step / slow, ok = L.map(Boolean), ex = v.ex || 'squat', front = v.view === 'front';
@@ -636,7 +827,8 @@ function anaLift(v, P) {
     err: reps.length || ex === 'clean' ? '' : 'Aucune répétition trouvée : filme tout le corps, de côté, caméra fixe.'};
 }
 // Un chiffre qu'aucun coureur ne peut faire vient d'une image mal lue : « à confirmer », jamais un point fort ni faible.
-const RUN_LIM = {ct: [.075, .45], fq: [2.4, 5.6], td: [-.45, .5], shin: [-30, 75], trunk1: [10, 80], rise: [-3, 14], trunk: [-15, 45], heel: [20, 125], knee: [105, 180], rk: [15, 120], ank: [60, 150], elb: [30, 172], hipx: [-20, 65], sym: [0, 40]};
+const RUN_LIM = {ct: [.075, .45], fq: [2.4, 5.6], td: [-.45, .5], shin: [-30, 75], trunk1: [10, 80], rise: [-3, 14], trunk: [-15, 45], heel: [20, 125], knee: [105, 180], rk: [15, 120], ank: [60, 150], elb: [30, 172], hipx: [-20, 65], sym: [0, 40], arm: [45, 190], sep: [0, 95], thigh: [20, 120], head: [-60, 45]};
+const anSlope = L => { const n = L.length, m = (n - 1) / 2, a = anMean(L); let u = 0, w = 0; L.forEach((y, i) => { u += (i - m) * (y - a); w += (i - m) ** 2; }); return w ? u / w : 0; };
 const anaCompute = (v, P) => { let Q = P.wa != null ? {...P, F: P.F.filter(f => f.t >= P.wa - 1e-6 && f.t <= P.wb + 1e-6)} : P;
   const U = typeof anaUsable === 'function' ? anaUsable(v, Q) : null; if (U) Q = U.Q;
   const A = vKind(v) === 'lift' ? anaLift(v, Q) : anaRun(v, Q); return typeof anaRely === 'function' ? anaRely(v, Q, A, U) : A; };
@@ -814,12 +1006,14 @@ function spdCalc(v, P, A) {
   const near = t => { let bi = 0, bd = 1e9; for (let i = 0; i < n; i++) { const d = Math.abs(T[i] - t); if (L[i] && d < bd) { bd = d; bi = i; } } return bi; };
   const foot = (i, sd) => anMid(L[i][AN_SIDE[sd].heel], L[i][AN_SIDE[sd].toe]);
   const gcR = (A?.gc || P.gc || []).map(c => ({...c, tr: c.t0 / slow}));
-  const St = (A?.steps || []).map(x => { const i = near(x.t), f = foot(i, x.s), c = gcR.find(z => Math.abs(z.tr - x.t) < .06);
+  // v241 : la place du pied au sol = celle de l'appui trouvé au même moment (les deux durées se recouvrent), même si sa pose a été relue plus tôt ou plus tard.
+  const onGc = x => { let b = null, m = 0; for (const z of gcR) { const o = Math.min(z.t1 / slow, x.t + (x.ct || .1)) - Math.max(z.tr, x.t); if (o > m) { m = o; b = z; } } return b || gcR.find(z => Math.abs(z.tr - x.t) < .06); };
+  const St = (A?.steps || []).map(x => { const i = near(x.t), f = foot(i, x.s), c = onGc(x);
     return {n: x.n, s: x.s, t: x.t, ct: x.ct, fx: (c ? c.x : f[0]) / W, fy: (c ? c.y : f[1]) / H, at: c ? (c.x - x0) * dir / ppm : s(i), sil: !!c}; });
   // Pied gauche, pied droit : en sprint ils alternent toujours (MediaPipe les inverse parfois de côté).
   anaAlt(St.map(x => ({t: x.t, s: x.s}))).forEach((s, k) => { St[k].s = s; });
   St.forEach((x, k) => { const y = St[k + 1]; if (!y) return; const dt = y.t - x.t; if (dt < .15 || dt > .7) return;
-    x.len = Math.abs(y.fx - x.fx) * W / ppm; x.air = Math.max(0, dt - x.ct); x.v = x.len / dt; if (!(x.len > .3 && x.len < 3.2)) { x.len = x.v = undefined; } });
+    x.len = Math.abs(y.fx - x.fx) * W / ppm; if (x.ct != null) x.air = Math.max(0, dt - x.ct); x.v = x.len / dt; if (!(x.len > .3 && x.len < 3.2)) { x.len = x.v = undefined; } });
   const lens = St.map(x => x.len).filter(Number.isFinite), airs = St.map(x => x.air).filter(Number.isFinite), cts = St.map(x => x.ct).filter(Number.isFinite);
   // La fréquence : 1 / temps d'un pas (d'une pose à la suivante), sinon celle de l'analyse de course.
   const dts = St.slice(1).map((y, k) => y.t - St[k].t).filter(d => d >= .15 && d <= .7), fq = dts.length ? 1 / anMean(dts) : A?.key?.fq;
@@ -831,7 +1025,7 @@ function spdCalc(v, P, A) {
     rate: fq ? +fq.toFixed(2) : null, ct: cts.length ? {m: +anMean(cts).toFixed(3), sd: +(spdSd(cts) || 0).toFixed(3)} : null,
     len: lens.length ? {m: +anMean(lens).toFixed(2), lo: +Math.min(...lens).toFixed(2), hi: +Math.max(...lens).toFixed(2)} : null,
     air: airs.length ? +anMean(airs).toFixed(3) : null,
-    steps: St.map(x => ({n: x.n, s: x.s, t: +x.t.toFixed(3), ct: +x.ct.toFixed(3), air: x.air != null ? +x.air.toFixed(3) : null, len: x.len != null ? +x.len.toFixed(2) : null, v: x.v != null ? +x.v.toFixed(2) : null, fx: +x.fx.toFixed(4), fy: +x.fy.toFixed(4), at: +x.at.toFixed(2)}))};
+    steps: St.map(x => ({n: x.n, s: x.s, t: +x.t.toFixed(3), ct: x.ct != null ? +x.ct.toFixed(3) : null, air: x.air != null ? +x.air.toFixed(3) : null, len: x.len != null ? +x.len.toFixed(2) : null, v: x.v != null ? +x.v.toFixed(2) : null, fx: +x.fx.toFixed(4), fy: +x.fy.toFixed(4), at: +x.at.toFixed(2)}))};
 }
 const RUN_SLED = 'sled';
 function spdDiag(p) { let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const q of p) if (q[2] > .3) { x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); } return x1 > x0 ? Math.hypot(x1 - x0, y1 - y0) : NaN; }
@@ -1024,11 +1218,11 @@ anaRun = function (v0, P0) {
     // Un angle qui change beaucoup d'un appui à l'autre (bonhomme mal placé sur une image floue) ne peut pas être un
     // « point faible » : il passe en « à vérifier », avec la raison.
     const SD = {trunk: 12, knee: 15, shin: 12, ank: 15, hipx: 12, td: .15}, va = {};
-    for (const k in SD) { const L2 = A.steps.map(x => x[k]).filter(Number.isFinite); if (L2.length >= 3 && spdSd(L2) > SD[k]) va[k] = 1; }
+    for (const k in SD) { const L2 = A.steps.map(x => x[k]).filter(Number.isFinite), sl = A.fine && (A.ph === 'depart' || A.ph === 'acc') && L2.length >= 4 ? anSlope(L2) : 0; if (L2.length >= 3 && spdSd(L2.map((y, i) => y - sl * i)) > SD[k]) va[k] = 1; }
     if (Object.keys(va).length) A.rows = (A.rows || []).map(r => va[r.k] && r.lvl === 'bad' ? {...r, lvl: 'warn', txt: r.txt + ' · très variable d\'un appui à l\'autre'} : r);
     A.vary = Object.keys(va);
   }
-  if (A?.kind === 'run' && (A.prec || 0) > 20) {
+  if (A?.kind === 'run' && (A.prec || 0) > 20 && !A.fine) {
     // À 30 images/s, une image = 33 ms : le contact se mesure à ± 33 ms, et la première image au sol arrive jusqu'à
     // 33 ms après la vraie pose (genou, tibia, cheville et cuisses bougent de 10 à 20° pendant ce temps ; les hanches
     // avancent de 30 cm à 9 m/s). Ces mesures ne peuvent pas être un « point faible » : elles passent « à vérifier »,
@@ -1375,7 +1569,7 @@ function barRows(v, B) {
   return R.filter(Boolean);
 }
 Object.assign(AN_IMP, {vbar: 8, bardev: 8, barfwd: 7, bdrop: 6, bloop: 6, vloss: 6, hbar: 3});
-  return {IO, vdbGet, vdbPut, vdbDel, vidMeta, vidDayOf, vidHour, anaPose, anaCompute, anaIntent, anaTop, anaSmooth, anaFrameAt, AXE_CUE, K_AXE, AN_SIDE, AN_IMP, anImp, anCue, LIFT_EX, OLY, BAR_OLY, anSeek, anVidEl, anMed, anMean, anDist, anA3, vCam, vKind, barSettle, barTrack, barKin, barStats, barRows, barFacing, barSegs, rcDrawPose, RC_SEG, RC_COL, rcPoseLoad, spdCalc, spdGround, spdMain, spdSled, anaUsable, anaRely, anaChain, anaToes, anaSides, spdLeg, anaGo, anSides};
+  return {IO, vdbGet, vdbPut, vdbDel, vidMeta, vidDayOf, vidHour, anaPose, anaCompute, anaIntent, anaTop, anaSmooth, anaFrameAt, AXE_CUE, K_AXE, AN_SIDE, AN_IMP, anImp, anCue, LIFT_EX, OLY, BAR_OLY, anSeek, anVidEl, anMed, anMean, anDist, anA3, vCam, vKind, barSettle, barTrack, barKin, barStats, barRows, barFacing, barSegs, rcDrawPose, RC_SEG, RC_COL, rcPoseLoad, spdCalc, spdGround, spdMain, spdSled, anaUsable, anaRely, anaChain, anaToes, anaSides, spdLeg, anaGo, anSides, anaCyc, cycStance, cycRead, anVA, anDg, anMid};
 };
 const veLoad = async () => (VE ||= mkVE());
 
@@ -1387,7 +1581,7 @@ const liftName = ex => (LIFTS.find(x => x[0] === ex) || [])[1] || 'Muscu';
 const PHASES = [['auto', 'Je ne sais pas'], ['depart', 'Départ'], ['acc', 'Accélération'], ['vmax', 'Vitesse max']];
 const CAPS = [30, 60, 120, 240];
 const vCap = v => Math.round((+v.fps || 30) * (+v.slow || 1));
-const vTitle = v => v.kind === 'lift' ? liftName(v.ex) + (+v.kg ? ' · ' + kgTxt(+v.kg) + ' kg' : '') : (v.an?.sled ? 'Traîneau' : 'Sprint');
+const vTitle = v => v.kind === 'lift' ? liftName(v.ex) + (+v.kg ? ' · ' + kgTxt(+v.kg) + ' kg' : '') : (v.ses?.n || v.n || (v.an?.sled ? 'Traîneau' : 'Sprint'));
 async function vidSave(v) {
   const L = (D.app?.videos || []).filter(x => x.id !== v.id);
   await dbSet('settings/app', {...D.app, videos: [v, ...L].slice(0, 120)});
@@ -1412,9 +1606,9 @@ function progHtml(runs, lifts) {
 }
 /* ---------- importer ---------- */
 const VP = {id: null, cur: null, el: null, box: null, url: null, st: 'view', prog: 0, msg: '', cancel: false, mark: false, cal: null, P: null, pts: null, K: null, tab: 'sum', S: null};
-const vidNew = kind => {
+const vidNew = (kind, ph) => {
   const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'video/*';
-  inp.onchange = () => { const f = inp.files?.[0]; if (f) vidImport(f, kind); };
+  inp.onchange = () => { const f = inp.files?.[0]; if (f) vidImport(f, kind, ph); };
   inp.click();
 };
 // L'exercice et la charge : ceux de la séance du jour où la vidéo a été filmée (jamais ceux d'un autre jour).
@@ -1424,12 +1618,13 @@ function liftGuess(d) {
     if (m) { const kg = (it.sets || []).map(s => +s.kg || +s.ph || 0).reduce((a, b) => Math.max(a, b), 0); return {ex: m[0], kg: kg || ''}; } }
   return {ex: 'squat', kg: ''};
 }
-async function vidImport(f, kind) {
+// x : le bloc de la séance d'où elle vient (ses), l'écart de ses plots (pl).
+async function vidImport(f, kind, ph, x) {
   toast('Lecture de la vidéo…', {ms: 1400});
   let E; try { E = await veLoad(); } catch (e) { toast(e.message); return; }
   const M = await E.vidMeta(f), ms = M.taken || f.lastModified || Date.now(), id = 'v' + uid();
   const v = {id, d: E.vidDayOf(ms), taken: ms, at: Date.now(), kind, axes: [], slow: M.slow || 1, fps: M.fps || 30, cam: 'side', m: {},
-    meta: {fps: M.fps || null, capFps: M.capFps || null, date: M.taken ? 'video' : 'fichier'}, title: (kind === 'lift' ? 'Muscu' : 'Course') + ' du ' + fmtShort(E.vidDayOf(ms)), ...(kind === 'lift' ? liftGuess(E.vidDayOf(ms)) : {phase: 'auto'})};
+    meta: {fps: M.fps || null, capFps: M.capFps || null, date: M.taken ? 'video' : 'fichier'}, title: (kind === 'lift' ? 'Muscu' : 'Course') + ' du ' + fmtShort(E.vidDayOf(ms)), ...(kind === 'lift' ? liftGuess(E.vidDayOf(ms)) : {phase: ph || 'auto'}), ...(x || {})};
   try { await E.vdbPut(id, f); } catch (e) { toast('Pas assez de place sur le téléphone pour garder la vidéo'); return; }
   vidThumb(f).then(async th => { if (!th) return; await E.vdbPut('t:' + id, th); VTH[id] = URL.createObjectURL(th); }).catch(() => {});
   VP.cur = v; E.IO.cur = v; VP.st = 'setup';
@@ -1526,9 +1721,9 @@ function setupView(v) {
   const lift = v.kind === 'lift', cap = vCap(v), auto = v.meta?.capFps || v.meta?.fps;
   return `${card('Réglages', `
     ${lift ? `<p class="lbl" style="margin-top:0">Exercice</p><div class="chips">${LIFTS.map(([k, n]) => `<button type="button" class="chip" data-act="vEx" data-arg="${k}" aria-pressed="${v.ex === k}">${n}</button>`).join('')}</div>
-      <p class="lbl">Charge</p><div class="hstack"><input class="field" style="max-width:120px" inputmode="decimal" data-vkg value="${esc(v.kg ?? '')}" placeholder="kg" aria-label="Charge en kg"><span class="muted">kg sur la barre</span></div>` : `<p class="lbl" style="margin-top:0">Phase</p><div class="chips">${PHASES.map(([k, n]) => `<button type="button" class="chip" data-act="vPh" data-arg="${k}" aria-pressed="${(v.phase || 'auto') === k}">${n}</button>`).join('')}</div>`}
+      <p class="lbl">Charge</p><div class="hstack"><input class="field" style="max-width:120px" inputmode="decimal" data-vkg value="${esc(v.kg ?? '')}" placeholder="kg" aria-label="Charge en kg"><span class="muted">kg sur la barre</span></div>` : `<p class="lbl" style="margin-top:0">Phase</p><div class="chips">${PHASES.concat(v.phase === 'sled' ? [['sled', 'Traîneau, retenu']] : []).map(([k, n]) => `<button type="button" class="chip" data-act="vPh" data-arg="${k}" aria-pressed="${(v.phase || 'auto') === k}">${n}</button>`).join('')}</div>`}
     <p class="lbl">Filmé à</p><div class="chips">${CAPS.filter(c => c >= (+v.fps || 30) * .8).map(c => `<button type="button" class="chip" data-act="vCap" data-arg="${c}" aria-pressed="${cap === c}">${c} i/s</button>`).join('')}</div>
-    <p class="tiny dim" style="margin:6px 0 0">${auto ? 'Lu dans le fichier : ' + auto + ' i/s' + (v.slow > 1 ? ', ralenti × ' + v.slow : '') + '.' : 'Pas lu dans le fichier : choisis-le.'}${!lift && cap < 100 ? ' À ' + cap + ' i/s, le contact au sol reste « à confirmer ».' : ''}</p>
+    <p class="tiny dim" style="margin:6px 0 0">${auto ? 'Lu dans le fichier : ' + auto + ' i/s' + (v.slow > 1 ? ', ralenti × ' + v.slow : '') + '.' : 'Pas lu dans le fichier : choisis-le.'}${!lift && cap < 100 ? ' À ' + cap + ' i/s, le contact au sol est un peu moins précis.' : ''}</p>
     ${lift ? '' : `<p class="lbl">Plots</p><div class="hstack">${v.cal ? `<span class="grow">2 plots à ${fx(v.cal.d, 1)} m</span><button type="button" class="btn ghost sm" data-act="vCal"${VP.el ? '' : ' disabled'}>Changer</button><button type="button" class="btn ghost sm" data-act="vCalX">Enlever</button>` : `<span class="grow muted">Sans plots : échelle par ta taille (± 5 %)</span><button type="button" class="btn ghost sm" data-act="vCal"${VP.el ? '' : ' disabled'}>Poser</button>`}</div>${calRow()}${pickRow(v)}`}`)}${lift ? '' : filmCard()}
     ${VP.mark ? `<div class="card acc"><p class="t" style="margin:0">Doigt au centre du disque, glisse jusqu'à son bord.</p><div class="btns"><button type="button" class="btn ghost" data-act="vMarkX">Annuler</button></div></div>`
       : `<div class="btns"><button type="button" class="btn" data-act="${lift && v.ex !== 'jump' ? 'vMark' : 'vRun'}" ${VP.el ? '' : 'disabled'}>${ic('play')}${lift && v.ex !== 'jump' ? 'Poser le disque et analyser' : 'Analyser la course'}</button></div>
@@ -1547,7 +1742,7 @@ ACT.vPh = el => { vUp({phase: el.dataset.arg}); hap('tick'); vidRe(); };
 ACT.vCap = el => { const c = +el.dataset.arg, f = +VP.cur.fps || 30; vUp(f >= c * .8 ? {slow: 1} : {slow: Math.max(1, Math.round(c / f))}); hap('tick'); vidRe(); };
 const onInput = e => { if (e.target.matches?.('[data-tvnote]')) { noteSave(e.target.value); return; } if (e.target.matches?.('[data-tvpaste]')) { coachPaste(e.target); return; } if (e.target.matches?.('[data-vkg]')) vUp({kg: e.target.value.replace(',', '.')}); if (e.target.matches?.('[data-vcald]') && VP.cal) VP.cal.d = +e.target.value.replace(',', '.') || null; };
 // Les plots : 2 touchers sur la vidéo, puis la distance (le plus juste pour la vitesse et les temps de passage).
-ACT.vCal = () => { if (!VP.el) return; VP.el.pause(); VX.pick = false; pickOff(); VP.cal = {pts: [], d: VP.cur.cal?.d || 10}; vidRe(); calOn(); };
+ACT.vCal = () => { if (!VP.el) return; VP.el.pause(); VX.pick = false; pickOff(); VP.cal = {pts: [], d: VP.cur.cal?.d || VP.cur.pl || 10}; vidRe(); calOn(); };
 ACT.vCalCancel = () => { VP.cal = null; calOff(); vidRe(); vidDraw(); };
 ACT.vCalX = async () => { const c = VP.cur.cal; vUp({cal: null}); vidRe(); vidDraw(); if (VP.st === 'done') await recompute(); toast('Plots enlevés', {undo: async () => { vUp({cal: c}); vidRe(); vidDraw(); if (VP.st === 'done') await recompute(); }}); };
 ACT.vCalOk = async () => {
@@ -1650,9 +1845,9 @@ async function barUpgrade(E, v) {
   if (VP.cur?.id !== v.id) return;
   VP.cur = v2; await vidSave(v2);
 }
-/* v237 : un sprint analysé avec l'ancien calcul (contacts trop courts à 30 images/s, genoux et coudes lus en 3D) se recalcule tout seul à partir du bonhomme
+/* v237, v241 : un sprint analysé avec un ancien calcul (une seule image par appui) se recalcule tout seul à partir du bonhomme
    gardé sur le téléphone, sans refaire l'analyse : la vidéo ouverte d'abord, puis les autres, pour ne jamais comparer un ancien chiffre à un nouveau. */
-const RUN_VER = 2, runOld = v => v?.kind !== 'lift' && !!v?.an && (v.an.ver || 0) < RUN_VER;
+const RUN_VER = 3, runOld = v => v?.kind !== 'lift' && !!v?.an && (v.an.ver || 0) < RUN_VER;
 function runCalc(E, v, P) {
   const c = E.IO.cur; E.IO.cur = v;
   try { const A = E.anaCompute({...v, phase: v.phase === 'auto' ? undefined : v.phase}, P); return A?.rows?.length ? {...v, an: slimAn(A)} : null; } catch (e) { return null; } finally { E.IO.cur = c; }
@@ -1691,10 +1886,15 @@ ACT.vRedo = () => { VX.msr = null; msrOff(); VP.st = 'setup'; vidRe(); vidDraw()
 // La position « prêt » varie d'un bon sprinteur à l'autre : dans le repère = point fort ; en dehors = « à revoir » sur la fiche du départ, jamais un point faible.
 const anRowsOf = v => (v.an?.rows || []).filter(Boolean).map(r => r.k === 'set' && r.lvl === 'bad' ? {...r, lvl: 'warn'} : r), setOut = r => r.k === 'set' && r.lvl !== 'good';
 const TIME_K = new Set(['ct', 'sym', 'air', 'fly']), SOFT_K = new Set(['ank', 'rk']);
+// v241 : l'erreur la plus grande acceptée pour un chiffre « sûr » (degrés ; secondes pour le contact ; part de la jambe pour le pied devant la hanche).
+const SURE_E = {ct: .01, td: .06, shin: 6, knee: 7, sep: 9, thigh: 5, trunk: 4, trunk1: 6, rise: 3, hipx: 5.5, heel: 8, arm: 16, elb: 14, head: 6, sym: 5};
+const ctMs = v => +v?.an?.pct || +v?.an?.prec || +v?.an?.chrono?.prec || 33;
 function rowSure(v, r) {
   const A = v.an || {}, prec = +A.prec || +A.chrono?.prec || 33;
   if (r.u) return false;
   if (/très variable|à vérifier/.test(r.txt || '')) return false;
+  // Les chiffres relus sur toutes les foulées connaissent leur erreur : elle décide, avec ou sans ralenti (la cheville et la jambe cachée restent à confirmer).
+  if (A.fine && r.e != null) return !SOFT_K.has(r.k) && A.view?.q !== 'biais' && r.e <= (SURE_E[r.k] ?? 99);
   if (v.kind !== 'lift' && prec > 20 && (['knee', 'shin', 'sep', 'hipx'].includes(r.k) || (r.k === 'td' && r.lvl !== 'bad'))) return false;
   if (TIME_K.has(r.k) && prec > 10) return false;
   if (SOFT_K.has(r.k)) return false;
@@ -1771,19 +1971,19 @@ function doneView(v) {
 ACT.vTab = el => { if (VP.tab === el.dataset.arg) return; VP.tab = el.dataset.arg; hap('tick'); if (VP.tab === 'imgs') keySel(); else if (VX.angA) { VX.ang = VX.angA = false; } vidRe(); vidDraw(); if (VP.tab === 'imgs') vTop(); };
 const msTxt = x => Number.isFinite(x) ? Math.round(x * 1000) + ' ms' : '–';
 function runHero(v) {
-  const C = v.an?.chrono, K = v.an?.key || {}, prec = +v.an?.prec || C?.prec || 33, ctSure = prec <= 10, biais = v.an?.view?.q === 'biais';
+  const C = v.an?.chrono, K = v.an?.key || {}, prec = ctMs(v), ctSure = prec <= 10, biais = v.an?.view?.q === 'biais', ctP = v.an?.fine ? prec : Math.max(Math.round((C?.ct?.sd || 0) * 1000), prec);   // mesure fine : la même précision que dans « Tout »
   if (v.an?.read < .6) return ''; // appuis mal lus : aucun chiffre à montrer
   if (C && !C.err && (C.still || !(C.top || C.avg))) return card('', `<p class="small muted" style="margin:0">Fréquence</p><p class="huge" style="margin:2px 0 0">${C.rate ? fx(C.rate, 2) : '–'}<span class="mid muted"> pas/s</span></p>
-      <div class="st3" style="margin-top:12px">${C.ct ? stat(Math.round(C.ct.m * 1000), 'ms', 'contact ± ' + Math.max(Math.round((C.ct.sd || 0) * 1000), prec)) : ''}${C.air != null ? stat(Math.round(C.air * 1000), 'ms', 'vol') : ''}${stat((C.steps || []).length, '', 'appuis')}</div>
-      <p class="tiny dim" style="margin:8px 0 0">contact ${rel(ctSure)}${ctSure ? '' : ' (filmé à ' + Math.round(1000 / prec) + ' i/s : ± ' + prec + ' ms)'}</p>${C.still ? `<p class="small muted" style="margin:10px 0 0">Vitesse et longueur de pas : pas mesurées. ${biais ? 'La course vient vers le téléphone, ou il tourne pour suivre.' : 'Tu restes à la même place dans l\'image : tapis, ou téléphone qui suit.'}</p>` : ''}`);
+      <div class="st3" style="margin-top:12px">${C.ct ? stat(Math.round(C.ct.m * 1000), 'ms', 'contact ± ' + ctP) : ''}${C.air != null ? stat(Math.round(C.air * 1000), 'ms', 'vol') : ''}${stat((C.steps || []).length, '', 'appuis')}</div>
+      <p class="tiny dim" style="margin:8px 0 0">contact ${rel(ctSure)}${ctSure ? '' : ' (filmé à ' + Math.round(1000 / (+v.an?.prec || 33)) + ' i/s : ± ' + prec + ' ms)'}</p>${C.still ? `<p class="small muted" style="margin:10px 0 0">Vitesse et longueur de pas : pas mesurées. ${biais ? 'La course vient vers le téléphone, ou il tourne pour suivre.' : 'Tu restes à la même place dans l\'image : tapis, ou téléphone qui suit.'}</p>` : ''}`);
   if (C && !C.err) {
     const spSure = !!C.cal || !biais;
     const top = C.top, avg = C.avg, cal = C.cal, last = C.splits?.length >= 2 ? C.splits.at(-1) : null;
     return card('', `<div class="hstack" style="align-items:flex-end"><div class="grow"><p class="small muted" style="margin:0">${top ? 'Vitesse max' : v.an?.sled ? 'Vitesse de poussée' : 'Vitesse sur le passage'}</p>
         <p class="huge" style="margin:2px 0 0">${fx((top || avg).v, 2)}<span class="mid muted"> m/s</span></p><p class="small muted" style="margin:2px 0 0">${fx((top || avg).v * 3.6, 1)} km/h${top ? (cal && top.at >= 0 ? ' · à ' + fx(top.at, 1) + ' m du 1er plot' : '') : avg ? ' · ' + fx(avg.over, 1) + ' m en ' + fx(avg.t, 2) + ' s' : ''}</p></div>
         ${last && cal ? `<div class="right"><p class="small muted" style="margin:0">${fx(last.d, 0)} m</p><p class="big" style="margin:0">${fx(last.t, 2)} s</p></div>` : ''}</div>
-      <div class="st3" style="margin-top:12px">${C.rate ? stat(fx(C.rate, 2), 'pas/s', 'fréquence') : K.fq ? stat(fx(K.fq, 2), 'pas/s', 'fréquence') : ''}${C.ct ? stat(Math.round(C.ct.m * 1000), 'ms', 'contact ± ' + Math.max(Math.round((C.ct.sd || 0) * 1000), prec)) : ''}${C.len ? stat(fx(C.len.m, 2), 'm', 'pas moyen') : ''}</div>
-      <p class="tiny dim" style="margin:8px 0 0">vitesse et pas ${rel(spSure)}${cal ? ' (plots)' : biais ? ' (filmé de biais : la vitesse paraît plus faible qu\'elle n\'est)' : ' (échelle : ta taille, ± 5 %)'} · contact ${rel(ctSure)}${ctSure ? '' : ' (filmé à ' + Math.round(1000 / prec) + ' i/s : ± ' + prec + ' ms)'}</p>`);
+      <div class="st3" style="margin-top:12px">${C.rate ? stat(fx(C.rate, 2), 'pas/s', 'fréquence') : K.fq ? stat(fx(K.fq, 2), 'pas/s', 'fréquence') : ''}${C.ct ? stat(Math.round(C.ct.m * 1000), 'ms', 'contact ± ' + ctP) : ''}${C.len ? stat(fx(C.len.m, 2), 'm', 'pas moyen') : ''}</div>
+      <p class="tiny dim" style="margin:8px 0 0">vitesse et pas ${rel(spSure)}${cal ? ' (plots)' : biais ? ' (filmé de biais : la vitesse paraît plus faible qu\'elle n\'est)' : ' (échelle : ta taille, ± 5 %)'} · contact ${rel(ctSure)}${ctSure ? '' : ' (filmé à ' + Math.round(1000 / (+v.an?.prec || 33)) + ' i/s : ± ' + prec + ' ms)'}</p>`);
   }
   return card('', `<div class="st3">${stat(K.spd ? fx(K.spd, 2) : '–', 'm/s', 'vitesse')}${stat(K.fq ? fx(K.fq, 2) : '–', 'pas/s', 'fréquence')}${stat(K.ct ? Math.round(K.ct * 1000) : '–', 'ms', 'contact')}</div>
     <p class="tiny dim" style="margin:8px 0 0">contact ${rel(ctSure)}${C?.err ? ' · ' + esc(C.err) : ''}</p>`);
@@ -1866,7 +2066,7 @@ function cmpCard(v) {
   const add = (n, a, b, u, d, hi = true, sure = true, mg = 0) => { if (!Number.isFinite(a) || !Number.isFinite(b)) return; const df = a - b, good = hi ? df > 0 : df < 0; L.push(`<tr><td>${n}${sure ? '' : ' ' + rel(false)}</td><td class="n">${fx(b, d)}${u}</td><td class="n">${fx(a, d)}${u}</td><td class="n ${Math.abs(df) < Math.max(mg, Math.pow(10, -d)) ? 'dim' : good ? 'ok' : 'bad'}">${df > 0 ? '+' : df < 0 ? '−' : ''}${fx(Math.abs(df), d)}</td></tr>`); };
   if (v.kind === 'lift') { const s = v.bar?.st, p = prev.bar?.st; if (s && p) { add('Vitesse', s.oly ? s.vmax : s.vbest, p.oly ? p.vmax : p.vbest, '', 2); if (+v.kg && +prev.kg) add('Charge', +v.kg, +prev.kg, ' kg', 1); } }
   // Vitesse à l'échelle de la taille : ± 5 % ; avec les plots : ± 1 %. Fréquence : une image sur toute la course. Contact : une image.
-  else { const pr = x => +x.an?.prec || 33, a = v.an?.key || {}, b = prev.an?.key || {}, p = Math.max(pr(v), pr(prev)), sv = vSpeed(v), fm = x => (x.an?.key?.fq || 4) ** 2 * pr(x) / 1000 / Math.max(1, vStepsOf(x).length - 1); add('Vitesse', sv, vSpeed(prev), '', 2, true, spdSure(v) && spdSure(prev), (v.an?.chrono?.cal && prev.an?.chrono?.cal ? .01 : .05) * sv); add('Fréquence', a.fq, b.fq, '', 2, true, true, fm(v) + fm(prev)); add('Contact', a.ct * 1000, b.ct * 1000, ' ms', 0, false, p <= 10, p); }
+  else { const pr = ctMs, a = v.an?.key || {}, b = prev.an?.key || {}, p = Math.max(pr(v), pr(prev)), sv = vSpeed(v), fm = x => (x.an?.key?.fq || 4) ** 2 * pr(x) / 1000 / Math.max(1, vStepsOf(x).length - 1); add('Vitesse', sv, vSpeed(prev), '', 2, true, spdSure(v) && spdSure(prev), (v.an?.chrono?.cal && prev.an?.chrono?.cal ? .01 : .05) * sv); add('Fréquence', a.fq, b.fq, '', 2, true, true, fm(v) + fm(prev)); add('Contact', a.ct * 1000, b.ct * 1000, ' ms', 0, false, p <= 10, p); }
   return L.length ? card('Par rapport à ta vidéo du ' + fmtDM(prev.d), `<table class="tbl"><tr><th></th><th class="n">avant</th><th class="n">là</th><th class="n">écart</th></tr>${L.join('')}</table>${L.some(x => x.includes('n dim')) ? '<p class="tiny dim" style="margin:8px 0 0">Écart sans couleur : plus petit que la précision de la mesure.</p>' : ''}${vRun(v) && VP.el && kitNow() && vStepsOf(v).length && vStepsOf(prev).length ? `<div class="btns"><button type="button" class="btn ghost sm" data-act="vCmpP" data-arg="${prev.id}">${vi('cmp')}Comparer les images</button></div>` : ''}`) : '';
 }
 ACT.vCmpP = el => cmpOpen(el.dataset.arg);
@@ -1875,9 +2075,9 @@ function refCard(v) {
   const A = v.an || {}, ph = A.ph, K = A.key || {}, C = A.chrono, row = k => (A.rows || []).find(r => r?.k === k); if (vStepsOf(v).length < 2 || v.an?.read < .6 || v.an?.rel?.lent) return ''; // rien à mettre en face des repères
   const me = k => { const r = row(k); return r ? esc(r.txt.split(' · ')[0]) + (rowSure(v, r) ? '' : ' ' + rel(false)) : '–'; };
   const T = (head, L, src) => `<table class="tbl wr${head.length > 3 ? ' t4' : ''}"><tr>${head.map((h, i) => `<th${i ? ' class="n"' : ''}>${h}</th>`).join('')}</tr>${L.map(r => `<tr>${r.map((c, i) => `<td${i ? ' class="n"' : ''}>${i ? c.replace(/\d+(?:,\d+)?–\d+(?:,\d+)?(?: ?(?:m|s|\/s))?/g, x => `<span class="nw">${x}</span>`) : c}</td>`).join('')}</tr>`).join('')}</table><p class="tiny dim" style="margin:8px 0 0">${src}</p>`;
-  const sure = (+A.prec || 33) <= 10, ct1 = A.steps?.[0]?.ct, tr4 = A.steps?.[3]?.trunk;
+  const sure = ctMs(v) <= 10, ct1 = A.steps?.[0]?.ct, ct2 = A.steps?.[1]?.ct, tr4 = A.steps?.[3]?.trunk;
   if (ph === 'depart') return card('Les repères, au départ', T(['', 'repère', 'toi'], [
-    ['Contact au 1er appui', '0,17–0,20 s (meilleurs)<br>0,19–0,23 s (national)', Number.isFinite(ct1) ? fx(ct1, 2) + ' s' + (sure ? '' : ' ' + rel(false)) : '–'],
+    ['Contact au 1er appui', '0,17–0,20 s (meilleurs)<br>0,19–0,23 s (national)', Number.isFinite(ct1) ? fx(ct1, 2) + ' s' + (sure && !(ct1 < .9 * ct2) ? '' : ' ' + rel(false)) : '–'],
     ['Tronc au 1er appui', '40 à 50°', me('trunk1')],
     ['Tronc au 4e appui', '30 à 40°', Number.isFinite(tr4) ? fx(tr4) + '°' + (A.view?.q === 'biais' ? ' ' + rel(false) : '') : '–'],
     ['Pied au 1er appui', 'sous ou derrière la hanche', me('td')]], 'Bissas 2021 · Nagahara 2014 · Bezodis 2017'));
@@ -2081,7 +2281,7 @@ function pickOn() {
 function pickOff() { VP.box?.querySelector('.vtap')?.remove(); }
 const pickRow = v => `<p class="lbl">L'athlète</p>${VX.pick ? '<div class="card flat" style="margin:0"><p class="t" style="margin:0">Touche-le sur la vidéo.</p><div class="btns"><button type="button" class="btn ghost sm" data-act="vPickX">Annuler</button></div></div>'
   : `<div class="hstack">${v.pick ? '<span class="grow">Celui que tu as touché</span><button type="button" class="btn ghost sm" data-act="vPick">Changer</button><button type="button" class="btn ghost sm" data-act="vPickX">Enlever</button>' : `<span class="grow muted">Celui qui court est trouvé tout seul</span><button type="button" class="btn ghost sm" data-act="vPick" ${VP.el ? '' : 'disabled'}>Le toucher</button>`}</div>`}`;
-const filmCard = () => `<details class="card film"><summary>Comment bien filmer${vi('next')}</summary><table class="tbl">${[['Où', 'de côté, à 8 à 12 m, téléphone à hauteur de hanche'], ['Téléphone', 'posé, il ne bouge pas'], ['Images', 'ralenti, 240 images/s'], ['Départ', 'garde 2 s sans bouger au « prêt »'], ['Vitesse max', 'place-toi en face des 30 à 50 m'], ['Distances', '2 plots à 10 m d\'écart dans l\'image']].map(([a, b]) => `<tr><td><b>${a}</b></td><td>${b}</td></tr>`).join('')}</table></details>`;
+const filmCard = () => `<details class="card film"><summary>Comment bien filmer${vi('next')}</summary><table class="tbl">${[['Où', 'de côté : 6 m pour un départ, 10 m pour le reste'], ['Hauteur', 'à la hanche'], ['Téléphone', 'posé, il ne bouge pas'], ['Images', 'ralenti, 240 images/s'], ['Départ', 'garde 2 s sans bouger au « prêt »'], ['Vitesse max', 'en face des 40 m'], ['Distances', '2 plots dans l\'image : 5 m d\'écart au départ, 10 m après']].map(([a, b]) => `<tr><td><b>${a}</b></td><td>${b}</td></tr>`).join('')}</table></details>`;
 
 /* ---------- les images clés : départ, appuis, une foulée en 5 images ---------- */
 const sureK = v => (+v.an?.prec || 33) <= 20 && v.an?.view?.q !== 'biais';
@@ -2181,10 +2381,10 @@ ACT.vKsh = async () => {
 
 /* ---------- gauche et droite ---------- */
 function sideCard(v) {
-  const L = vStepsOf(v), A = v.an?.steps || [], g = L.map((x, i) => ({...(A[i] || {}), ...x})), S2 = s => g.filter(x => x.s === s), a = S2('G'), b = S2('D'); if (a.length < 2 || b.length < 2 || !VE || v.an?.read < .6) return ''; const acc = v.an?.ph !== 'vmax', fin = (+v.an?.prec || 33) <= 10;
-  const pr = (+v.an?.prec || 33) / 1000, row = (n, k, f, lim, ms) => { const q = VE.anSides(g, k, acc); if (!q) return ''; const x = Math.max(0, q.G), y = Math.max(0, q.D), d = Math.abs(x - y), z = d / Math.max(x, y, 1e-6) * 100; return `<tr><td>${n}</td><td class="n">${f(x)}</td><td class="n">${f(y)}</td><td class="n ${d < lim ? 'dim' : k === 'ct' && fin ? (z <= 8 ? 'ok' : z <= 15 ? 'fix' : 'bad') : ''}">${d < lim ? 'égal' : ms ? f(d) : Math.round(z) + ' %'}</td></tr>`; };
+  const L = vStepsOf(v), A = v.an?.steps || [], g = L.map((x, i) => ({...(A[i] || {}), ...x})), S2 = s => g.filter(x => x.s === s), a = S2('G'), b = S2('D'); if (a.length < 2 || b.length < 2 || !VE || v.an?.read < .6) return ''; const acc = v.an?.ph !== 'vmax', fin = ctMs(v) <= 10;
+  const pr = ctMs(v) / 1000, row = (n, k, f, lim, ms) => { const q = VE.anSides(g, k, acc); if (!q) return ''; const x = Math.max(0, q.G), y = Math.max(0, q.D), d = Math.abs(x - y), z = d / Math.max(x, y, 1e-6) * 100; return `<tr><td>${n}</td><td class="n">${f(x)}</td><td class="n">${f(y)}</td><td class="n ${d < lim ? 'dim' : k === 'ct' && fin ? (z <= 8 ? 'ok' : z <= 15 ? 'fix' : 'bad') : ''}">${d < lim ? 'égal' : ms ? f(d) : Math.round(z) + ' %'}</td></tr>`; };
   return card('Gauche et droite', `<table class="tbl"><tr><th></th><th class="n">gauche</th><th class="n">droite</th><th class="n">écart</th></tr>${row('Contact', 'ct', msTxt, pr)}${row('Vol', 'air', msTxt, pr, true)}${row('Pas', 'len', x => fx(x, 2) + ' m', .05)}</table>
-    <p class="tiny dim" style="margin:8px 0 0">${fin ? 'Contact : moins de 8 % d\'écart, c\'est équilibré.' : `« Égal » : l'écart est plus petit que la précision (${Math.round(+v.an?.prec || 33)} ms à ${Math.round(1000 / (+v.an?.prec || 33))} images/s).`}${acc ? ' En accélération, chaque appui est comparé à ses deux voisins.' : ''}</p>
+    <p class="tiny dim" style="margin:8px 0 0">${fin ? 'Contact : moins de 8 % d\'écart, c\'est équilibré.' : `« Égal » : l'écart est plus petit que la précision (${ctMs(v)} ms à ${Math.round(1000 / (+v.an?.prec || 33))} images/s).`}${acc ? ' En accélération, chaque appui est comparé à ses deux voisins.' : ''}</p>
     ${kitNow() && VP.el ? `<div class="btns"><button type="button" class="btn ghost sm" data-act="vGD">${vi('cmp')}Voir les deux jambes</button></div>` : ''}`);
 }
 ACT.vGD = () => cmpOpen('GD');
@@ -2311,7 +2511,7 @@ function scrubOn(el, get, set, tap, max = 1) {
 // Les anciennes analyses de course sont refaites une seule fois, au calme, sur le téléphone qui a gardé les repères du corps.
 const fresh = async () => { if (VP.rest || VP.st === 'run' || !vlist().some(runOld)) return; runRest(await veLoad()); };
 const still = () => { VC.play = 0; try { VP.el?.pause(); } catch (e) {} };
-return {still, fresh, old: v => barOld(v) || runOld(v), sure: rowSure, add: vidNew, open: vidOpen, list: vlist, title: vTitle, line, points, progress, get state() { return VP; }, get engine() { return veLoad(); }};
+return {still, fresh, old: v => barOld(v) || runOld(v), sure: rowSure, add: vidNew, take: vidImport, open: vidOpen, list: vlist, title: vTitle, line, points, progress, get state() { return VP; }, get engine() { return veLoad(); }};
 })();
 (function calme(n) { setTimeout(() => { if (S.rd?.app && !S.live && !document.hidden && !P.stack.length) TV.fresh(); else if (n < 8) calme(n + 1); }, 15000); })(0);
 const tvCloseAll0 = closeAllPanes; closeAllPanes = function (...a) { TV.still(); return tvCloseAll0.apply(this, a); };

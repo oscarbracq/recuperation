@@ -47,12 +47,15 @@ self.addEventListener('message', e => { if (e.data === 'maj') self.skipWaiting()
 
 self.addEventListener('fetch', e => {
   const r = e.request, u = new URL(r.url), chez = u.origin === location.origin && u.pathname.startsWith(ROOT);
-  // Un fichier My Jump partagé vers l'appli (manifest, share_target) : on le garde, puis on ouvre l'appli pour le lire.
+  // Un fichier My Jump ou une vidéo partagés vers l'appli (manifest, share_target) : on le garde, puis on ouvre l'appli pour le lire.
   if (r.method === 'POST' && chez && u.pathname.endsWith('/share-jump')) {
     e.respondWith((async () => {
-      try { const fd = await r.formData(), f = fd.get('file'), txt = f && typeof f !== 'string' ? await f.text() : String(fd.get('text') || '');
-        await (await caches.open('jump-share')).put('./jump-share.txt', new Response(txt)); } catch (err) { /* rien à lire */ }
-      return Response.redirect('./?jumpshare=1', 303);
+      let ou = './?jumpshare=1';
+      try { const fd = await r.formData(), f = fd.get('file'), c = await caches.open('jump-share');
+        if (f && typeof f !== 'string' && /^video\//.test(f.type)) { ou = './?videoshare=1'; await c.put('./video-share', new Response(f, {headers: {'content-type': f.type, 'x-nom': encodeURIComponent(f.name || ''), 'x-date': String(f.lastModified || 0)}})); }
+        else await c.put('./jump-share.txt', new Response(f && typeof f !== 'string' ? await f.text() : String(fd.get('text') || '')));
+      } catch (err) { /* rien à lire */ }
+      return Response.redirect(ou, 303);
     })());
     return;
   }

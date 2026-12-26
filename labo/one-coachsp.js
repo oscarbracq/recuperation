@@ -12,6 +12,8 @@ function spContext() {
   const L = [], n = seasonNow(TODAY), start = ctStart('track'), days = [...Array(CSP.weeks * 7)].map((_, i) => addDays(start, i)), pr = S.profile || {}, sp = pr.sprinter || {};
   L.push(`Aujourd'hui : ${TODAY}. Les séances commencent le lundi ${start} (${CSP.weeks} semaines).`);
   if (n && !n.before && !n.after) L.push(`Saison : bloc « ${n.name} », semaine ${n.week} sur ${n.of}${n.goal ? ' (' + n.goal + ')' : ''}${n.comp != null ? `, compétition dans ${n.comp} jours` : ''}.`);
+  if (crsLine()) L.push(crsLine());
+  try { L.push(sp4Coach()); } catch (e) {}
   const se = S.tset?.season?.blocks || []; if (se.length) L.push('Blocs de la saison : ' + se.map(b => `${b[0]} ${b[1]} sem.`).join(' → ') + '.');
   if (sp.pb60 || sp.pb100) L.push(`Records : 60 m ${sp.pb60 || '?'} · 100 m ${sp.pb100 || '?'}.`);
   const c = typeof capGet === 'function' ? capGet() : null;
@@ -45,7 +47,7 @@ Ce qu'Oscar demande :
 Ce que l'appli sait déjà :
 ${spContext()}
 
-Règles : une qualité principale par séance ; la vitesse et les départs frais, en début de séance ; récupération complète ; échauffement de piste (preset « jbm » de l'appli + gammes liées au défaut travaillé) ; ${MOT_RULE} ; cohérence avec la muscu du matin (méthode haut-bas). Identifiants des courses : blocks, accel, start3, fly, speedend, tempo, hill, sled, bandres, techplace, techrelax, wickets, strides, tw_course, tw_plio, tw_renfo.
+Règles : une qualité principale par séance ; la vitesse et les départs frais, en début de séance ; récupération complète ; échauffement de piste (preset « jbm » de l'appli + gammes liées au défaut travaillé) ; ${MOT_RULE} ; ${sp4Rule()} ; cohérence avec la muscu du matin (méthode haut-bas). Identifiants des courses : blocks, accel, start3, fly, speedend, tempo, hill, sled, bandres, techplace, techrelax, wickets, strides, tw_course, tw_plio, tw_renfo.
 
 Réponds d'abord par un tableau court par semaine (jour, séance, mots), puis TERMINE par un seul bloc \`\`\`json, exactement de cette forme :
 {"tnr":"plan","kind":"track","sessions":[{"date":"AAAA-MM-JJ","name":"PPS S2 · Vitesse max","title":"…","axe":"contact","desc":"…","tech":"Lattes à 1,9 m","twMin":15,"items":[{"ex":"tw_course","tw":"course","min":15},{"ex":"fly","seq":[30],"blocks":4,"pct":100,"start":"fly","run":20,"rest":360,"brest":480,"mot":"Frappe","note":"…"},{"ex":"sled","seq":[20],"blocks":4,"pct":95,"res":"sled","kg":20,"rest":180,"mot":"Pousse loin"}]}]}`;

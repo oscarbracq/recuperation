@@ -1,23 +1,32 @@
 /* ================= Un repas = une page : ses jauges, ses aliments, ses assiettes (bêta v225, décembre 2026) =================
-   · Jauges : Min, Opti et Max d'un jour normal ; Opti seul pour un repas ; trait rouge = l'optimal avec les séances du jour.
+   · Ce qu'il a mangé ne bouge pas : ses séances font AVANCER l'objectif (demande d'Oscar, 26 décembre 2026). En rouge = ce qu'elles ajoutent.
+   · Jauges : Min, Opti et Max du jour, séances comprises ; Opti seul pour un repas.
      Elles viennent de la science, de son poids et de sa journée, pas de ce qu'il mange d'habitude :
      protéines 1,6 / 2 / 2,4 g/kg (Morton 2018, Jäger 2017) ; lipides 20 / 28 / 35 % des kcal (Thomas 2016) ;
      glucides : le reste des kcal, dès 3 g/kg (Burke 2019). La répartition entre les repas est notre choix, pas une norme.
    · Une assiette en photo : labo/one-plate.js. */
 const RPS = {m: null, L: []};
 const RPC = {p: ['Protéines', '#E0352B'], c: ['Glucides', '#2F7BF5'], f: ['Lipides', '#E8900A']};
-// Ce qu'une séance FAITE a coûté : la montre, sinon son ressenti et sa durée (carnet ou note du jour). 0 = rien de mesuré.
+// Ce qu'une séance FAITE a coûté, en plus du calme. 0 = rien de noté.
+// · Muscu : ses vraies séries, passées dans le moteur des 3 filières. Vérifié sur 6 séances mesurées à l'air expiré (4 études, 2003 à 2026) :
+//   7 % d'écart en moyenne. La montre ne compte pas : une Garmin affichait 305 kcal pour 141 mesurées (2026).
+// · Piste : moitié moteur, moitié montre (elle voit l'échauffement et la marche), moins les 25 % que les Garmin récentes comptent en trop.
+// · Ni carnet ni séance connue : la durée et le ressenti, à la dépense moyenne de ces séances.
 function repReal(k, kind) {
-  const E = energyWeek(k), a = (kind === 'gym' ? gymAct : trackAct)(k), v = a?.min ? actNet(a, E.w, E.age, E.bmr / 1440) : 0; if (v > 0) return v;
-  const l = logsOn(k).filter(x => x.kind === kind && x.rpe && x.min), met = r => (1 + .6 * r) * E.w / 60, q = kind === 'gym' ? 'gym' : 'track';
-  return l.length ? l.reduce((t, x) => t + met(x.rpe) * x.min, 0) : M(k, q + 'Rpe') ? met(M(k, q + 'Rpe')) * (M(k, q + 'Min') || (kind === 'gym' ? 90 : 75)) : 0;
+  const B = bodyWk(k), gym = kind === 'gym', q = gym ? 'gym' : 'track', a = (gym ? gymAct : trackAct)(k), note = M(k, q + 'Rpe') || 0; let e = 0, min = 0;
+  try { for (const l of en3Log(k, kind)) { const r = en3Ses(l, kind, k); if (r) { e += r.kcal; min += +l.min || (gym ? 80 : 90); } } if (!e && (note || a?.min >= 10 || kindDone(k, kind))) { const r = en3Guess(k, kind); if (r) { e = r.kcal; min = M(k, q + 'Min') || (gym ? 85 : 90); } } } catch (x) { console.error(x); }
+  const w = !gym && a?.kcal > 0 ? a.kcal / 1.25 - B.bmr / 1440 * Math.max(min || a.min || 0, a.min || 0) : 0;
+  if (e) return w > e * .6 && w < e * 1.7 ? (e + w) / 2 : e; if (w > 0) return w;
+  const L = logsOn(k).filter(x => x.kind === kind && x.min), kc = (m, r) => (gym ? .039 : .052) * B.w * m * (.58 + .06 * (r || 7));
+  return L.length ? L.reduce((t, x) => t + kc(x.min, x.rpe), 0) : note ? kc(M(k, q + 'Min') || (gym ? 90 : 75), note) : 0;
 }
 function repDid(k, kind) { return kindDone(k, kind) || ((kind === 'gym' ? gymAct : trackAct)(k)?.min || 0) >= 10; }
-// Une séance à venir, ou faite sans mesure : la moyenne de ses séances du même type (90 jours), sinon 4,5 kcal/kg/h.
+// Une séance à venir : ce que coûteront SES lignes (un 5 × 200 m coûte plus que des départs). Sans lignes : la moyenne de ses séances du même type.
 function repKcalSes(k, kind) {
-  const real = repDid(k, kind) ? repReal(k, kind) : 0, w = energyWeek(k).w, cl = v => Math.max(120, Math.min(1100, v)); if (real > 0) return Math.min(1500, real);
+  const real = repDid(k, kind) ? repReal(k, kind) : 0, w = bodyWk(k).w, cl = v => Math.max(100, Math.min(1100, v)); if (real > 0) return Math.min(1500, real);
+  try { const p = planForK(k, kind), r = en3Plan(p, kind, k); if (r) return cl(r.kcal); } catch (e) { console.error(e); }
   const L = []; for (let i = 1; i <= 90 && L.length < 8; i++) { const d = addDays(k, -i), v = repDid(d, kind) ? repReal(d, kind) : 0; if (v > 0) L.push(v); }
-  return cl(L.length >= 2 ? mean(L) : 4.5 * w * (kind === 'gym' ? 1.25 : 1.4));
+  return cl(L.length >= 2 ? mean(L) : (kind === 'gym' ? 3.4 : 4.7) * w);
 }
 // Ce qu'un effort brûle, en part des kcal : c = glucides, f = lipides, p = protéines, n = le type d'effort.
 // · Effort continu, selon le cœur : van Loon 2001 (glucides 46 % des kcal à 44 % de VO2max, 51 % à 57 %, 76 % à 72 %), placé sur la
@@ -33,12 +42,13 @@ function repMixHr(x, min) {
   const p = min > 90 ? .1 : .05; return {c: g * (1 - p), f: (1 - g) * (1 - p), p, n: x < .74 ? 'Aérobie facile' : x < .89 ? 'Aérobie' : 'Aérobie et lactique'};
 }
 function repMix(k, kind, a) {
-  if (kind === 'gym') return {c: .75, f: .2, p: .05, n: 'Force, anaérobie'};
+  try { const v = typeof en3KindMix === 'function' && en3KindMix(k, kind); if (v) return v; } catch (e) { console.error(e); }
+  if (kind === 'gym') return {c: .75, f: .2, p: .05, n: 'Force, alactique'};
   const l = logsOn(k).find(x => x.kind === 'track'), pl = (l?.plan && planById(l.plan)) || planForK(k, 'track'), x = (l?.name || '') + ' ' + (pl ? pl.name + ' ' + (pl.title || '') : ''), I = l?.items || pl?.items || [];
   const D = I.filter(it => SPRINT_CATS.includes(exOf(it.ex).cat)).flatMap(it => Array.isArray(it.reps) ? it.reps.map(r => +r.dist || 0) : it.seq || [+it.dist || 0]), far = Math.max(0, ...D);
-  if (/lactique|endurance.{0,12}vitesse|endurance vitesse/i.test(x) && !/alactique/i.test(x) || far >= 100 && !/tempo/i.test(x)) return {c: .85, f: .1, p: .05, n: 'Anaérobie lactique'};
+  if (/lactique|endurance.{0,12}vitesse|endurance vitesse/i.test(x) && !/alactique/i.test(x) || far >= 100 && !/tempo/i.test(x)) return {c: .85, f: .1, p: .05, n: 'Sprint, lactique'};
   if (!l && !pl || /tempo|footing/i.test(x)) return a?.avgHr ? repMixHr(a.avgHr / S.hrMax, a.min) : repMixHr(.75, 45);
-  return {c: .65, f: .3, p: .05, n: 'Sprint court, alactique'};
+  return {c: .65, f: .3, p: .05, n: 'Sprint, alactique'};
 }
 // Les autres activités de la journée : leur mélange, pondéré par ce que chacune a coûté (montre, trajets à vélo, activités notées).
 function repMixMore(k, E, skip) {
@@ -55,7 +65,7 @@ function repTrain(k) {
     const did = repDid(k, kind), b = dayPlan(k).find(x => x.c === c), pl = planForK(k, kind), before = pl && !did && logs().some(l => l.plan && l.plan === pl.id && l.date < k && l.date >= addDays(k, -6));
     if (did ? false : k < TODAY || !b && !pl || before) continue;
     const a = did && (kind === 'gym' ? gymAct : trackAct)(k), at = a?.start && /^\d\d:\d\d/.test(a.start) ? a.start.slice(0, 5) : b?.a, t0 = at ? tmin(at) : null;
-    if (did) seen += a && actNet(a, E.w, E.age, E.bmr / 1440) || (M(k, kind + 'Rpe') ? repReal(k, kind) : 0);
+    if (did) seen += repReal(k, kind);
     T.push({n, d: 'ta', at, a: t0, b: t0 == null ? null : a?.min && at === a.start?.slice(0, 5) ? t0 + a.min : b ? tmin(b.b) : t0 + 90, kcal: repKcalSes(k, kind), did, mix: repMix(k, kind, a || null)});
   }
   const more = Math.min(2500, activeKcal(k, E.w, E.age, E.bmr) - seen - E.aR);
@@ -65,17 +75,16 @@ function repTrain(k) {
   }
   return T;
 }
-// Le jour : « normal » (sans entraînement) = Min, Opti, Max. Ce qui est déjà FAIT est retiré de ce qu'il a mangé (out) : le curseur descend.
-// Ce qui reste PRÉVU aujourd'hui s'ajoute à l'optimal (trait rouge, day.hot). hot = l'optimal avec tout, pour les repas et le total.
-// need = ce dont le corps a besoin (les barres et leur Opti) ; base = SON objectif : le besoin, plus ou moins l'écart choisi (goalOf).
+// Le jour. nrm = Min, Opti, Max d'un jour normal ; add = ce que les séances ajoutent (faites et prévues), en kcal et en grammes ;
+// p, c, f = Min, Opti, Max du jour, avancés d'autant. out = ce qui est déjà brûlé (page de l'effort).
+// need = ce dont le corps a besoin un jour sans séance ; base = SON objectif : le besoin, plus ou moins l'écart choisi (goalOf).
 function repDay(k) {
   const E = energyWeek(k), adj = goalOf(k).adj, w = E.w, need = Math.round((E.rest + E.aR) / 10) * 10, base = need + adj, T = repTrain(k); T.forEach(x => { x.kcal = Math.round(x.kcal / 10) * 10; });
-  const all = repCost(T), out = repCost(T.filter(x => x.did)), nx = repCost(T.filter(x => !x.did)), extra = all.kcal, kcal = base + extra, tr = T.length > 0;
-  const P = (adj <= -300 ? 2.2 : 2) * w, F = need * .28 / 9, C = Math.max(3 * w, (need - P * 4 - F * 9) / 4), plus = q => ({p: P + q.p, c: C + q.c, f: F + q.f}), hot = tr ? plus(all) : null;
-  const G = (h, e, g6) => ({hot: h, p: [1.6 * w, P, Math.max(2.4 * w, (h ? h.p : P) * 1.05)], f: [need * .2 / 9, F, (need + e) * .35 / 9], c: [Math.min(3 * w, C * .85), C, Math.max((h ? h.c : C) * 1.15, (g6 ? 6 : 5) * w)]});
-  return {kcal, base, need, adj, extra, w, tr, T, out, next: nx.kcal, day: G(nx.kcal ? plus(nx) : null, nx.kcal, nx.kcal > 0), ...G(hot, extra, tr)};
+  const add = repCost(T), P = protKg(k) * w, F = need * .28 / 9, C = Math.max(3 * w, (need - P * 4 - F * 9) / 4);
+  const nrm = {p: [1.6 * w, P, 2.4 * w], c: [Math.min(3 * w, C * .85), C, Math.max(C * 1.15, 5 * w)], f: [need * .2 / 9, F, need * .35 / 9]}, mv = q => nrm[q].map(v => v + add[q]);
+  return {kcal: base + add.kcal, base, need, adj, extra: add.kcal, w, tr: T.length > 0, T, out: repCost(T.filter(x => x.did)), add, nrm, p: mv('p'), c: mv('c'), f: mv('f')};
 }
-// Un repas : sa part du jour normal (Opti), et sa part avec les séances (trait rouge). La journée se partage entre les repas du jour.
+// Un repas : sa part de la journée (Opti), séances comprises ; nrm = sa part un jour sans séance. La journée se partage entre les repas du jour.
 // Le plus des séances va aux repas autour : 60 % au dernier repas avant, 40 % au premier repas après. Moins de gras juste avant.
 function repGoal(k, m) {
   const D = repDay(k), at = x => { const a = mealBlk(x, k)?.a; return a ? tmin(a) : null; }, its = fday(k).items || [], B = {breakfast: 1, lunch: 1.1, snack: .8, dinner: 1.1};
@@ -87,52 +96,59 @@ function repGoal(k, m) {
     if (a && b) { add[a] += .6 * q; add[b] += .4 * q; } else if (a || b) add[a || b] += q; else N.forEach(x => { add[x] += q / N.length; });
   }
   const wf = x => B[x] * (pre[x] ? (gap[x] < 150 ? .55 : .8) : 1), sf = N.reduce((a, x) => a + wf(x), 0), o = {pre: pre[m], post: post[m]}, sh = B[m] / sb;
-  const r = {p: [0, D.p[1] / N.length, 0], c: D.c.map(v => v * sh), f: D.f.map(v => v * sh), hot: D.hot ? {p: D.hot.p / N.length, c: D.c[1] * sh + (D.hot.c - D.c[1]) * add[m], f: D.hot.f * wf(m) / sf} : null};
+  const n = D.nrm, r = {p: [0, D.p[1] / N.length, 0], c: [0, n.c[1] * sh + D.add.c * add[m], 0], f: [0, D.f[1] * wf(m) / sf, 0], nrm: {p: [0, n.p[1] / N.length, 0], c: [0, n.c[1] * sh, 0], f: [0, n.f[1] * sh, 0]}};
   r.why = o.pre && o.post ? 'Entre deux séances : des glucides, peu de gras.' : o.pre ? `Avant ${o.pre.d} ${o.pre.n} de ${tfr(o.pre.at)} : des glucides, peu de gras.` : o.post ? `Après ${o.post.d} ${o.post.n} : glucides et protéines pour récupérer.` : D.tr ? 'Loin de tes séances : un repas équilibré.' : 'Jour sans séance : un peu moins de glucides.'; return r;
 }
 // Une jauge, comme Oscar l'a demandée : au-dessus, un petit trait et les grammes où il en est ; dans la barre, des traits discrets ;
 // dessous, en petit et en gris, Min / Opti / Max pour la journée, ou Opti seul pour un repas (one). Rien d'autre, pas même « g ».
 // Les trois barres ont la MÊME échelle (mx, en grammes) : 80 g de lipides et 80 g de glucides tombent au même endroit.
-// Le trait rouge, sans nom ni chiffre = l'optimal avec les séances du jour. La partie claire = ce qui s'ajouterait (assiette) ou ce qui est prévu.
-function repBar(k, v, G, mx, hot, add = 0, plan = false, one = false, out = 0) {
-  const t = v + add - out, L = one ? [['Opti', G[1]]] : [['Min', G[0]], ['Opti', G[1]], ['Max', G[2]]], pc = x => Math.min(100, x / mx * 100), X = x => Math.max(0, pc(x)).toFixed(1);
+// La zone rouge (g0 = l'optimal d'un jour normal) = ce que les séances ont ajouté à l'optimal. La partie claire = une assiette pas encore ajoutée, ou un repas prévu.
+function repBar(k, v, G, mx, g0, add = 0, plan = false, one = false) {
+  const t = v + add, z = g0 != null && G[1] - g0 >= 1 ? G[1] - g0 : 0, L = one ? [['Opti', G[1]]] : [['Min', G[0]], ['Opti', G[1]], ['Max', G[2]]], pc = x => Math.min(100, x / mx * 100), X = x => Math.max(0, pc(x)).toFixed(1);
   // Les noms s'écartent s'ils se touchent (petites valeurs) ; un fil relie chaque nom à son trait, qui reste à sa vraie place.
   const at = L.map(([, x]) => pc(x)), GAP = 9; if (!one) { at[0] = Math.min(at[0], at[1] - GAP); at[2] = Math.max(at[2], at[1] + GAP); if (at[0] < 3.5) { at[0] = 3.5; at[1] = Math.max(at[1], 3.5 + GAP); at[2] = Math.max(at[2], at[1] + GAP); } if (at[2] > 96) { at[2] = 96; at[1] = Math.min(at[1], 96 - GAP); at[0] = Math.min(at[0], 96 - 2 * GAP); } }
-  return `<div class="rpb" style="--mc:${RPC[k][1]}" role="img" aria-label="${RPC[k][0]} : ${fx(t)} g. ${L.map(([n, x]) => ({Min: 'Minimum', Opti: 'Optimal', Max: 'Maximum'})[n] + ' ' + fx(x)).join(', ')}.${hot ? ` Avec l'entraînement : ${fx(hot)}.` : ''}"><b>${RPC[k][0]}</b>
-    <div class="n"><i style="left:${X(t)}%"></i><span style="left:clamp(8px,${X(t)}%,calc(100% - 12px))">${t <= -.5 ? '−' : ''}${fx(Math.abs(t))}</span></div>
-    <div class="tw"><div class="t">${add || plan ? `<u class="a" style="width:${X(t)}%"></u>` : ''}${plan ? '' : `<u class="v" style="width:${X(v - out)}%"></u>`}${out && v > 0 ? `<u class="o" style="left:${X(v - out)}%;width:${(X(v) - X(v - out)).toFixed(1)}%"></u>` : ''}${L.map(([, x]) => `<em style="left:${X(x)}%"></em>`).join('')}</div>${hot ? `<em class="r" style="left:${X(hot)}%"></em>` : ''}</div>
+  return `<div class="rpb" style="--mc:${RPC[k][1]}" role="img" aria-label="${RPC[k][0]} : ${fx(t)} g. ${L.map(([n, x]) => ({Min: 'Minimum', Opti: 'Optimal', Max: 'Maximum'})[n] + ' ' + fx(x)).join(', ')}.${z ? ` Dont ${fx(z)} pour l'entraînement.` : ''}"><b>${RPC[k][0]}</b>
+    <div class="n"><i style="left:${X(t)}%"></i><span style="left:clamp(8px,${X(t)}%,calc(100% - 12px))">${fx(t)}</span></div>
+    <div class="tw"><div class="t">${z ? `<u class="z" style="left:${X(g0)}%;width:${(X(G[1]) - X(g0)).toFixed(1)}%"></u>` : ''}${add || plan ? `<u class="a" style="width:${X(t)}%"></u>` : ''}${plan ? '' : `<u class="v" style="width:${X(v)}%"></u>`}${L.map(([, x]) => `<em style="left:${X(x)}%"></em>`).join('')}</div></div>
     <svg class="f" viewBox="0 0 100 6" preserveAspectRatio="none" aria-hidden="true">${L.map(([, x], i) => `<path d="M${X(x)} 0 ${at[i].toFixed(1)} 6"/>`).join('')}</svg>
     <div class="l">${L.map(([n, x], i) => `<span style="left:${at[i].toFixed(1)}%">${n}<br>${fx(x)}</span>`).join('')}</div></div>`;
 }
-// Le haut de la page Nutrition : l'objectif du jour en grand, puis la barre des calories ; le petit trait = ce qui reste de ce qu'il a mangé.
-// Une activité faite retire des calories : le curseur descend, et une parenthèse rouge montre ce qu'elle a pris (toucher = le détail).
+// Le haut de la page Nutrition : l'objectif du jour en grand (séances comprises), ce qu'il reste à manger, puis la barre.
+// Vert = ce qu'il a mangé. Zone rouge = ce que ses séances ajoutent à l'objectif, avec leur nom dessous (toucher = le détail).
+// Atteint = à 5 % près, comme dans « Ta réussite ».
+const repName = T => { const all = T.length > 1 && T.every(x => !x.did); return T.map(x => (x.lab || x.n) + (all || x.did ? '' : ' prévue')).join(' + ') + (all ? ' prévues' : ''); };
 function repTop(k, t) {
-  const D = repDay(k), o = D.out.kcal, net = t.kcal - o, x0 = Math.max(0, net), goal = D.base + D.next, mx = Math.max((goal + Math.max(0, -D.adj)) * 1.06, t.kcal * 1.02, (x0 + o) * 1.02), X = x => Math.max(0, Math.min(100, x / mx * 100)).toFixed(1), mid = (+X(x0) + +X(x0 + o)) / 2;
-  return `<div class="rptop"><span>Objectif du jour</span><b>${fx(D.base)}${D.next ? `<i> + ${fx(D.next)}</i>` : ''}<small> kcal</small></b>${D.adj ? `<span class="nd">Besoin de ton corps ${fx(D.need)} · objectif ${goalTxt(D.adj)}</span>` : ''}</div>
-    <div class="rpb rpk${o ? ' br' : ''}" role="group" aria-label="${fx(t.kcal)} calories mangées${o ? `, ${fx(o)} dépensées, reste ${fx(net)}` : ''}, objectif ${fx(goal)}"><div class="n"><i style="left:${X(net)}%"></i><span style="left:clamp(48px,${X(net)}%,calc(100% - 52px))">${net < 0 ? '−' : ''}${fx(Math.abs(net))} <small>calories</small></span></div><div class="tw"><div class="t"><u class="v" style="width:${X(net)}%"></u>${o ? `<u class="o" style="left:${X(x0)}%;width:${(X(x0 + o) - X(x0)).toFixed(1)}%"></u>` : ''}${D.adj ? `<em style="left:${X(D.need)}%"></em>` : ''}<em class="g" style="left:${X(D.base)}%"></em></div>${D.next ? `<em class="r" style="left:${X(goal)}%"></em>` : ''}</div>
-    ${o ? `<button type="button" class="rpout" data-rpout="${k}"><i style="left:${X(x0)}%;width:${(X(x0 + o) - X(x0)).toFixed(1)}%"></i><span style="left:clamp(70px,${mid.toFixed(1)}%,calc(100% - 70px))"><b>− ${fx(o)}</b> ${esc(D.T.filter(x => x.did).map(x => x.lab || x.n).join(' + '))}</span></button>` : ''}</div>`;
+  const D = repDay(k), e = D.extra, goal = D.kcal, left = goal - t.kcal, need = D.need + e, mx = Math.max(goal, t.kcal, D.adj ? need : 0) * 1.04, X = x => Math.max(0, Math.min(100, x / mx * 100)).toFixed(1), nm = e ? `+ ${fx(e)} ${repName(D.T)}` : '', hw = Math.round(6 + nm.length * 3.7);
+  const say = t.kcal >= goal * .95 && t.kcal <= goal * 1.05 ? 'Objectif atteint' : left > 0 ? `Il te ${k < TODAY ? 'manquait' : 'reste'} ${fx(left)} kcal` : `${fx(-left)} kcal au-dessus`;
+  return `<div class="rptop"><span>Objectif du jour</span><b>${fx(goal)}<small> kcal</small></b>${D.adj ? `<span class="nd">Besoin de ton corps ${fx(need)} · objectif ${goalTxt(D.adj)}</span>` : ''}<span class="rst">${say}</span></div>
+    <div class="rpb rpk${e ? ' br' : ''}" role="group" aria-label="${fx(t.kcal)} calories mangées, objectif ${fx(goal)}${e ? `, dont ${fx(e)} pour l'entraînement` : ''}"><div class="n"><i style="left:${X(t.kcal)}%"></i><span style="left:clamp(54px,${X(t.kcal)}%,calc(100% - 58px))">${fx(t.kcal)} <small>${t.kcal >= 2 ? 'mangées' : 'mangée'}</small></span></div><div class="tw"><div class="t">${e ? `<u class="z" style="left:${X(D.base)}%;width:${(X(goal) - X(D.base)).toFixed(1)}%"></u>` : ''}<u class="v" style="width:${X(t.kcal)}%"></u>${e ? `<em style="left:${X(D.base)}%"></em>` : ''}${D.adj ? `<em style="left:${X(need)}%"></em>` : ''}<em class="g" style="left:${X(goal)}%"></em></div></div>
+    ${e ? `<button type="button" class="rpout" data-rpout="${k}"><i style="left:${X(D.base)}%;width:${(X(goal) - X(D.base)).toFixed(1)}%"></i><span style="left:clamp(${hw}px,${((+X(D.base) + +X(goal)) / 2).toFixed(1)}%,calc(100% - ${hw}px))"><b>+ ${fx(e)}</b> ${esc(repName(D.T))}</span></button>` : ''}</div>`;
 }
+// Le détail : ce que chaque séance a brûlé (ou brûlera), donc ce qu'elle ajoute à l'objectif.
 function repOutPane(k) {
-  openPane({title: 'Ce que tu as dépensé', render: () => { const T = repDay(k).T.filter(x => x.did), g = v => fx(v) + ' g'; return T.map(x => { const q = repCost([x]); return `<div class="sec-label">${esc(cap(x.lab || x.n))}${x.at ? ' · ' + esc(tfr(x.at)) : ''}</div><div class="card xfilm"><table><tr><td>Effort</td><td>${esc(x.mix.n)}</td></tr><tr><td>Calories</td><td>${fx(x.kcal)}</td></tr><tr><td>Glucides</td><td>${g(q.c)}</td></tr><tr><td>Lipides</td><td>${g(q.f)}</td></tr><tr><td>Protéines</td><td>${g(q.p)}</td></tr></table></div>`; }).join(''); }});
+  openPane({title: 'Carburant de tes séances', render: () => {
+    const T = repDay(k).T, g = v => fx(v) + ' g', card = (h, q, n) => `<div class="sec-label">${esc(h)}</div><div class="card xfilm"><table>${n ? `<tr><td>Effort</td><td>${esc(n)}</td></tr>` : ''}<tr><td>Calories</td><td>${fx(q.kcal)}</td></tr><tr><td>Glucides</td><td>${g(q.c)}</td></tr><tr><td>Lipides</td><td>${g(q.f)}</td></tr><tr><td>Protéines</td><td>${g(q.p)}</td></tr></table></div>`;
+    return (T.length > 1 ? card('Ajouté à ton objectif', repCost(T)) : '') + T.map(x => card(cap(x.lab || x.n) + (x.did ? '' : ' prévue') + (x.at ? ' · ' + tfr(x.at) : ''), repCost([x]), x.mix.n)).join(''); }});
 }
 document.addEventListener('click', e => { const b = e.target.closest?.('[data-rpout]'); if (b) repOutPane(b.dataset.rpout); });
 const repSum = L => L.reduce((t, x) => ({kcal: t.kcal + +x.kcal, p: t.p + +x.p, c: t.c + +x.c, f: t.f + +x.f}), {kcal: 0, p: 0, c: 0, f: 0});
-function repBars(t, G, add, plan, one, out) {
-  const K = ['p', 'c', 'f'], mx = Math.max(...K.map(x => Math.max((one ? G[x][1] * 1.2 : G[x][2] * 1.05), (G.hot?.[x] || 0) * 1.08, (t[x] + (add?.[x] || 0)) * 1.06)));
-  return `<div class="rpbs">${K.map(x => repBar(x, t[x], G[x], mx, G.hot?.[x], add ? add[x] : 0, plan, one, out ? out[x] : 0)).join('')}</div>`;
+function repBars(t, G, add, plan, one) {
+  const K = ['p', 'c', 'f'], mx = Math.max(...K.map(x => Math.max(one ? G[x][1] * 1.2 : G[x][2] * 1.05, (t[x] + (add?.[x] || 0)) * 1.06)));
+  return `<div class="rpbs">${K.map(x => repBar(x, t[x], G[x], mx, G.nrm[x][1], add ? add[x] : 0, plan, one)).join('')}</div>`;
 }
 /* Les 3 ronds du jour (demande d'Oscar, 23 décembre 2026) : le bout du rond = le maximum, une seule marque = le minimum.
-   Toucher un rond montre sa barre droite (Min, Opti, Max) juste dessous ; le retoucher la referme. Au-delà du maximum, un 2e tour plus clair. */
-function repRing(x, v, G, big, on) {
+   Toucher un rond montre sa barre droite (Min, Opti, Max) juste dessous ; le retoucher la referme. Au-delà du maximum, un 2e tour plus clair.
+   s = les grammes que les séances ajoutent : le bout du rond, en rouge, et le chiffre dessous. */
+function repRing(x, v, G, s, big, on) {
   const C = 2 * Math.PI * 42, w = big ? 9 : 8, f = G[2] > 0 ? v / G[2] : 0, a = G[0] / G[2] * 2 * Math.PI - Math.PI / 2, p = r => `${(50 + r * Math.cos(a)).toFixed(2)} ${(50 + r * Math.sin(a)).toFixed(2)}`, mk = `M${p(42 - w / 2 - 1.8)}L${p(42 + w / 2 + 1.8)}`;
   // Le bout rond dépasse d'une demi-épaisseur : on la retire, pour que la fin de l'arc tombe pile sur les grammes.
-  const arc = (q, col) => `<circle cx="50" cy="50" r="42" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round" stroke-dasharray="${C.toFixed(2)}" stroke-dashoffset="${(C - (q >= 1 ? C : Math.max(.01, q * C - w / 2))).toFixed(2)}" transform="rotate(-90 50 50)"${q * C > .8 ? '' : ' style="opacity:0"'}/>`;
-  return `<button type="button" class="ringbtn${big ? ' main' : ''}" style="--mc:${RPC[x][1]}" data-nring="${x}" aria-expanded="${on}" aria-label="${RPC[x][0]} : ${fx(v)} g. Minimum ${fx(G[0])}, maximum ${fx(G[2])}"><svg class="ring ${big ? 'lg' : 'sm'}" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="42" fill="none" stroke="var(--card2)" stroke-width="${w}"/>${arc(clamp(f, 0, 1), 'var(--mc)')}${arc(clamp(f - 1, 0, 1), 'color-mix(in srgb,var(--mc) 55%,var(--fg))')}<path class="mko" d="${mk}"/><path class="mkm" d="${mk}"/></svg><b class="num">${v <= -.5 ? '−' : ''}${fx(Math.abs(v))}<small> g</small></b><span>${RPC[x][0]}</span></button>`;
+  const arc = (q, col) => `<circle cx="50" cy="50" r="42" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round" stroke-dasharray="${C.toFixed(2)}" stroke-dashoffset="${(C - (q >= 1 ? C : Math.max(.01, q * C - w / 2))).toFixed(2)}" transform="rotate(-90 50 50)"${q * C > .8 ? '' : ' style="opacity:0"'}/>`, q = s >= 1 ? s / G[2] * C : 0;
+  return `<button type="button" class="ringbtn${big ? ' main' : ''}" style="--mc:${RPC[x][1]}" data-nring="${x}" aria-expanded="${on}" aria-label="${RPC[x][0]} : ${fx(v)} g. Minimum ${fx(G[0])}, maximum ${fx(G[2])}${q ? `, dont ${fx(s)} pour l'entraînement` : ''}"><svg class="ring ${big ? 'lg' : 'sm'}" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="42" fill="none" stroke="var(--card2)" stroke-width="${w}"/>${q ? `<circle class="z" cx="50" cy="50" r="42" fill="none" stroke-width="${w}" stroke-dasharray="${q.toFixed(2)} ${C.toFixed(2)}" stroke-dashoffset="${(q - C).toFixed(2)}" transform="rotate(-90 50 50)"/>` : ''}${arc(clamp(f, 0, 1), 'var(--mc)')}${arc(clamp(f - 1, 0, 1), 'color-mix(in srgb,var(--mc) 55%,var(--fg))')}<path class="mko" d="${mk}"/><path class="mkm" d="${mk}"/></svg><b class="num">${fx(v)}<small> g</small></b><span>${RPC[x][0]}${q ? `<i>+ ${fx(s)} g</i>` : ''}</span></button>`;
 }
 function repDayBars(k, t) { try {
-  const D = repDay(k), G = D.day, o = D.out.kcal ? D.out : null, on = S.nring || '', x = on || S.nringL || 'c', net = q => t[q] - (o ? o[q] : 0), mx = Math.max(G[x][2] * 1.05, (G.hot?.[x] || 0) * 1.08, t[x] * 1.06);
-  return `<div class="nrings${on ? ' sel' : ''}"><div class="rings">${['p', 'c', 'f'].map(q => repRing(q, net(q), G[q], q === 'c', q === on)).join('')}</div>
-    <div class="nrd${on ? ' on' : ''}"${on ? '' : ' aria-hidden="true"'}><div>${repBar(x, t[x], G[x], mx, G.hot?.[x], 0, false, false, o ? o[x] : 0)}</div></div></div>`;
+  const D = repDay(k), on = S.nring || '', x = on || S.nringL || 'c', mx = Math.max(D[x][2] * 1.05, t[x] * 1.06);
+  return `<div class="nrings${on ? ' sel' : ''}"><div class="rings">${['p', 'c', 'f'].map(q => repRing(q, t[q], D[q], D.add[q], q === 'c', q === on)).join('')}</div>
+    <div class="nrd${on ? ' on' : ''}"${on ? '' : ' aria-hidden="true"'}><div>${repBar(x, t[x], D[x], mx, D.nrm[x][1])}</div></div></div>`;
 } catch (e) { console.error(e); return ''; } }
 document.addEventListener('click', e => { const b = e.target.closest?.('[data-nring]'); if (!b) return; const x = b.dataset.nring; S.nringL = x; S.nring = S.nring === x ? null : x; renderMod(); });
 const repItems = (k, m) => (fday(k).items || []).map((it, i) => ({...it, i})).filter(it => it.meal === m);
@@ -148,7 +164,7 @@ function repPane(m) {
       <div class="rph2"><span class="sec-label">Dans ce repas</span>${repOff(L, m)}</div>
       ${L.length ? repList(L) : `<div class="list"><p class="rpnone">Rien pour l'instant.</p>${pl ? `<button type="button" class="addbtn" data-fplanmeal="${m}">Remettre ${esc(lab)} du plan</button>` : ''}${y ? `<button type="button" class="addbtn" data-fcopy="${m}">Reprendre celui de la veille</button>` : ''}</div>`}
       <div class="btnrow two rpbtn"><button type="button" class="btn ghost" data-fadd="${m}">Ajouter un aliment</button><button type="button" class="btn" data-rpplate="${m}">${asiBasket(k, m).length ? 'Finir l\'assiette' : 'Ajouter une assiette'}</button></div>
-      <details class="card xfilm" style="margin-top:14px"><summary>D'où viennent ces repères</summary><table><tr><td>Ce repas</td><td>${esc(G.why)}</td></tr>${D.tr ? `<tr><td>Trait rouge</td><td>l'optimal avec ton entraînement, ${fx(D.extra)} kcal de plus aujourd'hui</td></tr>` : ''}<tr><td>Protéines</td><td>1,6 à 2,4 g par kilo et par jour, partagées entre les repas</td></tr><tr><td>Glucides</td><td>dès 3 g par kilo, plus autour des séances</td></tr><tr><td>Lipides</td><td>20 à 35 % des calories, moins juste avant une séance</td></tr><tr><td>Ta journée</td><td>${fx(D.kcal)} kcal, pour ${fx(D.w, 1)} kg</td></tr></table></details>`; }});
+      <details class="card xfilm" style="margin-top:14px"><summary>D'où viennent ces repères</summary><table><tr><td>Ce repas</td><td>${esc(G.why)}</td></tr>${D.extra ? `<tr><td>Zone rouge</td><td>ce que ton entraînement ajoute : ${fx(D.extra)} kcal sur la journée</td></tr>` : ''}<tr><td>Protéines</td><td>1,6 à 2,4 g par kilo et par jour, partagées entre les repas</td></tr><tr><td>Glucides</td><td>dès 3 g par kilo, plus autour des séances</td></tr><tr><td>Lipides</td><td>20 à 35 % des calories, moins juste avant une séance</td></tr><tr><td>Ta journée</td><td>${fx(D.kcal)} kcal, pour ${fx(D.w, 1)} kg</td></tr></table></details>`; }});
 }
 
 /* ---------- ajouter une assiette : labo/one-plate.js ---------- */

@@ -171,7 +171,7 @@ function xHard(k, kind) {
 function xScore(t, k, H) {
   const day = d => Math.max(H(d, 'gym'), H(d, 'track')), i = daysBetween(TODAY, k), r = k === TODAY ? dayForm(TODAY)?.score : null;
   let s = .2 * i + .5 * day(addDays(k, -1)) + (r != null && r < 50 ? 4 : 0);
-  for (const j of [1, 2]) if (xIsRace(planForK(addDays(k, -j), 'track'))) s += 4;
+  for (const j of [1, 2]) if (crsOn(addDays(k, -j)) || xIsRace(planForK(addDays(k, -j), 'track'))) s += 4;
   if (t.env === 'film') { const g = H(k, 'gym'), p = H(k, 'track'); return s + (g || p ? 1.5 + .5 * (g + p) : 0); }
   if (t.env === 'trk') { const p = planForK(k, 'track'), x = p.name + ' ' + (p.title || ''), ok = t.id === 'vmax' ? /lanc|vitesse max/i : /d[ée]part|acc[ée]l|bloc/i; return s + (ok.test(x) ? 0 : /lanc|vitesse|d[ée]part|acc[ée]l|bloc/i.test(x) ? 2 : 7) + (/lactique|tempo|endur|c[ôo]te/i.test(x) ? 3 : 0) + .4 * H(k, 'gym'); }
   const p = planForK(k, 'gym'), g = gymPlanOf(p.id); s += H(k, 'gym');
@@ -179,7 +179,7 @@ function xScore(t, k, H) {
   return s;
 }
 function xPlan() {
-  const race = [...Array(24)].map((_, i) => addDays(TODAY, i)).find(k => xIsRace(planForK(k, 'track'))), dr = k => race ? daysBetween(k, race) : 99;
+  const race = [...Array(24)].map((_, i) => addDays(TODAY, i)).find(k => crsOn(k) || xIsRace(planForK(k, 'track'))), dr = k => race ? daysBetween(k, race) : 99;
   const sore = painNow().some(p => p.v >= 2 && /tibia|mollet|achille|cheville|pied/i.test(p.l)), back = painNow().some(p => p.v >= 2 && /dos|lomb|hanche|fess/i.test(p.l));
   const T = XPL.map(([id, e0, ev, m0, attr, n, why, f]) => { const last = f() || null, late = last ? daysBetween(last, TODAY) / ev : 3; return {id, env: xEnvOf(id, e0), ev, min: xMinOf(id, m0), attr, n, why, last, late}; }).filter(t => !(t.id === 'react' && sore) && !(t.id === 'force' && back));
   const out = {race: race && dr(TODAY) <= 2 ? race : null, sore}, hc = {}, H = (k, kind) => hc[k + kind] ??= xHard(k, kind), later = S.tset?.testLater || {}, used = new Set();
@@ -304,7 +304,7 @@ function xTools() {
 function xPiste() {
   try {
     const live = S.live?.kind === 'track'; if (!live && ![0, 1, 2, 3, 4].some(i => planForK(addDays(TODAY, i), 'track'))) return '';
-    return `<div class="xpis" role="group" aria-label="Outils de piste">${[['data-xo="cel"', 'cell', 'Cellule photo'], ['data-xreact="son"', 'start', 'Départ'], ['data-xo="pos"', 'pos', 'Blocs'], ['data-xo="mtr"', 'metro', 'Métronome']].map(([a, i, n]) => `<button type="button" ${a}>${xIc(i)}<b>${n}</b></button>`).join('')}</div>`;
+    return `<div class="xpis" role="group" aria-label="Outils de piste">${[['data-xadd="run"', 'vid', 'Filmer'], ['data-xo="cel"', 'cell', 'Cellule photo'], ['data-xreact="son"', 'start', 'Départ'], ['data-xo="pos"', 'pos', 'Blocs'], ['data-xo="mtr"', 'metro', 'Métronome']].map(([a, i, n]) => `<button type="button" ${a}>${xIc(i)}<b>${n}</b></button>`).join('')}</div>`;
   } catch (e) { return ''; }
 }
 function xMatin() { try { const B = xBody(); return `<div class="list xlist">${B[0]}${B[2]}</div>`; } catch (e) { return ''; } }
@@ -312,12 +312,12 @@ function xEau() { try { const s = xLastT('sueur'); return `<div class="list xlis
 function vTests() {
   const n = TV.list().length;
   return `${trfMark()}<header class="top"><div class="sub">Filmer, mesurer, progresser</div><h1>Tests</h1></header>
-    <button type="button" class="card xnew" data-xnew>${xIc('star')}<span><b>Les nouveautés</b><small>${XNEWS.length} ajouts, un par un</small></span>${ICON.chev}</button>
-    ${xNextCard()}
     <div class="sec-label">Filmer ma technique</div>
     <div class="xgrid"><button type="button" class="card xbig" data-xadd="run"><svg viewBox="0 0 24 24" aria-hidden="true">${XIP.run}</svg><b>Sprint</b><small>Appuis, posture, vitesse</small></button>
       <button type="button" class="card xbig" data-xadd="lift"><svg viewBox="0 0 24 24" aria-hidden="true">${XIP.lift}</svg><b>Musculation</b><small>Barre, posture, vitesse</small></button></div>
     ${n ? `<div class="list xlist" style="margin-top:10px">${xLine('data-xvid', 'vid', 'Mes vidéos', 'points forts, points faibles, progrès', `<b>${n}</b>`)}</div>` : ''}
+    ${xNextCard()}
+    <button type="button" class="card xnew" data-xnew>${xIc('star')}<span><b>Les nouveautés</b><small>${XNEWS.length} ajouts, un par un</small></span>${ICON.chev}</button>
     ${xSec('Mes qualités', xQuals())}
     ${xSec('Mon corps', xBody())}
     ${xSec('Outils de piste', xTools())}
@@ -333,11 +333,7 @@ function xVids() {
       ${pts.length ? `<div class="sec-label">Ce qui revient</div>${pts.map(([n, p]) => `<div class="card xpts"><span class="eyebrow">${n}</span>${p.good.length ? `<p class="xh">Points forts</p>${pl(p.good, 'ok')}` : ''}${p.bad.length ? `<p class="xh">Points faibles</p>${pl(p.bad, 'no')}` : ''}</div>`).join('')}` : ''}
       ${pr ? `<div class="sec-label">Mes progrès</div><div class="card xprog">${pr}</div>` : ''}
       <div class="sec-label">Toutes mes vidéos</div><div class="vgrid xvids">${seen.map(v => `<button type="button" class="vcard" data-vidplay="${esc(v.id)}"><span class="vth" data-vth="${esc(v.id)}"></span><b>${esc(TV.title(v))}</b><small>${esc(cap(fmtShort(v.d)) + ' · ' + TV.line(v))}</small></button>`).join('')}</div>
-      ${L.length > 6 ? `<button type="button" class="btn ghost" data-xall style="margin-top:10px">${XT.all ? 'Voir moins' : 'Voir les ' + L.length + ' vidéos'}</button>` : ''}
-      <details class="card xfilm"><summary>Comment bien filmer</summary><table><tr><th></th><th>Sprint</th><th>Musculation</th></tr>
-        <tr><td>Téléphone</td><td>fixe, à hauteur de hanche, à 8–12 m</td><td>fixe, de côté, à 3–4 m</td></tr>
-        <tr><td>Images/s</td><td>240 (Ralenti)</td><td>30 ou 60</td></tr>
-        <tr><td>Dans l'image</td><td>2 plots à 10 m</td><td>le disque entier</td></tr></table></details>`; }});
+      ${L.length > 6 ? `<button type="button" class="btn ghost" data-xall style="margin-top:10px">${XT.all ? 'Voir moins' : 'Voir les ' + L.length + ' vidéos'}</button>` : ''}`; }});
 }
 
 /* ---------- tous mes résultats, du plus récent au plus ancien ---------- */
@@ -372,8 +368,29 @@ function hxSrc() {
 
 /* ---------- ce qui est nouveau dans la bêta : une ligne par ajout, et un bouton pour y aller ---------- */
 // Le nombre de lignes de la dernière version (en haut de la liste).
-const XNEWS_N = 13;
+const XNEWS_N = 21;
 const XNEWS = [
+  ['Ton bilan en 3 signes', 'Ce qui a bougé cette semaine, et 3 choses à faire.', 'data-bilan'],
+  ['À ne pas oublier', 'Sous ton bilan. Rien à faire : elle disparaît.', 'data-rapall'],
+  ['Préparer ta course', 'Semaine par semaine, jusqu\'au jour J.', 'data-xo="prp"'],
+  ['Équipement', 'Tes chaussures et tes vélos. L\'usure se compte toute seule.', 'data-eqpall'],
+  ['Filmer, bloc par bloc', 'Où poser ton téléphone. Filme ou importe pendant la séance.', 'data-xadd="run"'],
+  ['3 filières et 2 batteries', 'Ce que ta séance a vidé, et quand c\'est rechargé.', 'data-metric="effort"'],
+  ['Ton objectif avance', 'Tes séances ajoutent des calories. Ce que tu as mangé ne bouge plus.', ''],
+  ['Des mots clairs en sprint', 'Compris tout de suite. Touche un mot pour mettre le tien.', ''],
+  ['Un bloc retiré par erreur', 'Un bouton le remet dans ta séance.', ''],
+  ['Vidéo de sprint plus juste', 'Toutes tes foulées servent à en mesurer une seule.', 'data-xvid'],
+  ['Calories plus justes', 'Vérifiées avec ta balance et tes repas.', 'data-xo="cal"'],
+  ['Assiette : deux lectures', 'Deux avis au lieu d\'un, et tes corrections comptent.', ''],
+  ['Ta réussite de la semaine', 'Séances, repas et récup en un seul chiffre, sur l\'accueil.', 'data-reussite'],
+  ['Tes pointes de course', 'Quand les mettre, et pour quelles courses, avant une compétition.', 'data-sp4'],
+  ['Jour de course', 'Écris l\'heure de ta série : ta journée se remplit toute seule.', 'data-crslist'],
+  ['Affûtage avant tes courses', 'Ta saison garde du sprint jusqu\'au grand jour.', 'data-tseason'],
+  ['« Allégée » coupe des courses', 'Tu cours moins, mais aussi vite.', ''],
+  ['Partager une vidéo', 'Depuis ta galerie : Partager, puis TNR Athletics.', ''],
+  ['Chronos dans ta séance', 'La cellule photo remplit tes courses toute seule.', 'data-xo="cel"'],
+  ['Bouger une séance', 'Dans la semaine : un autre jour, une autre heure.', ''],
+  ['Assiette en plus du menu', 'Ton repas préparé reste compté. Tu peux choisir l\'inverse.', ''],
   ['Point du dimanche', 'Ta semaine part chez Claude, sa réponse réadapte tes séances.', 'data-point'],
   ['Forme du jour', 'Ce que dit ta montre, ce que tu dis, et la moyenne des deux.', ''],
   ['Questionnaire à glisser', 'Matin et soir séparés, une question par page.', 'data-qopen="matin"'],
@@ -414,10 +431,10 @@ function xNew() {
   openPane({title: 'Les nouveautés', render: () => L(XNEWS.slice(0, XNEWS_N), 0) + '<div class="sec-label">Versions d\'avant</div>' + L(XNEWS.slice(XNEWS_N), XNEWS_N)});
 }
 
-const XO = {cel: () => celPane(), pos: () => posPane(), mtr: () => mtrPane(), rea: () => reaPane(), mob: () => mobPane(), mbf: () => mobFull(), equi: () => eqPane(), frais: () => fraPane(), sue: () => suePane()};
+const XO = {prp: () => { const r = crsNext(); r ? prpPane(r.d) : crsList(); }, cal: () => { const i = ONE.keys.N.indexOf('goals'); closeAllPanes(); if (i >= 0) { ONE.lm = 'N'; oneSwitch('N', i); } }, cel: () => celPane(), pos: () => posPane(), mtr: () => mtrPane(), rea: () => reaPane(), mob: () => mobPane(), mbf: () => mobFull(), equi: () => eqPane(), frais: () => fraPane(), sue: () => suePane()};
 document.addEventListener('click', e => {
   const at = q => e.target.closest?.(q); let b;
-  if ((b = at('[data-xadd]'))) { TV.add(b.dataset.xadd); return; }
+  if ((b = at('[data-xadd]'))) { typeof flmPane === 'function' ? flmPane(b.dataset.xadd) : TV.add(b.dataset.xadd); return; }
   if (at('[data-xall]')) { XT.all = !XT.all; paneRender(); return; }
   if (at('[data-xvid]')) { xVids(); return; }
   if (at('[data-xlog]')) { xLog(); return; }
@@ -448,5 +465,5 @@ tProfile = function () {
   let h = xProfile0(), a = h.indexOf('<div class="sec-label">Mes analyses vidéo</div>'), b = h.indexOf('<div class="sec-label">Mes résultats</div>');
   if (a >= 0 && b > a) h = h.slice(0, a) + h.slice(b);
   a = h.indexOf('<div class="sec-label">Mes résultats</div>');
-  return a < 0 ? h : h.slice(0, a) + `<div class="stack" style="margin-top:14px"><button class="banner pbn" data-xgo><span><b>Mes tests et mes vidéos</b></span>${ICON.chev}</button></div>`;
+  return a < 0 ? h : h.slice(0, a) + `<div class="stack" style="margin-top:14px"><button class="banner pbn" data-xgo><span><b>Mes tests et mes vidéos</b></span>${ICON.chev}</button></div>${typeof eqpCard === 'function' ? eqpCard() : ''}`;
 };

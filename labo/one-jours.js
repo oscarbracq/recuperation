@@ -10,7 +10,7 @@ function jrDue(k) {
   return ['gym', 'track'].filter(kd => { if (repDid(k, kd)) return true; const pl = planForK(k, kd); if (!pl && !planHas(k, kd === 'gym' ? 'muscu' : 'athle')) return false;
     return !(pl && logs().some(l => l.plan && l.plan === pl.id && l.date < k && l.date >= addDays(k, -6))); });
 }
-function jrT(k) { const L = jrDue(k); return !L.length ? {rest: true, v: null} : {v: k > TODAY ? null : Math.round(L.filter(x => repDid(k, x)).length / L.length * 100)}; }
+function jrT(k) { const L = jrDue(k); return !L.length ? (crsOn(k) ? {race: true, v: null} : {rest: true, v: null}) : {v: k > TODAY ? null : Math.round(L.filter(x => repDid(k, x)).length / L.length * 100)}; }
 function jrIn(v, lo, hi, over) { return !(lo > 0) ? 0 : v < lo ? v / lo : v <= hi ? 1 : Math.max(0, 1 - (v / hi - 1) * over); }
 function jrN(k) {
   if (k > TODAY || !(fday(k).items || []).length) return {v: null};
@@ -28,7 +28,7 @@ function jrTop(m, k) {
     const d = addDays(mon, i), x = jrVal(m, d), v = x.v == null ? 0 : clamp(x.v, 0, 100), p = JRP.d[d] ||= {v: 0, f: 0, t: 0};
     if (p.v !== v) Object.assign(p, {f: p.v, v, t: now + i * 55});
     const run = v && now - p.t < 1500, off = d > TODAY && !fut, n = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'][i];
-    return `<button type="button" class="jrc${d === TODAY ? ' now' : ''}${d === k ? ' sel' : ''}${run ? ' in' : ''}${x.rest ? ' jrr' : ''}" data-jr="${m}|${d}"${off ? ' disabled' : ''}${d === k ? ' aria-current="date"' : ''} aria-label="${esc(jrTitle(d))} : ${x.rest ? 'repos' : x.v == null ? 'pas de note' : x.v + ' %'}" style="--v:${v}%;--f:${p.f}%${run ? `;--dl:${p.t - now}ms` : ''}">${v ? '<i><svg viewBox="0 0 80 6" preserveAspectRatio="none" aria-hidden="true"><path d="M0 6V3Q10 0 20 3T40 3T60 3T80 3V6Z"/></svg></i>' : ''}<span>${n}</span><b>${x.rest ? 'Repos' : x.v == null ? '–' : x.v + '<small>%</small>'}</b></button>`; }).join('');
+    return `<button type="button" class="jrc${d === TODAY ? ' now' : ''}${d === k ? ' sel' : ''}${run ? ' in' : ''}${x.rest || x.race ? ' jrr' : ''}${x.race ? ' jrx' : ''}" data-jr="${m}|${d}"${off ? ' disabled' : ''}${d === k ? ' aria-current="date"' : ''} aria-label="${esc(jrTitle(d))} : ${x.race ? 'course' : x.rest ? 'repos' : x.v == null ? 'pas de note' : x.v + ' %'}" style="--v:${v}%;--f:${p.f}%${run ? `;--dl:${p.t - now}ms` : ''}">${v ? '<i><svg viewBox="0 0 80 6" preserveAspectRatio="none" aria-hidden="true"><path d="M0 6V3Q10 0 20 3T40 3T60 3T80 3V6Z"/></svg></i>' : ''}<span>${n}</span><b${x.v >= 100 ? ' class="c3"' : ''}>${x.race ? 'Course' : x.rest ? 'Repos' : x.v == null ? '–' : x.v + '<small>%</small>'}</b></button>`; }).join('');
   return `<div class="jr" role="group" aria-label="La semaine"><button type="button" class="jrw" data-jr="${m}|${addDays(k, -7)}" aria-label="Semaine d'avant">${jrChev(-1)}</button>${cells}<button type="button" class="jrw" data-jr="${m}|${!fut && addDays(k, 7) > TODAY ? TODAY : addDays(k, 7)}" aria-label="Semaine d'après"${!fut && addDays(mon, 7) > TODAY ? ' disabled' : ''}>${jrChev(1)}</button></div>
     <div class="rpday"><div class="daynav"><button type="button" data-jr="${m}|${addDays(k, -1)}" aria-label="Jour précédent">${jrChev(-1)}</button><b>${esc(jrTitle(k))}</b><button type="button" data-jr="${m}|${addDays(k, 1)}" aria-label="Jour suivant"${!fut && k >= TODAY ? ' disabled' : ''}>${jrChev(1)}</button></div></div>`;
 }
@@ -61,20 +61,21 @@ function efWho(k) {
 }
 // L'objectif d'effort du jour : sous les 3 ronds de Training, là où il vient faire sa séance (demande d'Oscar, 24 décembre). Avant, il était dans Recovery.
 function efGoal(D) {
-  if (D > TODAY) return '';
+  if (D > TODAY || crsOn(D)) return '';   // un jour de course, il n'y a pas d'effort à viser : il y a une série
   const F = D < TODAY ? dayForm(D) : formNow(), high = highDay(D), tgt = effortTarget(F?.score, high), effT = effortDay(D);
-  return `<div class="target"><span class="eyebrow">${high ? 'Jour d\'entraînement' : 'Jour de récupération'} · objectif d'effort</span><b>${tgt.lvl[2]} <span class="muted">· ${tgt.lvl[0]} à ${tgt.lvl[1]} sur 21</span></b><div class="effbar">${EFFORT.map(([a, b, n]) => `<span class="${n === tgt.lvl[2] ? 'on' : ''}" style="flex:${b - a}">${b - a < 4 && !isPC() ? n.slice(0, 3) : n}</span>`).join('')}</div>${effScale(effT)}</div>`;
+  return `<div class="target"><span class="eyebrow">${high ? 'Jour d\'entraînement' : crsOn(addDays(D, 1)) ? 'Veille de course' : 'Jour de récupération'} · objectif d'effort</span><b>${tgt.lvl[2]} <span class="muted">· ${tgt.lvl[0]} à ${tgt.lvl[1]} sur 21</span></b><div class="effbar">${EFFORT.map(([a, b, n]) => `<span class="${n === tgt.lvl[2] ? 'on' : ''}" style="flex:${b - a}">${b - a < 4 && !isPC() ? n.slice(0, 3) : n}</span>`).join('')}</div>${effScale(effT)}</div>`;
 }
 function efRings(k) {
   const C = 2 * Math.PI * 42, one = (d, big) => {
-    const x = efDay(d), w = big ? 9 : 8, rest = x.v < 1, t = d === TODAY ? 'Aujourd\'hui' : jrTitle(d);
+    const x = efDay(d), w = big ? 9 : 8, race = !!crsOn(d) && x.done < 1, rest = race || x.v < 1, t = d === TODAY ? 'Aujourd\'hui' : jrTitle(d);
     const arc = (v, o) => v < .3 ? '' : `<circle cx="50" cy="50" r="42" fill="none" stroke="var(--accent)" stroke-width="${w}" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - clamp(v / 21, 0, 1))}" transform="rotate(-90 50 50)" style="opacity:${o};transition:stroke-dashoffset .9s cubic-bezier(.32,.72,0,1)"/>`;
-    return `<button type="button" class="ringbtn${big ? ' main' : ''}" ${big ? 'data-metric="effort"' : `data-jr="T|${d}"`} aria-label="${esc(t)} : ${rest ? 'repos' : 'effort ' + fx(x.v, 1) + ' sur 21' + (x.left ? ', attendu' : '')}"><svg class="ring ${big ? 'lg' : 'sm'}" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="42" fill="none" stroke="var(--card2)" stroke-width="${w}"/>${x.left ? arc(x.v, .4) : ''}${arc(x.done, 1)}</svg><b class="num${rest ? ' efr' : ''}">${rest ? 'Repos' : fx(x.v, 1)}</b><span>${esc(t)}<small>${rest ? '' : x.left ? 'attendu' : ''}</small></span></button>`; };
-  return `<article class="card hero efh"><span class="eyebrow">Effort · sur 21</span><div class="rings">${one(addDays(k, -1))}${one(k, true)}${one(addDays(k, 1))}</div>${efGoal(k)}</article>`;
+    return `<button type="button" class="ringbtn${big ? ' main' : ''}" ${big ? d < TODAY ? `data-f3day="${d}"` : 'data-metric="effort"' : `data-jr="T|${d}"`} aria-label="${esc(t)} : ${race ? 'course' : rest ? 'repos' : 'effort ' + fx(x.v, 1) + ' sur 21' + (x.left ? ', attendu' : '')}"><svg class="ring ${big ? 'lg' : 'sm'}" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="42" fill="none" stroke="var(--card2)" stroke-width="${w}"/>${x.left && !race ? arc(x.v, .4) : ''}${arc(x.done, 1)}</svg><b class="num${rest ? ' efr' : ''}">${race ? 'Course' : rest ? 'Repos' : fx(x.v, 1)}</b><span>${esc(t)}<small>${rest ? '' : x.left ? 'attendu' : ''}</small></span></button>`; };
+  return `<article class="card hero efh"><span class="eyebrow">Effort · sur 21</span><div class="rings">${one(addDays(k, -1))}${one(k, true)}${one(addDays(k, 1))}</div>${typeof en3Strip === 'function' ? en3Strip(k) : ''}${efGoal(k)}</article>`;
 }
 // Un autre jour dans Training : ce qui a été fait, ce qui était prévu, ce qui vient.
 function jrTrain(k) {
-  const due = jrDue(k), L = logsOn(k), card = x => `<article class="card">${x}</article>`, out = [];
+  const due = jrDue(k), L = logsOn(k), card = x => `<article class="card">${x}</article>`, out = [], race = crsOn(k);
+  if (race) out.push(crsCard(race));
   for (const l of L) out.push(card(`<span class="chiptag okt">Fait</span><button type="button" class="linkcard" data-tlog="${l.id}"><div class="bigname">${esc(l.name)}</div><p class="small muted">${l.min} min · RPE ${l.rpe}/10${l.tonnage ? ' · ' + fx(l.tonnage) + ' kg soulevés' : ''}${l.sprintM ? ' · ' + fx(l.sprintM) + ' m de sprint' : ''}</p></button>`));
   for (const kd of due) {
     if (L.some(l => l.kind === kd)) continue;

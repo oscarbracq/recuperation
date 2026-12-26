@@ -130,12 +130,33 @@ function celCheck(K) {
     // Plus de 12,5 m/s, personne ne l'a jamais couru (Bolt, 12,4 m/s sur 20 m à Berlin) : les plots sont à vérifier.
     const q = px / (s * 1000) / ((Z[0].v + Z[1].v) / 2); if (v > 14 || q < .8 || q > 1.25) { celMiss(); return; }
     const m = px / H * (S_height() * .96 / 100), far = m / CEL.d; celHit({t: s, v, prec, fps, seen: far < .62 || far > 1.75 ? Math.round(m) : v > 12.5 ? -1 : 0});
-  } else if (CEL.gun && fast && Z[0].t > CEL.gun + 700) { const s = (Z[0].t - CEL.gun) / 1000 - Math.hypot(CEL.dd, 5) / 343; CEL.gun = null; celHit({t: s, prec: +(Z[0].prec / 1000).toFixed(4), fps}); }
+  // Trop tôt après le coup pour être toi : quelqu'un d'autre passe la ligne. Bolt à Berlin : 1,89 s aux 10 m, 2,88 aux 20, 3,78 aux 30.
+  } else if (CEL.gun && fast && Z[0].t > CEL.gun + (CEL.dd >= 30 ? 3400 : CEL.dd >= 20 ? 2500 : 1600)) { const s = (Z[0].t - CEL.gun) / 1000 - Math.hypot(CEL.dd, 5) / 343; CEL.gun = null; celHit({t: s, prec: +(Z[0].prec / 1000).toFixed(4), fps}); }
 }
 const S_height = () => { const h = +S.profile?.height; return h > 120 && h < 220 ? h : 178; };
 const celTxt = t => { const c = Math.round(t * 100); return `${Math.floor(c / 100)}"${String(c % 100).padStart(2, '0')}`; };
+/* ---------- la cellule et la séance en cours (v241) ----------
+   Chaque temps tombe tout seul sur la prochaine course pas encore faite, du même départ et de la même distance. Pour un lancé plus
+   long que la zone mesurée (30 m, avec des plots à 10 m), c'est la vitesse qui est notée : le temps des 30 m n'a pas été mesuré. */
+const celLive = () => S.live && S.live.kind === 'track' && !OT.demo ? S.live : null, celFly = it => (it.p?.start || it.tg?.start) === 'fly';
+function celNext(any) {
+  const L = celLive(); if (!L) return null; const l = CEL.mode === 'lance';
+  for (const [i, it] of L.items.entries()) {
+    if (!it.reps || it.fin || it.tg?.tw || it.p?.res || it.tg?.res || ['hill', 'sled', 'bandres'].includes(it.ex)) continue; const f = celFly(it);
+    const j = it.reps.findIndex(r => !r.done && !r.t && !r.v && (any ? f ? +r.dist >= 5 : [10, 20, 30].includes(+r.dist) : f === l && (l ? +r.dist >= CEL.d : +r.dist === CEL.dd))); if (j >= 0) return {i, j, it, f};
+  }
+  return null;
+}
+function celPreset() { const n = celNext(true); if (!n) return; const d = +n.it.reps[n.j].dist; if (n.f) { CEL.mode = 'lance'; const r = +(n.it.p?.run ?? n.it.tg?.run) || 20; CEL.run = [10, 20, 30, 40].reduce((a, b) => Math.abs(b - r) < Math.abs(a - r) ? b : a); if (CEL.d > d) CEL.d = d >= 10 ? 10 : 5; } else { CEL.mode = 'dep'; CEL.dd = d; } }
+function celPut(r) {
+  const n = celNext(); if (!n) return; const x = n.it.reps[n.j]; r.in = {i: n.i, j: n.j};
+  if (CEL.mode === 'lance') { x.v = +r.v.toFixed(2); if (+x.dist === CEL.d) x.t = fx(r.t, 2); } else x.t = fx(r.t, 2);
+  x.done = true; x.at = Date.now(); S.live.t0 ||= Date.now(); S.live.t1 = Date.now(); saveLive();
+}
+function celOut() { const r = CEL.R.at(-1), x = r?.in && S.live?.items[r.in.i]?.reps?.[r.in.j]; if (!x) return; x.t = ''; x.done = false; delete x.v; delete x.at; delete r.in; CEL.R.pop(); saveLive(); celHud(); }
+const celIn = r => { const it = r?.in && S.live?.items[r.in.i]; return it ? `<p class="olin">Noté dans ta séance : ${esc(exOf(it.ex).n)}, course ${r.in.j + 1}<button type="button" data-celout>Retirer</button></p>` : ''; };
 function celHit(r) {
-  CEL.R.push(r); oBeep(1180, .16); oVib(40); const l = CEL.mode === 'lance'; if (CEL.run0) { CEL.run0.on = false; CEL.run0 = null; } celHud();
+  celPut(r); CEL.R.push(r); oBeep(1180, .16); oVib(40); const l = CEL.mode === 'lance'; if (CEL.run0) { CEL.run0.on = false; CEL.run0 = null; } celHud();
   oSay(l ? `${fx(r.v, 1)} mètres par seconde` : `${Math.floor(r.t)} secondes ${String(Math.round(r.t * 100) % 100).padStart(2, '0')}`);
 }
 function celMiss() { const w = OL.on?.hud.querySelector('.olwarn'); if (w) w.textContent = 'Passage mal vu : une seule personne à la fois.'; oSay('Mal vu. Repasse.'); }
@@ -153,7 +174,7 @@ function celHud() {
   const l = CEL.mode === 'lance', b = celBest(), r = CEL.R.at(-1), fps = CEL.S ? Math.round(1000 / CEL.S.dt) : 0, z = CEL.cam?.caps?.zoom;
   if (CEL.ph === 'set') { olHud(`${oDemoTag()}<b class="olt">Cale ${l ? 'les traits' : 'le trait'}</b><p>${l ? `Un trait sur chaque plot, à ${CEL.d} m. Ensuite, enlève les plots.` : 'Glisse le trait sur la ligne d\'arrivée.'}</p>${z && z.max > z.min ? `<label class="olz">Zoom<input type="range" data-celz min="${z.min}" max="${Math.min(z.max, 4)}" step="${z.step || .1}" value="${CEL.cam.zoom}"></label>` : ''}<p class="olwarn"></p><button type="button" class="btn" data-celok>C'est calé</button>`); return; }
   const run = !l && !!CEL.run0, big = run ? `<b class="olt" id="celm">Va te placer</b><p>${CEL.dd} m départ arrêté</p>` : r ? (l ? `<b class="olbig">${fx(r.v, 2)}<small> m/s</small></b><p>${celTxt(r.t)} sur ${CEL.d} m · ${fx(r.v * 3.6, 1)} km/h</p>` : `<b class="olbig">${celTxt(r.t)}</b><p>${CEL.dd} m départ arrêté, réaction comprise</p>`) : `<b class="olt" id="celm">${l ? 'Passe quand tu veux' : 'Prêt pour le départ'}</b><p>${l ? 'Tu peux passer plusieurs fois.' : 'Tu auras le temps d\'aller te placer.'}</p>`;
-  olHud(`${oDemoTag()}${big}${r && !run ? `<p class="olsub">± ${fx(Math.max(.01, r.prec * 2), 2)} s · ${r.fps} images/s</p>` : ''}${r?.seen ? `<p class="olwarn">${r.seen > 0 ? `Vérifie tes plots : ils semblent à ${r.seen} m, pas ${CEL.d}.` : 'Vitesse impossible : vérifie la distance entre tes plots.'}</p>` : ''}${CEL.R.length > 1 ? `<div class="olchips">${CEL.R.map(x => `<span class="${x === b ? 'on' : ''}">${l ? fx(x.v, 2) : celTxt(x.t)}</span>`).join('')}</div>` : ''}<p class="olwarn">${fps && fps < 45 && !OT.demo ? `Caméra à ${fps} images/s : cherche plus de lumière.` : ''}</p>
+  olHud(`${oDemoTag()}${big}${r && !run ? `<p class="olsub">± ${fx(Math.max(.01, r.prec * 2), 2)} s · ${r.fps} images/s</p>${celIn(r)}` : ''}${r?.seen ? `<p class="olwarn">${r.seen > 0 ? `Vérifie tes plots : ils semblent à ${r.seen} m, pas ${CEL.d}.` : 'Vitesse impossible : vérifie la distance entre tes plots.'}</p>` : ''}${CEL.R.length > 1 ? `<div class="olchips">${CEL.R.map(x => `<span class="${x === b ? 'on' : ''}">${l ? fx(x.v, 2) : celTxt(x.t)}</span>`).join('')}</div>` : ''}<p class="olwarn">${fps && fps < 45 && !OT.demo ? `Caméra à ${fps} images/s : cherche plus de lumière.` : ''}</p>
     ${l ? '' : `<button type="button" class="btn" data-celdep ${CEL.run0 ? 'disabled' : ''}>${CEL.run0 ? 'Départ lancé…' : 'Lancer le départ'}</button>`}${b && !run ? `<button type="button" class="btn ${l ? '' : 'ghost'}" data-celsave ${OT.demo ? 'disabled' : ''}>Enregistrer ${l ? fx(b.v, 2) + ' m/s' : celTxt(b.t)}</button>` : ''}<button type="button" class="btn ghost" data-celset>Recaler</button>`);
 }
 async function celGo(demo) {
@@ -181,7 +202,7 @@ async function celDepart() {
   if (!k.on || !OL.on) return; await oStarter(k, say, demo); if (!k.on) return; const wait = () => new Promise(r => { const f = () => k.fired || !k.on ? r() : setTimeout(f, 20); f(); }); await wait(); if (!k.on) return; CEL.gun = CEL.gun0 = k.bp; say('Pan !');
   setTimeout(() => { if (CEL.run0 === k) { k.on = false; CEL.run0 = null; CEL.gun = null; celHud(); oSay('Pas vu. Recommence.'); } }, 16000);
 }
-function celStop() { oCamStop(CEL.cam); clearInterval(CEL.tm); moStop(); oHush(); if (CEL.run0) { CEL.run0.on = false; try { CEL.run0.src?.stop(); } catch (e) {} CEL.run0 = null; } Object.assign(CEL, {cam: null, S: null, ph: 'idle', sim: null}); OT.demo = false; if (P.stack.at(-1)?.title === 'Cellule photo') paneRender(); }
+function celStop() { oCamStop(CEL.cam); clearInterval(CEL.tm); moStop(); oHush(); if (CEL.run0) { CEL.run0.on = false; try { CEL.run0.src?.stop(); } catch (e) {} CEL.run0 = null; } const live = CEL.R.some(r => r.in); Object.assign(CEL, {cam: null, S: null, ph: 'idle', sim: null}); OT.demo = false; if (live && P.stack.at(-1)?.live) paneRender(); if (P.stack.at(-1)?.title === 'Cellule photo') paneRender(); }
 // Le starter ; pour la démonstration, avec des attentes courtes (les réglages de départ ne changent pas).
 function oStarter(k, say, demo) {
   if (!demo) return rcStarter(k, say); const c0 = localStorage.getItem('tnr-react'); rcSetCfg({mkMin: .6, mkMax: .9, stMin: 1.2, stMax: 1.6, start: 'starter', flash: false});
@@ -198,7 +219,7 @@ function celHtml() {
     <div style="height:14px"></div>${oGo('celgo', 'Ouvrir la caméra', CEL.cant)}
     ${H.length ? `<div class="sec-label">Mes vitesses lancées</div><div class="card">${xCurve([...H].reverse().slice(-12).map(h => ({d: h.date, v: +h.v, ok: xfFly(h).ok})), v => fx(v, 2))}<div class="list">${H.slice(0, 8).map(h => `<div class="row xhist"><span class="l">${esc(cap(fmtShort(h.date)))}<span class="xsub">${fx(h.d)} m, ${fx(h.run)} m d'élan</span></span>${xfTag(xfFly(h))}<b class="num">${fx(h.v, 2)} m/s</b>${oX(h)}</div>`).join('')}</div></div>` : ''}`;
 }
-function celPane() { CEL.ph = 'idle'; CEL.cant = false; OT.demo = false; openPane({title: 'Cellule photo', onClose: olClose, render: celHtml}); }
+function celPane() { celPreset(); CEL.ph = 'idle'; CEL.cant = false; OT.demo = false; openPane({title: 'Cellule photo', onClose: olClose, render: celHtml}); }
 async function celSave() {
   const b = celBest(); if (!b || OT.demo) return;
   if (CEL.mode === 'lance') { if (await oSaveT({type: 'fly', src: 'cell', d: CEL.d, run: CEL.run, t: +b.t.toFixed(3), v: +b.v.toFixed(2), prec: b.prec, fps: b.fps})) olClose(); }
@@ -301,6 +322,7 @@ document.addEventListener('click', async e => {
   if (at('[data-celset]')) { if (CEL.run0) { CEL.run0.on = false; try { CEL.run0.src?.stop(); } catch (e2) {} oHush(); CEL.run0 = null; CEL.gun = null; } CEL.ph = 'set'; OL.on?.box.classList.remove('arm'); celHud(); return; }
   if (at('[data-celdep]')) { celDepart(); return; }
   if (at('[data-celsave]')) { celSave(); return; }
+  if (at('[data-celout]')) { celOut(); return; }
   if ((b = at('[data-posgo]'))) { posGo(b.dataset.posgo === 'demo'); return; }
   if (at('[data-possave]')) { const v = POS.V; if (v && await oSaveT({type: 'pos', sh: Math.round(v.sh), tr: Math.round(v.tr), kF: Math.round(v.kF), kR: Math.round(v.kR)})) olClose(); }
 });

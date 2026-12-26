@@ -56,7 +56,7 @@ const formJump = it => exOf(it.ex).cat === 'Pliométrie' && !PLYO_NOT.test(exOf(
 function formApply() {
   const L = S.live, f = L?.form; if (!f) return; const on = f.on || [];
   if (on.includes('plio')) { for (let i = L.items.length - 1; i >= 0; i--) if (formJump(L.items[i]) && !L.items[i].keep && !liveRows(L.items[i]).some(x => x.done)) liveOut(i, {plio: 1}); }
-  else { const R = (L.removed || []).filter(r => r.plio).sort((a, b) => a.at - b.at); if (R.length) { L.removed = L.removed.filter(r => !r.plio); R.forEach(liveIn); } }
+  else { const R = L.removed || []; for (let n = 0; n < R.length;) { if (!R[n].plio) { n++; continue; } const [r] = R.splice(n, 1); liveIn(r, R.slice(n)); } }
   for (const it of L.items) {
     if (!it.sets) continue; const n = it.sets.some(x => x.side) ? 2 : 1, free = k => it.sets.slice(-k).every(x => !x.done);
     if (!on.includes('set')) { if (it.cut) { it.sets.push(...it.cut); delete it.cut; } } else if (!it.cut && it.sets.length > n && free(n)) it.cut = it.sets.splice(-n);

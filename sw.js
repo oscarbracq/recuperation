@@ -4,8 +4,8 @@
 // version se prépare derrière, dans sa propre réserve, avec une fiche posée en dernier (PRETE) : la page qui s'ouvre est toujours celle
 // de la version la plus récente rangée en entier, quel que soit le gardien en service.
 // Les données (Supabase) ne passent jamais par ici : l'appli les lit en direct et garde sa propre copie.
-const CACHE = 'recup-v240-96d9fc9adf', INDEX = 'index.4ab47c3e60.html', FILES = ["index.4ab47c3e60.html", "app.a2868504da.css", "db.427c306aef.js", "app.65e689ec89.js", "en.85db0d0720.js", "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js", "manifest.webmanifest", "icon-192.png", "icon-256.png", "apple-touch-icon.png"];
-const MOI = '7faa149b40', PRETE = new URL('./prete.json', self.location.href).href;
+const CACHE = 'recup-v241-245ba93039', INDEX = 'index.2d8190f23e.html', FILES = ["index.2d8190f23e.html", "app.e7d58f0f40.css", "db.427c306aef.js", "app.a31125bfb0.js", "en.a95589c877.js", "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js", "manifest.webmanifest", "icon-192.png", "icon-256.png", "apple-touch-icon.png"];
+const MOI = 'd51185fec4', PRETE = new URL('./prete.json', self.location.href).href;
 const ROOT = new URL('./', self.location.href).pathname, EMPREINTE = /\.[0-9a-f]{10}\.(js|css|html)$/, FIXE = u => EMPREINTE.test(u) || /^http/.test(u);
 const abs = u => new URL(u, self.location.href).href, MIENS = new Map(FILES.map(u => [abs(u), u]));
 const autres = async () => (await caches.keys()).filter(k => k.startsWith('recup-') && k !== CACHE);   // jamais celles des autres applis de la même adresse
@@ -47,12 +47,15 @@ self.addEventListener('message', e => { if (e.data === 'maj') self.skipWaiting()
 
 self.addEventListener('fetch', e => {
   const r = e.request, u = new URL(r.url), chez = u.origin === location.origin && u.pathname.startsWith(ROOT);
-  // Un fichier My Jump partagé vers l'appli (manifest, share_target) : on le garde, puis on ouvre l'appli pour le lire.
+  // Un fichier My Jump ou une vidéo partagés vers l'appli (manifest, share_target) : on le garde, puis on ouvre l'appli pour le lire.
   if (r.method === 'POST' && chez && u.pathname.endsWith('/share-jump')) {
     e.respondWith((async () => {
-      try { const fd = await r.formData(), f = fd.get('file'), txt = f && typeof f !== 'string' ? await f.text() : String(fd.get('text') || '');
-        await (await caches.open('jump-share')).put('./jump-share.txt', new Response(txt)); } catch (err) { /* rien à lire */ }
-      return Response.redirect('./?jumpshare=1', 303);
+      let ou = './?jumpshare=1';
+      try { const fd = await r.formData(), f = fd.get('file'), c = await caches.open('jump-share');
+        if (f && typeof f !== 'string' && /^video\//.test(f.type)) { ou = './?videoshare=1'; await c.put('./video-share', new Response(f, {headers: {'content-type': f.type, 'x-nom': encodeURIComponent(f.name || ''), 'x-date': String(f.lastModified || 0)}})); }
+        else await c.put('./jump-share.txt', new Response(f && typeof f !== 'string' ? await f.text() : String(fd.get('text') || '')));
+      } catch (err) { /* rien à lire */ }
+      return Response.redirect(ou, 303);
     })());
     return;
   }

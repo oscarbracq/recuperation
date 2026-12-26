@@ -41,11 +41,13 @@ function ctContext() {
   const L = [], n = seasonNow(TODAY), start = ctStart('gym'), days = [...Array(CTR.weeks * 7)].map((_, i) => addDays(start, i));
   L.push(`Aujourd'hui : ${TODAY}. Les séances commencent le lundi ${start} (${CTR.weeks} semaines).`);
   if (n && !n.before && !n.after) L.push(`Saison : bloc « ${n.name} », semaine ${n.week} sur ${n.of}${n.goal ? ' (' + n.goal + ')' : ''}${n.comp != null ? `, compétition dans ${n.comp} jours` : ''}.`);
+  if (crsLine()) L.push(crsLine());
   const se = S.tset?.season?.blocks || []; if (se.length) L.push('Blocs de la saison : ' + se.map(b => `${b[0]} ${b[1]} sem.`).join(' → ') + '.');
   const slots = days.filter(k => planHas(k, 'muscu')).map(k => { const b = dayPlan(k).find(x => x.c === 'muscu'); return `${k} (${DAYS_FR?.[dow(k)] || ''} ${b ? b.a + '-' + b.b : ''})`; });
   L.push('Créneaux de musculation du planning : ' + (slots.join(', ') || 'aucun : propose lundi, mercredi, vendredi 10 h') + '.');
   const sp = days.filter(k => planHas(k, 'athle')).map(k => { const b = dayPlan(k).find(x => x.c === 'athle'); return `${k} ${b ? b.a : ''}`; });
   if (sp.length) L.push('Séances de sprint du coach (le soir) : ' + sp.join(', ') + '.');
+  try { const t = sp4Gym(); if (t) L.push(t); } catch (e) {}
   const P = {}; for (let i = 0; i < 14; i++) { const k = addDays(TODAY, -i); for (const [z, v] of Object.entries(pains(k) || {})) if (+v > 0) P[z] = Math.max(P[z] || 0, +v); }
   L.push('Douleurs des 14 derniers jours : ' + (Object.keys(P).length ? Object.entries(P).map(([z, v]) => `${z} ${v}/10`).join(', ') : 'aucune') + '.');
   const pr = S.profile || {}; if (pr.injury || pr.notes) L.push('Profil : ' + [pr.injury, pr.notes].filter(Boolean).join(' · ').slice(0, 600));
@@ -130,6 +132,8 @@ async function ctSend() {
   for (const b of ctSwap()) for (const {k, p} of perSes(b)) if (dated[k] === p.id || dated[k] === caleRef(p)) gp[p.id] = b.g;
   const fit = CTR.fit ? seFit(ses, CTR.blocks, CTR.comp) : null;
   await saveTset({dated, gymPlan: gp, ...(CTR.tests?.length ? {testPlan: CTR.tests} : {}), ...(CTR.se ? {season: CTR.se} : {})});
+  // La compétition visée devient une course de sa liste, si elle n'y est pas déjà.
+  if (S.app?.cap && /^\d{4}-\d\d-\d\d$/.test(CTR.comp || '') && CTR.comp >= TODAY && !crsOn(CTR.comp)) capMut(c => { c.steps = [...(c.steps || []), {d: CTR.comp, t: 'Course', ev: '60 m', race: true, done: false}]; }, true);
   toast(`${ses.length} séances envoyées dans le planning${fit?.changed ? ' · saison recalée' : ''}`); CTR.parsed = null; CTR.paste = ''; closeAllPanes?.(); try { renderMod(true); } catch (e) {}
 }
 function coachPane() {
@@ -153,7 +157,7 @@ function coachPane() {
           ${CTR.moved?.length ? `<p class="small" data-tip="keep" style="color:var(--fg2);margin:6px 2px 0">Une salle par période : ${CTR.moved.length > 1 ? CTR.moved.length + ' séances remises' : '1 séance remise'} à ${esc([...new Set(CTR.moved.map(s => gymName(s.gym)))].join(', '))}.</p>` : ''}
           ${ctSwap().map(b => `<p class="small" data-tip="keep" style="color:var(--fg2);margin:6px 2px 0">${esc(seLab(b.name))} passe à ${esc(gymName(b.g))}, toutes ses séances avec.</p>`).join('')}
           ${CTR.unk?.length ? `<p class="small" style="color:var(--warn);margin:6px 2px 0">Exercices inconnus de l'appli, retirés : ${esc(CTR.unk.join(', '))}</p>` : ''}
-          ${(() => { const fit = seFit(P, CTR.blocks, CTR.comp); return fit?.changed ? `<div class="ctfit"><label class="ctck"><input type="checkbox" data-ctfit${CTR.fit ? ' checked' : ''}> Recaler ma saison sur ces séances</label><div class="list">${fit.rows.map(r => `<div class="row"><span class="l">${esc(seLab(r.n))}<span class="hint dt">${esc(cap(fmtShort(r.a)))} – ${esc(fmtShort(r.b))}</span></span><b class="${r.w !== r.w0 ? 'ctchg' : ''}">${r.w} sem.${r.w !== r.w0 ? ` <small>(avant ${r.w0})</small>` : ''}</b></div>`).join('')}</div></div>` : ''; })()}
+          ${(() => { const fit = seFit(P, CTR.blocks, CTR.comp); return fit?.changed ? `<div class="ctfit"><label class="ctck"><input type="checkbox" data-ctfit${CTR.fit ? ' checked' : ''}> Recaler ma saison sur ces séances</label><div class="list">${fit.rows.map(r => `<div class="row"><span class="l">${esc(seLab(r.n))}<span class="hint dt">${esc(cap(fmtShort(r.a)))} – ${esc(fmtShort(r.b))}</span></span><b class="${r.w !== r.w0 ? 'ctchg' : ''}">${r.w} sem.${r.w !== r.w0 ? ` <small>(${r.w0 ? 'avant ' + r.w0 : 'ajouté'})</small>` : ''}</b></div>`).join('')}</div></div>` : ''; })()}
           <button class="btn" style="margin-top:10px;width:100%" data-ctsend>Envoyer dans le planning (${P.length} séances)</button>` : ''}</div>`;
   }});
 }
@@ -173,11 +177,30 @@ document.addEventListener('input', e => { const k = e.target.dataset?.ctk; if (!
    « Compét. »). Le bloc en cours s'allonge ou se raccourcit pour faire la jonction. La compétition finit à la date visée
    (ou à la date de la saison). L'écart est rattrapé par le bloc qui suit la compétition, pour que la saison d'été ne bouge pas. */
 const seType = n => { const s = String(n || '').toLowerCase().normalize('NFD').replace(/\p{M}/gu, ''); return /^pre[- ]?comp/.test(s) ? 'pre' : /^comp/.test(s) ? 'comp' : /^pps/.test(s) ? 'pps' : /^ppg|^foncier/.test(s) ? 'ppg' : /^trans/.test(s) ? 'tr' : ''; };
+/* Une première course au milieu de l'hiver n'arrête pas la saison (v241) : quand son grand objectif tombe dans la « transition »,
+   les semaines qui les séparent redeviennent une pré-compétition puis une compétition. Le total ne change pas : l'été ne bouge pas. */
+function seGoal(se, goal) {
+  if (!se?.start || !se.blocks?.length || !/^\d{4}-\d\d-\d\d$/.test(goal || '')) return null;
+  let d = se.start; const st = se.blocks.map(b => { const a = d; d = addDays(d, b[1] * 7); return a; });
+  const i = se.blocks.findIndex((b, j) => j > 0 && seType(b[0]) === 'tr' && seType(se.blocks[j - 1][0]) === 'comp' && st[j] <= goal && goal < addDays(st[j], b[1] * 7)); if (i < 0) return null;
+  const g = Math.round(daysBetween(st[i], addDays(monday(goal), 7)) / 7), left = se.blocks[i][1] - g, c = Math.min(4, Math.ceil(g / 2)); if (g < 2) return null;
+  const B = se.blocks.map(b => [...b]), sea = / · (hiver|été)$/.exec(B[i - 1][0])?.[0] || ''; B[i - 1][2] = 'Affûtage · première course';
+  B.splice(i, 1, ['Pré-compétition' + sea, g - c, 'Vitesse / force · moins de volume de force, plus de vitesse'], ['Compétition' + sea, c, 'Affûtage · dernières compétitions de 60 m'], ...(left > 0 ? [['Transition', left, B[i][2]]] : []));
+  return {...se, blocks: B, comp: goal};
+}
+// Une seule fois : sa saison avait été coupée à sa première course (17 janvier), puis 8 semaines de transition jusqu'à son grand objectif.
+function seFix1() {
+  if (!S.tsetReady || !S.tsetSrv || !S.tset?.season?.start || S.tset.seasonFix1 || !S.rd?.app || !S.app?.cap?.date) return;
+  const fx = seGoal(S.tset.season, S.app.cap.date); S.tset = {...S.tset, seasonFix1: true, ...(fx ? {seasonOld: S.tset.season, season: fx} : {})};
+  dbSet('settings/training', {...S.tset, updatedAt: new Date().toISOString()}).catch(() => {}); drawSoon();
+}
 function seFit(ses, blocks, comp) {
   const se0 = S.tset?.season?.start ? S.tset.season : SEASON_2627(), se = structuredClone(se0), B = se.blocks; if (!B?.length) return null;
   const st = []; let d = se.start; for (const b of B) { st.push(d); d = addDays(d, b[1] * 7); } st.push(d);
-  const iC = B.findIndex((b, i) => seType(b[0]) === 'comp' && addDays(st[i + 1], -1) >= TODAY); if (iC < 0) return null;
-  const iN = Math.max(0, B.findIndex((b, i) => addDays(st[i + 1], -1) >= TODAY));
+  // Deux compétitions dans l'hiver : on recale celle qui est la plus proche de la date visée.
+  const dC = /^\d{4}-\d\d-\d\d$/.test(comp || '') && comp > TODAY ? addDays(monday(comp), 7) : null, cL = B.map((b, i) => i).filter(i => seType(B[i][0]) === 'comp' && addDays(st[i + 1], -1) >= TODAY); if (!cL.length) return null;
+  const iC = dC ? cL.reduce((a, i) => Math.abs(daysBetween(dC, st[i + 1])) < Math.abs(daysBetween(dC, st[a + 1])) ? i : a) : cL[0];
+  const pC = cL.filter(i => i < iC).pop(), iN = Math.max(pC == null ? 0 : pC + 1, B.findIndex((b, i) => addDays(st[i + 1], -1) >= TODAY));   // la course d'avant ne bouge pas
   const want = {}; const put = (t, k) => { if (t && k && (!want[t] || k < want[t])) want[t] = monday(k); };
   for (const b of blocks || []) put(seType(b.name), b.from);
   for (const s of ses || []) put(seType(s.name), s.date);
@@ -192,7 +215,9 @@ function seFit(ses, blocks, comp) {
   const W = (a, b) => Math.round(daysBetween(a, b) / 7), rows = [];
   for (let j = iN; j <= iC; j++) { const w0 = B[j][1], w = W(ns[j], ns[j + 1]); if (w < 1) return null; B[j][1] = w; rows.push({n: B[j][0], a: ns[j], b: addDays(ns[j + 1], -1), w, w0}); }
   // L'écart après la compétition : rattrapé par la transition puis le premier foncier d'été (la saison d'été ne bouge pas).
-  let gap = W(endC, end0); for (let j = iC + 1; j < B.length && gap; j++) { const t = seType(B[j][0]); if (t !== 'tr' && t !== 'ppg') break; const nw = Math.max(1, B[j][1] + gap); gap -= nw - B[j][1]; B[j][1] = nw; }
-  if (comp && endC !== end0 && comp < (se.comp2 || '9999')) se.comp = comp;
+  let gap = W(endC, end0); for (let j = iC + 1; j < B.length && gap; j++) { const t = seType(B[j][0]); if (!['tr', 'ppg', 'pre', 'comp'].includes(t)) break; const nw = Math.max(1, B[j][1] + gap); gap -= nw - B[j][1]; B[j][1] = nw; }
+  const goal = S.app?.cap?.date, aft = goal && goal >= endC ? seGoal(se, goal) : null;
+  if (aft) { let a = endC; aft.blocks.slice(iC + 1, iC + 3).forEach(b => { rows.push({n: b[0], a, b: addDays(a, b[1] * 7 - 1), w: b[1], w0: 0}); a = addDays(a, b[1] * 7); }); se.blocks = aft.blocks; se.comp = aft.comp; }
+  else if (comp && endC !== end0 && comp < (se.comp2 || '9999') && !(goal && goal > comp && se.comp > comp)) se.comp = comp;
   return {se, rows, changed: rows.some(r => r.w !== r.w0) || endC !== end0};
 }
