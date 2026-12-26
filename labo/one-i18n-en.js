@@ -12725,4 +12725,5 @@ const I18N_EN = {
   "{} matin : avant la muscu, {} min. Ta course est en journée": "{} morning: before the gym, {} min. Your race is in the daytime",
   "{} soir : quelqu'un tape dans ses mains, {} départs": "{} evening: someone claps their hands, {} starts",
   "{} : tenue, {}, échauffement complet, {} départ à fond": "{}: kit, {}, full warm-up, {} flat-out start",
+  "À {}, tu fais cette variante à la place de : {}.": "At {}, you do this version instead of: {}.",
 };

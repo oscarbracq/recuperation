@@ -7228,7 +7228,7 @@ function musBalance(st = musState()) {
   return pairs.filter(([, a, b]) => a + b > 20).map(([n, a, b, lo, hi]) => { const r = b ? a / b : 9; return {n, r, off: r < lo || r > hi}; });
 }
 
-/* ---------- session caps (Oscar's sheets): 30 sets, 500 reps, 30 minutes of real effort, intensity under 85 % in a strength block ---------- */
+/* ---------- session caps (Oscar's sheets): 30 sets, 500 reps, 30 minutes of real effort, intensity under 85 % in a strength block (not in a short session: before a race, the sets go down and the load stays) ---------- */
 function planCheck(items) {
   let sets = 0, reps = 0, sec = 0, iw = 0, ir = 0;
   for (const it of items) {
@@ -7243,7 +7243,7 @@ function planCheck(items) {
   if (sets > 30) warn.push(`${sets} séries : au-dessus de ta limite de 30`);
   if (reps > 500) warn.push(`${Math.round(reps)} répétitions : au-dessus de ta limite de 500`);
   if (min > 30) warn.push(`${Math.round(min)} min d'effort réel : au-dessus de ta limite de 30`);
-  if (avg && avg > 85) warn.push(`intensité moyenne ${Math.round(avg)} % : au-dessus de 85 % pour un bloc de force`);
+  if (avg && avg > 85 && sets > 15) warn.push(`intensité moyenne ${Math.round(avg)} % : au-dessus de 85 % pour un bloc de force`);
   return {sets, reps: Math.round(reps), min: Math.round(min), avg, warn};
 }
 const capsLine = c => `<div class="caps${c.warn.length ? ' over' : ''}"><span>${c.sets}<small>/30 séries</small></span><span>${c.reps}<small>/500 rép.</small></span><span>${c.min}<small>/30 min d'effort</small></span>${c.avg ? `<span>${Math.round(c.avg)}<small>% moyen</small></span>` : ''}</div>${c.warn.map(w => `<p class="small" style="color:var(--bad);margin:6px 4px 0">${esc(w)}</p>`).join('')}`;
@@ -10427,7 +10427,7 @@ function liveBox(it, i, sup) {
   const rs = it.rest ?? tg.rest, gy = S.live?.gym || gymPlanOf(S.live?.plan);
   return `<div class="exbox"><h3><span class="exn">${esc(e.n)}${famOf(it.ex) ? `<button type="button" class="varbtn" data-tlvar="${i}">Variante ▾</button>` : ''}</span><small>${runBox ? '' : itemText(tg.ex ? {...tg, ex: it.ex, u: it.u, note: ''} : {ex: it.ex, sets: it.sets?.length, reps: '', min: 0})}</small></h3>
     ${typeof liveNote === 'function' ? liveNote(it, i) : ''}<div class="exmeta"><button type="button" class="lcons" data-tex="${it.ex}">Consigne ›</button>${rs && !runBox && !it.sets ? `<span class="lrest">Récup ${fmtRest(+rs)}</span>` : ''}${runBox ? `<span class="exmr">${typeof shoeTag === 'function' ? shoeTag(it) : ''}${typeof flmBtn === 'function' && S.live ? flmBtn(it, S.live.id, S.live.items, S.live.date) : ''}</span>` : ''}</div>${it.sets && typeof effAim === 'function' ? effAim(it) : ''}
-    ${tg.from && tg.from !== it.ex && gy ? `<p class="hint lvar" data-tip="keep">À ${esc(gymName(gy))}, tu fais cette variante au lieu de ${esc(exOf(tg.from).n.toLowerCase())}.</p>` : ''}
+    ${tg.from && tg.from !== it.ex && gy ? `<p class="hint lvar" data-tip="keep">À ${esc(gymName(gy))}, tu fais cette variante à la place de : ${esc(exOf(tg.from).n.toLowerCase())}.</p>` : ''}
     ${runBox ? `<div class="hint runsum">${esc(tg.tw ? techTxt({...tg, pct: it.p?.pct ?? tg.pct, dist: it.reps[0]?.dist, rest: it.rest ?? tg.rest}, it.reps.length) : liveRunTxt(it))}</div>` : ''}${last || sg ? `<div class="lxref">${last ? `<p>${esc(last)}</p>` : ''}${sg ? `<p class="lxs${sg.big ? ' big' : ''}"><b>Proposé : ${kgT(sg.kg)}</b>${sg.why ? ' · ' + esc(sg.why) : ''}</p>` : ''}</div>` : ''}${lastCn ? `<div class="hint">Note du coach, la dernière fois : ${esc(lastCn)}</div>` : ''}
     ${painBox(it, i)}${gearBox(it, i, gy)}
     ${it.sets ? `<div class="ctline"><span>Contraction</span><button type="button" class="hdtog" data-tlct="${i}">${cap(ctName(it.ct))} ⇄</button></div>` : ''}

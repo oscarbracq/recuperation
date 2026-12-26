@@ -157,6 +157,7 @@ function motType(it) {
 /* Le mot de chaque bloc : celui écrit dans la séance (mot), sinon l'image de la séance pour le bloc où elle se travaille le
    plus, sinon un mot pour le type de course. Deux blocs différents n'ont jamais le même mot. */
 function motsRaw(p) {
+  if (p?.all) { const W = motsRaw({...p, items: p.all, all: null}); return p.items.map(it => W[p.all.indexOf(it)] || ''); }
   const I = p?.items || [], R = I.map(() => ''); if (!p || p.kind !== 'track') return R;
   const M = I.map((it, i) => ({it, i})).filter(x => motMain(x.it)); if (!M.length) return R;
   M.forEach(x => { x.t = motType(x.it); x.v = (+x.it.blocks || +x.it.reps || 1) * (x.it.seq || [+x.it.dist || 0]).reduce((a, b) => a + b, 0); const w = motCut(x.it.mot); if (w) R[x.i] = w; });
@@ -183,7 +184,12 @@ cueCard = function (p) {
 };
 
 // La séance en cours, comme elle est à l'écran (exercices ajoutés, déplacés ou changés compris).
-const liveSes = () => { const L = S.live, p = L && planById(L.plan); return L ? {...(p || {}), kind: L.kind, items: (L.items || []).map(x => ({...(x.tg || {}), ex: x.ex}))} : null; };
+const liveSes = () => {
+  const L = S.live, p = L && planById(L.plan); if (!L) return null; const one = x => ({...(x.tg || {}), ex: x.ex}), items = (L.items || []).map(one), R = L.kind === 'track' ? L.removed || [] : [];
+  // Avec les blocs retirés, à leur place : les mots des autres ne bougent pas.
+  const all = R.length ? [...items, null].flatMap((it, i) => [...R.filter(r => i === items.length ? r.at >= i : r.at === i).map(r => one(r.item)), ...(it ? [it] : [])]) : null;
+  return {...(p || {}), kind: L.kind, items, ...(all ? {all} : {})};
+};
 function liveNote(it, i) {
   const tg = it.tg || {}, p = liveSes(); if (p?.kind === 'track') return motHtml(motsOf(p)[i], p, i) + (tg.note ? `<p class="cn">${esc(tg.note)}</p>` : '');
   // Un autre exercice choisi en route : la note écrite pour le premier ne vaut plus.
