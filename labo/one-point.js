@@ -79,7 +79,7 @@ function pdMus() {
 }
 function pdWho() {
   const L = [], n = seasonNow(TODAY), pr = S.profile || {}, sp = pr.sprinter || {}, c = wkSafe(() => capGet()), se = S.tset?.season, l = pdLast();
-  if (n && !n.before && !n.after) L.push(`Saison : bloc « ${n.name} », semaine ${n.week} sur ${n.of}${n.goal ? ' (' + n.goal + ')' : ''}${n.comp != null ? `, compétition dans ${n.comp} jours` : ''}.`);
+  if (n && !n.before && !n.after) L.push(`Saison : bloc « ${n.name} », semaine ${n.week} sur ${n.of}${n.goal ? ' (' + n.goal + ')' : ''}${n.comp != null ? `, compétition dans ${n.comp} jour${n.comp > 1 ? 's' : ''}` : ''}.`);
   if (se?.blocks?.length) L.push(`Blocs, depuis le ${se.start} : ${se.blocks.map(b => `${b[0]} ${b[1]} sem.`).join(' → ')}.${se.comp ? ` Dernières compétitions de 60 m : ${se.comp}.` : ''}${se.comp2 ? ` De 100 m : ${se.comp2}.` : ''}`);
   if (crsLine()) L.push(crsLine());
   if (sp.pb60 || sp.pb100) L.push(`Records : 60 m ${sp.pb60 || '?'} · 100 m ${sp.pb100 || '?'}.`);

@@ -1031,7 +1031,7 @@ ul.bil{margin:4px 0 0;padding-left:18px;font-size:.875rem;line-height:1.45}ul.bi
 .scr-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 10px;padding:10px 14px}
 .scr-row+.scr-row{border-top:1px solid var(--line)}
 .scr-n{display:flex;align-items:center;gap:8px;min-width:0}.scr-n span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.scr-d{display:inline-flex;color:var(--fg2)}.scr-d svg{width:14px;height:14px}
+.scr-d{display:inline-flex;gap:3px;color:var(--fg2)}.scr-d :is(svg,u){width:14px;height:14px}
 .scr-bar{grid-column:1/-1;height:4px;border-radius:2px;background:var(--line);overflow:hidden}.scr-bar i{display:block;height:100%;border-radius:2px;background:#A3A3A3}
 .qh{margin:26px 4px 2px;font:700 1.25rem var(--display);display:flex;flex-direction:column;gap:2px}.qh small{font:500 .8125rem var(--font, inherit);color:var(--fg2)}.qh:first-of-type{margin-top:18px}
 .wk2{display:flex;flex-direction:column;gap:12px}.pc .wk2>.card{flex:1;display:flex;flex-direction:column;justify-content:center}
@@ -1321,6 +1321,12 @@ input[type=date].mini-in,input[type=date]{min-width:165px;flex:none}
 .pbtn .pn{font-weight:600;font-size:.875rem;text-transform:uppercase;letter-spacing:.03em}.pbtn .pn small{display:block;text-transform:none;letter-spacing:0;font-weight:400;color:var(--fg3);font-size:.75rem;margin-top:2px}
 .pbtn b{font-variant-numeric:tabular-nums;font-size:1.0625rem}.pbtn .pch{color:var(--fg3);display:grid;place-items:center}.pbtn .pch svg{width:12px;height:12px}
 .pbtn .pz{grid-column:2/-1}.pbtn .pz .range{margin:8px 0 3px}
+.lpv{--l:4.4rem;--r:4.7rem;--g:10px;position:relative;isolation:isolate;margin-top:8px}.lpv:has(.lpo){padding-top:40px}.lpr{display:grid;grid-template-columns:var(--l) minmax(0,1fr) var(--r);column-gap:var(--g);align-items:center;padding:7px 0}.lpr>span{font-size:.875rem;color:var(--fg2);white-space:nowrap}.lpr.now>span{color:var(--fg);font-weight:600}
+.lpr>b{text-align:right;font-size:.9375rem;line-height:1.2;white-space:nowrap;margin:-7px 0}.lpr>b small{display:block;font-size:.75rem;font-weight:500;color:var(--fg2)}.lpt{position:relative;height:26px;border-radius:8px;background:var(--card2)}.lpt i{position:absolute;left:0;top:0;bottom:0;min-width:3px;border-radius:8px;background:color-mix(in srgb,var(--c) 52%,var(--card));font-style:normal}.lpt i.out,.lpk i{background:color-mix(in srgb,var(--warn) 48%,var(--card))}
+.lpt i:has(span){display:flex;justify-content:space-between;align-items:center;gap:6px;padding:0 8px;overflow:hidden;font-size:.75rem;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}.lpv.wide{--r:0rem;--g:0px}.lpv.wide .lpr{grid-template-columns:var(--l) minmax(0,1fr)}.lpv.wide .lpo{z-index:1}.lpv.wide .lpt i{z-index:2}
+.lpo{position:absolute;left:calc(var(--l) + var(--g));right:calc(var(--r) + var(--g));top:0;bottom:4px;pointer-events:none}.lpo s{position:absolute;top:36px;bottom:0;border-left:2px dashed var(--fg2);text-decoration:none}.lpo em{position:absolute;bottom:100%;left:0;transform:translateX(-50%);padding-bottom:3px;font-style:normal;font-size:.6875rem;line-height:1.25;text-align:center;white-space:nowrap;color:var(--fg2)}.lpo em b{display:block;font-size:.8125rem;color:var(--fg)}
+.tgr{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line)}.tgr:last-child{padding-bottom:0}.tgr>span{flex:1;min-width:0}.tgr b{display:block;font:600 1.0625rem/1.25 var(--display)}.tgr small{display:block;margin-top:2px;font-size:.8125rem;color:var(--fg2)}.tgr .btn{width:auto;flex:none;margin:0;padding:0 18px;min-height:44px}
+.lpk{display:flex;align-items:center;gap:8px;margin:8px 0 0;font-size:.8125rem;color:var(--fg2)}.lpk i{width:14px;height:14px;border-radius:4px}.lps{grid-column:2/-1;padding-top:4px;font-style:normal;font-size:.75rem;line-height:1.35;color:var(--fg2)}.lpn{margin:10px 0 2px}.lpa{text-align:center}.lpa b{font-size:1.5rem;letter-spacing:-.02em}.lpa small{margin-left:8px;font-size:.8125rem;color:var(--fg2)}.lpc{text-align:center;margin-bottom:8px}
 .parts button.prow{width:100%;text-align:left;color:var(--fg)}.parts button.chead{color:var(--fg);text-align:left}
 .impact .impw{margin:8px 0 6px}.imp{cursor:pointer}
 .impl{display:flex;justify-content:space-between;font-size:.6875rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--fg2);margin-bottom:6px}.impact .pos{color:var(--good)}.impact .neg{color:var(--warn)}.impact .impsolo{flex:none;background:none;border:0;padding:0;margin:0;color:var(--fg3,var(--fg2));opacity:.75;cursor:pointer;font-family:inherit}
@@ -1954,7 +1960,7 @@ function seasonLine() {
   if (!n) return '';
   const comp = n.comp != null && n.comp >= 0 ? ` · compétition dans ${n.comp} j` : '';
   // Où il en est dans sa planification : le bloc, sa semaine dans le bloc et dans la saison, l'objectif.
-  if (n.before || n.after) return `<div class="seasonl" style="--sbc:#8E8E93"><span class="slk">Planification</span><b>${n.before ? `Saison dans ${n.before} jours` : 'Saison terminée'}</b>${comp ? `<span>${comp.slice(3)}</span>` : ''}</div>`;
+  if (n.before || n.after) return `<div class="seasonl" style="--sbc:#8E8E93"><span class="slk">Planification</span><b>${n.before ? `Saison dans ${n.before} jour${n.before > 1 ? 's' : ''}` : 'Saison terminée'}</b>${comp ? `<span>${comp.slice(3)}</span>` : ''}</div>`;
   return `<div class="seasonl" style="--sbc:${n.col}"><span class="slk">Planification</span><b>${esc(seLab(String(n.name).replace(/^Bloc \d+\s*[:·-]\s*/, '')))}</b><span>Bloc ${n.i + 1} · semaine ${n.week}/${n.of} du bloc · semaine ${seasonWeek(TODAY)} de la saison</span><span class="slg">${esc(n.goal)}${comp}</span></div>`;
 }
 // His muscu programme (36 sessions, 3 a week), cut in blocks by what each part trains. He edits it as his coach.
@@ -4170,10 +4176,14 @@ const AWN = {explorer: 'Explorateur Windows', msedge: 'Edge', chrome: 'Chrome', 
 Object.assign(AWN, {crosvm: 'Google Play Jeux', epicgameslauncher: 'Epic Games', fortniteclient: 'Fortnite', fortnite: 'Fortnite', riotclientservices: 'Riot', leagueclient: 'League of Legends',
   valorant: 'Valorant', 'valorant-win64-shipping': 'Valorant', robloxplayerbeta: 'Roblox', minecraft: 'Minecraft', javaw: 'Minecraft', photoshop: 'Photoshop', capcut: 'CapCut', zoom: 'Zoom', acrobat: 'Acrobat',
   acrord32: 'Acrobat', notepad: 'Bloc-notes', 'notepad++': 'Notepad++', calculatorapp: 'Calculatrice', photos: 'Photos', msedgewebview2: 'Edge', brave: 'Brave', opera: 'Opera', vivaldi: 'Vivaldi', 'nvidia overlay': 'NVIDIA', blip: 'Blip'});
+Object.assign(AWN, {zen: 'Zen', librewolf: 'LibreWolf', steamwebhelper: 'Steam', marvel: 'Marvel Rivals', marvelrivals: 'Marvel Rivals', dcv2: 'MSI Center', 'msi companion': 'MSI Center', 'msi center': 'MSI Center', snippingtool: 'Captures d\'écran',
+  screensketch: 'Captures d\'écran', taskmgr: 'Gestionnaire des tâches', cleanmgr: 'Applis Windows', updater: 'Applis Windows', slidetoshutdown: 'Applis Windows', mspaint: 'Paint', cmd: 'Terminal', powershell: 'Terminal', wmplayer: 'Lecteur multimédia',
+  'microsoft.media.player': 'Lecteur multimédia', 'movies & tv': 'Films et TV', winstore: 'Microsoft Store', 'battle.net': 'Battle.net', eadesktop: 'EA', galaxyclient: 'GOG Galaxy', rocketleague: 'Rocket League', gta5: 'GTA V', cs2: 'Counter-Strike 2',
+  telegram: 'Telegram', signal: 'Signal', slack: 'Slack', notion: 'Notion', obsidian: 'Obsidian', figma: 'Figma', canva: 'Canva', netflix: 'Netflix', davinciresolve: 'DaVinci Resolve', resolve: 'DaVinci Resolve', kinovea: 'Kinovea', chatgpt: 'ChatGPT', codex: 'Codex'});
 function awName(a) {
   // Game and launcher exe names carry build tags (FortniteClient-Win64-Shipping_EAC_EOS): keep the readable part.
-  let b = String(a || '').replace(/\.(exe|tmp)$/i, '').trim();
-  b = b.replace(/[-_](win64|win32|x64|x86)([-_].*)?$/i, '').replace(/[-_](shipping|eac|eos|launcher)$/i, '').trim();
+  let b = String(a || '').replace(/\.(exe|tmp)$/i, '').trim(); if (/^epicgameslauncher/i.test(b)) return 'Epic Games';
+  b = b.replace(/[-_](win64|win32|x64|x86)([-_].*)?$/i, '').replace(/[-_](shipping|eac|eos|launcher)$/i, '').replace(/[-_]v?\d+(\.\d+)+.*$/, '').replace(/([a-z])\.?UI$/, '$1').trim();
   const l = b.toLowerCase();
   if (!b || /^(lockapp|unknown|searchhost|shellexperiencehost|startmenuexperiencehost|textinputhost|loginwindow|aw-qt|shellhost|service|client|omapsvcbroker|ccleaner|googledrivefs|onedrive|activitywatch.*setup|.*setup|.*installer|rundll32|dllhost|consent|credentialuibroker|pickerhost|openwith)$/.test(l)) return null;
   return AWN[l] || AWN[l.replace(/client$/, '')] || b.charAt(0).toUpperCase() + b.slice(1);
@@ -4243,25 +4253,94 @@ async function awPhoneImport(txt) {
   toast(`Téléphone importé : ${ks.length} jour${ks.length > 1 ? 's' : ''}`); render(); if (P.stack.length) paneRender(); return true;
 }
 // The phone through Automate (Android's own usage counters, sent every hour): package names shown as app names.
-const PKG = {'com.instagram.android': 'Instagram', 'com.google.android.youtube': 'YouTube', 'com.zhiliaoapp.musically': 'TikTok', 'com.ss.android.ugc.trill': 'TikTok', 'com.snapchat.android': 'Snapchat',
-  'com.whatsapp': 'WhatsApp', 'com.facebook.katana': 'Facebook', 'com.facebook.orca': 'Messenger', 'com.twitter.android': 'X', 'com.instagram.barcelona': 'Threads', 'com.android.chrome': 'Chrome',
-  'com.sec.android.app.sbrowser': 'Samsung Internet', 'com.netflix.mediaclient': 'Netflix', 'com.spotify.music': 'Spotify', 'com.strava': 'Strava', 'com.garmin.android.apps.connectmobile': 'Garmin Connect',
-  'com.samsung.android.messaging': 'Messages', 'com.google.android.apps.messaging': 'Messages', 'org.telegram.messenger': 'Telegram', 'com.reddit.frontpage': 'Reddit', 'tv.twitch.android.app': 'Twitch',
-  'com.discord': 'Discord', 'com.google.android.apps.maps': 'Maps', 'com.google.android.gm': 'Gmail', 'com.linkedin.android': 'LinkedIn', 'com.pinterest': 'Pinterest', 'com.amazon.avod.thirdpartyclient': 'Prime Video',
-  'com.disney.disneyplus': 'Disney+', 'com.google.android.youtube.tv': 'YouTube', 'com.android.vending': 'Play Store', 'com.sec.android.app.camera': 'Appareil photo', 'com.sec.android.gallery3d': 'Galerie', 'com.supercell.clashroyale': 'Clash Royale', 'com.supercell.hayday': 'Hay Day', 'com.epicgames.fortnite': 'Fortnite', 'jp.pokemon.pokemontcgp': 'Pokémon TCGP', 'com.anthropic.claude': 'Claude', 'com.google.android.googlequicksearchbox': 'Google', 'com.withings.wiscale2': 'Withings', 'com.google.android.apps.youtube.music': 'YouTube Music', 'com.microsoft.office.outlook': 'Outlook', 'com.yahoo.mobile.client.android.mail': 'Yahoo Mail', 'com.microsoft.office.excel': 'Excel', 'com.samsung.android.app.notes': 'Samsung Notes'};
-const pkgName = p => { if (PKG[p]) return PKG[p]; const parts = String(p).split('.').filter(x => !/^(com|org|net|io|de|fr|jp|android|app|apps|google|samsung|sec|tv|mobile|client|free|pro|prod|launcher|main|ui)$/i.test(x));
-  const w = parts.at(-1) || p; return w.charAt(0).toUpperCase() + w.slice(1); };
+const PKG = {
+  // Réseaux, messages
+  'com.instagram.android': 'Instagram', 'com.zhiliaoapp.musically': 'TikTok', 'com.ss.android.ugc.trill': 'TikTok', 'com.snapchat.android': 'Snapchat', 'com.whatsapp': 'WhatsApp', 'com.whatsapp.w4b': 'WhatsApp Business',
+  'com.facebook.katana': 'Facebook', 'com.facebook.orca': 'Messenger', 'com.twitter.android': 'X', 'com.instagram.barcelona': 'Threads', 'org.telegram.messenger': 'Telegram', 'org.thoughtcrime.securesms': 'Signal',
+  'com.reddit.frontpage': 'Reddit', 'com.discord': 'Discord', 'com.linkedin.android': 'LinkedIn', 'com.pinterest': 'Pinterest', 'com.bereal.ft': 'BeReal', 'com.tinder': 'Tinder', 'com.bumble.app': 'Bumble',
+  'com.ftw_and_co.happn': 'Happn', 'com.flashgap.fruitz': 'Fruitz', 'co.hinge.app': 'Hinge', 'com.tumblr': 'Tumblr', 'com.skype.raider': 'Skype',
+  // Films, musique, lecture
+  'com.google.android.youtube': 'YouTube', 'com.google.android.youtube.tv': 'YouTube', 'com.google.android.apps.youtube.music': 'YouTube Music', 'com.netflix.mediaclient': 'Netflix', 'com.spotify.music': 'Spotify',
+  'tv.twitch.android.app': 'Twitch', 'com.amazon.avod.thirdpartyclient': 'Prime Video', 'com.disney.disneyplus': 'Disney+', 'com.canal.android.canal': 'Canal+', 'com.crunchyroll.crunchyroid': 'Crunchyroll', 'com.wbd.stream': 'HBO Max',
+  'com.apple.android.music': 'Apple Music', 'deezer.android.app': 'Deezer', 'com.soundcloud.android': 'SoundCloud', 'com.shazam.android': 'Shazam', 'com.audible.application': 'Audible', 'com.amazon.kindle': 'Kindle',
+  'org.videolan.vlc': 'VLC', 'fr.francetv.pluzz': 'France TV', 'fr.tf1.mytf1': 'TF1+', 'com.dailymotion.dailymotion': 'Dailymotion', 'fr.lequipe.networking': 'L\'Équipe',
+  'com.bose.bosemusic': 'Bose',
+  // Google, Android, Samsung
+  'com.android.chrome': 'Chrome', 'com.sec.android.app.sbrowser': 'Samsung Internet', 'com.samsung.android.messaging': 'Messages', 'com.google.android.apps.messaging': 'Messages', 'com.google.android.apps.maps': 'Maps',
+  'com.google.android.gm': 'Gmail', 'com.android.vending': 'Play Store', 'com.google.android.googlequicksearchbox': 'Google', 'com.google.android.apps.photos': 'Google Photos', 'com.google.android.apps.docs': 'Google Drive',
+  'com.google.android.apps.docs.editors.docs': 'Google Docs', 'com.google.android.apps.docs.editors.sheets': 'Google Sheets', 'com.google.android.apps.docs.editors.slides': 'Google Slides',
+  'com.google.android.calendar': 'Google Agenda', 'com.google.android.keep': 'Google Keep', 'com.google.android.apps.tachyon': 'Google Meet', 'com.google.android.apps.translate': 'Google Traduction',
+  'com.google.android.apps.authenticator2': 'Google Authenticator', 'com.google.android.apps.walletnfcrel': 'Google Wallet', 'com.google.android.apps.bard': 'Gemini', 'com.google.android.apps.fitness': 'Google Fit',
+  'com.google.android.apps.chromecast.app': 'Google Home', 'com.google.android.play.games': 'Google Play Jeux', 'com.google.ar.lens': 'Google Lens', 'com.google.earth': 'Google Earth',
+  'com.google.android.apps.magazines': 'Google Actualités', 'com.google.android.apps.classroom': 'Google Classroom', 'com.google.android.apps.nbu.files': 'Mes fichiers', 'com.sec.android.app.myfiles': 'Mes fichiers',
+  'com.google.android.documentsui': 'Mes fichiers', 'com.google.android.dialer': 'Téléphone', 'com.samsung.android.dialer': 'Téléphone', 'com.samsung.android.incallui': 'Téléphone', 'com.google.android.contacts': 'Contacts',
+  'com.samsung.android.app.contacts': 'Contacts', 'com.google.android.deskclock': 'Horloge', 'com.sec.android.app.clockpackage': 'Horloge', 'com.google.android.calculator': 'Calculatrice',
+  'com.sec.android.app.popupcalculator': 'Calculatrice', 'com.samsung.android.calendar': 'Calendrier', 'com.android.settings': 'Paramètres', 'com.sec.android.app.launcher': 'Écran d\'accueil',
+  'com.google.android.apps.nexuslauncher': 'Écran d\'accueil', 'com.miui.home': 'Écran d\'accueil', 'com.sec.android.app.camera': 'Appareil photo', 'com.google.android.GoogleCamera': 'Appareil photo',
+  'com.android.camera': 'Appareil photo', 'com.samsung.android.app.galaxyraw': 'Expert RAW', 'com.sec.android.gallery3d': 'Galerie', 'com.miui.gallery': 'Galerie', 'com.sec.android.mimage.photoretouching': 'Éditeur de photos',
+  'com.sec.android.app.vepreload': 'Éditeur vidéo', 'com.google.android.photopicker': 'Choix de photos', 'com.samsung.android.app.smartcapture': 'Captures d\'écran', 'com.samsung.android.app.notes': 'Samsung Notes',
+  'com.sec.android.app.shealth': 'Samsung Health', 'com.samsung.android.app.watchmanager': 'Galaxy Wearable', 'com.samsung.android.oneconnect': 'SmartThings', 'com.samsung.android.spay': 'Samsung Wallet',
+  'com.sec.android.app.samsungapps': 'Galaxy Store', 'com.samsung.android.voc': 'Samsung Members', 'com.sec.android.app.voicenote': 'Dictaphone', 'com.sec.android.app.fm': 'Radio',
+  'com.samsung.android.app.routines': 'Modes et routines', 'com.samsung.android.forest': 'Bien-être numérique', 'com.google.android.apps.wellbeing': 'Bien-être numérique', 'com.samsung.android.app.reminder': 'Rappels',
+  'com.sec.android.daemonapp': 'Météo', 'com.samsung.android.tvplus': 'Samsung TV Plus', 'com.samsung.android.game.gamehome': 'Game Launcher', 'com.sec.penup': 'PENUP', 'com.samsung.android.lool': 'Entretien de l\'appareil',
+  'com.samsung.android.app.find': 'Samsung Find',
+  // Jeux
+  'com.supercell.clashroyale': 'Clash Royale', 'com.supercell.clashofclans': 'Clash of Clans', 'com.supercell.brawlstars': 'Brawl Stars', 'com.supercell.hayday': 'Hay Day', 'com.supercell.squad': 'Squad Busters',
+  'com.supercell.boombeach': 'Boom Beach', 'com.epicgames.fortnite': 'Fortnite', 'com.epicgames.portal': 'Epic Games', 'com.roblox.client': 'Roblox', 'com.mojang.minecraftpe': 'Minecraft', 'com.king.candycrushsaga': 'Candy Crush',
+  'com.kiloo.subwaysurf': 'Subway Surfers', 'com.dts.freefireth': 'Free Fire', 'com.tencent.ig': 'PUBG Mobile', 'com.activision.callofduty.shooter': 'Call of Duty Mobile', 'com.ea.gp.fifamobile': 'EA FC Mobile',
+  'com.ea.games.r3_row': 'Real Racing 3', 'com.miHoYo.GenshinImpact': 'Genshin Impact', 'com.nianticlabs.pokemongo': 'Pokémon GO', 'jp.pokemon.pokemontcgp': 'Pokémon TCGP', 'jp.pokemon.pokemonunite': 'Pokémon UNITE',
+  'com.bandainamcoent.opbrww': 'One Piece Bounty Rush', 'com.bandainamcoent.dblegends_ww': 'Dragon Ball Legends', 'com.bandainamcogames.dbzdokkanww': 'Dragon Ball Z Dokkan Battle', 'com.bleach.apj': 'Bleach',
+  'com.rawfury.kingdom2crowns': 'Kingdom Two Crowns', 'com.fluffyfairygames.idleminertycoon': 'Idle Miner Tycoon', 'com.fingersoft.hcr2': 'Hill Climb Racing 2', 'com.ketchapp.knifehit': 'Knife Hit',
+  'com.innersloth.spacemafia': 'Among Us', 'com.matteljv.uno': 'UNO', 'com.chess': 'Chess.com', 'org.lichess.mobileV2': 'Lichess', 'com.geoguessr.app': 'GeoGuessr', 'com.axlebolt.standoff2': 'Standoff 2',
+  'com.Psyonix.RL2D': 'Rocket League Sideswipe', 'com.netmarble.sololv': 'Solo Leveling', 'com.kabam.marvelbattle': 'Marvel Contest of Champions', 'com.martinmagni.fancade': 'Fancade', 'com.tank.busters': 'Tank Busters',
+  'com.snapbreak.chillquarium': 'Chillquarium', 'com.halfbrick.fruitninjafree': 'Fruit Ninja',
+  // Sport, santé
+  'com.strava': 'Strava', 'com.garmin.android.apps.connectmobile': 'Garmin Connect', 'com.garmin.connectiq': 'Garmin Connect IQ', 'com.withings.wiscale2': 'Withings', 'com.fitbit.FitbitMobile': 'Fitbit', 'com.whoop.android': 'WHOOP',
+  'com.ouraring.oura': 'Oura', 'com.polar.polarflow': 'Polar Flow', 'com.nike.ntc': 'Nike Training Club', 'com.nike.plusgps': 'Nike Run Club', 'com.adidas.app': 'adidas', 'com.runtastic.android': 'adidas Running',
+  'com.decathlon.coach': 'Decathlon Coach', 'com.geonaute.geonaute': 'Decathlon Coach', 'com.heitz.domyosclub': 'Domyos Club', 'com.basicfit.trainingapp': 'Basic-Fit', 'com.technogym.mywellness.sfidamo': 'Technogym',
+  'com.hevy': 'Hevy', 'com.fatsecret.android': 'FatSecret', 'com.myfitnesspal.android': 'MyFitnessPal', 'io.yuka.android': 'Yuka', 'com.alltrails.alltrails': 'AllTrails', 'de.komoot.android': 'Komoot',
+  'com.petitbambou': 'Petit BamBou', 'com.calm.android': 'Calm', 'com.getsomeheadspace.android': 'Headspace', 'fr.doctolib.www': 'Doctolib', 'fr.cnamts.it.activity': 'Ameli', 'com.visiblebody.atlas': 'Atlas d\'anatomie',
+  // Achats, trajets, vie de tous les jours
+  'com.amazon.mShop.android.shopping': 'Amazon', 'fr.vinted': 'Vinted', 'fr.leboncoin': 'Leboncoin', 'de.zalando.mobile': 'Zalando', 'com.asos.app': 'ASOS', 'com.zzkko': 'SHEIN', 'com.einnovation.temu': 'Temu',
+  'com.alibaba.aliexpresshd': 'AliExpress', 'com.decathlon.app': 'Decathlon', 'com.md.mcdonalds.gomcdo': 'McDonald\'s', 'com.ubercab': 'Uber', 'com.ubercab.eats': 'Uber Eats', 'com.deliveroo.orderapp': 'Deliveroo',
+  'com.app.tgtg': 'Too Good To Go', 'com.airbnb.android': 'Airbnb', 'com.booking': 'Booking', 'com.comuto': 'BlaBlaCar', 'com.waze': 'Waze', 'com.vsct.vsc.mobile.horaireetresa.android': 'SNCF Connect', 'com.sncf.ouigo': 'OUIGO',
+  'com.citymapper.app.release': 'Citymapper', 'com.meteociel.fr': 'Météociel', 'fr.meteo': 'Météo-France', 'com.philips.lighting.hue2': 'Philips Hue', 'de.stocard.stocard': 'Stocard', 'fr.laposte.idn': 'Identité numérique La Poste',
+  'fr.laposte.lapostemobile': 'La Poste', 'fr.gouv.franceidentite': 'France Identité', 'fr.gouv.finances.smartphone.android': 'Impots.gouv', 'com.pole.emploi.mobile.app.mesoffres': 'France Travail', 'fr.cnaf.caf.moncompte': 'CAF',
+  // Banque, paiement
+  'com.paypal.android.p2pmobile': 'PayPal', 'com.revolut.revolut': 'Revolut', 'de.number26.android': 'N26', 'com.lydia': 'Sumeria', 'net.bnpparibas.mescomptes': 'BNP Paribas', 'fr.creditagricole.androidapp': 'Crédit Agricole',
+  'mobi.societegenerale.mobile.lappli': 'Société Générale', 'com.cic_prod.bad': 'CIC', 'com.cm_prod.bad': 'Crédit Mutuel', 'com.ei.payment.app.cic': 'CIC Pay', 'fr.lcl.android.customerarea': 'LCL',
+  'com.boursorama.android.clients': 'BoursoBank', 'com.caisseepargne.android.mobilebanking': 'Caisse d\'Épargne', 'fr.banquepopulaire.cyberplus': 'Banque Populaire', 'de.traderepublic.app': 'Trade Republic',
+  'com.binance.dev': 'Binance', 'com.coinbase.android': 'Coinbase', 'com.kubi.kucoin': 'KuCoin',
+  // Travail, outils
+  'com.anthropic.claude': 'Claude', 'com.openai.chatgpt': 'ChatGPT', 'ai.x.grok': 'Grok', 'ai.perplexity.app.android': 'Perplexity', 'com.microsoft.copilot': 'Copilot', 'ai.mistral.chat': 'Le Chat',
+  'com.microsoft.office.outlook': 'Outlook', 'com.microsoft.office.word': 'Word', 'com.microsoft.office.excel': 'Excel', 'com.microsoft.office.powerpoint': 'PowerPoint', 'com.microsoft.skydrive': 'OneDrive',
+  'com.microsoft.teams': 'Teams', 'com.microsoft.appmanager': 'Lien avec Windows', 'com.smwl.x7market.internation1': 'X7 Market', 'com.yahoo.mobile.client.android.mail': 'Yahoo Mail', 'ch.protonmail.android': 'Proton Mail', 'com.canva.editor': 'Canva', 'com.adobe.lrmobile': 'Lightroom', 'com.adobe.reader': 'Acrobat',
+  'com.lemon.lvoverseas': 'CapCut', 'com.camerasideas.instashot': 'InShot', 'notion.id': 'Notion', 'com.duolingo': 'Duolingo', 'net.blip.android': 'Blip', 'com.llamalab.automate': 'Automate', 'io.heckel.ntfy': 'ntfy',
+  'com.tunnelbear.android': 'TunnelBear', 'com.nordvpn.android': 'NordVPN', 'org.mozilla.firefox': 'Firefox', 'com.brave.browser': 'Brave', 'com.opera.browser': 'Opera', 'com.microsoft.emmx': 'Edge',
+  'com.duckduckgo.mobile.android': 'DuckDuckGo', 'org.fdroid.fdroid': 'F-Droid', 'net.activitywatch.android': 'ActivityWatch', 'com.touchtype.swiftkey': 'SwiftKey', 'com.adsk.sketchbook': 'Sketchbook',
+  'de.rwth_aachen.phyphox': 'phyphox'};
+// Un paquet inconnu : son mot le plus parlant, jamais « Com.truc.machin ». Une pièce d'Android sans nom connu : « Système du téléphone ».
+const PKG_SYS = /^(android$|com\.(android|sec|samsung|osp|sem|wssyncmldm|qualcomm|qti|skms|mediatek|miui|google\.android(?!\.apps\.))(\.|$))/, PKG_TECH = /^(com|org|net|io|co|de|fr|uk|us|eu|jp|kr|android|app|apps|application|google|samsung|sec|tv|mobile|mobileapp|client|free|lite|pro|prod|premium|dev|beta|release|global|ww|gp|launcher|main|ui|v?\d+|v\d+)$/i;
+function pkgName(p) {
+  if (PKG[p]) return PKG[p]; if (/webapk/.test(p)) return 'Appli web'; if (PKG_SYS.test(p)) return 'Système du téléphone';
+  const w = String(p).split('.').filter(x => x && !PKG_TECH.test(x)), t = w.at(-1)?.length > 3 ? w.at(-1) : w.slice().sort((a, b) => b.length - a.length)[0] || p.split('.').at(-1) || p;
+  return cap(t.replace(/[_-]+/g, ' ').replace(/([a-z])([A-Z])/g, '$1 $2').replace(/([a-zé])(\d)/gi, '$1 $2').replace(/(\d)([a-z]{3})/gi, '$1 $2').trim()); }
+// Les anciens jours gardent d'anciens noms : la même appli porte un seul nom partout, sur le téléphone comme sur l'ordinateur.
+const SCR_OLD = {'samsung browser': 'Samsung Internet', 'google play store': 'Play Store', 'editeur de photos': 'Éditeur de photos', 'écran d\'accueil one ui': 'Écran d\'accueil', 'capture samsung': 'Captures d\'écran', 'bounty': 'One Piece Bounty Rush', 'hue': 'Philips Hue',
+  'photos et vidéos': 'Choix de photos', 'contrôleur d\'autorisations': 'Système du téléphone', 'services google play': 'Système du téléphone', 'intelligence des données personnelles': 'Système du téléphone', 'autres': 'Autres applis'};
+const scrName = (n, d) => { n = String(n || '').trim(); const o = SCR_OLD[n.toLowerCase()]; return o || (d === 'pc' ? awName(n) || n : n === 'android' || /^[\w-]+(\.[\w-]+)+$/.test(n) ? pkgName(n) : n); };
+const scrApps = (o, d) => { const A = {}; for (const [n, v] of Object.entries(o || {})) { const m = scrName(n, d); A[m] = (A[m] || 0) + +v; } return A; };
 function phAuto(k) {
   const x = S.screenph?.[k]; if (!x || !(+x.t > 0)) return null;
   // Keys are package names (com.supercell.clashroyale); a label instead (Clash Royale) means Automate read the wrong list.
-  const apps = {}; for (const [p, v] of Object.entries(x.apps || {})) if (+v >= 30) { const n = p.includes('.') ? pkgName(p) : p; apps[n] = (apps[n] || 0) + +v; }
-  const sum = Object.values(apps).reduce((a, b) => a + b, 0); if (+x.t - sum >= 60) apps['Autres applis'] = +x.t - sum;
+  const apps = {}; for (const [p, v] of Object.entries(x.apps || {})) if (+v >= 30) { const n = scrName(p, 'ph'); apps[n] = (apps[n] || 0) + +v; }
+  const sum = Object.values(apps).reduce((a, b) => a + b, 0); if (+x.t - sum >= 60) apps['Autres applis'] = (apps['Autres applis'] || 0) + +x.t - sum;
   return {t: +x.t / 60, apps, sites: {}, at: x.at ? x.at * (x.at < 1e12 ? 1000 : 1) : null, noApps: sum < 60};
 }
 // Minutes on one device for a day (the phone falls back on the time typed in the questionnaire).
 // The PC through the background task (every 5 minutes, even with the app closed): raw ActivityWatch app names.
 const BROWSERS = ['Arc', 'Edge', 'Chrome', 'Firefox', 'Brave', 'Opera', 'Vivaldi'];
-const SITEN = {'youtube.com': 'YouTube', 'm.youtube.com': 'YouTube', 'mail.google.com': 'Gmail', 'google.com': 'Google (recherche)', 'google.fr': 'Google (recherche)', 'docs.google.com': 'Google Docs',
+const SITEN = {'youtube.com': 'YouTube', 'm.youtube.com': 'YouTube', 'mail.google.com': 'Gmail', 'google.com': 'Google', 'google.fr': 'Google', 'docs.google.com': 'Google Docs',
   'drive.google.com': 'Google Drive', 'calendar.google.com': 'Google Agenda', 'claude.ai': 'Claude', 'chatgpt.com': 'ChatGPT', 'github.com': 'GitHub', 'instagram.com': 'Instagram', 'facebook.com': 'Facebook',
   'x.com': 'X', 'twitter.com': 'X', 'netflix.com': 'Netflix', 'twitch.tv': 'Twitch', 'reddit.com': 'Reddit', 'linkedin.com': 'LinkedIn', 'outlook.live.com': 'Outlook', 'outlook.office.com': 'Outlook',
   'tiktok.com': 'TikTok', 'web.whatsapp.com': 'WhatsApp', 'connect.garmin.com': 'Garmin Connect', 'strava.com': 'Strava', 'amazon.fr': 'Amazon', 'leboncoin.fr': 'Leboncoin', 'oscarbracq.github.io': 'TNR Athletics'};
@@ -4269,8 +4348,8 @@ const siteName = d => SITEN[d] || (/\.gouv\.fr$/.test(d) ? d + ' (gouvernement)'
 // Browser time is split into the sites he was on (ActivityWatch extension), the rest stays under the browser's name.
 function splitSites(apps, sites) {
   const S0 = Object.values(sites).reduce((a, b) => a + b, 0); if (S0 < 60) return apps;
-  const out = {}, bro = Object.keys(apps).filter(n => BROWSERS.includes(n)), B = bro.reduce((t, n) => t + apps[n], 0);
-  for (const [n, v] of Object.entries(apps)) if (!BROWSERS.includes(n)) out[n] = v;
+  const sum = L => L.reduce((t, n) => t + (apps[n] || 0), 0), BR = apps.Zen && S0 > sum(BROWSERS) + 60 ? [...BROWSERS, 'Zen'] : BROWSERS, out = {}, B = sum(BR);   // plus de sites que de navigateurs connus : ils viennent aussi de Zen
+  for (const [n, v] of Object.entries(apps)) if (!BR.includes(n)) out[n] = v;
   const f = B > 0 && S0 > B ? B / S0 : 1;
   for (const [d, v] of Object.entries(sites)) { const n = siteName(d); out[n] = (out[n] || 0) + v * f; }
   const rest = B - S0 * f; if (rest >= 60) out['Navigateur, autres pages'] = rest;
@@ -4288,7 +4367,7 @@ function scrAuto(k, d) {
   if (d === 'ph') { const a = phAuto(k); if (a) return a; }
   if (d === 'pc') { const a = pcAuto(k), b = S.screen?.[k]?.pc; if (a && (!b || a.t * 60 >= b.t - 120)) return a; }
   const x = S.screen?.[k]?.[d];
-  if (x && x.t != null) return {t: x.t / 60, apps: d === 'pc' ? splitSites(x.apps || {}, x.sites || {}) : x.apps || {}, sites: x.sites || {}, at: x.at ? Date.parse(x.at) : null};
+  if (x && x.t != null) return {t: x.t / 60, apps: d === 'pc' ? splitSites(scrApps(x.apps, d), x.sites || {}) : scrApps(x.apps, d), sites: x.sites || {}, at: x.at ? Date.parse(x.at) : null};
   return null;
 }
 // Minutes on one device for a day: his correction in the evening questionnaire wins, then the measure, then the old typed phone time.
@@ -4346,12 +4425,12 @@ function scrPane(dev) {
       let any = false;
       for (const d of devs) { const x = scrDev(k, d); if (!x) continue; any = true; tot += x.t;
         const sum = Object.values(x.apps).reduce((a, b) => a + b, 0) / 60; if (x.t - sum > 1) noDetail += x.t - sum;
-        for (const [n, v] of Object.entries(x.apps)) { const id = d + '|' + n; rows[id] = (rows[id] || 0) + v / 60; }
+        for (const [n, v] of Object.entries(x.apps)) { const r = rows[n] ||= {v: 0}; r.v += v / 60; r[d] = 1; }
         if (d === 'pc') for (const [n, v] of Object.entries(x.sites)) sites[n] = (sites[n] || 0) + v / 60; }
       if (any) nd++;
     }
-    const list = Object.entries(rows).sort((a, b) => b[1] - a[1]), mx = list[0]?.[1] || 1;
-    const row = ([id, v], ic) => { const [d, n] = id.split('|'); return `<div class="scr-row"><span class="scr-n">${SCRP.dev === 'all' ? `<i class="scr-d">${d === 'ph' ? PH_IC : PC_IC}</i>` : ''}<span>${esc(n)}</span></span><b>${durTxt(Math.round(v))}</b><span class="scr-bar"><i style="width:${Math.max(2, v / mx * 100).toFixed(1)}%"></i></span></div>`; };
+    const list = Object.entries(rows).sort((a, b) => b[1].v - a[1].v), mx = list[0]?.[1].v || 1;
+    const row = ([n, r]) => `<div class="scr-row"><span class="scr-n">${SCRP.dev === 'all' ? `<i class="scr-d">${r.ph ? PH_IC : '<u></u>'}${r.pc ? PC_IC : '<u></u>'}</i>` : ''}<span>${esc(n)}</span></span><b>${durTxt(Math.round(r.v))}</b><span class="scr-bar"><i style="width:${Math.max(2, r.v / mx * 100).toFixed(1)}%"></i></span></div>`;
     const sl = Object.entries(sites).sort((a, b) => b[1] - a[1]).slice(0, 15), smx = sl[0]?.[1] || 1;
     const pcState = AW_DESK ? (AW.ok ? `Ordinateur relié à ActivityWatch, mis à jour à ${new Date(AW.at).toTimeString().slice(0, 5)}. ${AW.phone ? 'Le téléphone arrive aussi tout seul, par la synchro ActivityWatch.' : 'Le téléphone n\'est pas encore synchronisé avec le PC.'}` : AW.busy ? 'Lecture d\'ActivityWatch…' : AW.err === 'nobucket' ? 'ActivityWatch tourne, mais n\'a encore rien enregistré.' : 'ActivityWatch ne répond pas sur ce PC : vérifie qu\'il est lancé (icône près de l\'heure), puis autorise l\'appli à y accéder si Edge te le demande.')
       : 'Le temps d\'ordinateur arrive tout seul quand l\'appli est ouverte sur ton PC.';
@@ -4651,6 +4730,7 @@ document.addEventListener('click', e => {
   const v = clamp(Math.round((sleepGoal() + +b.dataset.sneed) * 4) / 4, 6, 11);
   S.profile = {...(S.profile || {}), sleepGoal: v, updatedAt: new Date().toISOString()}; dbSet('profile/main', S.profile);
   if (S.sheet?.kind === 'detail') { const y = $('#sheet-scroll').scrollTop; $('#sheet-body').innerHTML = detailBody(S.sheet.arg); initCharts($('#sheet-body')); $('#sheet-scroll').scrollTop = y; }
+  if (P.stack.length) paneRender();   // la page ouverte suit tout de suite (le chiffre du haut, le trait « ton besoin »)
   render();
 });
 // One line on where each trend comes from, shown above its chart.
@@ -4744,7 +4824,7 @@ function sleepScore(k) {
 const lvl3 = v => v == null ? '' : v >= 85 ? 'opt' : v >= 70 ? 'ok' : 'low';
 function sleepParts(kG) {
   const s = kG ? sleepScore(kG) : null; if (!s) return '';
-  const row = (n, v, hint, id) => v == null ? '' : `<button type="button" class="prow" data-part="${id}"><span>${n}<small>${hint}</small></span><i class="lv ${lvl3(v)}"><s></s><s></s><s></s></i><b>${Math.round(v)} %</b></button>`;
+  const row = (n, v, hint, id) => v == null ? '' : `<button type="button" class="prow" data-part="${id}" data-partk="${kG}"><span>${n}<small>${hint}</small></span><i class="lv ${lvl3(v)}"><s></s><s></s><s></s></i><b>${Math.round(v)} %</b></button>`;
   const weak = [['les heures', s.hrs], ['la régularité', s.reg], ['l\'efficacité', s.eff]].filter(x => x[1] != null).sort((a, b) => a[1] - b[1])[0];
   return `<div class="card parts" data-part="score" role="button"><button type="button" class="chead" data-part="score" style="width:100%"><span class="eyebrow">Performance du sommeil</span><b class="num">${s.score} %</b></button>
     ${row('Heures par rapport au besoin', s.hrs, `${hmH(VAL.sleepH(kG))} sur ${hmH(sleepGoal())}`, 'hrs')}${row('Régularité', s.reg, s.mb != null ? `coucher ±${Math.round(s.mb)} min, lever ±${Math.round(s.mw)} min sur 7 nuits` : '', 'reg')}${row('Efficacité', s.eff, 'temps endormi sur temps au lit', 'eff')}
@@ -4768,16 +4848,16 @@ function effortParts() {
   const R = [['Activité modérée', srcTxt(t.src.lo) + ' · FC sous 80 %', t.lo, av('lo'), hm, 'lo'], ['Activité intense', srcTxt(t.src.hi) + ' · FC au-dessus de 80 %', t.hi, av('hi'), hm, 'hi'], ['Musculation', t.gymN || 'temps de séance', t.gym, av('gym'), hm, 'gym'], ['Sprint', 'mètres au-dessus de 90 %', t.sp, av('sp'), v => fx(v) + ' m', 'sp']].filter(r => r[2] > 0);
   const e = effortDay(k); if (!e && !R.length) return '';
   return `<div class="card parts"><div class="chead" data-metric="effort" role="button"><span class="eyebrow">Effort ${k === TODAY ? 'du jour' : 'd\'hier'} en détail</span><b class="num">${fx(e, 1)}<small> /21</small></b></div>
-    ${R.map(r => `<button type="button" class="prow" data-part="${r[5]}"><span>${r[0]}<small>${r[1]}</small></span><b>${r[4](r[2])}</b>${arrowOf(r[2], r[3], 'high', .5).replace(/ up| dn/, ' neu')}</button>`).join('')}
+    ${R.map(r => `<button type="button" class="prow" data-part="${r[5]}" data-partk="${k}"><span>${r[0]}<small>${r[1]}</small></span><b>${r[4](r[2])}</b>${arrowOf(r[2], r[3], 'high', .5).replace(/ up| dn/, ' neu')}</button>`).join('')}
     <p class="pfoot">▲▼ par rapport à ta moyenne par jour des 30 derniers jours</p>
     <p class="small" style="margin:8px 0 0">${e >= 18 ? 'Effort maximal : ton corps a besoin d\'une vraie nuit et d\'une journée calme derrière.' : e >= 14 ? 'Effort soutenu : ton système cardiovasculaire et tes muscles ont bien travaillé.' : e >= 10 ? 'Effort modéré : bonne dose sans entamer ta récupération.' : 'Effort léger : parfait pour un jour de récupération.'}</p></div>`;
 }
 const hmM = m => m == null ? '–' : hmH(m / 60);
 const PART = {
   score: ['Performance du sommeil', 'var(--violet)', '%', k => sleepScore(k)?.score, v => fx(v) + ' %', 'La moitié vient de tes heures par rapport à ton besoin, un quart de ta régularité, un quart de ton efficacité. Sous 70 % : insuffisant, de 70 à 85 % : suffisant, au-dessus : optimal.'],
-  hrs: ['Heures par rapport au besoin', 'var(--violet)', '%', k => sleepScore(k)?.hrs, v => fx(v) + ' %', 'Ton temps de sommeil divisé par ton besoin. Chez des sportifs qui ont allongé leurs nuits vers 9 à 10 h pendant plusieurs semaines, les sprints sont devenus plus rapides et les réactions plus vives (Mah et al., 2011).'],
-  reg: ['Régularité', 'var(--violet)', '%', k => sleepScore(k)?.reg, v => fx(v) + ' %', 'L\'écart moyen de tes heures de coucher et de lever sur 7 nuits. Se coucher et se lever chaque jour à la même heure cale ton horloge interne : à durée égale, un sommeil régulier récupère mieux (Phillips et al., 2017).'],
-  eff: ['Efficacité', 'var(--violet)', '%', k => sleepScore(k)?.eff, v => fx(v) + ' %', 'Le temps passé endormi divisé par le temps passé au lit. Au-dessus de 85 %, c\'est bon. En dessous, les causes les plus fréquentes : écran au lit, caféine après 15 h, chambre trop chaude.'],
+  hrs: ['Heures par rapport au besoin', 'var(--violet)', '%', k => sleepScore(k)?.hrs, v => fx(v) + ' %', 'Ton temps de sommeil divisé par ton besoin. Des basketteurs ont dormi presque 2 h de plus par nuit (8 h 30) pendant 5 à 7 semaines : leur sprint de 86 m est passé de 16,2 à 15,5 s, et leurs réactions sont devenues plus vives (Mah et al., 2011).'],
+  reg: ['Régularité', 'var(--violet)', '%', k => sleepScore(k)?.reg, v => fx(v) + ' %', 'L\'écart moyen de tes heures de coucher et de lever sur 7 nuits. 61 étudiants ont été suivis 30 jours : ceux aux heures irrégulières avaient une horloge interne en retard et de moins bons résultats, sans dormir moins que les autres (Phillips et al., 2017).'],
+  eff: ['Efficacité', 'var(--violet)', '%', k => sleepScore(k)?.eff, v => fx(v) + ' %', 'Le temps passé endormi divisé par le temps passé au lit. Ce qui le fait baisser le plus souvent : écran au lit, caféine après 15 h, chambre trop chaude.'],
   lo: ['Activité modérée', 'var(--blue)', 'min', k => effParts(k).lo, hmM, 'Minutes d\'activité sous 80 % de ta fréquence cardiaque maximale : vélo, marche, footing, trajets. Elle entretient ton cœur sans fatiguer tes jambes.'],
   hi: ['Activité intense', 'var(--blue)', 'min', k => effParts(k).hi, hmM, 'Minutes au-dessus de 80 % de ta fréquence cardiaque maximale. C\'est elle qui pèse le plus dans ton effort du jour : un jour intense est suivi d\'un jour calme.'],
   gym: ['Musculation', 'var(--blue)', 'min', k => effParts(k).gym, hmM, 'Durée de tes séances de musculation, notées dans Training ou dans ton questionnaire.'],
@@ -4786,6 +4866,7 @@ const PART = {
 // a week, a month or a year: the value of the period on top, a chart, then each part with its own chart and meaning.
 for (const id in PART) VAL['p_' + id] ??= PART[id][3];
 VAL.p_sleepH ??= k => VAL.sleepH(k);
+const EFF_AGE = 'Chez les 20 à 30 ans en bonne santé, l\'efficacité du sommeil tourne autour de 94 % (Ohayon et coll. 2004, 65 études). Au-dessus de 85 %, c\'est bon à tout âge.';
 const GROUPS = {sleep: ['Performance du sommeil', 'score', ['hrs', 'reg', 'eff', 'sleepH']], eff: ['Effort', 'effort', ['lo', 'hi', 'gym', 'sp']]};
 const partOf = id => id === 'sleepH' ? ['Heures dormies', 'var(--violet)', 'h', k => VAL.sleepH(k), v => hmH(v), 'Ton temps de sommeil réel. Pour un sprinteur, 8 à 10 h : ton besoin est réglé dans ton profil.'] : id === 'effort' ? ['Effort du jour', 'var(--blue)', '/21', k => effortDay(k), v => fx(v, 1) + ' /21', 'Ta charge de la journée sur 21, comme Whoop : activités mesurées par ta montre et séances notées (RPE × durée).'] : PART[id];
 function periodVal(id, P) { const f = id === 'effort' ? (k => effortDay(k)) : VAL['p_' + id]; if (P.from === P.to) return f(P.from); const v = []; for (let k = P.from; k <= P.to && k <= TODAY; k = addDays(k, 1)) { const x = f(k); if (x != null) v.push(+x); } return v.length ? mean(v) : null; }
@@ -4794,20 +4875,64 @@ function groupPane(g) {
   openPane({title, grp: true, render: () => {
     const P = periodOf(S.gran, S.off), day = S.gran === 'day', Pp = periodOf(S.gran, S.off + 1);
     const mk = id => { const [n, c, u, , fmt] = partOf(id); return {id: id === 'effort' ? 'effort' : 'p_' + id, lab: n, c, unit: '', fmt, dec: 0, bars: u !== '%' && u !== '/21'}; };
-    const ch = id => { if (day) return ''; const m = mk(id), {pts} = agg(m, S.gran, S.off); return chart(pts, {color: m.c, dec: 0, fmt: m.fmt, min0: m.bars}); };
+    const ch = id => { if (day) return ''; const m = mk(id), {pts} = agg(m, S.gran, S.off); return chart(pts, {color: m.c, dec: 0, fmt: m.fmt, min0: m.bars, max: partOf(id)[2] === '%' ? 100 : null}); };
     const M0 = partOf(main), v0 = periodVal(main, P), pv = periodVal(main, Pp);
     return `<div style="margin:14px 0 10px">${granSeg()}</div><div class="card">${periodNav(P)}</div>
       <div class="dhead"><div class="eyebrow">${day ? esc(cap(fmtShort(P.from))) : 'Moyenne par jour · ' + esc(P.title.toLowerCase())}</div><div class="big num">${v0 == null ? '–' : M0[4](v0)}</div>${pv != null && v0 != null && !day ? `<div class="small muted">${v0 > pv * 1.03 ? 'en hausse' : v0 < pv * .97 ? 'en baisse' : 'stable'} par rapport à la période d'avant (${M0[4](pv)})</div>` : ''}</div>
       ${day ? '' : `<div class="card">${ch(main)}</div>`}${g === 'eff' && typeof en3Cards === 'function' ? en3Cards(P, S.gran) : ''}
       <div class="card gp">${parts.map(id => { const [n, , , , fmt, txt] = partOf(id), v = periodVal(id, P); return `<details><summary><div class="gr"><span><b>${esc(n)}</b><small>${day ? 'ce jour-là' : 'moyenne par jour'} · touche pour le détail</small></span><b class="num">${v == null ? '–' : fmt(v)}</b></div></summary>${ch(id)}<p class="small" style="margin:8px 0 12px">${esc(txt)}</p></details>`; }).join('')}</div>
-      ${g === 'sleep' ? `${popBlock('sleepH', periodVal('sleepH', P))}<div class="card"><span class="eyebrow">Repère pour ton âge</span><p class="small" style="margin:6px 0 0">Chez les 20 à 30 ans en bonne santé, l'efficacité du sommeil tourne autour de 90 % et baisse ensuite avec l'âge (Ohayon et coll. 2004, méta-analyse de 65 études). Au-dessus de 85 %, c'est bon à tout âge.</p></div>${sleepNeed()}` : `<div class="card"><span class="eyebrow">Ce que ça veut dire</span><p class="small" style="margin:6px 0 0">${esc(partOf('effort')[5])} Un jour intense est suivi d'un jour calme : c'est ce qui te fait progresser sans te blesser.</p><p class="small" style="margin:8px 0 0">Les 3 filières : ta séance recalculée seconde par seconde, avec tes distances, tes charges et tes repos (réglé sur 12 études). Les batteries sont des estimations : nerfs et muscles d'après Thomas 2018, glycogène d'après 11 études où on a prélevé un petit morceau de muscle, à une dizaine de points près.</p></div>`}`;
+      ${g === 'sleep' ? `${popBlock('sleepH', periodVal('sleepH', P))}<div class="card"><span class="eyebrow">Repère pour ton âge</span><p class="small" style="margin:6px 0 0">${esc(EFF_AGE)}</p></div>${sleepNeed()}` : `<div class="card"><span class="eyebrow">Ce que ça veut dire</span><p class="small" style="margin:6px 0 0">${esc(partOf('effort')[5])} Un jour intense est suivi d'un jour calme : c'est ce qui te fait progresser sans te blesser.</p><p class="small" style="margin:8px 0 0">Les 3 filières : ta séance recalculée seconde par seconde, avec tes distances, tes charges et tes repos (réglé sur 12 études). Les batteries sont des estimations : nerfs et muscles d'après Thomas 2018, glycogène d'après 11 études où on a prélevé un petit morceau de muscle, à une dizaine de points près.</p></div>`}`;
   }});
   setTimeout(() => initCharts($('#pane-body') || document), 60);
 }
-function partPane(id) { groupPane(['lo', 'hi', 'gym', 'sp'].includes(id) ? 'eff' : 'sleep'); }
+/* ---------- chaque ligne du sommeil et de l'effort ouvre SA page (avant v243, elles ouvraient toutes la même) ----------
+   En haut, le chiffre de la ligne touchée. Dessous, ce dont il est fait, nuit par nuit (ou jour par jour). Puis son évolution. */
+const LP = {id: '', k: '', gran: 'month', off: 0};
+function partPane(id, k) {
+  if (id === 'score') { groupPane('sleep'); return; }
+  const eff = GROUPS.eff[2].includes(id); Object.assign(LP, {id, k: k || (eff ? effortDay(TODAY) ? TODAY : addDays(TODAY, -1) : lastKey('sleepH')) || TODAY, gran: 'month', off: 0});
+  openPane({title: PART[id][0], lp: true, render: lpBody});
+}
+const lpDay = d => new Date(d + 'T12:00:00').toLocaleDateString('fr-FR', {weekday: 'short', day: 'numeric'}), lpClock = m => { m = Math.round(m); return `${Math.floor(m / 60) % 24} h ${String(m % 60).padStart(2, '0')}`; };   // 1472 min → « 0 h 32 »
+function lpBody() {
+  const {id, k} = LP, [, c, , get, fmt, txt] = PART[id], eff = GROUPS.eff[2].includes(id), N = [...Array(7)].map((_, i) => addDays(k, -i)), pc = x => (clamp(x, 0, 1) * 100).toFixed(1) + '%';
+  const lab = d => d !== TODAY ? esc(lpDay(d)) : eff ? 'auj.' : 'cette nuit', row = (d, bar, b, more = '') => `<div class="lpr${d === k ? ' now' : ''}"><span>${lab(d)}</span><div class="lpt">${bar}</div>${b}${more}</div>`;
+  const box = (t, rows, over = '', foot = '', cls = '') => `<div class="card"><span class="eyebrow">${t}</span><div class="lpv${cls}" style="--c:${c}">${rows}${over ? `<div class="lpo">${over}</div>` : ''}</div>${foot}</div>`;
+  let sub = '', top = '', more = '';
+  if (id === 'hrs') {   // les heures de chaque nuit, contre son besoin
+    const need = sleepGoal(), L = N.map(d => ({d, h: VAL.sleepH(d)})), mx = Math.max(need, ...L.map(x => x.h || 0)) * 1.04;
+    sub = `${hmH(VAL.sleepH(k))} sur ${hmH(need)}`;
+    top = box('Tes 7 nuits', L.map(({d, h}) => row(d, h == null ? '' : `<i style="width:${pc(h / mx)}"></i>`, `<b class="num">${hmH(h)}${h == null ? '' : `<small>${h >= need ? '+' : '−'}${hmH(Math.abs(h - need))}</small>`}</b>`)).join(''), `<s style="left:${pc(need / mx)}"><em>ton besoin<b>${hmH(need)}</b></em></s>`);
+    more = k === lastKey('sleepH') ? sleepNeed() : '';
+  } else if (id === 'reg') {   // chaque nuit posée sur l'horloge : on voit tout de suite celles qui sortent du rang
+    const L = N.map(d => ({d, b: hm2min(G(d, 'bed')), w: G(d, 'wake') ? tmin(G(d, 'wake')) + 1440 : null})).filter(x => x.b != null && x.w > x.b), s = sleepScore(k); if (L.length < 3) return '<div class="card empty" style="margin-top:14px">Il faut au moins 3 nuits mesurées.</div>';
+    const mb = mean(L.map(x => x.b)), mw = mean(L.map(x => x.w)), A = Math.floor(Math.min(...L.map(x => x.b)) / 60) * 60, B = Math.ceil(Math.max(...L.map(x => x.w)) / 60) * 60, X = m => (m - A) / (B - A), dev = x => Math.abs(x.b - mb) + Math.abs(x.w - mw), far = L.slice().sort((p, q) => dev(q) - dev(p))[0], out = dev(far) >= 90;
+    sub = s?.mb != null ? `ton coucher bouge de ${Math.round(s.mb)} min, ton lever de ${Math.round(s.mw)} min` : '';
+    top = box('Coucher et lever, nuit par nuit', L.map(x => row(x.d, `<i${out && x === far ? ' class="out"' : ''} style="left:${pc(X(x.b))};width:${pc(X(x.w) - X(x.b))}"><span>${lpClock(x.b)}</span><span>${lpClock(x.w)}</span></i>`, '')).join(''),
+      `<s style="left:${pc(X(mb))}"><em>coucher moyen<b>${lpClock(mb)}</b></em></s><s style="left:${pc(X(mw))}"><em>lever moyen<b>${lpClock(mw)}</b></em></s>`, out ? '<p class="lpk"><i></i>la nuit la plus décalée</p>' : '', ' wide');
+  } else if (id === 'eff') {   // ce qui fait baisser l'efficacité : les minutes éveillé
+    const L = N.map(d => { const z = G(d, 'sleepS'), a = G(d, 'awakeS'); return {d, a: a == null ? null : a / 60, e: a == null || !z ? null : z / (z + a) * 100}; }), mx = Math.max(10, ...L.map(x => x.a || 0)) * 1.04, me = L[0];
+    sub = me.a == null ? '' : `${hmH(VAL.sleepH(k))} endormi, ${fx(me.a)} min éveillé`;
+    top = box('Éveillé pendant la nuit', L.map(({d, a, e}) => row(d, a == null ? '' : `<i style="width:${pc(a / mx)}"></i>`, `<b class="num">${a == null ? '–' : fx(a) + ' min'}${e == null ? '' : `<small>${fx(e)} %</small>`}</b>`)).join(''));
+    more = `<div class="card"><span class="eyebrow">Repère pour ton âge</span><p class="small" style="margin:6px 0 0">${esc(EFF_AGE)}</p><p class="small" style="margin:8px 0 0">Une montre rate une partie des réveils (Chinoy et coll. 2021, 7 appareils testés en laboratoire) : ton vrai chiffre est sans doute un peu plus bas.</p></div>`;
+  } else {   // l'effort : les 7 derniers jours, avec ce qui a compté dans cette ligne
+    const src = (d, t) => id === 'gym' ? t.gymN : id === 'sp' ? logsOn(d).filter(l => l.kind === 'track').map(l => l.name).join(' · ') : srcTxt(t.src[id]), L = N.map(d => { const t = effParts(d); return {d, v: t[id] || 0, s: t[id] ? src(d, t) : ''}; }), mx = Math.max(1, ...L.map(x => x.v));
+    sub = esc(L[0].s);
+    top = box('Tes 7 derniers jours', L.map(x => row(x.d, x.v ? `<i style="width:${pc(x.v / mx)}"></i>` : '', `<b class="num">${x.v ? fmt(x.v) : '–'}</b>`, x.s ? `<em class="lps">${esc(x.s)}</em>` : '')).join(''));
+  }
+  // Son évolution : les heures en heures (avec son besoin), le reste dans son unité.
+  const cid = id === 'hrs' ? 'sleepH' : id, f = partOf(cid)[4], {P: Pd, pts} = agg({id: cid === 'sleepH' ? cid : 'p_' + cid}, LP.gran, LP.off), a = periodVal(cid, Pd), b = Pd.all ? null : periodVal(cid, periodOf(LP.gran, LP.off + 1));
+  const hist = `<div class="card"><div class="seg" role="group" aria-label="Période">${GRAN.slice(2).map(([g, l]) => `<button type="button" data-lpg="${g}" aria-pressed="${LP.gran === g}">${l}</button>`).join('')}</div>
+      <div class="pnav lpn">${Pd.all ? '<span></span>' : '<button type="button" data-lpo="1" aria-label="Période précédente">‹</button>'}<b>${esc(Pd.title)}</b>${Pd.all ? '<span></span>' : `<button type="button" data-lpo="-1" aria-label="Période suivante" ${LP.off ? '' : 'disabled'}>›</button>`}</div>
+      <div class="lpa"><b class="num">${a == null ? '–' : f(a)}</b><small>${eff ? 'par jour, en moyenne' : 'en moyenne'}</small></div>${a != null && b != null ? `<div class="small muted lpc">${a > b * 1.03 ? 'en hausse' : a < b * .97 ? 'en baisse' : 'stable'} par rapport à la période d'avant (${f(b)})</div>` : ''}
+      ${chart(pts, {color: c, dec: 0, fmt: f, min0: eff, ...(id === 'hrs' ? {target: sleepGoal(), tlab: 'ton besoin'} : id === 'reg' || id === 'eff' ? {max: 100} : {})})}</div>`;
+  return `<div class="dhead"><div class="eyebrow">${id === 'reg' ? k === lastKey('sleepH') ? 'Sur 7 nuits' : `7 nuits, jusqu'au ${esc(fmtShort(k))}` : k === TODAY ? eff ? 'Aujourd\'hui' : 'Cette nuit' : esc(cap(fmtDay(k)))}</div><div class="big num">${get(k) == null ? '–' : fmt(get(k))}</div>${sub ? `<div class="small muted">${sub}</div>` : ''}</div>
+    ${top}${hist}${more}<div class="card"><span class="eyebrow">Ce que ça veut dire</span><p class="small" style="margin:6px 0 0">${esc(txt)}</p></div>`;
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-lpg],[data-lpo]'); if (!b || b.disabled) return; if (b.dataset.lpg) { LP.gran = b.dataset.lpg; LP.off = 0; } else LP.off = Math.max(0, LP.off + +b.dataset.lpo); paneRender(); });
 // Sleep and effort open their group, wherever they are touched (rings, Recovery, Tendances).
 document.addEventListener('click', e => { const b = e.target.closest('[data-metric="sleepH"],[data-metric="effort"]'); if (!b) return; e.stopPropagation(); e.preventDefault(); groupPane(b.dataset.metric === 'effort' ? 'eff' : 'sleep'); }, true);
-document.addEventListener('click', e => { const b = e.target.closest('[data-part]'); if (!b || !PART[b.dataset.part]) return; e.stopPropagation(); partPane(b.dataset.part); }, true);
+document.addEventListener('click', e => { const b = e.target.closest('[data-part]'); if (!b || !PART[b.dataset.part]) return; e.stopPropagation(); partPane(b.dataset.part, b.dataset.partk); }, true);
 // What his habits do to his recovery, like Whoop's journal insights: over the last 90 days, the average recovery of the
 // morning after a day with the habit, against the mornings after a day without it. It shows a link, not a proof.
 // « Moment solo » reste caché par défaut, sur toutes les périodes ; le petit « Afficher » gris en haut à droite le montre.
@@ -5115,7 +5240,7 @@ function rsBoard() {
 }
 function rsList() {
   const own = RS_OWN();
-  return `<h2>Mes séances de récupération</h2><div class="list">${own.map(s => `<button class="rowbtn" data-rsview="${esc(s.id)}"><span><b>${esc(s.name)}</b><span class="meta">${rsMin(s)} min · ${rsIds(s).length} exercices</span></span>${ICON.chev}</button>`).join('') || '<div class="row"><span class="muted">Aucune séance à toi pour l\'instant.</span></div>'}</div>`;
+  return `<h2>Mes séances de récupération</h2><div class="list">${own.map(s => `<button class="rowbtn" data-rsview="${esc(s.id)}"><span><b>${esc(s.name)}</b><span class="meta">${rsMin(s)} min · ${rsIds(s).length} exercice${rsIds(s).length > 1 ? 's' : ''}</span></span>${ICON.chev}</button>`).join('') || '<div class="row"><span class="muted">Aucune séance à toi pour l\'instant.</span></div>'}</div>`;
 }
 const phHead = (L, i) => { const ph = L[i].ph || 'items'; return i && (L[i - 1].ph || 'items') === ph ? '' : `<div class="rphh">${RPH.find(x => x[0] === ph)?.[1] || ''}</div>`; };
 function rsView(id, from) {
@@ -8480,11 +8605,13 @@ function tToday() {
   // Muscu and sprint the same day: the one still to do comes first, the one done shows as done.
   const pg = planForK(TODAY, 'gym'), ptk = planForK(TODAY, 'track'), p = pg && !kindDone(TODAY, 'gym') ? pg : ptk && !kindDone(TODAY, 'track') ? ptk : pg || ptk, done = logsOn(TODAY);
   const tgt = effortTarget(formNow()?.score, !!p || highDay(TODAY));
-  const wA = !done.length && !S.live ? watchSession(TODAY, p) : null;
-  const ask = wA ? `<article class="card"><span class="chiptag">Reçue de ta montre</span><div class="bigname">${esc(wA.name || (ACT[wA.type] || [wA.type])[0])}</div>
-      <p class="small muted">${esc(wA.start || '')} · ${fx(wA.min)} min${wA.avgHr ? ' · FC moyenne ' + wA.avgHr : ''}</p>
-      <p class="small" style="margin-top:8px">${p ? `Séance validée. Dis-moi ce que tu as fait par rapport à « ${esc(p.name)} » : tout est déjà rempli comme prévu, corrige seulement ce qui a changé.` : 'Séance validée. Note ce que tu as fait pour la garder dans ton historique.'}</p>
-      <div style="margin-top:14px"><button class="btn" data-tgfill="${esc(wA.start || '')}">Remplir ma séance</button></div></article>` : '';
+  const wL = S.live ? [] : watchDue(TODAY), wA = wL[0]?.a, wp = wL[0]?.p, wLine = a => `${esc(a.start || '')} · ${fx(a.min)} min${a.avgHr ? ' · FC moyenne ' + a.avgHr : ''}`;
+  const ask = wL.length > 1 ? `<article class="card"><span class="chiptag">Reçues de ta montre</span><p class="small" style="margin:10px 0 4px">Tout est déjà rempli comme prévu : corrige seulement ce qui a changé.</p>
+      ${wL.map(x => `<div class="tgr"><span><b>${esc(x.p.name)}</b><small>${wLine(x.a)}</small></span><button class="btn sm" data-tgfill="${x.kd}">Remplir</button></div>`).join('')}</article>`
+    : wA ? `<article class="card"><span class="chiptag">Reçue de ta montre</span><div class="bigname">${esc(wA.name || (ACT[wA.type] || [wA.type])[0])}</div>
+      <p class="small muted">${wLine(wA)}</p>
+      <p class="small" style="margin-top:8px">${wp ? `Séance validée. Dis-moi ce que tu as fait par rapport à « ${esc(wp.name)} » : tout est déjà rempli comme prévu, corrige seulement ce qui a changé.` : 'Séance validée. Note ce que tu as fait pour la garder dans ton historique.'}</p>
+      <div style="margin-top:14px"><button class="btn" data-tgfill="${wL[0].kd}">Remplir ma séance</button></div></article>` : '';
   // La bannière seulement si aucune carte du jour ne montre déjà la séance en cours.
   const liveOn = q => !!S.live && !!q && S.live.plan === q.id;
   const live = S.live && !['gym', 'track'].some(kd => { const q = planForK(TODAY, kd); return liveOn(q) && !kindDone(TODAY, kd) && !kindSkip(TODAY, kd); }) ? `<button class="banner" data-tlive style="display:flex;justify-content:space-between;align-items:center;width:100%;text-align:left"><span><b>Séance en cours</b><br><span class="small muted">${esc(S.live.name)}</span></span><span class="chiptag">Reprendre</span></button>` : '';
@@ -10243,13 +10370,21 @@ function liveItem(it, f) {
   return {ex: it.ex, tg: it, u: unitOf(it), ...(it.ct ? {ct: it.ct} : {}), sets: Array.from({length: it.sets || 1}, (_, n) => isUni(it) ? [mk('D', 2 * n), mk('G', 2 * n + 1)] : [mk('', n)]).flat()};
 }
 // A training session the watch sent to Garmin today (strength for a gym plan, running for a track plan).
-function watchSession(k, p) {
+function watchSession(k, p, two) {
+  // Deux séances ce jour-là : une course partie avant l'heure de la muscu (et plus de 3 h avant la piste) est un footing, pas la séance de piste.
+  const at = c => { const b = dayPlan(k).find(x => x.c === c); return b ? tmin(b.a) : 960; }, from = two && p?.kind === 'track' ? Math.min(at('muscu'), at('athle') - 180) : 0;
   const want = p?.kind === 'track' ? ['track_running', 'running'] : p?.kind === 'gym' ? ['strength_training'] : ['strength_training', 'track_running'];
-  return (G(k, 'acts') || []).filter(a => want.includes(a.type) && (a.min || 0) >= 10).sort((a, b) => (b.start || '').localeCompare(a.start || ''))[0] || null;
+  return (G(k, 'acts') || []).filter(a => want.includes(a.type) && (a.min || 0) >= 10 && (!from || a.type !== 'running' || tmin(a.start || '0:00') >= from)).sort((a, b) => (b.start || '').localeCompare(a.start || ''))[0] || null;
+}
+// Ce que la montre a reçu et qu'il n'a pas encore noté : la séance prévue de chaque type (les jours à deux séances, les deux).
+function watchDue(k) {
+  const D = ['gym', 'track'].map(kd => ({kd, p: planForK(k, kd)})).filter(x => x.p);
+  if (!D.length) { const a = logsOn(k).length ? null : watchSession(k, null); return a ? [{kd: '', p: null, a}] : []; }
+  return D.filter(x => !kindDone(k, x.kd) && !kindSkip(k, x.kd)).map(x => ({...x, a: watchSession(k, x.p, D.length > 1)})).filter(x => x.a);
 }
 // After the watch: the planned session, already filled in as planned and ticked, to correct.
-function fillFromWatch(start) {
-  const p0 = planFor(TODAY), a = watchSession(TODAY, p0); if (!a) return;
+function fillFromWatch(kd) {
+  const w = watchDue(TODAY).find(x => x.kd === (kd || '')); if (!w) return; const p0 = w.p, a = w.a;
   const ver = p0 ? verOf(p0.kind) : 'full', p = p0 ? sesOf(p0, ver) : null; GYM_CTX = p?.gym || null;
   const items = (p ? p.items : []).map(it => liveItem(it));
   for (const it of items) for (const x of it.sets || it.reps || []) x.done = true;
@@ -10600,7 +10735,7 @@ function finishPane() {
   let rpe = L.finRpe ?? auto ?? L.rpe ?? runSes(L) ?? 7;
   openPane({title: 'Fin de séance', render: () => `
     <div class="dhead"><div class="eyebrow">${esc(L.name)}</div><div class="big num">${min}<small>min</small></div></div>
-    <div class="list"><div class="row col"><label for="fin-rpe">Difficulté ressentie (RPE)<span class="hint">${auto ? `Moyenne de tes ${sr.length} séries ${fx(mAll, 1)}, tiers le plus dur ${fx(mTop, 1)} : RPE de séance ${auto}. Les séries dures comptent plus que la moyenne, car le RPE d'une séance noté après coup est plus haut que la moyenne de ses séries (Day et al. 2004). RIR converti : RPE = 10 − RIR. Tu peux l'ajuster.` : '1 = très facile · 10 = effort maximal'}</span></label><div class="rangeline"><input type="range" id="fin-rpe" min="1" max="10" value="${rpe}" data-finrpe><output>${rpe}</output></div></div>
+    <div class="list"><div class="row col"><label for="fin-rpe">Difficulté ressentie (RPE)<span class="hint">${auto ? `${sr.length > 1 ? `Moyenne de tes ${sr.length} séries ${fx(mAll, 1)}, tiers le plus dur ${fx(mTop, 1)}` : `Une seule série notée, ${fx(mAll, 1)}`} : RPE de séance ${auto}. Les séries dures comptent plus que la moyenne, car le RPE d'une séance noté après coup est plus haut que la moyenne de ses séries (Day et al. 2004). RIR converti : RPE = 10 − RIR. Tu peux l'ajuster.` : '1 = très facile · 10 = effort maximal'}</span></label><div class="rangeline"><input type="range" id="fin-rpe" min="1" max="10" value="${rpe}" data-finrpe><output>${rpe}</output></div></div>
     <div class="row"><label for="fin-min">Durée<span class="hint${chrono || L.garmin ? '' : ' dt'}">${chrono ? 'ton chrono, du début à la fin de la séance' : L.garmin ? 'enregistrée par ta montre' : 'estimée, modifiable'}</span></label><input inputmode="text" data-dur="1" id="fin-min" value="${durTxt(min)}" style="width:96px;text-align:right" class="mini-in"></div></div>
     ${L.kind === 'gym' ? `<div class="sec-label">Salle</div><div class="chips2b">${GYMS.map(([g, n]) => `<button type="button" class="chip" data-fingym="${g}" aria-pressed="${L.gym === g}">${esc(n)}</button>`).join('')}</div>` : ''}
     ${typeof sp4Fin === 'function' ? sp4Fin() : ''}${finBody()}
@@ -11503,7 +11638,7 @@ function menuNeedCard(t) {
   const N = weekNeed(), o = goalOf(TODAY).adj, g = o ? `objectif ${goalTxt(o)} kcal` : 'objectif maintien';
   return `<div class="card mgauges" style="margin-top:14px"><div class="chead" style="margin-bottom:6px"><span class="eyebrow">Face à tes besoins</span><span class="small muted">jour moyen · ${N.on} j d'entraînement</span></div>
     ${mGauge('Calories', t.kcal, N.kcal, 'kcal', 'var(--one-c,var(--accent))')}${mGauge('Protéines', t.p, N.p, 'g', '#E0352B')}${mGauge('Glucides', t.c, N.c, 'g', '#2F7BF5')}${mGauge('Lipides', t.f, N.f, 'g', '#E8900A')}
-    <p class="small muted" style="margin:8px 2px 0">Ton besoin moyen par jour sur ta semaine prévue (${N.on} jours d'entraînement, ${7 - N.on} plus calmes) : ta dépense mesurée, ${g}, ${fx(protKg(TODAY), 1)} g de protéines par kilo. Le trait marque ton besoin.</p></div>`;
+    <p class="small muted" style="margin:8px 2px 0">Ton besoin moyen par jour sur ta semaine prévue (${N.on} jour${N.on > 1 ? 's' : ''} d'entraînement, ${7 - N.on} plus calme${N.on < 6 ? 's' : ''}) : ta dépense mesurée, ${g}, ${fx(protKg(TODAY), 1)} g de protéines par kilo. Le trait marque ton besoin.</p></div>`;
 }
 function menuView(id, from) {
   openPane({title: menuById(id)?.name || 'Menu de base', render: () => {
@@ -12040,14 +12175,14 @@ function trendEst(k, m) {
   return {est: m.v * (1 + f), per, t, days: I.days, conf: Math.round(100 * Math.exp(-t / P.conf))};
 }
 const efx = v => fx(v, v < 2 ? 2 : v < 20 ? 1 : 0);
-const ageTxt = t => t < 45 ? `il y a ${t} jours` : `il y a ${Math.round(t / 30.4)} mois`;
+const ageTxt = t => t < 1 ? 'aujourd\'hui' : t < 2 ? 'hier' : t < 45 ? `il y a ${t} jours` : `il y a ${Math.round(t / 30.4)} mois`;
 const confTxt = c => c >= 60 ? 'encore fiable' : c >= 30 ? 'moyennement fiable' : 'peu fiable, refais-en une pour confirmer';
 function carences() {
   const out = [], menu = planItems().map(x => x.n.toLowerCase()).join(' '), mo = +TODAY.slice(5, 7), winter = mo >= 10 || mo <= 4;
   const was = (k, x) => { const p = bioLatest(k, x.date); return p ? ` (${bfx(p.v)} le ${fmtShort(p.date)}${p.v < x.v ? ', en hausse' : p.v > x.v ? ', en baisse' : ''})` : ''; };
   const pos = (v, r) => r[0] != null && r[1] != null ? (v - r[0]) / (r[1] - r[0]) : null;
   const noFish0 = noGo().some(x => /poisson|saumon|sardine/.test(x));
-  const estLine = (k, m, e, u) => ` Prise de sang ${ageTxt(e.t)}, ${confTxt(e.conf)} (${e.conf} %). Depuis, ${fx(e.per, 1)} portion${e.per >= 2 ? 's' : ''} par jour d'aliments riches (${EST_P[k].w}) sur ${e.days} jours notés : estimée aujourd'hui à ≈ ${efx(e.est)} ${u}.`;
+  const estLine = (k, m, e, u) => ` Prise de sang ${ageTxt(e.t)}, ${confTxt(e.conf)} (${e.conf} %). Depuis, ${fx(e.per, 1)} portion${e.per >= 2 ? 's' : ''} par jour d'aliments riches (${EST_P[k].w}) sur ${e.days} jour${e.days > 1 ? 's' : ''} noté${e.days > 1 ? 's' : ''} : estimée aujourd'hui à ≈ ${efx(e.est)} ${u}.`;
   const fo = bioLatest('fol');
   if (fo) { const r = bioRef(fo.b, 'fol'), e = trendEst('fol', fo), low = r[0] != null && fo.v < r[0], near = r[0] != null && fo.v < r[0] * 1.6, eLow = r[0] != null && e.est < r[0], eNear = r[0] != null && e.est < r[0] * 1.6;
     if (low || near) out.push({s: Math.round((eLow ? 90 : eNear ? 62 : 28) * (.5 + e.conf / 200)), n: 'Folates (vitamine B9)' + (!eNear ? ' · en voie de correction' : ''), why: `${low ? 'Sous la norme' : 'Dans le bas de la norme'} : ${bfx(fo.v)} ng/mL le ${fmtShort(fo.date)}${was('fol', fo)}.${estLine('fol', fo, e, 'ng/mL')} Elles servent à fabriquer les globules rouges et à réparer les tissus.`, fix: noFish0 ? 'Pois chiches, haricots rouges ou verts, petits pois, champignons, et des légumes verts dans ta ratatouille : une portion par jour.' : 'Légumes verts à feuilles (épinards, mâche, brocoli), lentilles ou pois chiches, avocat, agrumes : une portion par jour.'}); }
