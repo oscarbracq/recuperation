@@ -9115,7 +9115,7 @@ function musBalance(st = musState()) {
   return pairs.filter(([, a, b]) => a + b > 20).map(([n, a, b, lo, hi]) => { const r = b ? a / b : 9; return {n, r, off: r < lo || r > hi}; });
 }
 
-/* ---------- session caps (Oscar's sheets): 30 sets, 500 reps, 30 minutes of real effort, intensity under 85 % in a strength block ---------- */
+/* ---------- session caps (Oscar's sheets): 30 sets, 500 reps, 30 minutes of real effort, intensity under 85 % in a strength block (not in a short session: before a race, the sets go down and the load stays) ---------- */
 function planCheck(items) {
   let sets = 0, reps = 0, sec = 0, iw = 0, ir = 0;
   for (const it of items) {
@@ -9130,7 +9130,7 @@ function planCheck(items) {
   if (sets > 30) warn.push(`${sets} séries : au-dessus de ta limite de 30`);
   if (reps > 500) warn.push(`${Math.round(reps)} répétitions : au-dessus de ta limite de 500`);
   if (min > 30) warn.push(`${Math.round(min)} min d'effort réel : au-dessus de ta limite de 30`);
-  if (avg && avg > 85) warn.push(`intensité moyenne ${Math.round(avg)} % : au-dessus de 85 % pour un bloc de force`);
+  if (avg && avg > 85 && sets > 15) warn.push(`intensité moyenne ${Math.round(avg)} % : au-dessus de 85 % pour un bloc de force`);
   return {sets, reps: Math.round(reps), min: Math.round(min), avg, warn};
 }
 const capsLine = c => `<div class="caps${c.warn.length ? ' over' : ''}"><span>${c.sets}<small>/30 séries</small></span><span>${c.reps}<small>/500 rép.</small></span><span>${c.min}<small>/30 min d'effort</small></span>${c.avg ? `<span>${Math.round(c.avg)}<small>% moyen</small></span>` : ''}</div>${c.warn.map(w => `<p class="small" style="color:var(--bad);margin:6px 4px 0">${esc(w)}</p>`).join('')}`;
@@ -12314,7 +12314,7 @@ function liveBox(it, i, sup) {
   const rs = it.rest ?? tg.rest, gy = S.live?.gym || gymPlanOf(S.live?.plan);
   return `<div class="exbox"><h3><span class="exn">${esc(e.n)}${famOf(it.ex) ? `<button type="button" class="varbtn" data-tlvar="${i}">Variante ▾</button>` : ''}</span><small>${runBox ? '' : itemText(tg.ex ? {...tg, ex: it.ex, u: it.u, note: ''} : {ex: it.ex, sets: it.sets?.length, reps: '', min: 0})}</small></h3>
     ${typeof liveNote === 'function' ? liveNote(it, i) : ''}<div class="exmeta"><button type="button" class="lcons" data-tex="${it.ex}">Consigne ›</button>${rs && !runBox && !it.sets ? `<span class="lrest">Récup ${fmtRest(+rs)}</span>` : ''}${runBox ? `<span class="exmr">${typeof shoeTag === 'function' ? shoeTag(it) : ''}${typeof flmBtn === 'function' && S.live ? flmBtn(it, S.live.id, S.live.items, S.live.date) : ''}</span>` : ''}</div>${it.sets && typeof effAim === 'function' ? effAim(it) : ''}
-    ${tg.from && tg.from !== it.ex && gy ? `<p class="hint lvar" data-tip="keep">À ${esc(gymName(gy))}, tu fais cette variante au lieu de ${esc(exOf(tg.from).n.toLowerCase())}.</p>` : ''}
+    ${tg.from && tg.from !== it.ex && gy ? `<p class="hint lvar" data-tip="keep">À ${esc(gymName(gy))}, tu fais cette variante à la place de : ${esc(exOf(tg.from).n.toLowerCase())}.</p>` : ''}
     ${runBox ? `<div class="hint runsum">${esc(tg.tw ? techTxt({...tg, pct: it.p?.pct ?? tg.pct, dist: it.reps[0]?.dist, rest: it.rest ?? tg.rest}, it.reps.length) : liveRunTxt(it))}</div>` : ''}${last || sg ? `<div class="lxref">${last ? `<p>${esc(last)}</p>` : ''}${sg ? `<p class="lxs${sg.big ? ' big' : ''}"><b>Proposé : ${kgT(sg.kg)}</b>${sg.why ? ' · ' + esc(sg.why) : ''}</p>` : ''}</div>` : ''}${lastCn ? `<div class="hint">Note du coach, la dernière fois : ${esc(lastCn)}</div>` : ''}
     ${painBox(it, i)}${gearBox(it, i, gy)}
     ${it.sets ? `<div class="ctline"><span>Contraction</span><button type="button" class="hdtog" data-tlct="${i}">${cap(ctName(it.ct))} ⇄</button></div>` : ''}
@@ -18478,7 +18478,7 @@ async function osSaveApp(patch) {
 // au retour dans l'appli (et 4 s après l'ouverture), on regarde la version en ligne. Plus récente : on recharge, une seule fois
 // par version, et jamais quand une page est ouverte, qu'une séance est en cours, qu'on filme ou qu'on écrit. Jamais sous le doigt
 // non plus : l'écran déjà touché depuis l'ouverture ou depuis le retour, ce sera pour la fois d'après.
-const OS_VER = '241'; let OS_CHK = 0;
+const OS_VER = '242'; let OS_CHK = 0;
 async function osFresh() {
   if (window.TNR_LEGER) return TNR_LEGER.fresh();   // l'appli en ligne a sa propre règle (labo/leger/leger.js) ; la suite sert aux pages d'essai
   if (document.hidden || !/^\d+$/.test(OS_VER) || Date.now() - OS_CHK < 6e4) return; OS_CHK = Date.now();
@@ -23615,6 +23615,7 @@ function motType(it) {
 /* Le mot de chaque bloc : celui écrit dans la séance (mot), sinon l'image de la séance pour le bloc où elle se travaille le
    plus, sinon un mot pour le type de course. Deux blocs différents n'ont jamais le même mot. */
 function motsRaw(p) {
+  if (p?.all) { const W = motsRaw({...p, items: p.all, all: null}); return p.items.map(it => W[p.all.indexOf(it)] || ''); }
   const I = p?.items || [], R = I.map(() => ''); if (!p || p.kind !== 'track') return R;
   const M = I.map((it, i) => ({it, i})).filter(x => motMain(x.it)); if (!M.length) return R;
   M.forEach(x => { x.t = motType(x.it); x.v = (+x.it.blocks || +x.it.reps || 1) * (x.it.seq || [+x.it.dist || 0]).reduce((a, b) => a + b, 0); const w = motCut(x.it.mot); if (w) R[x.i] = w; });
@@ -23641,7 +23642,12 @@ cueCard = function (p) {
 };
 
 // La séance en cours, comme elle est à l'écran (exercices ajoutés, déplacés ou changés compris).
-const liveSes = () => { const L = S.live, p = L && planById(L.plan); return L ? {...(p || {}), kind: L.kind, items: (L.items || []).map(x => ({...(x.tg || {}), ex: x.ex}))} : null; };
+const liveSes = () => {
+  const L = S.live, p = L && planById(L.plan); if (!L) return null; const one = x => ({...(x.tg || {}), ex: x.ex}), items = (L.items || []).map(one), R = L.kind === 'track' ? L.removed || [] : [];
+  // Avec les blocs retirés, à leur place : les mots des autres ne bougent pas.
+  const all = R.length ? [...items, null].flatMap((it, i) => [...R.filter(r => i === items.length ? r.at >= i : r.at === i).map(r => one(r.item)), ...(it ? [it] : [])]) : null;
+  return {...(p || {}), kind: L.kind, items, ...(all ? {all} : {})};
+};
 function liveNote(it, i) {
   const tg = it.tg || {}, p = liveSes(); if (p?.kind === 'track') return motHtml(motsOf(p)[i], p, i) + (tg.note ? `<p class="cn">${esc(tg.note)}</p>` : '');
   // Un autre exercice choisi en route : la note écrite pour le premier ne vaut plus.
@@ -40704,6 +40710,7 @@ const I18N_EN = {
   "{} matin : avant la muscu, {} min. Ta course est en journée": "{} morning: before the gym, {} min. Your race is in the daytime",
   "{} soir : quelqu'un tape dans ses mains, {} départs": "{} evening: someone claps their hands, {} starts",
   "{} : tenue, {}, échauffement complet, {} départ à fond": "{}: kit, {}, full warm-up, {} flat-out start",
+  "À {}, tu fais cette variante à la place de : {}.": "At {}, you do this version instead of: {}.",
 };
 
 /* ================= TNR · English version =================
