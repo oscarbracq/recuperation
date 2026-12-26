@@ -266,7 +266,7 @@ const xCoachRule = 'Sers-toi de ces tests : travaille d\'abord le point faible, 
 // Les séances déjà prévues, à revoir après des tests : la demande complète, à coller dans Claude (skill prepa-physique).
 function xFuture() { const out = []; for (let i = 1; i <= 60; i++) { const k = addDays(TODAY, i), p = sesOf(planForK(k, 'gym')); if (p && (p.items || []).length) out.push(`${k} · salle ${p.gym || 'non notée'} · ${p.name} : ` + p.items.filter(it => it.ex !== 'warmup').map(it => `${it.ex}${it.from ? ` (à la place de ${it.from})` : ''} ${it.sets || ''}×${Array.isArray(it.reps) ? it.reps.join('/') : it.reps || ''}${it.u === 's' ? ' s' : ''}${it.pct ? ' à ' + it.pct + ' %' : it.kg ? ' à ' + it.kg + ' kg' : ''}`).join(', ')); } return out; }
 function xAdapt() {
-  openPane({title: 'Adapter mes séances', render: () => { const F = xFuture(); return `<div class="card otcard"><b class="ott">Tes tests changent la suite</b><ol class="otl"><li>Copie la demande : tes tests et tes ${F.length} séances de muscu à venir sont dedans.</li><li>Colle-la dans Claude. Ton préparateur physique revoit la suite.</li><li>Colle sa réponse ici, puis envoie-la dans le planning.</li></ol></div>
+  openPane({title: 'Adapter mes séances', render: () => { const F = xFuture(); return `<div class="card otcard"><b class="ott">Tes tests changent la suite</b><ol class="otl"><li>Copie la demande : tes tests et ${F.length > 1 ? `tes ${F.length} séances` : 'ta séance'} de muscu à venir sont dedans.</li><li>Colle-la dans Claude. Ton préparateur physique revoit la suite.</li><li>Colle sa réponse ici, puis envoie-la dans le planning.</li></ol></div>
       ${F.length ? '' : '<p class="xnote">Aucune séance de muscu prévue : crée d\'abord un programme.</p>'}
       <button type="button" class="btn" data-xadcopy ${F.length ? '' : 'disabled'}>Copier la demande</button><button type="button" class="btn ghost" style="margin-top:8px" data-coachtr>Coller la réponse</button>
       <div class="sec-label">Ce que tes tests disent</div><pre class="ctctx xpre">${esc(xForCoach())}</pre>`; }});
@@ -279,11 +279,12 @@ document.addEventListener('click', async e => { if (!e.target.closest?.('[data-x
 const xLastT = (type, f) => tests().filter(t => t.type === type && (!f || f(t))).sort((a, b) => b.date.localeCompare(a.date))[0];
 function xBody() {
   const sym = xLastT('sym'), G = sym ? SYM.map(([ex, n]) => { const d = +sym.res?.[ex + 'D'], g = +sym.res?.[ex + 'G']; return d && g ? {n, p: Math.abs(d - g) / Math.max(d, g) * 100} : null; }).filter(Boolean).sort((a, b) => b.p - a.p)[0] : null;
-  const mob = mobState(), eq = xLastT('equi'), fr = xLastT('frais');
+  const mob = mobState(), eq = xLastT('equi'), fr = xLastT('frais'), su = xLastT('sueur');
   return [xLine('data-xo="frais"', 'frais', 'Fraîcheur', fr ? esc(cap(xAgo(fr.date))) : '3 sauts, 30 secondes', fr ? `<b>${esc(fraWord(fr))}</b>` : ''),
     xLine('data-tsymstart', 'sym', 'Force gauche / droite', sym ? esc((G ? G.n + ' · ' : '') + xAgo(sym.date)) : 'mollets, quadriceps, ischios…', G ? `<b>${fx(G.p)} %</b>` : ''),
     xLine('data-xo="mbf"', 'mob', 'Test de mobilité', mob ? esc(cap(xAgo(mob.date))) : '10 positions faciles', mob ? `<b>${mob.s} %</b>` : ''),
-    xLine('data-xo="equi"', 'equi', 'Équilibre', eq ? esc(cap(xAgo(eq.date))) : 'sur une jambe, 20 secondes', eq ? `<b>${fx(eq.G, 1)}° · ${fx(eq.D, 1)}°</b>` : '')];
+    xLine('data-xo="equi"', 'equi', 'Équilibre', eq ? esc(cap(xAgo(eq.date))) : 'sur une jambe, 20 secondes', eq ? `<b>${fx(eq.G, 1)}° · ${fx(eq.D, 1)}°</b>` : ''),
+    xLine('data-xo="sue"', 'sue', 'Eau perdue', su ? esc(cap(xAgo(su.date))) : 'pèse-toi avant et après ta séance', su ? `<b>${fx(+su.rate, 1)} L/h</b>` : '')];
 }
 // Tous les autres max, avec leur salle : la musculation dans Force, l'haltérophilie dans Explosivité.
 function xMaxs(olym) {
@@ -299,8 +300,8 @@ function xTools() {
     xLine('data-xo="mtr"', 'metro', 'Métronome', 'un bip par appui, pour la fréquence'),
     xLine('data-xo="rea"', 'jeux', 'Jeux de réaction', 'son, couleur, côté, feinte', g ? `<b>${rcMs(g.med)}</b>` : '')];
 }
-/* ---------- les outils, là où on s'en sert : à la piste (Training), le matin (Recovery), autour de l'eau (Nutrition) ----------
-   Des « function » (et un try) : ces trois-là sont appelées par sprint-lab.html, peut-être avant que la suite soit lue. */
+/* ---------- les outils, là où on s'en sert : à la piste (Training), le matin (Recovery) ----------
+   Des « function » (et un try) : ces deux-là sont appelées par sprint-lab.html, peut-être avant que la suite soit lue. */
 function xPiste() {
   try {
     const live = S.live?.kind === 'track'; if (!live && ![0, 1, 2, 3, 4].some(i => planForK(addDays(TODAY, i), 'track'))) return '';
@@ -308,7 +309,6 @@ function xPiste() {
   } catch (e) { return ''; }
 }
 function xMatin() { try { const B = xBody(); return `<div class="list xlist">${B[0]}${B[2]}</div>`; } catch (e) { return ''; } }
-function xEau() { try { const s = xLastT('sueur'); return `<div class="list xlist">${xLine('data-xo="sue"', 'sue', 'Eau perdue', s ? esc(cap(xAgo(s.date))) : 'pèse-toi avant et après ta séance', s ? `<b>${fx(+s.rate, 1)} L/h</b>` : '')}</div>`; } catch (e) { return ''; } }
 function vTests() {
   const n = TV.list().length;
   return `${trfMark()}<header class="top"><div class="sub">Filmer, mesurer, progresser</div><h1>Tests</h1></header>
@@ -368,8 +368,9 @@ function hxSrc() {
 
 /* ---------- ce qui est nouveau dans la bêta : une ligne par ajout, et un bouton pour y aller ---------- */
 // Le nombre de lignes de la dernière version (en haut de la liste).
-const XNEWS_N = 21;
+const XNEWS_N = 22;
 const XNEWS = [
+  ['Sommeil et effort, en détail', 'Touche une ligne : tes 7 derniers jours, un par un.', 'data-part="reg"'],
   ['Ton bilan en 3 signes', 'Ce qui a bougé cette semaine, et 3 choses à faire.', 'data-bilan'],
   ['À ne pas oublier', 'Sous ton bilan. Rien à faire : elle disparaît.', 'data-rapall'],
   ['Préparer ta course', 'Semaine par semaine, jusqu\'au jour J.', 'data-xo="prp"'],
@@ -421,7 +422,7 @@ const XNEWS = [
   ['Jeux de réaction', 'Son, couleur, vibration, côté, feinte.', 'data-xo="rea"'],
   ['Eau perdue', 'Pèse-toi avant et après : combien boire à l\'heure.', 'data-xo="sue"'],
   ['Photo de l\'assiette', 'Dans un repas : Ajouter une assiette.', ''],
-  ['Raccourcis', 'Outils de piste dans Training, fraîcheur dans Recovery, eau dans Nutrition.', ''],
+  ['Raccourcis', 'Outils de piste dans Training, fraîcheur dans Recovery.', ''],
   ['Analyse vidéo', 'Sprint et muscu, points forts et points faibles.', 'data-xvid'],
   ['Tout cocher', 'Un bouton en haut de l\'échauffement, dans ta séance.', ''],
   ['Tendances déplacé', 'Dans Training, entre Exercices et Mon corps.', 'data-xtend']

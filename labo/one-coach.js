@@ -40,7 +40,7 @@ const ctWeeks = (start, comp) => comp && comp >= start ? Math.floor(daysBetween(
 function ctContext() {
   const L = [], n = seasonNow(TODAY), start = ctStart('gym'), days = [...Array(CTR.weeks * 7)].map((_, i) => addDays(start, i));
   L.push(`Aujourd'hui : ${TODAY}. Les séances commencent le lundi ${start} (${CTR.weeks} semaines).`);
-  if (n && !n.before && !n.after) L.push(`Saison : bloc « ${n.name} », semaine ${n.week} sur ${n.of}${n.goal ? ' (' + n.goal + ')' : ''}${n.comp != null ? `, compétition dans ${n.comp} jours` : ''}.`);
+  if (n && !n.before && !n.after) L.push(`Saison : bloc « ${n.name} », semaine ${n.week} sur ${n.of}${n.goal ? ' (' + n.goal + ')' : ''}${n.comp != null ? `, compétition dans ${n.comp} jour${n.comp > 1 ? 's' : ''}` : ''}.`);
   if (crsLine()) L.push(crsLine());
   const se = S.tset?.season?.blocks || []; if (se.length) L.push('Blocs de la saison : ' + se.map(b => `${b[0]} ${b[1]} sem.`).join(' → ') + '.');
   const slots = days.filter(k => planHas(k, 'muscu')).map(k => { const b = dayPlan(k).find(x => x.c === 'muscu'); return `${k} (${DAYS_FR?.[dow(k)] || ''} ${b ? b.a + '-' + b.b : ''})`; });
@@ -134,7 +134,7 @@ async function ctSend() {
   await saveTset({dated, gymPlan: gp, ...(CTR.tests?.length ? {testPlan: CTR.tests} : {}), ...(CTR.se ? {season: CTR.se} : {})});
   // La compétition visée devient une course de sa liste, si elle n'y est pas déjà.
   if (S.app?.cap && /^\d{4}-\d\d-\d\d$/.test(CTR.comp || '') && CTR.comp >= TODAY && !crsOn(CTR.comp)) capMut(c => { c.steps = [...(c.steps || []), {d: CTR.comp, t: 'Course', ev: '60 m', race: true, done: false}]; }, true);
-  toast(`${ses.length} séances envoyées dans le planning${fit?.changed ? ' · saison recalée' : ''}`); CTR.parsed = null; CTR.paste = ''; closeAllPanes?.(); try { renderMod(true); } catch (e) {}
+  toast(`${ses.length} séance${ses.length > 1 ? 's' : ''} envoyée${ses.length > 1 ? 's' : ''} dans le planning${fit?.changed ? ' · saison recalée' : ''}`); CTR.parsed = null; CTR.paste = ''; closeAllPanes?.(); try { renderMod(true); } catch (e) {}
 }
 function coachPane() {
   openPane({title: 'Coach muscu', side: true, render: () => {
@@ -158,7 +158,7 @@ function coachPane() {
           ${ctSwap().map(b => `<p class="small" data-tip="keep" style="color:var(--fg2);margin:6px 2px 0">${esc(seLab(b.name))} passe à ${esc(gymName(b.g))}, toutes ses séances avec.</p>`).join('')}
           ${CTR.unk?.length ? `<p class="small" style="color:var(--warn);margin:6px 2px 0">Exercices inconnus de l'appli, retirés : ${esc(CTR.unk.join(', '))}</p>` : ''}
           ${(() => { const fit = seFit(P, CTR.blocks, CTR.comp); return fit?.changed ? `<div class="ctfit"><label class="ctck"><input type="checkbox" data-ctfit${CTR.fit ? ' checked' : ''}> Recaler ma saison sur ces séances</label><div class="list">${fit.rows.map(r => `<div class="row"><span class="l">${esc(seLab(r.n))}<span class="hint dt">${esc(cap(fmtShort(r.a)))} – ${esc(fmtShort(r.b))}</span></span><b class="${r.w !== r.w0 ? 'ctchg' : ''}">${r.w} sem.${r.w !== r.w0 ? ` <small>(${r.w0 ? 'avant ' + r.w0 : 'ajouté'})</small>` : ''}</b></div>`).join('')}</div></div>` : ''; })()}
-          <button class="btn" style="margin-top:10px;width:100%" data-ctsend>Envoyer dans le planning (${P.length} séances)</button>` : ''}</div>`;
+          <button class="btn" style="margin-top:10px;width:100%" data-ctsend>Envoyer dans le planning (${P.length} séance${P.length > 1 ? 's' : ''})</button>` : ''}</div>`;
   }});
 }
 document.addEventListener('click', async e => {

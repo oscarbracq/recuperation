@@ -430,7 +430,7 @@ function seasonLine() {
 const n = seasonNow();
 if (!n) return '';
 const comp = n.comp != null && n.comp >= 0 ? ` · compétition dans ${n.comp} j` : '';
-if (n.before || n.after) return `<div class="seasonl" style="--sbc:#8E8E93"><span class="slk">Planification</span><b>${n.before ? `Saison dans ${n.before} jours` : 'Saison terminée'}</b>${comp ? `<span>${comp.slice(3)}</span>` : ''}</div>`;
+if (n.before || n.after) return `<div class="seasonl" style="--sbc:#8E8E93"><span class="slk">Planification</span><b>${n.before ? `Saison dans ${n.before} jour${n.before > 1 ? 's' : ''}` : 'Saison terminée'}</b>${comp ? `<span>${comp.slice(3)}</span>` : ''}</div>`;
 return `<div class="seasonl" style="--sbc:${n.col}"><span class="slk">Planification</span><b>${esc(seLab(String(n.name).replace(/^Bloc \d+\s*[:·-]\s*/, '')))}</b><span>Bloc ${n.i + 1} · semaine ${n.week}/${n.of} du bloc · semaine ${seasonWeek(TODAY)} de la saison</span><span class="slg">${esc(n.goal)}${comp}</span></div>`;
 }
 const SEASON_GYM = [['Adaptation anatomique', 1, 1, 3], ['Préparation spécifique', 1, 4, 6], ['Hypertrophie puis force', 4, 7, 18], ['Isolation lourde', 1, 19, 21], ['Progression du squat', 5, 22, 36]];
@@ -2481,9 +2481,13 @@ whatsapp: 'WhatsApp', notepad: 'Bloc-notes', blender: 'Blender', overwolf: 'Over
 Object.assign(AWN, {crosvm: 'Google Play Jeux', epicgameslauncher: 'Epic Games', fortniteclient: 'Fortnite', fortnite: 'Fortnite', riotclientservices: 'Riot', leagueclient: 'League of Legends',
 valorant: 'Valorant', 'valorant-win64-shipping': 'Valorant', robloxplayerbeta: 'Roblox', minecraft: 'Minecraft', javaw: 'Minecraft', photoshop: 'Photoshop', capcut: 'CapCut', zoom: 'Zoom', acrobat: 'Acrobat',
 acrord32: 'Acrobat', notepad: 'Bloc-notes', 'notepad++': 'Notepad++', calculatorapp: 'Calculatrice', photos: 'Photos', msedgewebview2: 'Edge', brave: 'Brave', opera: 'Opera', vivaldi: 'Vivaldi', 'nvidia overlay': 'NVIDIA', blip: 'Blip'});
+Object.assign(AWN, {zen: 'Zen', librewolf: 'LibreWolf', steamwebhelper: 'Steam', marvel: 'Marvel Rivals', marvelrivals: 'Marvel Rivals', dcv2: 'MSI Center', 'msi companion': 'MSI Center', 'msi center': 'MSI Center', snippingtool: 'Captures d\'écran',
+screensketch: 'Captures d\'écran', taskmgr: 'Gestionnaire des tâches', cleanmgr: 'Applis Windows', updater: 'Applis Windows', slidetoshutdown: 'Applis Windows', mspaint: 'Paint', cmd: 'Terminal', powershell: 'Terminal', wmplayer: 'Lecteur multimédia',
+'microsoft.media.player': 'Lecteur multimédia', 'movies & tv': 'Films et TV', winstore: 'Microsoft Store', 'battle.net': 'Battle.net', eadesktop: 'EA', galaxyclient: 'GOG Galaxy', rocketleague: 'Rocket League', gta5: 'GTA V', cs2: 'Counter-Strike 2',
+telegram: 'Telegram', signal: 'Signal', slack: 'Slack', notion: 'Notion', obsidian: 'Obsidian', figma: 'Figma', canva: 'Canva', netflix: 'Netflix', davinciresolve: 'DaVinci Resolve', resolve: 'DaVinci Resolve', kinovea: 'Kinovea', chatgpt: 'ChatGPT', codex: 'Codex'});
 function awName(a) {
-let b = String(a || '').replace(/\.(exe|tmp)$/i, '').trim();
-b = b.replace(/[-_](win64|win32|x64|x86)([-_].*)?$/i, '').replace(/[-_](shipping|eac|eos|launcher)$/i, '').trim();
+let b = String(a || '').replace(/\.(exe|tmp)$/i, '').trim(); if (/^epicgameslauncher/i.test(b)) return 'Epic Games';
+b = b.replace(/[-_](win64|win32|x64|x86)([-_].*)?$/i, '').replace(/[-_](shipping|eac|eos|launcher)$/i, '').replace(/[-_]v?\d+(\.\d+)+.*$/, '').replace(/([a-z])\.?UI$/, '$1').trim();
 const l = b.toLowerCase();
 if (!b || /^(lockapp|unknown|searchhost|shellexperiencehost|startmenuexperiencehost|textinputhost|loginwindow|aw-qt|shellhost|service|client|omapsvcbroker|ccleaner|googledrivefs|onedrive|activitywatch.*setup|.*setup|.*installer|rundll32|dllhost|consent|credentialuibroker|pickerhost|openwith)$/.test(l)) return null;
 return AWN[l] || AWN[l.replace(/client$/, '')] || b.charAt(0).toUpperCase() + b.slice(1);
@@ -2550,30 +2554,89 @@ try { await S.db.doc('screen/' + k).set(doc); } catch (e) {}
 }
 toast(`Téléphone importé : ${ks.length} jour${ks.length > 1 ? 's' : ''}`); render(); if (P.stack.length) paneRender(); return true;
 }
-const PKG = {'com.instagram.android': 'Instagram', 'com.google.android.youtube': 'YouTube', 'com.zhiliaoapp.musically': 'TikTok', 'com.ss.android.ugc.trill': 'TikTok', 'com.snapchat.android': 'Snapchat',
-'com.whatsapp': 'WhatsApp', 'com.facebook.katana': 'Facebook', 'com.facebook.orca': 'Messenger', 'com.twitter.android': 'X', 'com.instagram.barcelona': 'Threads', 'com.android.chrome': 'Chrome',
-'com.sec.android.app.sbrowser': 'Samsung Internet', 'com.netflix.mediaclient': 'Netflix', 'com.spotify.music': 'Spotify', 'com.strava': 'Strava', 'com.garmin.android.apps.connectmobile': 'Garmin Connect',
-'com.samsung.android.messaging': 'Messages', 'com.google.android.apps.messaging': 'Messages', 'org.telegram.messenger': 'Telegram', 'com.reddit.frontpage': 'Reddit', 'tv.twitch.android.app': 'Twitch',
-'com.discord': 'Discord', 'com.google.android.apps.maps': 'Maps', 'com.google.android.gm': 'Gmail', 'com.linkedin.android': 'LinkedIn', 'com.pinterest': 'Pinterest', 'com.amazon.avod.thirdpartyclient': 'Prime Video',
-'com.disney.disneyplus': 'Disney+', 'com.google.android.youtube.tv': 'YouTube', 'com.android.vending': 'Play Store', 'com.sec.android.app.camera': 'Appareil photo', 'com.sec.android.gallery3d': 'Galerie', 'com.supercell.clashroyale': 'Clash Royale', 'com.supercell.hayday': 'Hay Day', 'com.epicgames.fortnite': 'Fortnite', 'jp.pokemon.pokemontcgp': 'Pokémon TCGP', 'com.anthropic.claude': 'Claude', 'com.google.android.googlequicksearchbox': 'Google', 'com.withings.wiscale2': 'Withings', 'com.google.android.apps.youtube.music': 'YouTube Music', 'com.microsoft.office.outlook': 'Outlook', 'com.yahoo.mobile.client.android.mail': 'Yahoo Mail', 'com.microsoft.office.excel': 'Excel', 'com.samsung.android.app.notes': 'Samsung Notes'};
-const pkgName = p => { if (PKG[p]) return PKG[p]; const parts = String(p).split('.').filter(x => !/^(com|org|net|io|de|fr|jp|android|app|apps|google|samsung|sec|tv|mobile|client|free|pro|prod|launcher|main|ui)$/i.test(x));
-const w = parts.at(-1) || p; return w.charAt(0).toUpperCase() + w.slice(1); };
+const PKG = {
+'com.instagram.android': 'Instagram', 'com.zhiliaoapp.musically': 'TikTok', 'com.ss.android.ugc.trill': 'TikTok', 'com.snapchat.android': 'Snapchat', 'com.whatsapp': 'WhatsApp', 'com.whatsapp.w4b': 'WhatsApp Business',
+'com.facebook.katana': 'Facebook', 'com.facebook.orca': 'Messenger', 'com.twitter.android': 'X', 'com.instagram.barcelona': 'Threads', 'org.telegram.messenger': 'Telegram', 'org.thoughtcrime.securesms': 'Signal',
+'com.reddit.frontpage': 'Reddit', 'com.discord': 'Discord', 'com.linkedin.android': 'LinkedIn', 'com.pinterest': 'Pinterest', 'com.bereal.ft': 'BeReal', 'com.tinder': 'Tinder', 'com.bumble.app': 'Bumble',
+'com.ftw_and_co.happn': 'Happn', 'com.flashgap.fruitz': 'Fruitz', 'co.hinge.app': 'Hinge', 'com.tumblr': 'Tumblr', 'com.skype.raider': 'Skype',
+'com.google.android.youtube': 'YouTube', 'com.google.android.youtube.tv': 'YouTube', 'com.google.android.apps.youtube.music': 'YouTube Music', 'com.netflix.mediaclient': 'Netflix', 'com.spotify.music': 'Spotify',
+'tv.twitch.android.app': 'Twitch', 'com.amazon.avod.thirdpartyclient': 'Prime Video', 'com.disney.disneyplus': 'Disney+', 'com.canal.android.canal': 'Canal+', 'com.crunchyroll.crunchyroid': 'Crunchyroll', 'com.wbd.stream': 'HBO Max',
+'com.apple.android.music': 'Apple Music', 'deezer.android.app': 'Deezer', 'com.soundcloud.android': 'SoundCloud', 'com.shazam.android': 'Shazam', 'com.audible.application': 'Audible', 'com.amazon.kindle': 'Kindle',
+'org.videolan.vlc': 'VLC', 'fr.francetv.pluzz': 'France TV', 'fr.tf1.mytf1': 'TF1+', 'com.dailymotion.dailymotion': 'Dailymotion', 'fr.lequipe.networking': 'L\'Équipe',
+'com.bose.bosemusic': 'Bose',
+'com.android.chrome': 'Chrome', 'com.sec.android.app.sbrowser': 'Samsung Internet', 'com.samsung.android.messaging': 'Messages', 'com.google.android.apps.messaging': 'Messages', 'com.google.android.apps.maps': 'Maps',
+'com.google.android.gm': 'Gmail', 'com.android.vending': 'Play Store', 'com.google.android.googlequicksearchbox': 'Google', 'com.google.android.apps.photos': 'Google Photos', 'com.google.android.apps.docs': 'Google Drive',
+'com.google.android.apps.docs.editors.docs': 'Google Docs', 'com.google.android.apps.docs.editors.sheets': 'Google Sheets', 'com.google.android.apps.docs.editors.slides': 'Google Slides',
+'com.google.android.calendar': 'Google Agenda', 'com.google.android.keep': 'Google Keep', 'com.google.android.apps.tachyon': 'Google Meet', 'com.google.android.apps.translate': 'Google Traduction',
+'com.google.android.apps.authenticator2': 'Google Authenticator', 'com.google.android.apps.walletnfcrel': 'Google Wallet', 'com.google.android.apps.bard': 'Gemini', 'com.google.android.apps.fitness': 'Google Fit',
+'com.google.android.apps.chromecast.app': 'Google Home', 'com.google.android.play.games': 'Google Play Jeux', 'com.google.ar.lens': 'Google Lens', 'com.google.earth': 'Google Earth',
+'com.google.android.apps.magazines': 'Google Actualités', 'com.google.android.apps.classroom': 'Google Classroom', 'com.google.android.apps.nbu.files': 'Mes fichiers', 'com.sec.android.app.myfiles': 'Mes fichiers',
+'com.google.android.documentsui': 'Mes fichiers', 'com.google.android.dialer': 'Téléphone', 'com.samsung.android.dialer': 'Téléphone', 'com.samsung.android.incallui': 'Téléphone', 'com.google.android.contacts': 'Contacts',
+'com.samsung.android.app.contacts': 'Contacts', 'com.google.android.deskclock': 'Horloge', 'com.sec.android.app.clockpackage': 'Horloge', 'com.google.android.calculator': 'Calculatrice',
+'com.sec.android.app.popupcalculator': 'Calculatrice', 'com.samsung.android.calendar': 'Calendrier', 'com.android.settings': 'Paramètres', 'com.sec.android.app.launcher': 'Écran d\'accueil',
+'com.google.android.apps.nexuslauncher': 'Écran d\'accueil', 'com.miui.home': 'Écran d\'accueil', 'com.sec.android.app.camera': 'Appareil photo', 'com.google.android.GoogleCamera': 'Appareil photo',
+'com.android.camera': 'Appareil photo', 'com.samsung.android.app.galaxyraw': 'Expert RAW', 'com.sec.android.gallery3d': 'Galerie', 'com.miui.gallery': 'Galerie', 'com.sec.android.mimage.photoretouching': 'Éditeur de photos',
+'com.sec.android.app.vepreload': 'Éditeur vidéo', 'com.google.android.photopicker': 'Choix de photos', 'com.samsung.android.app.smartcapture': 'Captures d\'écran', 'com.samsung.android.app.notes': 'Samsung Notes',
+'com.sec.android.app.shealth': 'Samsung Health', 'com.samsung.android.app.watchmanager': 'Galaxy Wearable', 'com.samsung.android.oneconnect': 'SmartThings', 'com.samsung.android.spay': 'Samsung Wallet',
+'com.sec.android.app.samsungapps': 'Galaxy Store', 'com.samsung.android.voc': 'Samsung Members', 'com.sec.android.app.voicenote': 'Dictaphone', 'com.sec.android.app.fm': 'Radio',
+'com.samsung.android.app.routines': 'Modes et routines', 'com.samsung.android.forest': 'Bien-être numérique', 'com.google.android.apps.wellbeing': 'Bien-être numérique', 'com.samsung.android.app.reminder': 'Rappels',
+'com.sec.android.daemonapp': 'Météo', 'com.samsung.android.tvplus': 'Samsung TV Plus', 'com.samsung.android.game.gamehome': 'Game Launcher', 'com.sec.penup': 'PENUP', 'com.samsung.android.lool': 'Entretien de l\'appareil',
+'com.samsung.android.app.find': 'Samsung Find',
+'com.supercell.clashroyale': 'Clash Royale', 'com.supercell.clashofclans': 'Clash of Clans', 'com.supercell.brawlstars': 'Brawl Stars', 'com.supercell.hayday': 'Hay Day', 'com.supercell.squad': 'Squad Busters',
+'com.supercell.boombeach': 'Boom Beach', 'com.epicgames.fortnite': 'Fortnite', 'com.epicgames.portal': 'Epic Games', 'com.roblox.client': 'Roblox', 'com.mojang.minecraftpe': 'Minecraft', 'com.king.candycrushsaga': 'Candy Crush',
+'com.kiloo.subwaysurf': 'Subway Surfers', 'com.dts.freefireth': 'Free Fire', 'com.tencent.ig': 'PUBG Mobile', 'com.activision.callofduty.shooter': 'Call of Duty Mobile', 'com.ea.gp.fifamobile': 'EA FC Mobile',
+'com.ea.games.r3_row': 'Real Racing 3', 'com.miHoYo.GenshinImpact': 'Genshin Impact', 'com.nianticlabs.pokemongo': 'Pokémon GO', 'jp.pokemon.pokemontcgp': 'Pokémon TCGP', 'jp.pokemon.pokemonunite': 'Pokémon UNITE',
+'com.bandainamcoent.opbrww': 'One Piece Bounty Rush', 'com.bandainamcoent.dblegends_ww': 'Dragon Ball Legends', 'com.bandainamcogames.dbzdokkanww': 'Dragon Ball Z Dokkan Battle', 'com.bleach.apj': 'Bleach',
+'com.rawfury.kingdom2crowns': 'Kingdom Two Crowns', 'com.fluffyfairygames.idleminertycoon': 'Idle Miner Tycoon', 'com.fingersoft.hcr2': 'Hill Climb Racing 2', 'com.ketchapp.knifehit': 'Knife Hit',
+'com.innersloth.spacemafia': 'Among Us', 'com.matteljv.uno': 'UNO', 'com.chess': 'Chess.com', 'org.lichess.mobileV2': 'Lichess', 'com.geoguessr.app': 'GeoGuessr', 'com.axlebolt.standoff2': 'Standoff 2',
+'com.Psyonix.RL2D': 'Rocket League Sideswipe', 'com.netmarble.sololv': 'Solo Leveling', 'com.kabam.marvelbattle': 'Marvel Contest of Champions', 'com.martinmagni.fancade': 'Fancade', 'com.tank.busters': 'Tank Busters',
+'com.snapbreak.chillquarium': 'Chillquarium', 'com.halfbrick.fruitninjafree': 'Fruit Ninja',
+'com.strava': 'Strava', 'com.garmin.android.apps.connectmobile': 'Garmin Connect', 'com.garmin.connectiq': 'Garmin Connect IQ', 'com.withings.wiscale2': 'Withings', 'com.fitbit.FitbitMobile': 'Fitbit', 'com.whoop.android': 'WHOOP',
+'com.ouraring.oura': 'Oura', 'com.polar.polarflow': 'Polar Flow', 'com.nike.ntc': 'Nike Training Club', 'com.nike.plusgps': 'Nike Run Club', 'com.adidas.app': 'adidas', 'com.runtastic.android': 'adidas Running',
+'com.decathlon.coach': 'Decathlon Coach', 'com.geonaute.geonaute': 'Decathlon Coach', 'com.heitz.domyosclub': 'Domyos Club', 'com.basicfit.trainingapp': 'Basic-Fit', 'com.technogym.mywellness.sfidamo': 'Technogym',
+'com.hevy': 'Hevy', 'com.fatsecret.android': 'FatSecret', 'com.myfitnesspal.android': 'MyFitnessPal', 'io.yuka.android': 'Yuka', 'com.alltrails.alltrails': 'AllTrails', 'de.komoot.android': 'Komoot',
+'com.petitbambou': 'Petit BamBou', 'com.calm.android': 'Calm', 'com.getsomeheadspace.android': 'Headspace', 'fr.doctolib.www': 'Doctolib', 'fr.cnamts.it.activity': 'Ameli', 'com.visiblebody.atlas': 'Atlas d\'anatomie',
+'com.amazon.mShop.android.shopping': 'Amazon', 'fr.vinted': 'Vinted', 'fr.leboncoin': 'Leboncoin', 'de.zalando.mobile': 'Zalando', 'com.asos.app': 'ASOS', 'com.zzkko': 'SHEIN', 'com.einnovation.temu': 'Temu',
+'com.alibaba.aliexpresshd': 'AliExpress', 'com.decathlon.app': 'Decathlon', 'com.md.mcdonalds.gomcdo': 'McDonald\'s', 'com.ubercab': 'Uber', 'com.ubercab.eats': 'Uber Eats', 'com.deliveroo.orderapp': 'Deliveroo',
+'com.app.tgtg': 'Too Good To Go', 'com.airbnb.android': 'Airbnb', 'com.booking': 'Booking', 'com.comuto': 'BlaBlaCar', 'com.waze': 'Waze', 'com.vsct.vsc.mobile.horaireetresa.android': 'SNCF Connect', 'com.sncf.ouigo': 'OUIGO',
+'com.citymapper.app.release': 'Citymapper', 'com.meteociel.fr': 'Météociel', 'fr.meteo': 'Météo-France', 'com.philips.lighting.hue2': 'Philips Hue', 'de.stocard.stocard': 'Stocard', 'fr.laposte.idn': 'Identité numérique La Poste',
+'fr.laposte.lapostemobile': 'La Poste', 'fr.gouv.franceidentite': 'France Identité', 'fr.gouv.finances.smartphone.android': 'Impots.gouv', 'com.pole.emploi.mobile.app.mesoffres': 'France Travail', 'fr.cnaf.caf.moncompte': 'CAF',
+'com.paypal.android.p2pmobile': 'PayPal', 'com.revolut.revolut': 'Revolut', 'de.number26.android': 'N26', 'com.lydia': 'Sumeria', 'net.bnpparibas.mescomptes': 'BNP Paribas', 'fr.creditagricole.androidapp': 'Crédit Agricole',
+'mobi.societegenerale.mobile.lappli': 'Société Générale', 'com.cic_prod.bad': 'CIC', 'com.cm_prod.bad': 'Crédit Mutuel', 'com.ei.payment.app.cic': 'CIC Pay', 'fr.lcl.android.customerarea': 'LCL',
+'com.boursorama.android.clients': 'BoursoBank', 'com.caisseepargne.android.mobilebanking': 'Caisse d\'Épargne', 'fr.banquepopulaire.cyberplus': 'Banque Populaire', 'de.traderepublic.app': 'Trade Republic',
+'com.binance.dev': 'Binance', 'com.coinbase.android': 'Coinbase', 'com.kubi.kucoin': 'KuCoin',
+'com.anthropic.claude': 'Claude', 'com.openai.chatgpt': 'ChatGPT', 'ai.x.grok': 'Grok', 'ai.perplexity.app.android': 'Perplexity', 'com.microsoft.copilot': 'Copilot', 'ai.mistral.chat': 'Le Chat',
+'com.microsoft.office.outlook': 'Outlook', 'com.microsoft.office.word': 'Word', 'com.microsoft.office.excel': 'Excel', 'com.microsoft.office.powerpoint': 'PowerPoint', 'com.microsoft.skydrive': 'OneDrive',
+'com.microsoft.teams': 'Teams', 'com.microsoft.appmanager': 'Lien avec Windows', 'com.smwl.x7market.internation1': 'X7 Market', 'com.yahoo.mobile.client.android.mail': 'Yahoo Mail', 'ch.protonmail.android': 'Proton Mail', 'com.canva.editor': 'Canva', 'com.adobe.lrmobile': 'Lightroom', 'com.adobe.reader': 'Acrobat',
+'com.lemon.lvoverseas': 'CapCut', 'com.camerasideas.instashot': 'InShot', 'notion.id': 'Notion', 'com.duolingo': 'Duolingo', 'net.blip.android': 'Blip', 'com.llamalab.automate': 'Automate', 'io.heckel.ntfy': 'ntfy',
+'com.tunnelbear.android': 'TunnelBear', 'com.nordvpn.android': 'NordVPN', 'org.mozilla.firefox': 'Firefox', 'com.brave.browser': 'Brave', 'com.opera.browser': 'Opera', 'com.microsoft.emmx': 'Edge',
+'com.duckduckgo.mobile.android': 'DuckDuckGo', 'org.fdroid.fdroid': 'F-Droid', 'net.activitywatch.android': 'ActivityWatch', 'com.touchtype.swiftkey': 'SwiftKey', 'com.adsk.sketchbook': 'Sketchbook',
+'de.rwth_aachen.phyphox': 'phyphox'};
+const PKG_SYS = /^(android$|com\.(android|sec|samsung|osp|sem|wssyncmldm|qualcomm|qti|skms|mediatek|miui|google\.android(?!\.apps\.))(\.|$))/, PKG_TECH = /^(com|org|net|io|co|de|fr|uk|us|eu|jp|kr|android|app|apps|application|google|samsung|sec|tv|mobile|mobileapp|client|free|lite|pro|prod|premium|dev|beta|release|global|ww|gp|launcher|main|ui|v?\d+|v\d+)$/i;
+function pkgName(p) {
+if (PKG[p]) return PKG[p]; if (/webapk/.test(p)) return 'Appli web'; if (PKG_SYS.test(p)) return 'Système du téléphone';
+const w = String(p).split('.').filter(x => x && !PKG_TECH.test(x)), t = w.at(-1)?.length > 3 ? w.at(-1) : w.slice().sort((a, b) => b.length - a.length)[0] || p.split('.').at(-1) || p;
+return cap(t.replace(/[_-]+/g, ' ').replace(/([a-z])([A-Z])/g, '$1 $2').replace(/([a-zé])(\d)/gi, '$1 $2').replace(/(\d)([a-z]{3})/gi, '$1 $2').trim()); }
+const SCR_OLD = {'samsung browser': 'Samsung Internet', 'google play store': 'Play Store', 'editeur de photos': 'Éditeur de photos', 'écran d\'accueil one ui': 'Écran d\'accueil', 'capture samsung': 'Captures d\'écran', 'bounty': 'One Piece Bounty Rush', 'hue': 'Philips Hue',
+'photos et vidéos': 'Choix de photos', 'contrôleur d\'autorisations': 'Système du téléphone', 'services google play': 'Système du téléphone', 'intelligence des données personnelles': 'Système du téléphone', 'autres': 'Autres applis'};
+const scrName = (n, d) => { n = String(n || '').trim(); const o = SCR_OLD[n.toLowerCase()]; return o || (d === 'pc' ? awName(n) || n : n === 'android' || /^[\w-]+(\.[\w-]+)+$/.test(n) ? pkgName(n) : n); };
+const scrApps = (o, d) => { const A = {}; for (const [n, v] of Object.entries(o || {})) { const m = scrName(n, d); A[m] = (A[m] || 0) + +v; } return A; };
 function phAuto(k) {
 const x = S.screenph?.[k]; if (!x || !(+x.t > 0)) return null;
-const apps = {}; for (const [p, v] of Object.entries(x.apps || {})) if (+v >= 30) { const n = p.includes('.') ? pkgName(p) : p; apps[n] = (apps[n] || 0) + +v; }
-const sum = Object.values(apps).reduce((a, b) => a + b, 0); if (+x.t - sum >= 60) apps['Autres applis'] = +x.t - sum;
+const apps = {}; for (const [p, v] of Object.entries(x.apps || {})) if (+v >= 30) { const n = scrName(p, 'ph'); apps[n] = (apps[n] || 0) + +v; }
+const sum = Object.values(apps).reduce((a, b) => a + b, 0); if (+x.t - sum >= 60) apps['Autres applis'] = (apps['Autres applis'] || 0) + +x.t - sum;
 return {t: +x.t / 60, apps, sites: {}, at: x.at ? x.at * (x.at < 1e12 ? 1000 : 1) : null, noApps: sum < 60};
 }
 const BROWSERS = ['Arc', 'Edge', 'Chrome', 'Firefox', 'Brave', 'Opera', 'Vivaldi'];
-const SITEN = {'youtube.com': 'YouTube', 'm.youtube.com': 'YouTube', 'mail.google.com': 'Gmail', 'google.com': 'Google (recherche)', 'google.fr': 'Google (recherche)', 'docs.google.com': 'Google Docs',
+const SITEN = {'youtube.com': 'YouTube', 'm.youtube.com': 'YouTube', 'mail.google.com': 'Gmail', 'google.com': 'Google', 'google.fr': 'Google', 'docs.google.com': 'Google Docs',
 'drive.google.com': 'Google Drive', 'calendar.google.com': 'Google Agenda', 'claude.ai': 'Claude', 'chatgpt.com': 'ChatGPT', 'github.com': 'GitHub', 'instagram.com': 'Instagram', 'facebook.com': 'Facebook',
 'x.com': 'X', 'twitter.com': 'X', 'netflix.com': 'Netflix', 'twitch.tv': 'Twitch', 'reddit.com': 'Reddit', 'linkedin.com': 'LinkedIn', 'outlook.live.com': 'Outlook', 'outlook.office.com': 'Outlook',
 'tiktok.com': 'TikTok', 'web.whatsapp.com': 'WhatsApp', 'connect.garmin.com': 'Garmin Connect', 'strava.com': 'Strava', 'amazon.fr': 'Amazon', 'leboncoin.fr': 'Leboncoin', 'oscarbracq.github.io': 'TNR Athletics'};
 const siteName = d => SITEN[d] || (/\.gouv\.fr$/.test(d) ? d + ' (gouvernement)' : d);
 function splitSites(apps, sites) {
 const S0 = Object.values(sites).reduce((a, b) => a + b, 0); if (S0 < 60) return apps;
-const out = {}, bro = Object.keys(apps).filter(n => BROWSERS.includes(n)), B = bro.reduce((t, n) => t + apps[n], 0);
-for (const [n, v] of Object.entries(apps)) if (!BROWSERS.includes(n)) out[n] = v;
+const sum = L => L.reduce((t, n) => t + (apps[n] || 0), 0), BR = apps.Zen && S0 > sum(BROWSERS) + 60 ? [...BROWSERS, 'Zen'] : BROWSERS, out = {}, B = sum(BR);
+for (const [n, v] of Object.entries(apps)) if (!BR.includes(n)) out[n] = v;
 const f = B > 0 && S0 > B ? B / S0 : 1;
 for (const [d, v] of Object.entries(sites)) { const n = siteName(d); out[n] = (out[n] || 0) + v * f; }
 const rest = B - S0 * f; if (rest >= 60) out['Navigateur, autres pages'] = rest;
@@ -2590,7 +2653,7 @@ function scrAuto(k, d) {
 if (d === 'ph') { const a = phAuto(k); if (a) return a; }
 if (d === 'pc') { const a = pcAuto(k), b = S.screen?.[k]?.pc; if (a && (!b || a.t * 60 >= b.t - 120)) return a; }
 const x = S.screen?.[k]?.[d];
-if (x && x.t != null) return {t: x.t / 60, apps: d === 'pc' ? splitSites(x.apps || {}, x.sites || {}) : x.apps || {}, sites: x.sites || {}, at: x.at ? Date.parse(x.at) : null};
+if (x && x.t != null) return {t: x.t / 60, apps: d === 'pc' ? splitSites(scrApps(x.apps, d), x.sites || {}) : scrApps(x.apps, d), sites: x.sites || {}, at: x.at ? Date.parse(x.at) : null};
 return null;
 }
 function scrDev(k, d) {
@@ -2644,12 +2707,12 @@ for (let k = from; k <= TODAY; k = addDays(k, 1)) {
 let any = false;
 for (const d of devs) { const x = scrDev(k, d); if (!x) continue; any = true; tot += x.t;
 const sum = Object.values(x.apps).reduce((a, b) => a + b, 0) / 60; if (x.t - sum > 1) noDetail += x.t - sum;
-for (const [n, v] of Object.entries(x.apps)) { const id = d + '|' + n; rows[id] = (rows[id] || 0) + v / 60; }
+for (const [n, v] of Object.entries(x.apps)) { const r = rows[n] ||= {v: 0}; r.v += v / 60; r[d] = 1; }
 if (d === 'pc') for (const [n, v] of Object.entries(x.sites)) sites[n] = (sites[n] || 0) + v / 60; }
 if (any) nd++;
 }
-const list = Object.entries(rows).sort((a, b) => b[1] - a[1]), mx = list[0]?.[1] || 1;
-const row = ([id, v], ic) => { const [d, n] = id.split('|'); return `<div class="scr-row"><span class="scr-n">${SCRP.dev === 'all' ? `<i class="scr-d">${d === 'ph' ? PH_IC : PC_IC}</i>` : ''}<span>${esc(n)}</span></span><b>${durTxt(Math.round(v))}</b><span class="scr-bar"><i style="width:${Math.max(2, v / mx * 100).toFixed(1)}%"></i></span></div>`; };
+const list = Object.entries(rows).sort((a, b) => b[1].v - a[1].v), mx = list[0]?.[1].v || 1;
+const row = ([n, r]) => `<div class="scr-row"><span class="scr-n">${SCRP.dev === 'all' ? `<i class="scr-d">${r.ph ? PH_IC : '<u></u>'}${r.pc ? PC_IC : '<u></u>'}</i>` : ''}<span>${esc(n)}</span></span><b>${durTxt(Math.round(r.v))}</b><span class="scr-bar"><i style="width:${Math.max(2, r.v / mx * 100).toFixed(1)}%"></i></span></div>`;
 const sl = Object.entries(sites).sort((a, b) => b[1] - a[1]).slice(0, 15), smx = sl[0]?.[1] || 1;
 const pcState = AW_DESK ? (AW.ok ? `Ordinateur relié à ActivityWatch, mis à jour à ${new Date(AW.at).toTimeString().slice(0, 5)}. ${AW.phone ? 'Le téléphone arrive aussi tout seul, par la synchro ActivityWatch.' : 'Le téléphone n\'est pas encore synchronisé avec le PC.'}` : AW.busy ? 'Lecture d\'ActivityWatch\u2026' : AW.err === 'nobucket' ? 'ActivityWatch tourne, mais n\'a encore rien enregistré.' : 'ActivityWatch ne répond pas sur ce PC : vérifie qu\'il est lancé (icône près de l\'heure), puis autorise l\'appli à y accéder si Edge te le demande.')
 : 'Le temps d\'ordinateur arrive tout seul quand l\'appli est ouverte sur ton PC.';
@@ -2923,6 +2986,7 @@ const b = e.target.closest('[data-sneed]'); if (!b) return;
 const v = clamp(Math.round((sleepGoal() + +b.dataset.sneed) * 4) / 4, 6, 11);
 S.profile = {...(S.profile || {}), sleepGoal: v, updatedAt: new Date().toISOString()}; dbSet('profile/main', S.profile);
 if (S.sheet?.kind === 'detail') { const y = $('#sheet-scroll').scrollTop; $('#sheet-body').innerHTML = detailBody(S.sheet.arg); initCharts($('#sheet-body')); $('#sheet-scroll').scrollTop = y; }
+if (P.stack.length) paneRender();
 render();
 });
 const SRC = {
@@ -3008,7 +3072,7 @@ return {score: Math.round(parts.reduce((a, x) => a + x[0] * x[1], 0) / w), hrs, 
 const lvl3 = v => v == null ? '' : v >= 85 ? 'opt' : v >= 70 ? 'ok' : 'low';
 function sleepParts(kG) {
 const s = kG ? sleepScore(kG) : null; if (!s) return '';
-const row = (n, v, hint, id) => v == null ? '' : `<button type="button" class="prow" data-part="${id}"><span>${n}<small>${hint}</small></span><i class="lv ${lvl3(v)}"><s></s><s></s><s></s></i><b>${Math.round(v)} %</b></button>`;
+const row = (n, v, hint, id) => v == null ? '' : `<button type="button" class="prow" data-part="${id}" data-partk="${kG}"><span>${n}<small>${hint}</small></span><i class="lv ${lvl3(v)}"><s></s><s></s><s></s></i><b>${Math.round(v)} %</b></button>`;
 const weak = [['les heures', s.hrs], ['la régularité', s.reg], ['l\'efficacité', s.eff]].filter(x => x[1] != null).sort((a, b) => a[1] - b[1])[0];
 return `<div class="card parts" data-part="score" role="button"><button type="button" class="chead" data-part="score" style="width:100%"><span class="eyebrow">Performance du sommeil</span><b class="num">${s.score} %</b></button>
     ${row('Heures par rapport au besoin', s.hrs, `${hmH(VAL.sleepH(kG))} sur ${hmH(sleepGoal())}`, 'hrs')}${row('Régularité', s.reg, s.mb != null ? `coucher ±${Math.round(s.mb)} min, lever ±${Math.round(s.mw)} min sur 7 nuits` : '', 'reg')}${row('Efficacité', s.eff, 'temps endormi sur temps au lit', 'eff')}
@@ -3030,22 +3094,23 @@ const hm = m => { m = Math.round(m); return `${Math.floor(m / 60)}:${String(m % 
 const R = [['Activité modérée', srcTxt(t.src.lo) + ' · FC sous 80 %', t.lo, av('lo'), hm, 'lo'], ['Activité intense', srcTxt(t.src.hi) + ' · FC au-dessus de 80 %', t.hi, av('hi'), hm, 'hi'], ['Musculation', t.gymN || 'temps de séance', t.gym, av('gym'), hm, 'gym'], ['Sprint', 'mètres au-dessus de 90 %', t.sp, av('sp'), v => fx(v) + ' m', 'sp']].filter(r => r[2] > 0);
 const e = effortDay(k); if (!e && !R.length) return '';
 return `<div class="card parts"><div class="chead" data-metric="effort" role="button"><span class="eyebrow">Effort ${k === TODAY ? 'du jour' : 'd\'hier'} en détail</span><b class="num">${fx(e, 1)}<small> /21</small></b></div>
-    ${R.map(r => `<button type="button" class="prow" data-part="${r[5]}"><span>${r[0]}<small>${r[1]}</small></span><b>${r[4](r[2])}</b>${arrowOf(r[2], r[3], 'high', .5).replace(/ up| dn/, ' neu')}</button>`).join('')}
+    ${R.map(r => `<button type="button" class="prow" data-part="${r[5]}" data-partk="${k}"><span>${r[0]}<small>${r[1]}</small></span><b>${r[4](r[2])}</b>${arrowOf(r[2], r[3], 'high', .5).replace(/ up| dn/, ' neu')}</button>`).join('')}
     <p class="pfoot">\u25b2\u25bc par rapport à ta moyenne par jour des 30 derniers jours</p>
     <p class="small" style="margin:8px 0 0">${e >= 18 ? 'Effort maximal : ton corps a besoin d\'une vraie nuit et d\'une journée calme derrière.' : e >= 14 ? 'Effort soutenu : ton système cardiovasculaire et tes muscles ont bien travaillé.' : e >= 10 ? 'Effort modéré : bonne dose sans entamer ta récupération.' : 'Effort léger : parfait pour un jour de récupération.'}</p></div>`;
 }
 const hmM = m => m == null ? '\u2013' : hmH(m / 60);
 const PART = {
 score: ['Performance du sommeil', 'var(--violet)', '%', k => sleepScore(k)?.score, v => fx(v) + ' %', 'La moitié vient de tes heures par rapport à ton besoin, un quart de ta régularité, un quart de ton efficacité. Sous 70 % : insuffisant, de 70 à 85 % : suffisant, au-dessus : optimal.'],
-hrs: ['Heures par rapport au besoin', 'var(--violet)', '%', k => sleepScore(k)?.hrs, v => fx(v) + ' %', 'Ton temps de sommeil divisé par ton besoin. Chez des sportifs qui ont allongé leurs nuits vers 9 à 10 h pendant plusieurs semaines, les sprints sont devenus plus rapides et les réactions plus vives (Mah et al., 2011).'],
-reg: ['Régularité', 'var(--violet)', '%', k => sleepScore(k)?.reg, v => fx(v) + ' %', 'L\'écart moyen de tes heures de coucher et de lever sur 7 nuits. Se coucher et se lever chaque jour à la même heure cale ton horloge interne : à durée égale, un sommeil régulier récupère mieux (Phillips et al., 2017).'],
-eff: ['Efficacité', 'var(--violet)', '%', k => sleepScore(k)?.eff, v => fx(v) + ' %', 'Le temps passé endormi divisé par le temps passé au lit. Au-dessus de 85 %, c\'est bon. En dessous, les causes les plus fréquentes : écran au lit, caféine après 15 h, chambre trop chaude.'],
+hrs: ['Heures par rapport au besoin', 'var(--violet)', '%', k => sleepScore(k)?.hrs, v => fx(v) + ' %', 'Ton temps de sommeil divisé par ton besoin. Des basketteurs ont dormi presque 2 h de plus par nuit (8 h 30) pendant 5 à 7 semaines : leur sprint de 86 m est passé de 16,2 à 15,5 s, et leurs réactions sont devenues plus vives (Mah et al., 2011).'],
+reg: ['Régularité', 'var(--violet)', '%', k => sleepScore(k)?.reg, v => fx(v) + ' %', 'L\'écart moyen de tes heures de coucher et de lever sur 7 nuits. 61 étudiants ont été suivis 30 jours : ceux aux heures irrégulières avaient une horloge interne en retard et de moins bons résultats, sans dormir moins que les autres (Phillips et al., 2017).'],
+eff: ['Efficacité', 'var(--violet)', '%', k => sleepScore(k)?.eff, v => fx(v) + ' %', 'Le temps passé endormi divisé par le temps passé au lit. Ce qui le fait baisser le plus souvent : écran au lit, caféine après 15 h, chambre trop chaude.'],
 lo: ['Activité modérée', 'var(--blue)', 'min', k => effParts(k).lo, hmM, 'Minutes d\'activité sous 80 % de ta fréquence cardiaque maximale : vélo, marche, footing, trajets. Elle entretient ton c\u0153ur sans fatiguer tes jambes.'],
 hi: ['Activité intense', 'var(--blue)', 'min', k => effParts(k).hi, hmM, 'Minutes au-dessus de 80 % de ta fréquence cardiaque maximale. C\'est elle qui pèse le plus dans ton effort du jour : un jour intense est suivi d\'un jour calme.'],
 gym: ['Musculation', 'var(--blue)', 'min', k => effParts(k).gym, hmM, 'Durée de tes séances de musculation, notées dans Training ou dans ton questionnaire.'],
 sp: ['Sprint', 'var(--blue)', 'm', k => effParts(k).sp, v => fx(v) + ' m', 'Mètres courus au-dessus de 90 % de ta vitesse maximale. C\'est ce volume qui charge le plus tes ischios : pas plus de +15 % d\'une semaine à l\'autre.']};
 for (const id in PART) VAL['p_' + id] ??= PART[id][3];
 VAL.p_sleepH ??= k => VAL.sleepH(k);
+const EFF_AGE = 'Chez les 20 à 30 ans en bonne santé, l\'efficacité du sommeil tourne autour de 94 % (Ohayon et coll. 2004, 65 études). Au-dessus de 85 %, c\'est bon à tout âge.';
 const GROUPS = {sleep: ['Performance du sommeil', 'score', ['hrs', 'reg', 'eff', 'sleepH']], eff: ['Effort', 'effort', ['lo', 'hi', 'gym', 'sp']]};
 const partOf = id => id === 'sleepH' ? ['Heures dormies', 'var(--violet)', 'h', k => VAL.sleepH(k), v => hmH(v), 'Ton temps de sommeil réel. Pour un sprinteur, 8 à 10 h : ton besoin est réglé dans ton profil.'] : id === 'effort' ? ['Effort du jour', 'var(--blue)', '/21', k => effortDay(k), v => fx(v, 1) + ' /21', 'Ta charge de la journée sur 21, comme Whoop : activités mesurées par ta montre et séances notées (RPE × durée).'] : PART[id];
 function periodVal(id, P) { const f = id === 'effort' ? (k => effortDay(k)) : VAL['p_' + id]; if (P.from === P.to) return f(P.from); const v = []; for (let k = P.from; k <= P.to && k <= TODAY; k = addDays(k, 1)) { const x = f(k); if (x != null) v.push(+x); } return v.length ? mean(v) : null; }
@@ -3054,19 +3119,60 @@ const [title, main, parts] = GROUPS[g];
 openPane({title, grp: true, render: () => {
 const P = periodOf(S.gran, S.off), day = S.gran === 'day', Pp = periodOf(S.gran, S.off + 1);
 const mk = id => { const [n, c, u, , fmt] = partOf(id); return {id: id === 'effort' ? 'effort' : 'p_' + id, lab: n, c, unit: '', fmt, dec: 0, bars: u !== '%' && u !== '/21'}; };
-const ch = id => { if (day) return ''; const m = mk(id), {pts} = agg(m, S.gran, S.off); return chart(pts, {color: m.c, dec: 0, fmt: m.fmt, min0: m.bars}); };
+const ch = id => { if (day) return ''; const m = mk(id), {pts} = agg(m, S.gran, S.off); return chart(pts, {color: m.c, dec: 0, fmt: m.fmt, min0: m.bars, max: partOf(id)[2] === '%' ? 100 : null}); };
 const M0 = partOf(main), v0 = periodVal(main, P), pv = periodVal(main, Pp);
 return `<div style="margin:14px 0 10px">${granSeg()}</div><div class="card">${periodNav(P)}</div>
       <div class="dhead"><div class="eyebrow">${day ? esc(cap(fmtShort(P.from))) : 'Moyenne par jour · ' + esc(P.title.toLowerCase())}</div><div class="big num">${v0 == null ? '\u2013' : M0[4](v0)}</div>${pv != null && v0 != null && !day ? `<div class="small muted">${v0 > pv * 1.03 ? 'en hausse' : v0 < pv * .97 ? 'en baisse' : 'stable'} par rapport à la période d'avant (${M0[4](pv)})</div>` : ''}</div>
       ${day ? '' : `<div class="card">${ch(main)}</div>`}${g === 'eff' && typeof en3Cards === 'function' ? en3Cards(P, S.gran) : ''}
       <div class="card gp">${parts.map(id => { const [n, , , , fmt, txt] = partOf(id), v = periodVal(id, P); return `<details><summary><div class="gr"><span><b>${esc(n)}</b><small>${day ? 'ce jour-là' : 'moyenne par jour'} · touche pour le détail</small></span><b class="num">${v == null ? '\u2013' : fmt(v)}</b></div></summary>${ch(id)}<p class="small" style="margin:8px 0 12px">${esc(txt)}</p></details>`; }).join('')}</div>
-      ${g === 'sleep' ? `${popBlock('sleepH', periodVal('sleepH', P))}<div class="card"><span class="eyebrow">Repère pour ton âge</span><p class="small" style="margin:6px 0 0">Chez les 20 à 30 ans en bonne santé, l'efficacité du sommeil tourne autour de 90 % et baisse ensuite avec l'âge (Ohayon et coll. 2004, méta-analyse de 65 études). Au-dessus de 85 %, c'est bon à tout âge.</p></div>${sleepNeed()}` : `<div class="card"><span class="eyebrow">Ce que ça veut dire</span><p class="small" style="margin:6px 0 0">${esc(partOf('effort')[5])} Un jour intense est suivi d'un jour calme : c'est ce qui te fait progresser sans te blesser.</p><p class="small" style="margin:8px 0 0">Les 3 filières : ta séance recalculée seconde par seconde, avec tes distances, tes charges et tes repos (réglé sur 12 études). Les batteries sont des estimations : nerfs et muscles d'après Thomas 2018, glycogène d'après 11 études où on a prélevé un petit morceau de muscle, à une dizaine de points près.</p></div>`}`;
+      ${g === 'sleep' ? `${popBlock('sleepH', periodVal('sleepH', P))}<div class="card"><span class="eyebrow">Repère pour ton âge</span><p class="small" style="margin:6px 0 0">${esc(EFF_AGE)}</p></div>${sleepNeed()}` : `<div class="card"><span class="eyebrow">Ce que ça veut dire</span><p class="small" style="margin:6px 0 0">${esc(partOf('effort')[5])} Un jour intense est suivi d'un jour calme : c'est ce qui te fait progresser sans te blesser.</p><p class="small" style="margin:8px 0 0">Les 3 filières : ta séance recalculée seconde par seconde, avec tes distances, tes charges et tes repos (réglé sur 12 études). Les batteries sont des estimations : nerfs et muscles d'après Thomas 2018, glycogène d'après 11 études où on a prélevé un petit morceau de muscle, à une dizaine de points près.</p></div>`}`;
 }});
 setTimeout(() => initCharts($('#pane-body') || document), 60);
 }
-function partPane(id) { groupPane(['lo', 'hi', 'gym', 'sp'].includes(id) ? 'eff' : 'sleep'); }
+const LP = {id: '', k: '', gran: 'month', off: 0};
+function partPane(id, k) {
+if (id === 'score') { groupPane('sleep'); return; }
+const eff = GROUPS.eff[2].includes(id); Object.assign(LP, {id, k: k || (eff ? effortDay(TODAY) ? TODAY : addDays(TODAY, -1) : lastKey('sleepH')) || TODAY, gran: 'month', off: 0});
+openPane({title: PART[id][0], lp: true, render: lpBody});
+}
+const lpDay = d => new Date(d + 'T12:00:00').toLocaleDateString('fr-FR', {weekday: 'short', day: 'numeric'}), lpClock = m => { m = Math.round(m); return `${Math.floor(m / 60) % 24} h ${String(m % 60).padStart(2, '0')}`; };
+function lpBody() {
+const {id, k} = LP, [, c, , get, fmt, txt] = PART[id], eff = GROUPS.eff[2].includes(id), N = [...Array(7)].map((_, i) => addDays(k, -i)), pc = x => (clamp(x, 0, 1) * 100).toFixed(1) + '%';
+const lab = d => d !== TODAY ? esc(lpDay(d)) : eff ? 'auj.' : 'cette nuit', row = (d, bar, b, more = '') => `<div class="lpr${d === k ? ' now' : ''}"><span>${lab(d)}</span><div class="lpt">${bar}</div>${b}${more}</div>`;
+const box = (t, rows, over = '', foot = '', cls = '') => `<div class="card"><span class="eyebrow">${t}</span><div class="lpv${cls}" style="--c:${c}">${rows}${over ? `<div class="lpo">${over}</div>` : ''}</div>${foot}</div>`;
+let sub = '', top = '', more = '';
+if (id === 'hrs') {
+const need = sleepGoal(), L = N.map(d => ({d, h: VAL.sleepH(d)})), mx = Math.max(need, ...L.map(x => x.h || 0)) * 1.04;
+sub = `${hmH(VAL.sleepH(k))} sur ${hmH(need)}`;
+top = box('Tes 7 nuits', L.map(({d, h}) => row(d, h == null ? '' : `<i style="width:${pc(h / mx)}"></i>`, `<b class="num">${hmH(h)}${h == null ? '' : `<small>${h >= need ? '+' : '\u2212'}${hmH(Math.abs(h - need))}</small>`}</b>`)).join(''), `<s style="left:${pc(need / mx)}"><em>ton besoin<b>${hmH(need)}</b></em></s>`);
+more = k === lastKey('sleepH') ? sleepNeed() : '';
+} else if (id === 'reg') {
+const L = N.map(d => ({d, b: hm2min(G(d, 'bed')), w: G(d, 'wake') ? tmin(G(d, 'wake')) + 1440 : null})).filter(x => x.b != null && x.w > x.b), s = sleepScore(k); if (L.length < 3) return '<div class="card empty" style="margin-top:14px">Il faut au moins 3 nuits mesurées.</div>';
+const mb = mean(L.map(x => x.b)), mw = mean(L.map(x => x.w)), A = Math.floor(Math.min(...L.map(x => x.b)) / 60) * 60, B = Math.ceil(Math.max(...L.map(x => x.w)) / 60) * 60, X = m => (m - A) / (B - A), dev = x => Math.abs(x.b - mb) + Math.abs(x.w - mw), far = L.slice().sort((p, q) => dev(q) - dev(p))[0], out = dev(far) >= 90;
+sub = s?.mb != null ? `ton coucher bouge de ${Math.round(s.mb)} min, ton lever de ${Math.round(s.mw)} min` : '';
+top = box('Coucher et lever, nuit par nuit', L.map(x => row(x.d, `<i${out && x === far ? ' class="out"' : ''} style="left:${pc(X(x.b))};width:${pc(X(x.w) - X(x.b))}"><span>${lpClock(x.b)}</span><span>${lpClock(x.w)}</span></i>`, '')).join(''),
+`<s style="left:${pc(X(mb))}"><em>coucher moyen<b>${lpClock(mb)}</b></em></s><s style="left:${pc(X(mw))}"><em>lever moyen<b>${lpClock(mw)}</b></em></s>`, out ? '<p class="lpk"><i></i>la nuit la plus décalée</p>' : '', ' wide');
+} else if (id === 'eff') {
+const L = N.map(d => { const z = G(d, 'sleepS'), a = G(d, 'awakeS'); return {d, a: a == null ? null : a / 60, e: a == null || !z ? null : z / (z + a) * 100}; }), mx = Math.max(10, ...L.map(x => x.a || 0)) * 1.04, me = L[0];
+sub = me.a == null ? '' : `${hmH(VAL.sleepH(k))} endormi, ${fx(me.a)} min éveillé`;
+top = box('Éveillé pendant la nuit', L.map(({d, a, e}) => row(d, a == null ? '' : `<i style="width:${pc(a / mx)}"></i>`, `<b class="num">${a == null ? '\u2013' : fx(a) + ' min'}${e == null ? '' : `<small>${fx(e)} %</small>`}</b>`)).join(''));
+more = `<div class="card"><span class="eyebrow">Repère pour ton âge</span><p class="small" style="margin:6px 0 0">${esc(EFF_AGE)}</p><p class="small" style="margin:8px 0 0">Une montre rate une partie des réveils (Chinoy et coll. 2021, 7 appareils testés en laboratoire) : ton vrai chiffre est sans doute un peu plus bas.</p></div>`;
+} else {
+const src = (d, t) => id === 'gym' ? t.gymN : id === 'sp' ? logsOn(d).filter(l => l.kind === 'track').map(l => l.name).join(' · ') : srcTxt(t.src[id]), L = N.map(d => { const t = effParts(d); return {d, v: t[id] || 0, s: t[id] ? src(d, t) : ''}; }), mx = Math.max(1, ...L.map(x => x.v));
+sub = esc(L[0].s);
+top = box('Tes 7 derniers jours', L.map(x => row(x.d, x.v ? `<i style="width:${pc(x.v / mx)}"></i>` : '', `<b class="num">${x.v ? fmt(x.v) : '\u2013'}</b>`, x.s ? `<em class="lps">${esc(x.s)}</em>` : '')).join(''));
+}
+const cid = id === 'hrs' ? 'sleepH' : id, f = partOf(cid)[4], {P: Pd, pts} = agg({id: cid === 'sleepH' ? cid : 'p_' + cid}, LP.gran, LP.off), a = periodVal(cid, Pd), b = Pd.all ? null : periodVal(cid, periodOf(LP.gran, LP.off + 1));
+const hist = `<div class="card"><div class="seg" role="group" aria-label="Période">${GRAN.slice(2).map(([g, l]) => `<button type="button" data-lpg="${g}" aria-pressed="${LP.gran === g}">${l}</button>`).join('')}</div>
+      <div class="pnav lpn">${Pd.all ? '<span></span>' : '<button type="button" data-lpo="1" aria-label="Période précédente">\u2039</button>'}<b>${esc(Pd.title)}</b>${Pd.all ? '<span></span>' : `<button type="button" data-lpo="-1" aria-label="Période suivante" ${LP.off ? '' : 'disabled'}>\u203a</button>`}</div>
+      <div class="lpa"><b class="num">${a == null ? '\u2013' : f(a)}</b><small>${eff ? 'par jour, en moyenne' : 'en moyenne'}</small></div>${a != null && b != null ? `<div class="small muted lpc">${a > b * 1.03 ? 'en hausse' : a < b * .97 ? 'en baisse' : 'stable'} par rapport à la période d'avant (${f(b)})</div>` : ''}
+      ${chart(pts, {color: c, dec: 0, fmt: f, min0: eff, ...(id === 'hrs' ? {target: sleepGoal(), tlab: 'ton besoin'} : id === 'reg' || id === 'eff' ? {max: 100} : {})})}</div>`;
+return `<div class="dhead"><div class="eyebrow">${id === 'reg' ? k === lastKey('sleepH') ? 'Sur 7 nuits' : `7 nuits, jusqu'au ${esc(fmtShort(k))}` : k === TODAY ? eff ? 'Aujourd\'hui' : 'Cette nuit' : esc(cap(fmtDay(k)))}</div><div class="big num">${get(k) == null ? '\u2013' : fmt(get(k))}</div>${sub ? `<div class="small muted">${sub}</div>` : ''}</div>
+    ${top}${hist}${more}<div class="card"><span class="eyebrow">Ce que ça veut dire</span><p class="small" style="margin:6px 0 0">${esc(txt)}</p></div>`;
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-lpg],[data-lpo]'); if (!b || b.disabled) return; if (b.dataset.lpg) { LP.gran = b.dataset.lpg; LP.off = 0; } else LP.off = Math.max(0, LP.off + +b.dataset.lpo); paneRender(); });
 document.addEventListener('click', e => { const b = e.target.closest('[data-metric="sleepH"],[data-metric="effort"]'); if (!b) return; e.stopPropagation(); e.preventDefault(); groupPane(b.dataset.metric === 'effort' ? 'eff' : 'sleep'); }, true);
-document.addEventListener('click', e => { const b = e.target.closest('[data-part]'); if (!b || !PART[b.dataset.part]) return; e.stopPropagation(); partPane(b.dataset.part); }, true);
+document.addEventListener('click', e => { const b = e.target.closest('[data-part]'); if (!b || !PART[b.dataset.part]) return; e.stopPropagation(); partPane(b.dataset.part, b.dataset.partk); }, true);
 const impSolo = () => { try { return localStorage.getItem('tnr-impsolo') === '1'; } catch (e) { return false; } };
 document.addEventListener('click', e => { if (!e.target.closest('[data-impsolo]')) return; try { localStorage.setItem('tnr-impsolo', impSolo() ? '0' : '1'); } catch (err) {} render(); });
 function impactCard() {
@@ -3346,7 +3452,7 @@ return auto.length ? `<div class="dayframe"><div class="sec-label" style="margin
 }
 function rsList() {
 const own = RS_OWN();
-return `<h2>Mes séances de récupération</h2><div class="list">${own.map(s => `<button class="rowbtn" data-rsview="${esc(s.id)}"><span><b>${esc(s.name)}</b><span class="meta">${rsMin(s)} min · ${rsIds(s).length} exercices</span></span>${ICON.chev}</button>`).join('') || '<div class="row"><span class="muted">Aucune séance à toi pour l\'instant.</span></div>'}</div>`;
+return `<h2>Mes séances de récupération</h2><div class="list">${own.map(s => `<button class="rowbtn" data-rsview="${esc(s.id)}"><span><b>${esc(s.name)}</b><span class="meta">${rsMin(s)} min · ${rsIds(s).length} exercice${rsIds(s).length > 1 ? 's' : ''}</span></span>${ICON.chev}</button>`).join('') || '<div class="row"><span class="muted">Aucune séance à toi pour l\'instant.</span></div>'}</div>`;
 }
 const phHead = (L, i) => { const ph = L[i].ph || 'items'; return i && (L[i - 1].ph || 'items') === ph ? '' : `<div class="rphh">${RPH.find(x => x[0] === ph)?.[1] || ''}</div>`; };
 function rsView(id, from) {
@@ -5220,7 +5326,7 @@ const avg = ir ? iw / ir : null, min = sec / 60, warn = [];
 if (sets > 30) warn.push(`${sets} séries : au-dessus de ta limite de 30`);
 if (reps > 500) warn.push(`${Math.round(reps)} répétitions : au-dessus de ta limite de 500`);
 if (min > 30) warn.push(`${Math.round(min)} min d'effort réel : au-dessus de ta limite de 30`);
-if (avg && avg > 85) warn.push(`intensité moyenne ${Math.round(avg)} % : au-dessus de 85 % pour un bloc de force`);
+if (avg && avg > 85 && sets > 15) warn.push(`intensité moyenne ${Math.round(avg)} % : au-dessus de 85 % pour un bloc de force`);
 return {sets, reps: Math.round(reps), min: Math.round(min), avg, warn};
 }
 const capsLine = c => `<div class="caps${c.warn.length ? ' over' : ''}"><span>${c.sets}<small>/30 séries</small></span><span>${c.reps}<small>/500 rép.</small></span><span>${c.min}<small>/30 min d'effort</small></span>${c.avg ? `<span>${Math.round(c.avg)}<small>% moyen</small></span>` : ''}</div>${c.warn.map(w => `<p class="small" style="color:var(--bad);margin:6px 4px 0">${esc(w)}</p>`).join('')}`;
@@ -6314,11 +6420,13 @@ function tToday() {
 if (S.tday && S.tday !== TODAY && typeof jrTrain === 'function') return `<header class="top"><div class="sub">${fmtDay(S.tday)} · semaine ${seasonWeek(S.tday)}</div></header>${jrTop('T', S.tday)}${jrTrain(S.tday)}${footer()}`;
 const pg = planForK(TODAY, 'gym'), ptk = planForK(TODAY, 'track'), p = pg && !kindDone(TODAY, 'gym') ? pg : ptk && !kindDone(TODAY, 'track') ? ptk : pg || ptk, done = logsOn(TODAY);
 const tgt = effortTarget(formNow()?.score, !!p || highDay(TODAY));
-const wA = !done.length && !S.live ? watchSession(TODAY, p) : null;
-const ask = wA ? `<article class="card"><span class="chiptag">Reçue de ta montre</span><div class="bigname">${esc(wA.name || (ACT[wA.type] || [wA.type])[0])}</div>
-      <p class="small muted">${esc(wA.start || '')} · ${fx(wA.min)} min${wA.avgHr ? ' · FC moyenne ' + wA.avgHr : ''}</p>
-      <p class="small" style="margin-top:8px">${p ? `Séance validée. Dis-moi ce que tu as fait par rapport à « ${esc(p.name)} » : tout est déjà rempli comme prévu, corrige seulement ce qui a changé.` : 'Séance validée. Note ce que tu as fait pour la garder dans ton historique.'}</p>
-      <div style="margin-top:14px"><button class="btn" data-tgfill="${esc(wA.start || '')}">Remplir ma séance</button></div></article>` : '';
+const wL = S.live ? [] : watchDue(TODAY), wA = wL[0]?.a, wp = wL[0]?.p, wLine = a => `${esc(a.start || '')} · ${fx(a.min)} min${a.avgHr ? ' · FC moyenne ' + a.avgHr : ''}`;
+const ask = wL.length > 1 ? `<article class="card"><span class="chiptag">Reçues de ta montre</span><p class="small" style="margin:10px 0 4px">Tout est déjà rempli comme prévu : corrige seulement ce qui a changé.</p>
+      ${wL.map(x => `<div class="tgr"><span><b>${esc(x.p.name)}</b><small>${wLine(x.a)}</small></span><button class="btn sm" data-tgfill="${x.kd}">Remplir</button></div>`).join('')}</article>`
+: wA ? `<article class="card"><span class="chiptag">Reçue de ta montre</span><div class="bigname">${esc(wA.name || (ACT[wA.type] || [wA.type])[0])}</div>
+      <p class="small muted">${wLine(wA)}</p>
+      <p class="small" style="margin-top:8px">${wp ? `Séance validée. Dis-moi ce que tu as fait par rapport à « ${esc(wp.name)} » : tout est déjà rempli comme prévu, corrige seulement ce qui a changé.` : 'Séance validée. Note ce que tu as fait pour la garder dans ton historique.'}</p>
+      <div style="margin-top:14px"><button class="btn" data-tgfill="${wL[0].kd}">Remplir ma séance</button></div></article>` : '';
 const liveOn = q => !!S.live && !!q && S.live.plan === q.id;
 const live = S.live && !['gym', 'track'].some(kd => { const q = planForK(TODAY, kd); return liveOn(q) && !kindDone(TODAY, kd) && !kindSkip(TODAY, kd); }) ? `<button class="banner" data-tlive style="display:flex;justify-content:space-between;align-items:center;width:100%;text-align:left"><span><b>Séance en cours</b><br><span class="small muted">${esc(S.live.name)}</span></span><span class="chiptag">Reprendre</span></button>` : '';
 const doneCard = done.length ? `<article class="card"><span class="chiptag">${TICK.replace('<svg', '<svg width="12" height="12"')} Fait</span>${done.map(l => `<div class="bigname">${esc(l.name)}</div><p class="small muted">${l.min} min · RPE ${l.rpe}/10${l.tonnage ? ' · ' + fx(l.tonnage) + ' kg soulevés' : ''}${l.sprintM ? ' · ' + fx(l.sprintM) + ' m de sprint' : ''}</p>`).join('')}</article>` : '';
@@ -7901,12 +8009,18 @@ const sg = suggest(it, f), k = sg ? 1 : (f || recFactor()).k, hs = sg ? [] : exH
 const mk = (side, j) => { const b = sg ? 0 : b0(j); return {kg: sg ? sg.kg : b ? (k === 1 ? b : wKg(it.ex, b * k)) : '', ...(b ? {b} : {}), reps: it.reps || '', done: false, ...(side ? {side} : {})}; };
 return {ex: it.ex, tg: it, u: unitOf(it), ...(it.ct ? {ct: it.ct} : {}), sets: Array.from({length: it.sets || 1}, (_, n) => isUni(it) ? [mk('D', 2 * n), mk('G', 2 * n + 1)] : [mk('', n)]).flat()};
 }
-function watchSession(k, p) {
+function watchSession(k, p, two) {
+const at = c => { const b = dayPlan(k).find(x => x.c === c); return b ? tmin(b.a) : 960; }, from = two && p?.kind === 'track' ? Math.min(at('muscu'), at('athle') - 180) : 0;
 const want = p?.kind === 'track' ? ['track_running', 'running'] : p?.kind === 'gym' ? ['strength_training'] : ['strength_training', 'track_running'];
-return (G(k, 'acts') || []).filter(a => want.includes(a.type) && (a.min || 0) >= 10).sort((a, b) => (b.start || '').localeCompare(a.start || ''))[0] || null;
+return (G(k, 'acts') || []).filter(a => want.includes(a.type) && (a.min || 0) >= 10 && (!from || a.type !== 'running' || tmin(a.start || '0:00') >= from)).sort((a, b) => (b.start || '').localeCompare(a.start || ''))[0] || null;
 }
-function fillFromWatch(start) {
-const p0 = planFor(TODAY), a = watchSession(TODAY, p0); if (!a) return;
+function watchDue(k) {
+const D = ['gym', 'track'].map(kd => ({kd, p: planForK(k, kd)})).filter(x => x.p);
+if (!D.length) { const a = logsOn(k).length ? null : watchSession(k, null); return a ? [{kd: '', p: null, a}] : []; }
+return D.filter(x => !kindDone(k, x.kd) && !kindSkip(k, x.kd)).map(x => ({...x, a: watchSession(k, x.p, D.length > 1)})).filter(x => x.a);
+}
+function fillFromWatch(kd) {
+const w = watchDue(TODAY).find(x => x.kd === (kd || '')); if (!w) return; const p0 = w.p, a = w.a;
 const ver = p0 ? verOf(p0.kind) : 'full', p = p0 ? sesOf(p0, ver) : null; GYM_CTX = p?.gym || null;
 const items = (p ? p.items : []).map(it => liveItem(it));
 for (const it of items) for (const x of it.sets || it.reps || []) x.done = true;
@@ -8063,7 +8177,7 @@ if (it.fin && !sup) return exFinBox(it, i);
 const rs = it.rest ?? tg.rest, gy = S.live?.gym || gymPlanOf(S.live?.plan);
 return `<div class="exbox"><h3><span class="exn">${esc(e.n)}${famOf(it.ex) ? `<button type="button" class="varbtn" data-tlvar="${i}">Variante \u25be</button>` : ''}</span><small>${runBox ? '' : itemText(tg.ex ? {...tg, ex: it.ex, u: it.u, note: ''} : {ex: it.ex, sets: it.sets?.length, reps: '', min: 0})}</small></h3>
     ${typeof liveNote === 'function' ? liveNote(it, i) : ''}<div class="exmeta"><button type="button" class="lcons" data-tex="${it.ex}">Consigne \u203a</button>${rs && !runBox && !it.sets ? `<span class="lrest">Récup ${fmtRest(+rs)}</span>` : ''}${runBox ? `<span class="exmr">${typeof shoeTag === 'function' ? shoeTag(it) : ''}${typeof flmBtn === 'function' && S.live ? flmBtn(it, S.live.id, S.live.items, S.live.date) : ''}</span>` : ''}</div>${it.sets && typeof effAim === 'function' ? effAim(it) : ''}
-    ${tg.from && tg.from !== it.ex && gy ? `<p class="hint lvar" data-tip="keep">À ${esc(gymName(gy))}, tu fais cette variante au lieu de ${esc(exOf(tg.from).n.toLowerCase())}.</p>` : ''}
+    ${tg.from && tg.from !== it.ex && gy ? `<p class="hint lvar" data-tip="keep">À ${esc(gymName(gy))}, tu fais cette variante à la place de : ${esc(exOf(tg.from).n.toLowerCase())}.</p>` : ''}
     ${runBox ? `<div class="hint runsum">${esc(tg.tw ? techTxt({...tg, pct: it.p?.pct ?? tg.pct, dist: it.reps[0]?.dist, rest: it.rest ?? tg.rest}, it.reps.length) : liveRunTxt(it))}</div>` : ''}${last || sg ? `<div class="lxref">${last ? `<p>${esc(last)}</p>` : ''}${sg ? `<p class="lxs${sg.big ? ' big' : ''}"><b>Proposé : ${kgT(sg.kg)}</b>${sg.why ? ' · ' + esc(sg.why) : ''}</p>` : ''}</div>` : ''}${lastCn ? `<div class="hint">Note du coach, la dernière fois : ${esc(lastCn)}</div>` : ''}
     ${painBox(it, i)}${gearBox(it, i, gy)}
     ${it.sets ? `<div class="ctline"><span>Contraction</span><button type="button" class="hdtog" data-tlct="${i}">${cap(ctName(it.ct))} \u21c4</button></div>` : ''}
@@ -8210,7 +8324,7 @@ const auto = sr.length ? Math.max(1, Math.min(10, Math.round(.4 * mAll + .6 * mT
 let rpe = L.finRpe ?? auto ?? L.rpe ?? runSes(L) ?? 7;
 openPane({title: 'Fin de séance', render: () => `
     <div class="dhead"><div class="eyebrow">${esc(L.name)}</div><div class="big num">${min}<small>min</small></div></div>
-    <div class="list"><div class="row col"><label for="fin-rpe">Difficulté ressentie (RPE)<span class="hint">${auto ? `Moyenne de tes ${sr.length} séries ${fx(mAll, 1)}, tiers le plus dur ${fx(mTop, 1)} : RPE de séance ${auto}. Les séries dures comptent plus que la moyenne, car le RPE d'une séance noté après coup est plus haut que la moyenne de ses séries (Day et al. 2004). RIR converti : RPE = 10 \u2212 RIR. Tu peux l'ajuster.` : '1 = très facile · 10 = effort maximal'}</span></label><div class="rangeline"><input type="range" id="fin-rpe" min="1" max="10" value="${rpe}" data-finrpe><output>${rpe}</output></div></div>
+    <div class="list"><div class="row col"><label for="fin-rpe">Difficulté ressentie (RPE)<span class="hint">${auto ? `${sr.length > 1 ? `Moyenne de tes ${sr.length} séries ${fx(mAll, 1)}, tiers le plus dur ${fx(mTop, 1)}` : `Une seule série notée, ${fx(mAll, 1)}`} : RPE de séance ${auto}. Les séries dures comptent plus que la moyenne, car le RPE d'une séance noté après coup est plus haut que la moyenne de ses séries (Day et al. 2004). RIR converti : RPE = 10 \u2212 RIR. Tu peux l'ajuster.` : '1 = très facile · 10 = effort maximal'}</span></label><div class="rangeline"><input type="range" id="fin-rpe" min="1" max="10" value="${rpe}" data-finrpe><output>${rpe}</output></div></div>
     <div class="row"><label for="fin-min">Durée<span class="hint${chrono || L.garmin ? '' : ' dt'}">${chrono ? 'ton chrono, du début à la fin de la séance' : L.garmin ? 'enregistrée par ta montre' : 'estimée, modifiable'}</span></label><input inputmode="text" data-dur="1" id="fin-min" value="${durTxt(min)}" style="width:96px;text-align:right" class="mini-in"></div></div>
     ${L.kind === 'gym' ? `<div class="sec-label">Salle</div><div class="chips2b">${GYMS.map(([g, n]) => `<button type="button" class="chip" data-fingym="${g}" aria-pressed="${L.gym === g}">${esc(n)}</button>`).join('')}</div>` : ''}
     ${typeof sp4Fin === 'function' ? sp4Fin() : ''}${finBody()}
@@ -9023,7 +9137,7 @@ function menuNeedCard(t) {
 const N = weekNeed(), o = goalOf(TODAY).adj, g = o ? `objectif ${goalTxt(o)} kcal` : 'objectif maintien';
 return `<div class="card mgauges" style="margin-top:14px"><div class="chead" style="margin-bottom:6px"><span class="eyebrow">Face à tes besoins</span><span class="small muted">jour moyen · ${N.on} j d'entraînement</span></div>
     ${mGauge('Calories', t.kcal, N.kcal, 'kcal', 'var(--one-c,var(--accent))')}${mGauge('Protéines', t.p, N.p, 'g', '#E0352B')}${mGauge('Glucides', t.c, N.c, 'g', '#2F7BF5')}${mGauge('Lipides', t.f, N.f, 'g', '#E8900A')}
-    <p class="small muted" style="margin:8px 2px 0">Ton besoin moyen par jour sur ta semaine prévue (${N.on} jours d'entraînement, ${7 - N.on} plus calmes) : ta dépense mesurée, ${g}, ${fx(protKg(TODAY), 1)} g de protéines par kilo. Le trait marque ton besoin.</p></div>`;
+    <p class="small muted" style="margin:8px 2px 0">Ton besoin moyen par jour sur ta semaine prévue (${N.on} jour${N.on > 1 ? 's' : ''} d'entraînement, ${7 - N.on} plus calme${N.on < 6 ? 's' : ''}) : ta dépense mesurée, ${g}, ${fx(protKg(TODAY), 1)} g de protéines par kilo. Le trait marque ton besoin.</p></div>`;
 }
 function menuView(id, from) {
 openPane({title: menuById(id)?.name || 'Menu de base', render: () => {
@@ -9505,14 +9619,14 @@ const f = clamp((per - .5) * P.rate, -.2, .4) * (1 - Math.exp(-t / P.tau));
 return {est: m.v * (1 + f), per, t, days: I.days, conf: Math.round(100 * Math.exp(-t / P.conf))};
 }
 const efx = v => fx(v, v < 2 ? 2 : v < 20 ? 1 : 0);
-const ageTxt = t => t < 45 ? `il y a ${t} jours` : `il y a ${Math.round(t / 30.4)} mois`;
+const ageTxt = t => t < 1 ? 'aujourd\'hui' : t < 2 ? 'hier' : t < 45 ? `il y a ${t} jours` : `il y a ${Math.round(t / 30.4)} mois`;
 const confTxt = c => c >= 60 ? 'encore fiable' : c >= 30 ? 'moyennement fiable' : 'peu fiable, refais-en une pour confirmer';
 function carences() {
 const out = [], menu = planItems().map(x => x.n.toLowerCase()).join(' '), mo = +TODAY.slice(5, 7), winter = mo >= 10 || mo <= 4;
 const was = (k, x) => { const p = bioLatest(k, x.date); return p ? ` (${bfx(p.v)} le ${fmtShort(p.date)}${p.v < x.v ? ', en hausse' : p.v > x.v ? ', en baisse' : ''})` : ''; };
 const pos = (v, r) => r[0] != null && r[1] != null ? (v - r[0]) / (r[1] - r[0]) : null;
 const noFish0 = noGo().some(x => /poisson|saumon|sardine/.test(x));
-const estLine = (k, m, e, u) => ` Prise de sang ${ageTxt(e.t)}, ${confTxt(e.conf)} (${e.conf} %). Depuis, ${fx(e.per, 1)} portion${e.per >= 2 ? 's' : ''} par jour d'aliments riches (${EST_P[k].w}) sur ${e.days} jours notés : estimée aujourd'hui à \u2248 ${efx(e.est)} ${u}.`;
+const estLine = (k, m, e, u) => ` Prise de sang ${ageTxt(e.t)}, ${confTxt(e.conf)} (${e.conf} %). Depuis, ${fx(e.per, 1)} portion${e.per >= 2 ? 's' : ''} par jour d'aliments riches (${EST_P[k].w}) sur ${e.days} jour${e.days > 1 ? 's' : ''} noté${e.days > 1 ? 's' : ''} : estimée aujourd'hui à \u2248 ${efx(e.est)} ${u}.`;
 const fo = bioLatest('fol');
 if (fo) { const r = bioRef(fo.b, 'fol'), e = trendEst('fol', fo), low = r[0] != null && fo.v < r[0], near = r[0] != null && fo.v < r[0] * 1.6, eLow = r[0] != null && e.est < r[0], eNear = r[0] != null && e.est < r[0] * 1.6;
 if (low || near) out.push({s: Math.round((eLow ? 90 : eNear ? 62 : 28) * (.5 + e.conf / 200)), n: 'Folates (vitamine B9)' + (!eNear ? ' · en voie de correction' : ''), why: `${low ? 'Sous la norme' : 'Dans le bas de la norme'} : ${bfx(fo.v)} ng/mL le ${fmtShort(fo.date)}${was('fol', fo)}.${estLine('fol', fo, e, 'ng/mL')} Elles servent à fabriquer les globules rouges et à réparer les tissus.`, fix: noFish0 ? 'Pois chiches, haricots rouges ou verts, petits pois, champignons, et des légumes verts dans ta ratatouille : une portion par jour.' : 'Légumes verts à feuilles (épinards, mâche, brocoli), lentilles ou pois chiches, avocat, agrumes : une portion par jour.'}); }
@@ -11229,7 +11343,7 @@ return `<div class="rcwrap"><div class="seg" style="margin-top:14px">${RC_MODES.
       ${tr.length ? `<div class="rctries">${tr.map(rcTryChip).join('')}</div>${rcChart(tr.map(r => r.fs ? null : r.ms), {label: 'Essais de la session'})}` : '<p class="small muted" style="margin:6px 0 0">Tes essais s\'ajoutent ici, avec leur courbe.</p>'}
       ${tr.length ? `<div class="btnrow two" style="margin-top:12px"><button class="btn" data-rcsave${best == null ? ' disabled' : ''}>Enregistrer${best != null ? ' ' + rcMs(best) : ''}</button><button class="btn ghost" data-rcclear>Nouvelle session</button></div>` : ''}</div>
     ${hist.length ? `<div class="card" style="margin-top:12px"><span class="eyebrow">Tendance · meilleure de chaque session</span>${rcChart(hist.map(h => h.best), {label: 'Tendance'})}
-      <div class="list" style="margin-top:6px">${hist.slice(-6).reverse().map(h => `<div class="row"><span class="l">${esc(cap(fmtShort(h.date)))}</span><span class="small muted">${h.n || 0} essais · moyenne ${rcMs(h.avg)}</span><b class="num">${rcMs(h.best)}</b></div>`).join('')}</div></div>` : ''}</div>`;
+      <div class="list" style="margin-top:6px">${hist.slice(-6).reverse().map(h => `<div class="row"><span class="l">${esc(cap(fmtShort(h.date)))}</span><span class="small muted">${h.n || 0} essai${h.n > 1 ? 's' : ''} · moyenne ${rcMs(h.avg)}</span><b class="num">${rcMs(h.best)}</b></div>`).join('')}</div></div>` : ''}</div>`;
 }
 function rcAnalysis() { const L = RCT.last, ms = L.i != null ? rcResult(L.F, L.tb, L.i) : null;
 const fr = L.F.filter(f => f.t > L.tb - 300 && f.t < L.tb + 600), dt = fr.length > 2 ? (fr.at(-1).t - fr[0].t) / (fr.length - 1) : null, pr = dt ? dt / 2 + 2 : null;
@@ -11561,7 +11675,7 @@ const ctWeeks = (start, comp) => comp && comp >= start ? Math.floor(daysBetween(
 function ctContext() {
 const L = [], n = seasonNow(TODAY), start = ctStart('gym'), days = [...Array(CTR.weeks * 7)].map((_, i) => addDays(start, i));
 L.push(`Aujourd'hui : ${TODAY}. Les séances commencent le lundi ${start} (${CTR.weeks} semaines).`);
-if (n && !n.before && !n.after) L.push(`Saison : bloc « ${n.name} », semaine ${n.week} sur ${n.of}${n.goal ? ' (' + n.goal + ')' : ''}${n.comp != null ? `, compétition dans ${n.comp} jours` : ''}.`);
+if (n && !n.before && !n.after) L.push(`Saison : bloc « ${n.name} », semaine ${n.week} sur ${n.of}${n.goal ? ' (' + n.goal + ')' : ''}${n.comp != null ? `, compétition dans ${n.comp} jour${n.comp > 1 ? 's' : ''}` : ''}.`);
 if (crsLine()) L.push(crsLine());
 const se = S.tset?.season?.blocks || []; if (se.length) L.push('Blocs de la saison : ' + se.map(b => `${b[0]} ${b[1]} sem.`).join(' \u2192 ') + '.');
 const slots = days.filter(k => planHas(k, 'muscu')).map(k => { const b = dayPlan(k).find(x => x.c === 'muscu'); return `${k} (${DAYS_FR?.[dow(k)] || ''} ${b ? b.a + '-' + b.b : ''})`; });
@@ -11650,7 +11764,7 @@ for (const b of ctSwap()) for (const {k, p} of perSes(b)) if (dated[k] === p.id 
 const fit = CTR.fit ? seFit(ses, CTR.blocks, CTR.comp) : null;
 await saveTset({dated, gymPlan: gp, ...(CTR.tests?.length ? {testPlan: CTR.tests} : {}), ...(CTR.se ? {season: CTR.se} : {})});
 if (S.app?.cap && /^\d{4}-\d\d-\d\d$/.test(CTR.comp || '') && CTR.comp >= TODAY && !crsOn(CTR.comp)) capMut(c => { c.steps = [...(c.steps || []), {d: CTR.comp, t: 'Course', ev: '60 m', race: true, done: false}]; }, true);
-toast(`${ses.length} séances envoyées dans le planning${fit?.changed ? ' · saison recalée' : ''}`); CTR.parsed = null; CTR.paste = ''; closeAllPanes?.(); try { renderMod(true); } catch (e) {}
+toast(`${ses.length} séance${ses.length > 1 ? 's' : ''} envoyée${ses.length > 1 ? 's' : ''} dans le planning${fit?.changed ? ' · saison recalée' : ''}`); CTR.parsed = null; CTR.paste = ''; closeAllPanes?.(); try { renderMod(true); } catch (e) {}
 }
 function coachPane() {
 openPane({title: 'Coach muscu', side: true, render: () => {
@@ -11674,7 +11788,7 @@ return `<div style="margin-top:14px"></div>
           ${ctSwap().map(b => `<p class="small" data-tip="keep" style="color:var(--fg2);margin:6px 2px 0">${esc(seLab(b.name))} passe à ${esc(gymName(b.g))}, toutes ses séances avec.</p>`).join('')}
           ${CTR.unk?.length ? `<p class="small" style="color:var(--warn);margin:6px 2px 0">Exercices inconnus de l'appli, retirés : ${esc(CTR.unk.join(', '))}</p>` : ''}
           ${(() => { const fit = seFit(P, CTR.blocks, CTR.comp); return fit?.changed ? `<div class="ctfit"><label class="ctck"><input type="checkbox" data-ctfit${CTR.fit ? ' checked' : ''}> Recaler ma saison sur ces séances</label><div class="list">${fit.rows.map(r => `<div class="row"><span class="l">${esc(seLab(r.n))}<span class="hint dt">${esc(cap(fmtShort(r.a)))} \u2013 ${esc(fmtShort(r.b))}</span></span><b class="${r.w !== r.w0 ? 'ctchg' : ''}">${r.w} sem.${r.w !== r.w0 ? ` <small>(${r.w0 ? 'avant ' + r.w0 : 'ajouté'})</small>` : ''}</b></div>`).join('')}</div></div>` : ''; })()}
-          <button class="btn" style="margin-top:10px;width:100%" data-ctsend>Envoyer dans le planning (${P.length} séances)</button>` : ''}</div>`;
+          <button class="btn" style="margin-top:10px;width:100%" data-ctsend>Envoyer dans le planning (${P.length} séance${P.length > 1 ? 's' : ''})</button>` : ''}</div>`;
 }});
 }
 document.addEventListener('click', async e => {
@@ -12916,7 +13030,7 @@ tSessions = () => tSesCoach0().replace('<div class="sechipw">', '<div class="sec
 function spContext() {
 const L = [], n = seasonNow(TODAY), start = ctStart('track'), days = [...Array(CSP.weeks * 7)].map((_, i) => addDays(start, i)), pr = S.profile || {}, sp = pr.sprinter || {};
 L.push(`Aujourd'hui : ${TODAY}. Les séances commencent le lundi ${start} (${CSP.weeks} semaines).`);
-if (n && !n.before && !n.after) L.push(`Saison : bloc « ${n.name} », semaine ${n.week} sur ${n.of}${n.goal ? ' (' + n.goal + ')' : ''}${n.comp != null ? `, compétition dans ${n.comp} jours` : ''}.`);
+if (n && !n.before && !n.after) L.push(`Saison : bloc « ${n.name} », semaine ${n.week} sur ${n.of}${n.goal ? ' (' + n.goal + ')' : ''}${n.comp != null ? `, compétition dans ${n.comp} jour${n.comp > 1 ? 's' : ''}` : ''}.`);
 if (crsLine()) L.push(crsLine());
 try { L.push(sp4Coach()); } catch (e) {}
 const se = S.tset?.season?.blocks || []; if (se.length) L.push('Blocs de la saison : ' + se.map(b => `${b[0]} ${b[1]} sem.`).join(' \u2192 ') + '.');
@@ -12980,7 +13094,7 @@ const p = {id, kind: 'track', name: String(s.name || 'Piste').slice(0, 60), titl
 warm: s.warm?.sel?.length ? s.warm : TRACK_WARM, items: s.items, seqAuto: true, coach: true, updatedAt: now};
 S.plans = {...(S.plans || {}), [id]: p}; await dbSet('plans/' + id, p); dated[k] = id; put++; }
 await saveTset({dated, ...(CSP.tests?.length ? {testPlan: [...(S.tset.testPlan || []).filter(x => !CSP.tests.some(y => y.id === x.id)), ...CSP.tests]} : {})});
-toast(`${put} séances de piste dans le planning${kept ? ` · ${kept} jours gardés (déjà calés)` : ''}`); CSP.parsed = null; CSP.paste = ''; closeAllPanes?.(); try { renderMod(true); } catch (e) {}
+toast(`${put} séance${put > 1 ? 's' : ''} de piste dans le planning${kept ? ` · ${kept} jour${kept > 1 ? 's' : ''} gardé${kept > 1 ? 's' : ''} (déjà calé${kept > 1 ? 's' : ''})` : ''}`); CSP.parsed = null; CSP.paste = ''; closeAllPanes?.(); try { renderMod(true); } catch (e) {}
 }
 function spPane() {
 openPane({title: 'Coach sprint', side: true, render: () => {
@@ -13000,8 +13114,8 @@ return `<div style="margin-top:14px"></div>
         ${CSP.err ? `<p class="small" style="color:var(--bad);margin:6px 2px 0">${esc(CSP.err)}</p>` : ''}
         ${Pp ? `<div class="ctlist">${Pp.map(s => `<div class="row"><span class="l">${esc(cap(fmtShort(s.date)))}<span class="hint dt">${esc(s.name || '')} · ${s.items.length} parties${(() => { const W = [...new Set(motsOf({...s, kind: 'track'}).filter(Boolean))]; return W.length ? ' · ' + W.map(w => `« ${esc(w)} »`).join(', ') : ''; })()}${S.tset?.dated?.[s.date + '|t'] ? ' · <b style="color:var(--warn)">jour déjà calé</b>' : ''}</span></span></div>`).join('')}</div>
           ${CSP.unk?.length ? `<p class="small" style="color:var(--warn);margin:6px 2px 0">Exercices inconnus de l'appli, retirés : ${esc(CSP.unk.join(', '))}</p>` : ''}
-          ${taken ? `<label class="ctck" style="margin-top:8px"><input type="checkbox" data-spover${CSP.over ? ' checked' : ''}> Remplacer les ${taken} séances déjà calées (celles de ton coach de club)</label>` : ''}
-          <button class="btn" style="margin-top:10px;width:100%" data-spsend>Envoyer dans le planning (${Pp.length - (CSP.over ? 0 : taken)} séances)</button>` : ''}</div>`;
+          ${taken ? `<label class="ctck" style="margin-top:8px"><input type="checkbox" data-spover${CSP.over ? ' checked' : ''}> Remplacer ${taken > 1 ? `les ${taken} séances déjà calées (celles` : 'la séance déjà calée (celle'} de ton coach de club)</label>` : ''}
+          <button class="btn" style="margin-top:10px;width:100%" data-spsend>Envoyer dans le planning (${(n => `${n} séance${n > 1 ? 's' : ''}`)(Pp.length - (CSP.over ? 0 : taken))})</button>` : ''}</div>`;
 }});
 }
 document.addEventListener('click', async e => {
@@ -13335,7 +13449,7 @@ async function osSaveApp(patch) {
 S.app = {...(S.app || {}), ...patch}; osApply(); render(); try { renderMod(true); } catch (e) {} if (P.stack.length) paneRender();
 await dbSet('settings/app', {...S.app, updatedAt: new Date().toISOString()});
 }
-const OS_VER = '241'; let OS_CHK = 0;
+const OS_VER = '243'; let OS_CHK = 0;
 async function osFresh() {
 if (window.TNR_LEGER) return TNR_LEGER.fresh();
 if (document.hidden || !/^\d+$/.test(OS_VER) || Date.now() - OS_CHK < 6e4) return; OS_CHK = Date.now();
@@ -17715,6 +17829,7 @@ if (x === 'hill') return 'hill'; if (it.res || /^(sled|bandres|heavysled)$/.test
 if (x === 'tempo' || p < 80) return 'easy'; if (it.start === 'fly' || x === 'fly') return 'fly'; if (d > 70 || x === 'speedend') return 'se'; return d <= 20 ? 's20' : d < 40 ? 's30' : 's50';
 }
 function motsRaw(p) {
+if (p?.all) { const W = motsRaw({...p, items: p.all, all: null}); return p.items.map(it => W[p.all.indexOf(it)] || ''); }
 const I = p?.items || [], R = I.map(() => ''); if (!p || p.kind !== 'track') return R;
 const M = I.map((it, i) => ({it, i})).filter(x => motMain(x.it)); if (!M.length) return R;
 M.forEach(x => { x.t = motType(x.it); x.v = (+x.it.blocks || +x.it.reps || 1) * (x.it.seq || [+x.it.dist || 0]).reduce((a, b) => a + b, 0); const w = motCut(x.it.mot); if (w) R[x.i] = w; });
@@ -17736,7 +17851,11 @@ const W = motsOf(p), R = motsRaw(p), o = typeof sp4Of === 'function' ? sp4Of(p) 
 if (L.length === 1) { const [, w, s, k] = L[0]; return `<button type="button" class="card cuec one" ${k}><span class="eyebrow">Le mot de la séance</span><b class="cuet">${esc(w)}</b>${motSay(w) ? `<small>${esc(motSay(w))}</small>` : ''}${s}</button>`; }
 return `<div class="card cuec"><span class="eyebrow">Un mot par bloc</span><div class="motl">${L.map(([it, w, s, k]) => `<button type="button" ${k}><small>${esc(motLbl(it))}${s}</small><b>${esc(w)}</b></button>`).join('')}</div></div>`;
 };
-const liveSes = () => { const L = S.live, p = L && planById(L.plan); return L ? {...(p || {}), kind: L.kind, items: (L.items || []).map(x => ({...(x.tg || {}), ex: x.ex}))} : null; };
+const liveSes = () => {
+const L = S.live, p = L && planById(L.plan); if (!L) return null; const one = x => ({...(x.tg || {}), ex: x.ex}), items = (L.items || []).map(one), R = L.kind === 'track' ? L.removed || [] : [];
+const all = R.length ? [...items, null].flatMap((it, i) => [...R.filter(r => i === items.length ? r.at >= i : r.at === i).map(r => one(r.item)), ...(it ? [it] : [])]) : null;
+return {...(p || {}), kind: L.kind, items, ...(all ? {all} : {})};
+};
 function liveNote(it, i) {
 const tg = it.tg || {}, p = liveSes(); if (p?.kind === 'track') return motHtml(motsOf(p)[i], p, i) + (tg.note ? `<p class="cn">${esc(tg.note)}</p>` : '');
 return cnHtml({...tg, ex: it.ex, ...(it.u ? {u: it.u} : {}), ...(it.ct ? {ct: it.ct} : {}), note: tg.ex && tg.ex !== it.ex ? '' : tg.note}, p, S.live.date || TODAY);
@@ -17842,7 +17961,7 @@ return [`Muscles les plus chargés sur 7 jours (100 % = sa limite de la semaine)
 }
 function pdWho() {
 const L = [], n = seasonNow(TODAY), pr = S.profile || {}, sp = pr.sprinter || {}, c = wkSafe(() => capGet()), se = S.tset?.season, l = pdLast();
-if (n && !n.before && !n.after) L.push(`Saison : bloc « ${n.name} », semaine ${n.week} sur ${n.of}${n.goal ? ' (' + n.goal + ')' : ''}${n.comp != null ? `, compétition dans ${n.comp} jours` : ''}.`);
+if (n && !n.before && !n.after) L.push(`Saison : bloc « ${n.name} », semaine ${n.week} sur ${n.of}${n.goal ? ' (' + n.goal + ')' : ''}${n.comp != null ? `, compétition dans ${n.comp} jour${n.comp > 1 ? 's' : ''}` : ''}.`);
 if (se?.blocks?.length) L.push(`Blocs, depuis le ${se.start} : ${se.blocks.map(b => `${b[0]} ${b[1]} sem.`).join(' \u2192 ')}.${se.comp ? ` Dernières compétitions de 60 m : ${se.comp}.` : ''}${se.comp2 ? ` De 100 m : ${se.comp2}.` : ''}`);
 if (crsLine()) L.push(crsLine());
 if (sp.pb60 || sp.pb100) L.push(`Records : 60 m ${sp.pb60 || '?'} · 100 m ${sp.pb100 || '?'}.`);
@@ -19500,7 +19619,7 @@ return L.join('\n');
 const xCoachRule = 'Sers-toi de ces tests : travaille d\'abord le point faible, entretiens le point fort, corrige les écarts gauche / droite et les zones raides. Tu peux demander des tests dans le bloc json, avec un champ "tests" : [{"id":"cmj","date":"AAAA-MM-JJ","why":"\u2026"}]. Identifiants : ' + XPL.map(x => x[0]).join(', ') + '. Peu de tests : un par lieu et par semaine au plus. Mets le test au début d\'une séance pas trop dure, jamais le lendemain d\'une grosse séance. Les sauts filmés (cmj, cmju, react) se font hors séance, un jour calme.';
 function xFuture() { const out = []; for (let i = 1; i <= 60; i++) { const k = addDays(TODAY, i), p = sesOf(planForK(k, 'gym')); if (p && (p.items || []).length) out.push(`${k} · salle ${p.gym || 'non notée'} · ${p.name} : ` + p.items.filter(it => it.ex !== 'warmup').map(it => `${it.ex}${it.from ? ` (à la place de ${it.from})` : ''} ${it.sets || ''}×${Array.isArray(it.reps) ? it.reps.join('/') : it.reps || ''}${it.u === 's' ? ' s' : ''}${it.pct ? ' à ' + it.pct + ' %' : it.kg ? ' à ' + it.kg + ' kg' : ''}`).join(', ')); } return out; }
 function xAdapt() {
-openPane({title: 'Adapter mes séances', render: () => { const F = xFuture(); return `<div class="card otcard"><b class="ott">Tes tests changent la suite</b><ol class="otl"><li>Copie la demande : tes tests et tes ${F.length} séances de muscu à venir sont dedans.</li><li>Colle-la dans Claude. Ton préparateur physique revoit la suite.</li><li>Colle sa réponse ici, puis envoie-la dans le planning.</li></ol></div>
+openPane({title: 'Adapter mes séances', render: () => { const F = xFuture(); return `<div class="card otcard"><b class="ott">Tes tests changent la suite</b><ol class="otl"><li>Copie la demande : tes tests et ${F.length > 1 ? `tes ${F.length} séances` : 'ta séance'} de muscu à venir sont dedans.</li><li>Colle-la dans Claude. Ton préparateur physique revoit la suite.</li><li>Colle sa réponse ici, puis envoie-la dans le planning.</li></ol></div>
       ${F.length ? '' : '<p class="xnote">Aucune séance de muscu prévue : crée d\'abord un programme.</p>'}
       <button type="button" class="btn" data-xadcopy ${F.length ? '' : 'disabled'}>Copier la demande</button><button type="button" class="btn ghost" style="margin-top:8px" data-coachtr>Coller la réponse</button>
       <div class="sec-label">Ce que tes tests disent</div><pre class="ctctx xpre">${esc(xForCoach())}</pre>`; }});
@@ -19511,11 +19630,12 @@ try { await navigator.clipboard.writeText(txt); toast('Demande copiée : colle-l
 const xLastT = (type, f) => tests().filter(t => t.type === type && (!f || f(t))).sort((a, b) => b.date.localeCompare(a.date))[0];
 function xBody() {
 const sym = xLastT('sym'), G = sym ? SYM.map(([ex, n]) => { const d = +sym.res?.[ex + 'D'], g = +sym.res?.[ex + 'G']; return d && g ? {n, p: Math.abs(d - g) / Math.max(d, g) * 100} : null; }).filter(Boolean).sort((a, b) => b.p - a.p)[0] : null;
-const mob = mobState(), eq = xLastT('equi'), fr = xLastT('frais');
+const mob = mobState(), eq = xLastT('equi'), fr = xLastT('frais'), su = xLastT('sueur');
 return [xLine('data-xo="frais"', 'frais', 'Fraîcheur', fr ? esc(cap(xAgo(fr.date))) : '3 sauts, 30 secondes', fr ? `<b>${esc(fraWord(fr))}</b>` : ''),
 xLine('data-tsymstart', 'sym', 'Force gauche / droite', sym ? esc((G ? G.n + ' · ' : '') + xAgo(sym.date)) : 'mollets, quadriceps, ischios\u2026', G ? `<b>${fx(G.p)} %</b>` : ''),
 xLine('data-xo="mbf"', 'mob', 'Test de mobilité', mob ? esc(cap(xAgo(mob.date))) : '10 positions faciles', mob ? `<b>${mob.s} %</b>` : ''),
-xLine('data-xo="equi"', 'equi', 'Équilibre', eq ? esc(cap(xAgo(eq.date))) : 'sur une jambe, 20 secondes', eq ? `<b>${fx(eq.G, 1)}° · ${fx(eq.D, 1)}°</b>` : '')];
+xLine('data-xo="equi"', 'equi', 'Équilibre', eq ? esc(cap(xAgo(eq.date))) : 'sur une jambe, 20 secondes', eq ? `<b>${fx(eq.G, 1)}° · ${fx(eq.D, 1)}°</b>` : ''),
+xLine('data-xo="sue"', 'sue', 'Eau perdue', su ? esc(cap(xAgo(su.date))) : 'pèse-toi avant et après ta séance', su ? `<b>${fx(+su.rate, 1)} L/h</b>` : '')];
 }
 function xMaxs(olym) {
 const no = olym ? [] : ['squat', 'hipthrust', xDlEx()], L = xrKnown(olym).filter(x => !no.includes(x.id));
@@ -19537,7 +19657,6 @@ return `<div class="xpis" role="group" aria-label="Outils de piste">${[['data-xa
 } catch (e) { return ''; }
 }
 function xMatin() { try { const B = xBody(); return `<div class="list xlist">${B[0]}${B[2]}</div>`; } catch (e) { return ''; } }
-function xEau() { try { const s = xLastT('sueur'); return `<div class="list xlist">${xLine('data-xo="sue"', 'sue', 'Eau perdue', s ? esc(cap(xAgo(s.date))) : 'pèse-toi avant et après ta séance', s ? `<b>${fx(+s.rate, 1)} L/h</b>` : '')}</div>`; } catch (e) { return ''; } }
 function vTests() {
 const n = TV.list().length;
 return `${trfMark()}<header class="top"><div class="sub">Filmer, mesurer, progresser</div><h1>Tests</h1></header>
@@ -19587,8 +19706,9 @@ return (t.r ? `<div class="rowbtn xr nx"><span class="xm"><b>${esc(t.n)}</b><spa
       <tr><td>Saut</td><td>filmé à 120 images/s ou plus, 2 essais proches ; ou My Jump, tapis, plateforme</td></tr><tr><td>Rebond</td><td>filmé à 240 images/s, ou une machine</td></tr>
       <tr><td>Sprint</td><td>officiel, cellules, cellule photo ou vidéo rapide ; jamais à la main</td></tr><tr><td>Max</td><td>1 à 5 répétitions</td></tr><tr><td>Tous</td><td>moins de 6 mois, valeur possible</td></tr></table></div>`});
 }
-const XNEWS_N = 21;
+const XNEWS_N = 22;
 const XNEWS = [
+['Sommeil et effort, en détail', 'Touche une ligne : tes 7 derniers jours, un par un.', 'data-part="reg"'],
 ['Ton bilan en 3 signes', 'Ce qui a bougé cette semaine, et 3 choses à faire.', 'data-bilan'],
 ['À ne pas oublier', 'Sous ton bilan. Rien à faire : elle disparaît.', 'data-rapall'],
 ['Préparer ta course', 'Semaine par semaine, jusqu\'au jour J.', 'data-xo="prp"'],
@@ -19640,7 +19760,7 @@ const XNEWS = [
 ['Jeux de réaction', 'Son, couleur, vibration, côté, feinte.', 'data-xo="rea"'],
 ['Eau perdue', 'Pèse-toi avant et après : combien boire à l\'heure.', 'data-xo="sue"'],
 ['Photo de l\'assiette', 'Dans un repas : Ajouter une assiette.', ''],
-['Raccourcis', 'Outils de piste dans Training, fraîcheur dans Recovery, eau dans Nutrition.', ''],
+['Raccourcis', 'Outils de piste dans Training, fraîcheur dans Recovery.', ''],
 ['Analyse vidéo', 'Sprint et muscu, points forts et points faibles.', 'data-xvid'],
 ['Tout cocher', 'Un bouton en haut de l\'échauffement, dans ta séance.', ''],
 ['Tendances déplacé', 'Dans Training, entre Exercices et Mon corps.', 'data-xtend']
@@ -20643,7 +20763,7 @@ const c = typeof capGet === 'function' ? capGet() : null, dj = c?.date ? daysBet
 const goal = c?.to && dj >= 0 ? `<p class="reu-g"><span>Vers ton objectif</span><b>${esc(c.ev)} en ${chr(c.to)}</b><span>J-${dj}</span></p>` : '';
 const wait = off ? '' : W.T.d[TODAY].wait ? 'T' : jrN(TODAY).v != null ? 'N' : '';
 const part = ([m, n, col]) => { const x = W[m];
-return `<section class="card reu-p" style="--accent:${col}"><button type="button" class="reu-h" data-reugo="${m}"><i></i><b>${m === 'R' ? 'Récupération' : n}</b><span>${m === 'T' ? (W.due ? `${W.n} sur ${W.due}` : 'aucune prévue') : m === 'N' ? `${Object.keys(x.d).length} jours notés` : `${Object.keys(x.d).length} matins`}</span><strong>${x.v == null ? '\u2013' : x.v + '<small>%</small>'}</strong>${ICON.chev}</button>
+return `<section class="card reu-p" style="--accent:${col}"><button type="button" class="reu-h" data-reugo="${m}"><i></i><b>${m === 'R' ? 'Récupération' : n}</b><span>${m === 'T' ? (W.due ? `${W.n} sur ${W.due}` : 'aucune prévue') : m === 'N' ? (n => `${n} jour${n > 1 ? 's' : ''} noté${n > 1 ? 's' : ''}`)(Object.keys(x.d).length) : (n => `${n} matin${n > 1 ? 's' : ''}`)(Object.keys(x.d).length)}</span><strong>${x.v == null ? '\u2013' : x.v + '<small>%</small>'}</strong>${ICON.chev}</button>
       ${reuCells(W, m, col)}${m === 'T' ? reuMiss(W) : ''}${m === wait ? '<p class="reu-m">En pointillés : la journée n\'est pas finie, compté demain.</p>' : ''}</section>`; };
 return `<div class="reu"><div class="reu-top"><span class="reu-tot">${ring(W.v, 100, 'var(--c)', 'lg')}<b class="num">${W.v}<small>%</small></b></span><div class="reu-k">
       <div><b>${d == null ? '\u2013' : (d > 0 ? '+' : d < 0 ? '\u2212' : '') + Math.abs(d)}</b><span>${d != null && Math.abs(d) < 2 ? 'point' : 'points'} ${off ? 'sur la semaine d\'avant' : 'sur les 7 jours d\'avant'}</span></div>
@@ -20806,7 +20926,7 @@ else if (j <= 16) add('S', 6.5, 'Moins de volume, même vitesse', `Course dans $
 else if (up >= 1.3) add('S', 6, 'Redescends d\'un cran', `Environ ${Math.max(15, Math.round((1 - 1 / up) * 20) * 5)} % de volume en moins, même vitesse`, 'load', 'Une hausse aussi rapide se paie les semaines d\'après : on revient vers sa normale.');
 else if (!(A.gym + A.track) && !bsTry(() => [...Array(8)].some((_, i) => planForK(addDays(TODAY, i), 'gym') || planForK(addDays(TODAY, i), 'track')), true)) add('S', 5, 'Place tes séances', 'Rien de prévu dans les 7 jours', '', '');
 else if (up && up <= .7 && (rec == null || rec >= (nr || 50))) add('S', 2.5, 'Tu peux en remettre', `${L} face à ton mois${rec != null ? `, récup ${rec} %` : ''}`, 'load', '');
-else add('S', 1.5, up ? 'Garde ce rythme' : 'Reprends en douceur', up ? `Charge dans ta normale, ${A.gym + A.track} séances` : 'Pas encore assez de semaines notées', up ? 'load' : '', '');
+else add('S', 1.5, up ? 'Garde ce rythme' : 'Reprends en douceur', up ? `Charge dans ta normale, ${A.gym + A.track} séance${A.gym + A.track > 1 ? 's' : ''}` : 'Pas encore assez de semaines notées', up ? 'load' : '', '');
 const cb = bsTry(() => bsCarb(end), null), g = cb ? Math.min(120, Math.round((4 * cb.kg - cb.c) / 10) * 10) : 0, need = bsTry(() => bsMean(wkDays(end).map(k => dayTotals(k).kcal ? fuelGoal(k).kcal : null)), null), miss = need && A.kcal ? Math.round(need * (1 - A.kcal) / 50) * 50 : 0;
 const test = j >= 2 && j <= 21 && bsTry(() => !(S.fset?.crsm?.[r.d]?.t < TODAY), false);
 const w0 = bsTry(() => avgN('weight', 7, addDays(end, -21)), null), w1 = bsTry(() => avgN('weight', 7, end), null), dw = w0 && w1 ? w1 - w0 : null;

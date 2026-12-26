@@ -11,7 +11,7 @@ tSessions = () => tSesCoach0().replace('<div class="sechipw">', '<div class="sec
 function spContext() {
   const L = [], n = seasonNow(TODAY), start = ctStart('track'), days = [...Array(CSP.weeks * 7)].map((_, i) => addDays(start, i)), pr = S.profile || {}, sp = pr.sprinter || {};
   L.push(`Aujourd'hui : ${TODAY}. Les séances commencent le lundi ${start} (${CSP.weeks} semaines).`);
-  if (n && !n.before && !n.after) L.push(`Saison : bloc « ${n.name} », semaine ${n.week} sur ${n.of}${n.goal ? ' (' + n.goal + ')' : ''}${n.comp != null ? `, compétition dans ${n.comp} jours` : ''}.`);
+  if (n && !n.before && !n.after) L.push(`Saison : bloc « ${n.name} », semaine ${n.week} sur ${n.of}${n.goal ? ' (' + n.goal + ')' : ''}${n.comp != null ? `, compétition dans ${n.comp} jour${n.comp > 1 ? 's' : ''}` : ''}.`);
   if (crsLine()) L.push(crsLine());
   try { L.push(sp4Coach()); } catch (e) {}
   const se = S.tset?.season?.blocks || []; if (se.length) L.push('Blocs de la saison : ' + se.map(b => `${b[0]} ${b[1]} sem.`).join(' → ') + '.');
@@ -75,7 +75,7 @@ async function spSend() {
       warm: s.warm?.sel?.length ? s.warm : TRACK_WARM, items: s.items, seqAuto: true, coach: true, updatedAt: now};
     S.plans = {...(S.plans || {}), [id]: p}; await dbSet('plans/' + id, p); dated[k] = id; put++; }
   await saveTset({dated, ...(CSP.tests?.length ? {testPlan: [...(S.tset.testPlan || []).filter(x => !CSP.tests.some(y => y.id === x.id)), ...CSP.tests]} : {})});
-  toast(`${put} séances de piste dans le planning${kept ? ` · ${kept} jours gardés (déjà calés)` : ''}`); CSP.parsed = null; CSP.paste = ''; closeAllPanes?.(); try { renderMod(true); } catch (e) {}
+  toast(`${put} séance${put > 1 ? 's' : ''} de piste dans le planning${kept ? ` · ${kept} jour${kept > 1 ? 's' : ''} gardé${kept > 1 ? 's' : ''} (déjà calé${kept > 1 ? 's' : ''})` : ''}`); CSP.parsed = null; CSP.paste = ''; closeAllPanes?.(); try { renderMod(true); } catch (e) {}
 }
 function spPane() {
   openPane({title: 'Coach sprint', side: true, render: () => {
@@ -95,8 +95,8 @@ function spPane() {
         ${CSP.err ? `<p class="small" style="color:var(--bad);margin:6px 2px 0">${esc(CSP.err)}</p>` : ''}
         ${Pp ? `<div class="ctlist">${Pp.map(s => `<div class="row"><span class="l">${esc(cap(fmtShort(s.date)))}<span class="hint dt">${esc(s.name || '')} · ${s.items.length} parties${(() => { const W = [...new Set(motsOf({...s, kind: 'track'}).filter(Boolean))]; return W.length ? ' · ' + W.map(w => `« ${esc(w)} »`).join(', ') : ''; })()}${S.tset?.dated?.[s.date + '|t'] ? ' · <b style="color:var(--warn)">jour déjà calé</b>' : ''}</span></span></div>`).join('')}</div>
           ${CSP.unk?.length ? `<p class="small" style="color:var(--warn);margin:6px 2px 0">Exercices inconnus de l'appli, retirés : ${esc(CSP.unk.join(', '))}</p>` : ''}
-          ${taken ? `<label class="ctck" style="margin-top:8px"><input type="checkbox" data-spover${CSP.over ? ' checked' : ''}> Remplacer les ${taken} séances déjà calées (celles de ton coach de club)</label>` : ''}
-          <button class="btn" style="margin-top:10px;width:100%" data-spsend>Envoyer dans le planning (${Pp.length - (CSP.over ? 0 : taken)} séances)</button>` : ''}</div>`;
+          ${taken ? `<label class="ctck" style="margin-top:8px"><input type="checkbox" data-spover${CSP.over ? ' checked' : ''}> Remplacer ${taken > 1 ? `les ${taken} séances déjà calées (celles` : 'la séance déjà calée (celle'} de ton coach de club)</label>` : ''}
+          <button class="btn" style="margin-top:10px;width:100%" data-spsend>Envoyer dans le planning (${(n => `${n} séance${n > 1 ? 's' : ''}`)(Pp.length - (CSP.over ? 0 : taken))})</button>` : ''}</div>`;
   }});
 }
 document.addEventListener('click', async e => {
