@@ -39,7 +39,7 @@ function repKcalSes(k, kind) {
 function repMixHr(x, min) {
   const T = [[.5, .44], [.656, .46], [.74, .51], [.838, .76], [.92, .9], [1, .98]], i = T.findIndex(q => x <= q[0]), a = i <= 0 ? null : T[i - 1], b = T[i < 0 ? T.length - 1 : i];
   let g = a ? a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0]) : b[1]; g = Math.max(.3, g - .08 * Math.max(0, (min || 0) / 60 - 1));
-  const p = min > 90 ? .1 : .05; return {c: g * (1 - p), f: (1 - g) * (1 - p), p, n: x < .74 ? 'Aérobie facile' : x < .89 ? 'Aérobie' : 'Aérobie et lactique'};
+  const p = min > 90 ? .1 : .05, c = g * (1 - p), l = Math.min(c, clamp((x - .86) / .1, 0, 1) * .06 * 9.8); return {c, f: (1 - g) * (1 - p), p, by: {a: {c: 0, f: 0, p: 0}, l: {c: l, f: 0, p: 0}, o: {c: c - l, f: (1 - g) * (1 - p), p}}, n: x < .74 ? 'Aérobie facile' : x < .89 ? 'Aérobie' : 'Aérobie et lactique'};
 }
 function repMix(k, kind, a) {
   try { const v = typeof en3KindMix === 'function' && en3KindMix(k, kind); if (v) return v; } catch (e) { console.error(e); }
@@ -53,7 +53,7 @@ function repMix(k, kind, a) {
 // Les autres activités de la journée : leur mélange, pondéré par ce que chacune a coûté (montre, trajets à vélo, activités notées).
 function repMixMore(k, E, skip) {
   const L = (G(k, 'acts') || []).filter(a => !skip.includes(a) && a.avgHr && a.min).map(a => [actNet(a, E.w, E.age, E.bmr / 1440), repMixHr(a.avgHr / S.hrMax, a.min)]).concat((M(k, 'acts') || []).map(a => [(1 + .6 * (a.rpe || 5)) * E.w / 60 * (a.min || 0), repMixHr(.5 + .045 * (a.rpe || 5), a.min)])).filter(x => x[0] > 0), t = L.reduce((a, x) => a + x[0], 0);
-  if (!t) return repMixHr(.7, 30); const m = q => L.reduce((a, x) => a + x[0] * x[1][q], 0) / t; return {c: m('c'), f: m('f'), p: m('p'), n: L.sort((a, b) => b[0] - a[0])[0][1].n};
+  if (!t) return repMixHr(.7, 30); const m = q => L.reduce((a, x) => a + x[0] * x[1][q], 0) / t; const z = L.reduce((a, x) => a + x[0] * x[1].by.l.c, 0) / t; return {c: m('c'), f: m('f'), p: m('p'), by: {a: {c: 0, f: 0, p: 0}, l: {c: z, f: 0, p: 0}, o: {c: m('c') - z, f: m('f'), p: m('p')}}, n: L.sort((a, b) => b[0] - a[0])[0][1].n};
 }
 // En grammes : ce que des séances ont pris.
 function repCost(T) { return T.reduce((o, x) => ({kcal: o.kcal + x.kcal, p: o.p + x.kcal * x.mix.p / 4, c: o.c + x.kcal * x.mix.c / 4, f: o.f + x.kcal * x.mix.f / 9}), {kcal: 0, p: 0, c: 0, f: 0}); }
@@ -124,11 +124,18 @@ function repTop(k, t) {
     <div class="rpb rpk${e ? ' br' : ''}" role="group" aria-label="${fx(t.kcal)} calories mangées, objectif ${fx(goal)}${e ? `, dont ${fx(e)} pour l'entraînement` : ''}"><div class="n"><i style="left:${X(t.kcal)}%"></i><span style="left:clamp(54px,${X(t.kcal)}%,calc(100% - 58px))">${fx(t.kcal)} <small>${t.kcal >= 2 ? 'mangées' : 'mangée'}</small></span></div><div class="tw"><div class="t">${e ? `<u class="z" style="left:${X(D.base)}%;width:${(X(goal) - X(D.base)).toFixed(1)}%"></u>` : ''}<u class="v" style="width:${X(t.kcal)}%"></u>${D.adj ? `<em style="left:${X(need)}%"></em>` : ''}<em class="g" style="left:${X(goal)}%"></em></div></div>
     ${e ? `<button type="button" class="rpout" data-rpout="${k}" aria-label="${fx(e)} calories en plus : le détail"><span style="left:clamp(${hw}px,${((+X(D.base) + +X(goal)) / 2).toFixed(1)}%,calc(100% - ${hw}px))"><b>+ ${fx(e)}</b></span></button>` : ''}</div>`;
 }
+// Ce que chaque filière a brûlé, en grammes : la somme des lignes = ce qui est ajouté à l'objectif (demande d'Oscar, 28 décembre 2026).
+function repBy(T) {
+  const t = repCost(T), R = [['a', 'Alactique'], ['l', 'Lactique'], ['o', 'Aérobie']].map(([q, n]) => [q, n, ...['c', 'f', 'p'].map(m => T.reduce((s, x) => s + x.kcal * (x.mix.by ? x.mix.by[q][m] : q === 'o' ? x.mix[m] : 0) / (m === 'f' ? 9 : 4), 0))]), tot = [t.c, t.f, t.p];
+  // Les arrondis tombent juste : la ligne aérobie prend la différence.
+  const V = R.map(r => r.slice(2).map(Math.round)), S3 = tot.map(Math.round); S3.forEach((s, i) => { V[2][i] = Math.max(0, s - V[0][i] - V[1][i]); });
+  return `<div class="card rpby"><div class="chead"><b class="num">${fx(t.kcal)} kcal</b></div>${en3Fuel(t)}<table><tr><th></th><th>Glucides</th><th>Lipides</th><th>Protéines</th></tr>${R.map((r, j) => `<tr><td><i style="background:var(--f${{a: 1, l: 2, o: 3}[r[0]]})"></i>${r[1]}</td>${V[j].map(v => `<td class="num">${v ? fx(v) + ' g' : '–'}</td>`).join('')}</tr>`).join('')}</table></div>`;
+}
 // Le détail : ce que chaque séance a brûlé (ou brûlera), donc ce qu'elle ajoute à l'objectif.
 function repOutPane(k) {
   openPane({title: 'Carburant de tes séances', render: () => {
-    const T = repDay(k).T, g = v => fx(v) + ' g', card = (h, q, n) => `<div class="sec-label">${esc(h)}</div><div class="card xfilm"><table>${n ? `<tr><td>Effort</td><td>${esc(n)}</td></tr>` : ''}<tr><td>Calories</td><td>${fx(q.kcal)}</td></tr><tr><td>Glucides</td><td>${g(q.c)}</td></tr><tr><td>Lipides</td><td>${g(q.f)}</td></tr><tr><td>Protéines</td><td>${g(q.p)}</td></tr></table></div>`;
-    return (T.length > 1 ? card('Ajouté à ton objectif', repCost(T)) : '') + T.map(x => card(cap(x.lab || x.n) + (x.did ? '' : ' prévue') + (x.at ? ' · ' + tfr(x.at) : ''), repCost([x]), x.mix.n)).join(''); }});
+    const T = repDay(k).T, card = (h, L) => `<div class="sec-label">${esc(h)}</div>${repBy(L)}`;
+    return (T.length > 1 ? card('Ajouté à ton objectif', T) : '') + T.map(x => card(cap(x.lab || x.n) + (x.did ? '' : ' prévue') + (x.at ? ' · ' + tfr(x.at) : ''), [x])).join(''); }});
 }
 document.addEventListener('click', e => { const b = e.target.closest?.('[data-rpout]'); if (b) repOutPane(b.dataset.rpout); });
 const repSum = L => L.reduce((t, x) => ({kcal: t.kcal + +x.kcal, p: t.p + +x.p, c: t.c + +x.c, f: t.f + +x.f}), {kcal: 0, p: 0, c: 0, f: 0});

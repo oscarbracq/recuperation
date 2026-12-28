@@ -387,7 +387,7 @@ const XNEWS = [
   ['Préparer ta course', 'Semaine par semaine, jusqu\'au jour J.', 'data-xo="prp"'],
   ['Équipement', 'Tes chaussures et tes vélos. L\'usure se compte toute seule.', 'data-eqpall'],
   ['Filmer, bloc par bloc', 'Où poser ton téléphone. Filme ou importe pendant la séance.', 'data-xadd="run"'],
-  ['3 filières et 2 batteries', 'Ce que ta séance a vidé, et quand c\'est rechargé.', 'data-metric="effort"'],
+  ['Tes 4 batteries', 'Influx nerveux, alactique, lactique, aérobie : ce que ta journée demande, et ce que tu as.', 'data-metric="effort"'],
   ['Ton objectif avance', 'Tes séances ajoutent des calories. Ce que tu as mangé ne bouge plus.', ''],
   ['Des mots clairs en sprint', 'Compris tout de suite. Touche un mot pour mettre le tien.', ''],
   ['Un bloc retiré par erreur', 'Un bouton le remet dans ta séance.', ''],
