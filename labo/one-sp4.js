@@ -7,7 +7,8 @@
    · Seulement ce qui ressemble à sa course : départs et lancés courts, à fond. Jamais en côte, en résistance, à 75 %, ni au-delà de 70 m.
    · Dans les 3 semaines avant une course, 3 jours au moins entre deux fois (course comprise).
    · La dernière séance rapide avant une course : toujours.
-   · Par paliers : les accélérations de l'échauffement, puis 2 courses, puis 4, puis toutes (300 m au plus). Une seule paire à changer.
+   · Par paliers : les accélérations de l'échauffement, puis un bloc, puis 4 courses au moins, puis toutes (300 m au plus). Toujours des
+     blocs entiers (v244) : « tu vas pas faire 2 et après tu les enlèves ». Ce qu'il choisit sur un bloc passe devant (shpGet).
    · Un palier « dur à tenir » se refait. Tibia, pied, mollet ou Achille à 3/10 : pointes normales ce jour-là.
    Ce qui est écrit dans la séance (shoe) passe avant la règle.
    Gardé avec la séance : cb = les premières courses du bloc avec elles (shoe 'carbon' = tout le bloc) ; sp4 = 0 pas mises, 1 dures à
@@ -71,27 +72,27 @@ function sp4Of(p, k) {
   if (I.some(it => it.shoe === 'carbon' && motMain(it))) o.w = 1, I.forEach((it, i) => { if (it.shoe === 'carbon' && motMain(it)) o.by[i] = sp4N(it); });
   else if (d?.hurt) o.hurt = d.hurt;
   else if (d) {
-    let left = d.n === 1 && prog ? 0 : d.n <= 2 ? 2 : d.n === 3 ? 4 : 99, m = 0;
-    I.forEach((it, i) => { if (!sp4Fast(it)) return; for (let j = sp4N(it); j > 0 && left > 0 && m + sp4M(it) <= SP4_MAX; j--) { o.by[i]++; left--; m += sp4M(it); } });
+    let left = d.n === 1 && prog ? 0 : d.n <= 2 ? 1 : d.n === 3 ? 4 : 99, m = 0;
+    I.forEach((it, i) => { const n = sp4N(it), x = n * sp4M(it); if (left > 0 && sp4Fast(it) && m + x <= SP4_MAX && (d.n > 2 || n <= 6)) { o.by[i] = n; left -= n; m += x; } });
     if (d.n === 1) o.warm = prog;
   }
+  if (typeof shpGet === 'function') shpGet(p, k || Object.keys(D).sort().find(x => D[x].id === id) || TODAY).forEach((c, i) => { if (c) o.by[i] = c[0] === 'carbon' ? sp4N(I[i]) : 0; });
   I.forEach((it, i) => { if (o.by[i] || sp4Fast(it)) o.tot += sp4N(it); }); o.n = o.by.reduce((a, b) => a + b, 0);
   // Mises dès les accélérations quand le premier vrai bloc se court avec : une seule fois à changer de chaussures.
   if (o.n && prog && o.by[I.findIndex(it => motMain(it) && motType(it) !== 'tech')]) o.warm = true;
   o.on = o.n > 0 || o.warm; return o;
 }
-function sp4Txt(o) { const n = raceShoe(); return !o.on ? '' : !o.n ? `${n} à l'échauffement` : o.n < o.tot && !o.w ? `${n} · ${o.n} ${o.n > 1 ? 'premières' : 'première'}` : n; }
 
 /* ---------- à l'écran ---------- */
 function sp4T(on) { return on ? `<i class="sp4t">${esc(raceShoe())}</i>` : ''; }
 // Le bloc entier, ou « 2 en » + le nom de la paire.
 function sp4B(n, tot) { return !n ? '' : `<i class="sp4t">${n < tot ? `${n} en ${esc(raceShoe())}` : esc(raceShoe())}</i>`; }
-// La pastille en haut d'une séance : un toucher ouvre le plan de ses pointes de course.
-function sp4Chip(o) { return o.on ? `<button type="button" class="chiptag sp4c" data-sp4>${esc(sp4Txt(o))}</button>` : o.hurt ? `<button type="button" class="chiptag sp4c no" data-sp4>Pointes normales · ${esc(o.hurt.z.toLowerCase())} ${fx(o.hurt.v, 0)}/10</button>` : ''; }
+// Le bas de la jambe fait mal : dit en haut de la séance. Un toucher ouvre le plan de ses pointes de course.
+function sp4Chip(o) { return !o.on && o.hurt ? `<button type="button" class="chiptag sp4c no" data-sp4>Pointes normales · ${esc(o.hurt.z.toLowerCase())} ${fx(o.hurt.v, 0)}/10</button>` : ''; }
 
 /* ---------- pendant la séance ---------- */
 function sp4Start(p) {
-  const L = S.live; if (!L || L.kind !== 'track') return; const o = sp4Of(p, L.date); if (!o.on) return; L.sp4 = {w: o.warm ? 1 : 0};
+  const L = S.live; if (!L || L.kind !== 'track') return; shpStart(p, L); const o = sp4Of(p, L.date); if (!o.on) return; L.sp4 = {w: o.warm ? 1 : 0};
   L.items.forEach((it, i) => { const n = o.by[i]; if (!n || !it.reps || !it.p) return; if (n >= it.reps.length) it.p.shoe = 'carbon'; else { it.p.shoe = 'spikes'; it.p.cb = n; } });
 }
 function sp4Run(it, j) { return it.p?.shoe === 'carbon' || j < (+it.p?.cb || 0); }
@@ -129,7 +130,7 @@ function sp4CmpH() {
 function sp4Body() {
   const {days, races, done} = sp4Plan(), from = addDays(TODAY, -28), W = done.filter(x => x.k >= from), R = [], sp = shoeNm('spikes');
   for (const x of W) R.push({k: x.k, off: 1, t: x.race ? crsOn(x.k)?.n || 'Course' : x.n, s: x.race ? `Courue en ${raceShoe()}` : (SP4_FEEL.find(f => f[0] === x.f) || [0, 'Mises'])[1]});
-  for (const [k, d] of Object.entries(days)) { const p = planForK(k, 'track'); if (!p) continue; const o = sp4Of(sesOf(p), k); R.push({k, id: p.id, t: o.hurt ? 'Pointes normales' : !o.n ? 'À l\'échauffement seulement' : o.n < o.tot ? `Les ${o.n} premières courses` : o.tot > 1 ? `Les ${o.tot} courses` : 'Ta course', s: o.hurt ? `${cap(o.hurt.z)} à ${fx(o.hurt.v, 0)}/10` : sp4Nm(p.name)}); }
+  for (const [k, d] of Object.entries(days)) { const p = planForK(k, 'track'); if (!p) continue; const o = sp4Of(sesOf(p), k); R.push({k, id: p.id, t: o.hurt ? 'Pointes normales' : !o.n ? 'À l\'échauffement seulement' : o.n < o.tot ? sesOf(p).items.filter((it, i) => o.by[i]).map(motLbl).join(' et ') : o.tot > 1 ? `Les ${o.tot} courses` : 'Ta course', s: o.hurt ? `${cap(o.hurt.z)} à ${fx(o.hurt.v, 0)}/10` : sp4Nm(p.name)}); }
   const end = Object.keys(days).sort().at(-1) || '', nx = races.find(r => r.d >= TODAY); for (const r of races) if (r.d >= TODAY && (r === nx || r.d <= addDays(end || TODAY, 6))) R.push({k: r.d, go: 1, t: r.no ? 'Ta course' : r.n, s: r.no ? 'Ajoute sa date' : r.add ? 'Écrite par ton coach : ajoute-la' : `En ${raceShoe()}`, add: r.no || r.add, no: r.no, d: r.d});
   R.sort((a, b) => a.k.localeCompare(b.k) || (a.go || 0) - (b.go || 0));
   const row = x => `<li class="${x.off ? 'off' : ''}${x.go ? ' go' : ''}"><time>${x.no ? '' : esc(fmtShort(x.k).replace(/^\S+\s+(?=\d)/, ''))}</time><div${x.id ? ` data-tplanv="${esc(x.id)}" role="button" tabindex="0"` : ''}><b>${esc(x.t)}</b><p>${esc(x.s)}</p>${x.add ? '<span class="crsb"><button type="button" class="chip" data-sp4crs>Mes courses</button></span>' : ''}</div></li>`;
@@ -145,7 +146,7 @@ function sp4Pane() { const g = eqpOf('carbon'); if (g) { eqpOpen(g.id); return; 
 
 /* ---------- pour les coachs (sprint, muscu, point du dimanche) ---------- */
 function sp4Coach() {
-  if (!raceOn()) return 'Pas de pointes de course en ce moment.'; const {days, done} = sp4Plan(), W = done.filter(x => x.k >= addDays(TODAY, -28)), T = ['l\'échauffement', '2 premières courses', '4 premières courses', 'toutes les courses rapides'];
+  if (!raceOn()) return 'Pas de pointes de course en ce moment.'; const {days, done} = sp4Plan(), W = done.filter(x => x.k >= addDays(TODAY, -28)), T = ['l\'échauffement', 'un bloc rapide entier', 'des blocs entiers, 4 courses au moins', 'toutes les courses rapides'];
   return `Pointes de course (${eqpOf('carbon')?.n || 'pointes carbone'}${racePlate() ? ', plaque carbone' : ', sans plaque'}) : ${W.length ? `portées ${W.length} fois en 28 jours (${W.map(x => `${x.k} ${x.race ? 'course' : (SP4_FEEL.find(f => f[0] === x.f) || [0, 'sans avis'])[1].toLowerCase()}`).join(', ')})` : 'pas portées depuis 28 jours'}. L'appli les place seule : ${Object.entries(days).filter(([, d]) => d.n).map(([k, d]) => `${k} ${T[d.n - 1]}`).join(', ') || 'aucune séance prévue avec'}.`;
 }
 // Pour la muscu : seulement les soirs où il court avec.

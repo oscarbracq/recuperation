@@ -29,6 +29,8 @@ const TNR_IDB = (() => {
      autre appareil est fusionnée : on garde les deux changements (merge3, v210).
    · Sans réseau, rien n'est perdu : l'envoi repart tout seul au retour du réseau, même si l'appli a été fermée entre-temps.
    · À l'ouverture, une seule petite demande : ce qui a changé depuis la dernière fois. Tout est relu en entier une fois par jour. */
+// Une demande qui ne répond jamais (téléphone endormi au milieu, réseau à moitié là) est abandonnée : la suivante peut partir.
+const recupVite = (p, ms) => { let t; return Promise.race([p, new Promise((_, non) => { t = setTimeout(() => non(new TypeError('network: trop long')), ms); })]).finally(() => clearTimeout(t)); };
 function makeSupabaseDb(SB, signed) {
   const PEND = 'tnr-pend:', DAY = 20 * 3600e3, ms = () => performance.now(), sleep = t => new Promise(r => setTimeout(r, t));
   const cache = {}, readAt = {}, fullAt = {}, D = {}, listeners = new Set();
@@ -52,7 +54,7 @@ function makeSupabaseDb(SB, signed) {
   // Rien n'est lu ni écrit sans être connecté : sans session, le serveur répond « vide », et l'appli croirait avoir tout perdu.
   async function authed() {
     if (navigator.onLine === false) throw new Error('hors connexion');
-    await signed; const {data: {session}, error} = await SB.auth.getSession(); if (!session) throw error || new Error('pas de session');
+    await signed; const {data: {session}, error} = await recupVite(SB.auth.getSession(), 12000); if (!session) throw error || new Error('pas de session');
   }
 
   /* ----- la copie sur l'appareil ----- */
@@ -124,7 +126,7 @@ function makeSupabaseDb(SB, signed) {
     listeners.forEach(l => { if (kept.includes(l.col) && !l.shown) { give(l, metaOf({fromCache: true})); l.shown = true; } });
     const rest = L.filter(c => !cache[c]); if (!rest.length) openedOk();
     await Promise.all([
-      kept.length ? news(kept).then(ch => fresh(kept, ch), e => failed(kept, e)) : null,
+      kept.length ? news(kept).then(ch => fresh(kept, ch), e => { failed(kept, e); setTimeout(again, 3000); }) : null,
       ...rest.map(c => loadAll(c).then(ids => fresh([c], {[c]: ids}), e => failed([c], e)))]);
     openedOk(); sendAll(); TNR_IDB.tidy();
     // Une fois par jour, au calme : tout relire, au cas où un changement n'aurait pas été daté.
@@ -138,7 +140,9 @@ function makeSupabaseDb(SB, signed) {
     // Une collection jamais lue (première ouverture sans réseau) : on la lit maintenant.
     const miss = [...new Set([...listeners].filter(l => !cache[l.col]).map(l => l.col))]; await Promise.all(miss.map(c => loadAll(c).then(ids => fresh([c], {[c]: ids}))));
   })();
-  const again = () => { refresh().catch(() => {}); sendAll(); };
+  // Un essai raté repart tout seul, de moins en moins souvent, tant que l'appli est à l'écran.
+  let rate = 0, encore = 0;
+  const again = () => { clearTimeout(encore); refresh().then(() => { rate = 0; }, () => { if (!document.hidden && navigator.onLine !== false) encore = setTimeout(again, Math.min(60000, 3000 * 2 ** Math.min(5, rate++))); }); sendAll(); };
   document.addEventListener('visibilitychange', () => { if (document.hidden) { hiddenAt = Date.now(); flush(); } else if (hiddenAt && Date.now() - hiddenAt > 15000) again(); });
   addEventListener('online', again);
 
@@ -216,8 +220,14 @@ function makeSupabaseDb(SB, signed) {
 
 // Sign-in with e-mail + password (the mail link stays as a fallback for the very first time).
 // Once signed in without a password, the app asks once to choose one, so another browser can sign in too.
+// v244 · La connexion se garde avec un verrou partagé entre les pages de l'appli. Une page endormie par le téléphone pouvait le tenir pour
+// toujours, et la page neuve attendait ses données sans fin. Après 4 s, elle s'en passe.
+async function recupVerrou(nom, _attente, fn) {
+  if (!navigator.locks?.request || typeof AbortSignal === 'undefined' || !AbortSignal.timeout) return fn();
+  let parti = false; try { return await navigator.locks.request(nom, {signal: AbortSignal.timeout(4000)}, () => { parti = true; return fn(); }); } catch (e) { if (parti) throw e; return fn(); }
+}
 async function recupGetDb() {
-  const SB = window.supabase.createClient(RECUP_SUPABASE.url, RECUP_SUPABASE.key, {auth: {persistSession: true, detectSessionInUrl: true}});
+  const SB = window.supabase.createClient(RECUP_SUPABASE.url, RECUP_SUPABASE.key, {auth: {persistSession: true, detectSessionInUrl: true, lock: recupVerrou}});
   // v237 · Déjà connecté sur cet appareil : l'appli s'ouvre tout de suite avec la copie gardée, la connexion se vérifie derrière.
   // Avant, sans réseau (au sous-sol d'une salle), elle attendait puis montrait la page de connexion.
   let known = false; try { known = !!JSON.parse(localStorage.getItem('sb-' + new URL(RECUP_SUPABASE.url).hostname.split('.')[0] + '-auth-token') || 'null')?.refresh_token; } catch (e) { /* rien de gardé */ }
@@ -244,7 +254,7 @@ async function recupGetDb() {
   });
   const signed = (async () => {
     for (;;) {
-      const {data: {session}, error} = await SB.auth.getSession();
+      const {data: {session}, error} = await (known ? recupVite(SB.auth.getSession(), 12000).catch(e => ({data: {session: null}, error: {name: 'AuthRetryableFetchError', message: e.message}})) : SB.auth.getSession());
       if (session) return session;
       // Pas de réseau : ce n'est pas une déconnexion. On attend qu'il revienne.
       if (known && (navigator.onLine === false || error?.name === 'AuthRetryableFetchError')) { await new Promise(r => { const t = setTimeout(r, 15000); addEventListener('online', () => { clearTimeout(t); r(); }, {once: true}); }); continue; }

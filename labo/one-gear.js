@@ -20,7 +20,7 @@ var EQPC = null, EQPE = null, SHX = 'live';
 var EQP_T = {race: 'Pointes carbone', spikes: 'Pointes normales', frac: 'Running de fractionné', easy: 'Running de footing', bike: 'Vélo', other: 'Autre'};
 var EQP_CODE = {race: 'carbon', spikes: 'spikes', frac: 'run', easy: 'run'};
 var EQP_MAX = {frac: 800, easy: 800};
-var EQP_BASE = {carbon: 'Pointes carbone', spikes: 'Pointes normales', run: 'Running', socks: 'Chaussettes', bare: 'Pieds nus'};
+var EQP_BASE = {carbon: 'Pointes carbone', spikes: 'Pointes normales', run: 'Running', socks: 'Pieds nus', bare: 'Pieds nus'};
 function eqpAll() { const L = typeof S !== 'undefined' && S.app?.gear; return Array.isArray(L) ? L.filter(g => g && g.id && g.n) : []; }
 function eqpOn(g, k = TODAY) { return (!g.from || g.from <= k) && (!g.end || g.end > k); }
 // Depuis quand c'est sa paire du moment, vu de ce jour-là ('' : jamais).
@@ -46,7 +46,7 @@ function raceOn(k = TODAY) { return !eqpAll().length || !!eqpOf('carbon', k); }
 function racePlate(k = TODAY) { const g = eqpOf('carbon', k); return g ? g.c !== 0 : true; }
 // Le jour où il a eu cette paire : ses paliers repartent de là.
 function raceFrom() { return eqpOf('carbon')?.from || ''; }
-function shoeTxt(v, gid) { return v === 'bare' ? 'pieds nus' : v === 'socks' ? 'en chaussettes' : EQP_BASE[v] ? 'en ' + (eqpOf(v, TODAY, gid) ? shoeNm(v, TODAY, gid) : EQP_BASE[v].toLowerCase()) : ''; }
+function shoeTxt(v, gid) { return v === 'bare' || v === 'socks' ? 'pieds nus' : EQP_BASE[v] ? 'en ' + (eqpOf(v, TODAY, gid) ? shoeNm(v, TODAY, gid) : EQP_BASE[v].toLowerCase()) : ''; }
 
 /* ---------- ses vélos ---------- */
 // Les sorties d'un jour, vues par la montre : les vraies sorties, les trajets, et le reste du total du jour (petits trajets sans détail).
@@ -217,10 +217,11 @@ function rideLine(r) {
 // Un jour compté avec la mauvaise paire : on dit laquelle c'était.
 function eqpDay(k) { const L = eqpSort(eqpAll().filter(g => EQP_CODE[g.t] && eqpOn(g, k))), now = S.app?.gearday?.[k] || eqpOf('run', k)?.id; openPane({title: cap(fmtShort(k)), key: 'eqd' + k, render: () => `<div class="eqp"><p class="crsask">Tes kilomètres de ce jour, sans les courses déjà notées avec tes pointes : avec quelle paire ?</p><div class="eql">${L.map(g => `<button type="button" class="eqr" data-eqdset="${k}|${esc(g.id)}" aria-pressed="${g.id === now}"><i class="eqi">${eqpIc(g.t)}</i><span><b>${esc(g.n)}</b><small>${esc(EQP_T[g.t])}</small></span>${g.id === now ? `<em>${TICK}</em>` : ''}</button>`).join('')}</div></div>`}); }
 
-/* ---------- les chaussures de la séance : une seule ligne, en haut ---------- */
-// Les choix : ses paires, puis chaussettes et pieds nus. [code, nom, paire]
+/* ---------- les chaussures de la séance : un petit menu sur chaque bloc (v244), les paires utilisées en haut ----------
+   Dans une séance prévue, son choix est gardé dans SES données (settings/app.shp[jour|séance]), jamais dans la séance du coach. */
+// Les choix : ses paires, puis pieds nus (chaussettes : pareil). [code, nom, paire]
 function shoeOpts(k = TODAY) {
-  const A = eqpSort(eqpAll().filter(g => EQP_CODE[g.t] && eqpOn(g, k))), P = ['socks', 'bare'].map(c => [c, EQP_BASE[c], '']);
+  const A = eqpSort(eqpAll().filter(g => EQP_CODE[g.t] && eqpOn(g, k))), P = [['bare', EQP_BASE.bare, '']];
   return [...(A.length ? A.map(g => [EQP_CODE[g.t], eqpS(g), g.id]) : ['carbon', 'spikes', 'run'].map(c => [c, EQP_BASE[c], ''])), ...P];
 }
 function shoeRuns(it) { return !!it && !it.test && it.ex !== 'warmup' && (Array.isArray(it.reps) || (!it.sets && exOf(it.ex).t === 'track')); }
@@ -230,7 +231,7 @@ function shoeInit(L) {
     p.shoe = shoeDefault(it); const gid = it.tg?.shoe ? it.tg.gid : exHistory(it.ex).find(x => x.it?.shoe === p.shoe)?.it.gid, g = gid && eqpAll().find(q => q.id === gid && eqpOn(q)); if (g && eqpOf(p.shoe)?.id !== gid) p.gid = gid; }
 }
 function shoeCtx() { return SHX === 'live' ? S.live ? {live: 1, k: S.live.date, I: S.live.items, of: it => it.p || {}} : null : typeof ED !== 'undefined' && ED ? {live: 0, k: ED.date || TODAY, I: ED.items, of: it => it} : null; }
-function shoeIs(p, o, k) { return p.shoe === o[0] && (!o[2] || eqpOf(p.shoe, k, p.gid)?.id === o[2]); }
+function shoeIs(p, o, k) { return (p.shoe === 'socks' ? 'bare' : p.shoe) === o[0] && (!o[2] || eqpOf(p.shoe, k, p.gid)?.id === o[2]); }
 function shoeN(it) { return Array.isArray(it.reps) ? it.reps.length : sp4N(it); }
 // « Rival · SP4 sur 2 courses » : la paire principale, puis les autres.
 function shoeSum(C) {
@@ -240,11 +241,6 @@ function shoeSum(C) {
   return [L[0][0], ...L.slice(1).map(([n, c]) => `${n} sur ${c} course${c > 1 ? 's' : ''}`), ...(w ? [`${raceShoe(C.k)} à l'échauffement`] : []), ...(auto ? ['le reste tout seul'] : [])].join(' · ');
 }
 function shoeLine(x) { const was = SHX; SHX = x; const C = shoeCtx(); if (C?.live) shoeInit(S.live); const t = C && C.I.some(shoeRuns) ? shoeSum(C) : ''; SHX = was; return t ? `<button type="button" class="shl" data-shoes="${x}"><i class="eqi">${eqpIc('spikes', 20)}</i><span><small>Chaussures</small><b>${esc(t)}</b></span>${ICON.chev}</button>` : ''; }
-// Sur un bloc : la paire, seulement quand la séance en change.
-function shoeTag(it) {
-  const L = S.live; if (!L || !shoeRuns(it) || !it.p?.shoe) return ''; const nm = x => { const p = x.p || {}, n = shoeN(x), cb = p.shoe === 'carbon' ? 0 : Math.min(n, +p.cb || 0), a = shoeNm(p.shoe, L.date, p.gid); return cb ? `${raceShoe(L.date)}, puis ${a}` : a; };
-  return new Set(L.items.filter(shoeRuns).map(nm)).size > 1 ? `<button type="button" class="shtag" data-shoes="live">${esc(nm(it))}</button>` : '';
-}
 function shoeBlk(it) { const s = it.seq?.length ? it.seq : null, n = Array.isArray(it.reps) ? it.reps.length : s ? Math.max(1, +it.blocks || 1) : +it.reps || 1, d = s ? s.join(', ') : Array.isArray(it.reps) ? it.reps[0]?.dist : it.dist; return `${exOf(it.ex).n.replace(/\s*\([^)]*\)/, '')}${d ? ` · ${n} × ${d} m` : ''}`; }
 // Ce que la séance ajoute à chaque paire, en mètres (les courses cochées, sinon celles qui sont prévues).
 function shoeAdd(C) {
@@ -275,3 +271,36 @@ document.addEventListener('click', e => {
 });
 // Gardé avec la séance : le genre de la paire qui a le plus couru.
 function shoeSes(items) { const N = {}; for (const it of items || []) (it.reps || []).forEach((r, j) => { const c = eqpCode({}, it, j); if (c) N[c] = (N[c] || 0) + (+r.dist || 0); }); return {carbon: 'Pointes carbone', spikes: 'Pointes', run: 'Running fractionné'}[Object.entries(N).sort((a, b) => b[1] - a[1])[0]?.[0]] || null; }
+/* ---------- le menu d'un bloc ---------- */
+// Un bloc se reconnaît à sa course, pas à sa place : une version allégée garde le choix.
+function shpSig(I, i) { const f = it => `${it.ex}|${(it.seq || [+it.dist || 0]).join('+')}|${it.start || ''}`, s = f(I[i]); return s + '|' + I.slice(0, i).filter(x => f(x) === s).length; }
+// Ses choix pour cette séance, ce jour-là : [genre, paire] ou null, bloc par bloc.
+function shpGet(p, k) { const I = p?.items || [], M = S.app?.shp?.[k + '|' + (p?.src?.id || p?.id)]; return I.map((it, i) => M && shoeRuns(it) && M[shpSig(I, i)] || null); }
+// La paire de chaque bloc d'une séance prévue : son choix, sinon la règle des pointes de course, sinon la séance, sinon la dernière portée.
+function shoePlan(p, k, o) {
+  const I = p?.items || [], C = shpGet(p, k); o = o || sp4Of(p, k);
+  return I.map((it, i) => { if (!shoeRuns(it)) return null; if (C[i]) return {c: C[i][0], g: C[i][1] || ''}; if (o.by[i]) return {c: 'carbon', g: ''}; const x = {ex: it.ex, tg: it.shoe === 'carbon' ? {...it, shoe: ''} : it, reps: (it.seq || [it.dist]).map(d => ({dist: d}))}, c = shoeDefault(x), h = it.shoe ? it.gid : exHistory(it.ex).find(y => y.it?.shoe === c)?.it.gid, g = h && eqpAll().find(q => q.id === h && eqpOn(q, k)); return {c: c === 'socks' ? 'bare' : c, g: g ? h : ''}; });
+}
+function shpStart(p, L) { shpGet(p, L.date).forEach((c, i) => { const it = L.items[i]; if (!c || !it?.reps || !it.p) return; it.p.shoe = c[0]; if (c[1]) it.p.gid = c[1]; }); }
+var SHP_FOOT = '<path d="M9 4.500c3.500-1.500 7 .500 7 4.500 0 3-1.500 4-1.500 6.500 0 2.800-1.500 5-4 5S7 18.500 7.500 15.500c.300-2-1-3.500-1-6 0-2 .800-4.200 2.500-5z"/>';
+function shoeSel(c, gid, k, a) {
+  const O = shoeOpts(k), g = eqpOf(c, k, gid)?.id || '', on = O.findIndex(o => o[0] === c && (!o[2] || o[2] === g)), ic = c === 'bare' || c === 'socks' ? `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.600" stroke-linejoin="round" aria-hidden="true">${SHP_FOOT}</svg>` : eqpIc({carbon: 'race', spikes: 'spikes'}[c] || 'run', 18);
+  return `<label class="shsel${c === 'carbon' ? ' car' : ''}">${ic}<select data-shb="${esc(a)}" aria-label="Chaussures de ce bloc">${on < 0 ? `<option selected disabled>${esc(shoeNm(c, k, gid) || 'Chaussures')}</option>` : ''}${O.map((o, i) => `<option value="${o[0]}|${esc(o[2])}"${i === on ? ' selected' : ''}>${esc(o[1])}</option>`).join('')}</select><svg class="shc" viewBox="0 0 12 12" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2.500 4.500 3.500 3.500 3.500-3.500"/></svg></label>`;
+}
+// Sur un bloc : dans une séance prévue, puis pendant la séance.
+function shoeBlkP(p, i, x, k) { return x ? shoeSel(x.c, x.g, k, `v~${k}~${p.src?.id || p.id}~${shpSig(p.items, i)}`) : ''; }
+function shoeTag(it) { const L = S.live; if (!L || !shoeRuns(it)) return ''; shoeInit(L); const p = it.p || {}, cb = +p.cb || 0; return shoeSel(cb && cb >= (it.reps || []).length ? 'carbon' : p.shoe, p.gid, L.date, 'l~' + L.items.indexOf(it)); }
+// En haut : les paires de la séance, la paire de course d'abord. Où et quand : c'est écrit sur les blocs.
+function shoeTopH(N) { const r = raceShoe(), A = [...new Set(N.filter(Boolean))].sort((a, b) => (b === r) - (a === r)); return A.length ? `<button type="button" class="chiptag sp4c" ${A[0] === r ? 'data-sp4' : 'data-eqpall'}>${esc(A.join(' · '))}</button>` : ''; }
+function shoeTop(p, k, o) { return shoeTopH([o.on ? raceShoe(k) : '', ...shoePlan(p, k, o).map(x => x && shoeNm(x.c, k, x.g))]) + sp4Chip(o); }
+function shoeTopL() { const L = S.live; if (!L) return ''; shoeInit(L); return shoeTopH([L.sp4?.w ? raceShoe(L.date) : '', ...L.items.filter(shoeRuns).flatMap(it => [+it.p?.cb ? raceShoe(L.date) : '', shoeNm(it.p?.shoe, L.date, it.p?.gid)])]); }
+document.addEventListener('change', e => {
+  const b = e.target.closest?.('[data-shb]'); if (!b) return; const [w, k, id, sig] = b.dataset.shb.split('~'), [c, g0] = b.value.split('|'), g = g0 && eqpOf(c, w === 'l' ? S.live?.date : k)?.id !== g0 ? g0 : '', put = it => { const p = it.p ||= runP(it.tg || {ex: it.ex}); delete p.cb; delete p.gid; p.shoe = c; if (g) p.gid = g; };
+  if (w === 'l') { const it = S.live?.items[+k]; if (!it) return; put(it); saveLive(); }
+  else {
+    const old = addDays(TODAY, -7), M = Object.fromEntries(Object.entries(S.app?.shp || {}).filter(([x]) => x.slice(0, 10) >= old)), key = k + '|' + id; M[key] = {...(M[key] || {}), [sig]: g ? [c, g] : [c]};
+    S.app = {...(S.app || {}), shp: M}; dbSet('settings/app', {...S.app, updatedAt: new Date().toISOString()}).catch(() => {});
+    const L = S.live; if (L?.plan === id && L.date === k) { const I = L.items.map(it => ({...(it.tg || {}), ex: it.ex})), i = I.findIndex((_, j) => shpSig(I, j) === sig); if (i > -1 && L.items[i].reps) { put(L.items[i]); saveLive(); } }
+  }
+  SP4C = null; EQPC = null; try { oneHap(6); } catch (er) {} const s = $('#pane-scroll'), y = s?.scrollTop; paneRender(); if (y != null && s) s.scrollTop = y; renderMod(true);
+});

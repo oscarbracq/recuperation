@@ -12,6 +12,7 @@ put: (k, v) => open().then(db => { db.transaction('c', 'readwrite').objectStore(
 tidy: () => open().then(db => { const s = db.transaction('c', 'readwrite').objectStore('c'), q = s.getAllKeys(); q.onsuccess = () => q.result.forEach(k => { if (String(k).startsWith('v1/')) s.delete(k); }); }).catch(() => {})
 };
 })();
+const recupVite = (p, ms) => { let t; return Promise.race([p, new Promise((_, non) => { t = setTimeout(() => non(new TypeError('network: trop long')), ms); })]).finally(() => clearTimeout(t)); };
 function makeSupabaseDb(SB, signed) {
 const PEND = 'tnr-pend:', DAY = 20 * 3600e3, ms = () => performance.now(), sleep = t => new Promise(r => setTimeout(r, t));
 const cache = {}, readAt = {}, fullAt = {}, D = {}, listeners = new Set();
@@ -33,7 +34,7 @@ return out;
 }
 async function authed() {
 if (navigator.onLine === false) throw new Error('hors connexion');
-await signed; const {data: {session}, error} = await SB.auth.getSession(); if (!session) throw error || new Error('pas de session');
+await signed; const {data: {session}, error} = await recupVite(SB.auth.getSession(), 12000); if (!session) throw error || new Error('pas de session');
 }
 const saveT = {};
 const store = col => { clearTimeout(saveT[col]); delete saveT[col]; if (!cache[col] || !fullAt[col]) return;
@@ -91,7 +92,7 @@ for (const k in D) { const [c2, id] = cut(k); if (c2 === c && D[k].has) m.set(id
 listeners.forEach(l => { if (kept.includes(l.col) && !l.shown) { give(l, metaOf({fromCache: true})); l.shown = true; } });
 const rest = L.filter(c => !cache[c]); if (!rest.length) openedOk();
 await Promise.all([
-kept.length ? news(kept).then(ch => fresh(kept, ch), e => failed(kept, e)) : null,
+kept.length ? news(kept).then(ch => fresh(kept, ch), e => { failed(kept, e); setTimeout(again, 3000); }) : null,
 ...rest.map(c => loadAll(c).then(ids => fresh([c], {[c]: ids}), e => failed([c], e)))]);
 openedOk(); sendAll(); TNR_IDB.tidy();
 setTimeout(async () => { for (const c of kept) if (Date.now() - (fullAt[c] || 0) > DAY) try { const ids = await loadAll(c); if (ids.size) notify(c, ids); await sleep(400); } catch (e) { return; } }, 12000);
@@ -101,7 +102,8 @@ const refresh = () => busy ||= (async () => { const L = Object.keys(cache).filte
 try { const ch = await news(L); fresh(L, ch); } finally { busy = null; }
 const miss = [...new Set([...listeners].filter(l => !cache[l.col]).map(l => l.col))]; await Promise.all(miss.map(c => loadAll(c).then(ids => fresh([c], {[c]: ids}))));
 })();
-const again = () => { refresh().catch(() => {}); sendAll(); };
+let rate = 0, encore = 0;
+const again = () => { clearTimeout(encore); refresh().then(() => { rate = 0; }, () => { if (!document.hidden && navigator.onLine !== false) encore = setTimeout(again, Math.min(60000, 3000 * 2 ** Math.min(5, rate++))); }); sendAll(); };
 document.addEventListener('visibilitychange', () => { if (document.hidden) { hiddenAt = Date.now(); flush(); } else if (hiddenAt && Date.now() - hiddenAt > 15000) again(); });
 addEventListener('online', again);
 const live = p => {
@@ -168,8 +170,12 @@ doc: path => { const [c, id] = cut(path); return docRef(c, id); },
 opened, refresh, waiting: () => waiting().length, sent: async () => { while (waiting().length) await sleep(60); }
 };
 }
+async function recupVerrou(nom, _attente, fn) {
+if (!navigator.locks?.request || typeof AbortSignal === 'undefined' || !AbortSignal.timeout) return fn();
+let parti = false; try { return await navigator.locks.request(nom, {signal: AbortSignal.timeout(4000)}, () => { parti = true; return fn(); }); } catch (e) { if (parti) throw e; return fn(); }
+}
 async function recupGetDb() {
-const SB = window.supabase.createClient(RECUP_SUPABASE.url, RECUP_SUPABASE.key, {auth: {persistSession: true, detectSessionInUrl: true}});
+const SB = window.supabase.createClient(RECUP_SUPABASE.url, RECUP_SUPABASE.key, {auth: {persistSession: true, detectSessionInUrl: true, lock: recupVerrou}});
 let known = false; try { known = !!JSON.parse(localStorage.getItem('sb-' + new URL(RECUP_SUPABASE.url).hostname.split('.')[0] + '-auth-token') || 'null')?.refresh_token; } catch (e) { }
 const login = () => new Promise(resolve => {
 const box = document.getElementById('login');
@@ -194,7 +200,7 @@ SB.auth.onAuthStateChange((_ev, s) => { if (s) { box.hidden = true; resolve(s); 
 });
 const signed = (async () => {
 for (;;) {
-const {data: {session}, error} = await SB.auth.getSession();
+const {data: {session}, error} = await (known ? recupVite(SB.auth.getSession(), 12000).catch(e => ({data: {session: null}, error: {name: 'AuthRetryableFetchError', message: e.message}})) : SB.auth.getSession());
 if (session) return session;
 if (known && (navigator.onLine === false || error?.name === 'AuthRetryableFetchError')) { await new Promise(r => { const t = setTimeout(r, 15000); addEventListener('online', () => { clearTimeout(t); r(); }, {once: true}); }); continue; }
 return login();

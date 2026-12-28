@@ -184,7 +184,3 @@ document.addEventListener('input', e => { const t = e.target;
   if (t.matches?.('[data-blnnotes]')) { moSave(t.dataset.blnnotes, {notes: t.value}); return; }
   if (t.matches?.('[data-blnin]')) { const r = moParse(t.value); if (!r) return; const m = t.dataset.blnin; moSave(m, {rev: r, at: new Date().toISOString()}, true); toast('Bilan du mois rangé'); const y = $('#pane-scroll')?.scrollTop; paneRender(); if (y != null) $('#pane-scroll').scrollTop = y; }
 });
-// Les notifications : vendredi soir → la page Bilan ; début du mois → le bilan du mois.
-function blnAuto(part) { const t = setInterval(() => { if (!S.app || window.TNR_SPLASH_ON || document.getElementById('splash')) return; clearInterval(t); blnOpen(part); }, 250); }
-navigator.serviceWorker?.addEventListener('message', e => { const o = e.data?.open || ''; if (/[?&]q=bilan/.test(o)) blnAuto(); else if (/[?&]q=mois/.test(o)) blnAuto('mois'); });
-{ const q = new URLSearchParams(location.search).get('q'); if (q === 'bilan' || q === 'mois') { history.replaceState(history.state, '', location.pathname); blnAuto(q === 'mois' ? 'mois' : ''); } }

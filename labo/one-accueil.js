@@ -201,7 +201,7 @@ function bsTodo(end, A, N, X, C) {
     else if (dH <= -7) add('R', 5, 'Deux jours faciles d\'abord', `VFC ${Math.round(A.hrv)} ms, ta normale est à ${Math.round(N.hrv)}`, 'hrv', '', 'met:hrv');
     else if (sd) add('R', 4.8, `Un ${new Date(sd[0] + 'T12:00').toLocaleDateString('fr-FR', {weekday: 'long'})} plus facile`, `Effort ${sd[1]} entre deux jours à fond`, 'eff', 'Après des sprints et des squats lourds, la force revient en 48 à 72 h (Thomas 2018).', 'met:effort');
     else if (A.b2b >= 2) add('R', 4.4, 'Un jour facile entre deux jours durs', `${A.hard} jours durs cette semaine, dont ${A.b2b + 1} collés`, 'eff', 'Après des sprints et des squats lourds, la force revient en 48 à 72 h (Thomas 2018).', 'met:effort');
-    else if (nv && nk && nv.pc < 85) add('R', 3, 'Rien à fond avant ' + (nk === TODAY ? 'ce soir' : bsDay(nk)), `Nerfs et muscles chargés à ${Math.round(nv.pc)} %`, 'eff', '', 'met:effort');
+    else if (nv && nk && nv.pc < 85) add('R', 3, 'Rien à fond avant ' + (nk === TODAY ? 'ce soir' : bsDay(nk)), `Influx nerveux à ${Math.round(nv.pc)} %`, 'eff', '', 'met:effort');
     else if (rec != null) add('R', 1, rec >= (nr || 0) + 5 ? 'Tu récupères bien, garde ça' : 'Ta récup suit', `Récup ${rec} %${nr != null ? `, ta normale est à ${nr} %` : ''}`, 'rec', ''); }
   return out.sort((a, b) => b.w - a.w);
 }

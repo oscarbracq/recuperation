@@ -21,11 +21,11 @@
     en: './@@EN@@',   // la table anglaise, chargée seulement quand on choisit l'anglais
     // Au retour dans l'appli (appelé par osFresh) : la nouvelle version prête s'ouvre, sinon on regarde s'il y en a une.
     fresh: function () {
-      if (document.hidden) return;
+      if (document.hidden || (typeof ouvAttend === 'function' && ouvAttend())) return;   // une notification vient d'être touchée : sa page d'abord
       // L'absence ne compte qu'une fois, au moment du retour : jamais de page rechargée pendant qu'on la regarde.
       var t = Date.now(), loin = parti && t - parti > 60000; parti = 0;
       (loin && libre() ? neuve() : Promise.resolve(false)).then(function (n) {
-        if (n && libre() && !touche(t)) { location.reload(); return; }
+        if (n && libre() && !touche(t) && !(typeof ouvAttend === 'function' && ouvAttend())) { location.reload(); return; }
         if (reg && Date.now() - vu > 600000) { vu = Date.now(); reg.update().catch(function () {}); }
       });
     },
