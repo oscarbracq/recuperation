@@ -176,13 +176,6 @@ function motsOf(p) { const R = motsRaw(p); return S.app?.mots ? R.map((w, i) => 
 // Le mot du bloc i, à toucher : ce qu'il veut dire, et d'autres au choix.
 const motHtml = (w, p, i) => { if (!w) return ''; const k = p ? `${motsRaw(p)[i]}|${motType(p.items[i])}` : '', h = `<span aria-hidden="true">«</span>${esc(w)}<span aria-hidden="true">»</span>`; return k ? `<button type="button" class="cmot" data-mot="${esc(k)}">${h}</button>` : `<div class="cmot">${h}</div>`; };
 const motLbl = it => { const s = it.seq || [+it.dist || 0], n = +it.blocks || +it.reps || 1; return `${n} × ${s.length > 1 ? '(' + s.join(' + ') + ')' : s[0]} m${it.start === 'fly' || it.ex === 'fly' ? ' lancés' : it.res || /^(bandres|sled)$/.test(it.ex) ? ' en résistance' : it.ex === 'hill' ? ' en côte' : ''}`; };
-// En haut de la séance : un mot par bloc, dans l'ordre où il court. À la place de l'ancienne phrase.
-cueCard = function (p) {
-  const W = motsOf(p), R = motsRaw(p), o = typeof sp4Of === 'function' ? sp4Of(p) : null, L = (p?.items || []).map((it, i) => [it, W[i], o ? sp4B(o.by[i], sp4N(it)) : '', `data-mot="${esc(R[i] + '|' + motType(it))}"`]).filter(x => x[1]); if (!L.length) return '';
-  if (L.length === 1) { const [, w, s, k] = L[0]; return `<button type="button" class="card cuec one" ${k}><span class="eyebrow">Le mot de la séance</span><b class="cuet">${esc(w)}</b>${motSay(w) ? `<small>${esc(motSay(w))}</small>` : ''}${s}</button>`; }
-  return `<div class="card cuec"><span class="eyebrow">Un mot par bloc</span><div class="motl">${L.map(([it, w, s, k]) => `<button type="button" ${k}><small>${esc(motLbl(it))}${s}</small><b>${esc(w)}</b></button>`).join('')}</div></div>`;
-};
-
 // La séance en cours, comme elle est à l'écran (exercices ajoutés, déplacés ou changés compris).
 const liveSes = () => {
   const L = S.live, p = L && planById(L.plan); if (!L) return null; const one = x => ({...(x.tg || {}), ex: x.ex}), items = (L.items || []).map(one), R = L.kind === 'track' ? L.removed || [] : [];

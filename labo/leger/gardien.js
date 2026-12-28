@@ -83,11 +83,18 @@ self.addEventListener('push', e => {
     icon: la('icon-192.png?v=tnr'), badge: la('notif-badge.png?v=1'), ...(d.image ? {image: la(d.image)} : {}),
     ...(d.action ? {actions: [{action: 'open', title: d.action}]} : {}), vibrate: [80, 40, 80], data: {url: d.url || './'}}));
 });
+// Une page endormie par le téléphone, ou bloquée, ne répond pas : on en ouvre alors une neuve. La demande est aussi rangée dans le téléphone :
+// si la page se recharge en revenant (nouveau jour, nouvelle version), elle la retrouve (labo/one-ouvre.js).
+const reveillee = w => new Promise(ok => { const c = new MessageChannel(), t = setTimeout(() => ok(false), 700); c.port1.onmessage = () => { clearTimeout(t); ok(true); }; try { w.postMessage({toc: 1}, [c.port2]); } catch (err) { clearTimeout(t); ok(false); } });
 self.addEventListener('notificationclick', e => {
   e.notification.close();
-  e.waitUntil(self.clients.matchAll({type: 'window', includeUncontrolled: true}).then(L => {
-    const w = L.find(c => c.url.startsWith(self.registration.scope));
-    if (w) { try { w.postMessage({open: e.notification.data?.url || './'}); } catch (err) { /* rien */ } return w.focus(); }
-    return self.clients.openWindow(e.notification.data?.url || './');
-  }));
+  const url = e.notification.data?.url || './', t = Date.now();
+  e.waitUntil((async () => {
+    try { await (await caches.open('tnr-ouvre')).put(abs('./demande.json'), new Response(JSON.stringify({u: url, t}))); } catch (err) { /* rien */ }
+    // Seulement l'appli : une autre page du même site (TNR Famille, essais) ne saurait pas quoi en faire.
+    const L = (await self.clients.matchAll({type: 'window', includeUncontrolled: true})).filter(c => { const u = new URL(c.url); return u.origin === location.origin && u.pathname.startsWith(ROOT) && ['', 'index.html'].includes(u.pathname.slice(ROOT.length)); });
+    const w = L.find(c => c.focused) || L.find(c => c.visibilityState === 'visible') || L[0];
+    if (w && await reveillee(w)) try { await w.focus(); w.postMessage({open: url, t}); return; } catch (err) { /* une neuve, alors */ }
+    return self.clients.openWindow(url);
+  })());
 });

@@ -7,21 +7,17 @@
    · Une séance changée REMPLACE celle du même jour et du même type, sous le même identifiant : jamais deux séances.
      L'ancienne reste dans la séance (« was ») : « Annuler » la remet.
    Rangé dans settings/training.point = [{at, date, bilan, ch: [{id, key, why…}]}], les 12 derniers. */
-const PD = {who: 'all', say: '', paste: '', res: null, err: '', no: new Set(), sent: false};
+const PD = {who: 'all', say: '', paste: '', res: null, err: '', no: new Set(), sent: false, dol: null};   // dol : le point fait pour une douleur (labo/one-quest.js)
 const PD_W = {gym: 'Muscu', track: 'Sprint'};
 const pdList = () => Array.isArray(S.tset?.point) ? S.tset.point : [];
 const pdLast = () => pdList()[0] || null;
 // Depuis le dernier point : 7 jours au moins, 28 au plus. Le tout premier : les 14 derniers jours.
 function pdFrom() { const l = pdLast(), a = l ? addDays(l.date, 1) : addDays(TODAY, -13), min = addDays(TODAY, -27), max = addDays(TODAY, -6); return a < min ? min : a > max ? max : a; }
 // La pastille : le dimanche, tant que le point du jour n'est pas fait.
-const pdDue = () => dow(TODAY) === 0 && !!S.tsetReady && pdLast()?.date !== TODAY;
+const pdDue = () => dow(TODAY) === 0 && !!S.tsetReady && !pdList().some(p => p.date === TODAY && !p.dol);
 // Le bouton : en haut de l'accueil, entre la roue et « + » (labo/one-haut.js).
 // Muscu par défaut ; Sprint s'il vient d'une page réglée sur Sprint. « Les deux » reste à un toucher.
 const pdSide = () => [...document.querySelectorAll('[data-tkind="track"][aria-pressed="true"]')].some(b => b.checkVisibility ? b.checkVisibility() && b.getBoundingClientRect().left >= 0 && b.getBoundingClientRect().left < innerWidth : false) ? 'track' : 'gym';
-// La notification du dimanche (./?q=point) ouvre directement la page.
-function pdAuto() { const t = setInterval(() => { if (!S.app || !S.tsetReady || window.TNR_SPLASH_ON || document.getElementById('splash')) return; clearInterval(t); if (S.sheet) closeSheet(); setTimeout(() => pointOpen('', 'gym'), 280); }, 250); }
-navigator.serviceWorker?.addEventListener('message', e => { if (/[?&]q=point/.test(e.data?.open || '')) pdAuto(); });
-if (new URLSearchParams(location.search).get('q') === 'point') { history.replaceState(history.state, '', location.pathname); pdAuto(); }
 
 /* ---------- ce qui part : toute la semaine, en texte ---------- */
 const pdN = (v, d = 0) => v == null || v === '' || Number.isNaN(+v) ? '-' : fx(+v, d);
@@ -137,6 +133,7 @@ const PD_FORM = `LA RÉPONSE
 - Rien à changer : "sessions":[].
 {"tnr":"point","date":"${'AAAA-MM-JJ'}","bilan":"une ou deux phrases courtes","sessions":[{"date":"AAAA-MM-JJ","kind":"gym","id":"…","why":"…","gym":"dmarcq","name":"…","title":"…","items":[{"ex":"hipthrust_m","sets":3,"reps":4,"pct":80,"rest":180,"tempo":[2,0,1,1],"note":"Explosif. Bassin haut, sans cambrer."}]},{"date":"AAAA-MM-JJ","kind":"track","id":"…","why":"…","items":[{"ex":"fly","seq":[30],"blocks":3,"start":"fly","run":20,"rest":360,"mot":"Frappe"}]}]}`;
 function pdText() {
+  if (PD.dol) return pdTextDol();
   const from = pdFrom(), s = (f, d = 'Pas de donnée.') => { try { return f() || d; } catch (e) { (window.__pdErr ||= []).push(String(e)); return d; } }, N = pdNext(), sk = PD.who === 'gym' ? 'le skill « prepa-physique »' : PD.who === 'track' ? 'le skill « coach-sprint »' : 'les skills « prepa-physique » et « coach-sprint »';
   return `Utilise ${sk} (préparateurs physiques d'Oscar, sprinteur 60 / 100 m et coach de musculation). C'est son POINT DU DIMANCHE : lis tout ce qui s'est passé, puis réadapte la suite de son plan${PD.who === 'gym' ? ', la musculation seulement' : PD.who === 'track' ? ', le sprint seulement' : ', musculation et sprint'}. Tout est dans ce texte : pas besoin d'autre chose.
 Nous sommes le ${pdDn(TODAY)}. Période relue : du ${from} au ${TODAY}.
@@ -314,7 +311,7 @@ function pdPlace(L) {
 }
 function pdParse(t) {
   PD.err = ''; PD.res = null; PD.no = new Set(); PD.undo = false; t = String(t || '').trim(); if (!t) return;
-  if (/^Utilise le/.test(t) && /POINT DU DIMANCHE/.test(t.slice(0, 400))) { PD.err = 'Ça, c\'est ta semaine, pas sa réponse. Copie la réponse de Claude, puis recolle ici.'; return; }
+  if (/^Utilise le/.test(t) && /POINT DU DIMANCHE|POINT POUR UNE DOULEUR/.test(t.slice(0, 500))) { PD.err = 'Ça, c\'est ta semaine, pas sa réponse. Copie la réponse de Claude, puis recolle ici.'; return; }
   const j = pdJson(t);
   if (!j) {
     if (j === null && /rien (?:à|a) (?:changer|adapter|modifier)/i.test(t)) { PD.res = {bilan: '', L: [], out: [], eq: 0}; return; }
@@ -341,8 +338,8 @@ async function pdApply() {
     ch.push({...c, id, ...(own ? {} : {old: ref}), ...(r.to !== r.key ? {to: r.to} : {}), ...(x.gymTo ? {g0} : {}), ...(docs[id]?.was ? {ed: true} : {})});
   }
   S.plans = {...(S.plans || {}), ...docs}; for (const [id, d] of Object.entries(docs)) await dbSet('plans/' + id, d);
-  const e = {at: now, date: TODAY, who: PD.who, bilan: R.bilan, ch};
-  PD.res = null; PD.paste = ''; PD.say = ''; PD.no = new Set(); PD.sent = false;
+  const e = {at: now, date: TODAY, who: PD.who, bilan: R.bilan, ch, pains: dolNow(), ...(PD.dol ? {dol: PD.dol.map(x => [x.z, x.v])} : {})};
+  PD.res = null; PD.dol = null; PD.paste = ''; PD.say = ''; PD.no = new Set(); PD.sent = false;
   await saveTset({dated, gymPlan: gp, point: [e, ...pdList()].slice(0, 12)});
   toast(ch.length ? `${ch.length} séance${ch.length > 1 ? 's' : ''} adaptée${ch.length > 1 ? 's' : ''}` : 'Point enregistré : rien ne bouge'); try { renderMod(true); } catch (er) {}
 }
@@ -388,13 +385,14 @@ const pdSum = l => l.off ? 'annulé' : l.ch?.length ? `${l.ch.length} séance${l
 function pdHist() {
   const H = pdList(); if (!H.length) return ''; const l = H[0], can = !l.off && l.ch?.length && l.ch.some(c => !kindDone((c.to || c.key).slice(0, 10), c.kd));
   return `<div class="sec-label">Dernier point</div>
-    <div class="card pdhis"><b class="pdhd">${esc(cap(pdWhen(l.date)))} · ${pdSum(l)}</b>${l.bilan ? `<p>${esc(l.bilan)}</p>` : ''}${(l.ch || []).map(c => `<div class="pdl"><span>${esc(pdDay((c.to || c.key).slice(0, 10)))} · ${esc(c.name)}</span><p>${esc(c.why || (c.skip ? 'enlevée' : c.add ? 'ajoutée' : 'adaptée'))}</p></div>`).join('') || (l.bilan ? '' : '<p>Rien n\'a bougé.</p>')}
+    <div class="card pdhis"><b class="pdhd">${esc(cap(pdWhen(l.date)))} · ${pdSum(l)}</b>${l.dol ? `<p>${esc(l.dol.map(([z, v]) => `${cap(painTxt(z))} ${v}/10`).join(', '))}</p>` : ''}${l.bilan ? `<p>${esc(l.bilan)}</p>` : ''}${(l.ch || []).map(c => `<div class="pdl"><span>${esc(pdDay((c.to || c.key).slice(0, 10)))} · ${esc(c.name)}</span><p>${esc(c.why || (c.skip ? 'enlevée' : c.add ? 'ajoutée' : 'adaptée'))}</p></div>`).join('') || (l.bilan ? '' : '<p>Rien n\'a bougé.</p>')}
     ${can ? `<button type="button" class="btn ghost" style="width:100%;margin-top:10px" data-pdundo>${PD.undo ? 'Toucher encore pour annuler' : 'Annuler ces changements'}</button>` : ''}</div>
     ${H.length > 1 ? `<div class="list pdold">${H.slice(1).map(x => `<div class="row"><span class="l">${esc(cap(pdWhen(x.date)))}</span><span class="kc">${pdSum(x)}</span></div>`).join('')}</div>` : ''}`;
 }
 function pdHtml() {
   if (PD.res) return `<div class="pd">${pdResHtml()}</div>`;
   const seg = `<div class="seg" role="group" aria-label="Ce qu'il réadapte">${[['gym', 'Muscu'], ['track', 'Sprint'], ['all', 'Les deux']].map(([v, l]) => `<button type="button" data-pdwho="${v}" aria-pressed="${PD.who === v}">${l}</button>`).join('')}</div>`;
+  if (PD.dol) return pdDolHtml();
   return `<div class="pd"><div class="card"><span class="eyebrow">1 · Ma semaine</span>${seg}
       <label class="ctf"><span>Quelque chose à lui dire ?</span><textarea data-pdk="say" rows="2" placeholder="ex. mollet dur jeudi, examens la semaine prochaine">${esc(PD.say)}</textarea></label>
       <button type="button" class="btn" style="width:100%;margin-top:12px" data-pdcopy>${PD.sent ? 'Copiée · copier encore' : 'Copier ma semaine'}</button>
@@ -406,7 +404,50 @@ function pdHtml() {
       ${PD.err ? `<p class="pdz" role="alert">${esc(PD.err)}</p>` : ''}</div>
     ${pdHist()}</div>`;
 }
-function pointOpen(txt, who) { if (!PD.sent && !PD.res) PD.who = who || (txt ? 'all' : 'gym'); PD.txt = ''; PD.undo = false; if (txt) { PD.paste = txt; pdParse(txt); } openPane({title: 'Point du dimanche', side: true, render: pdHtml}); }
+function pointOpen(txt, who) { if (PD.dol && !txt) { PD.dol = null; PD.sent = false; PD.res = null; PD.err = PD.paste = PD.say = ''; } if (!PD.sent && !PD.res) PD.who = who || (txt ? 'all' : 'gym'); PD.txt = ''; PD.undo = false; if (txt) { PD.paste = txt; pdParse(txt); } openPane({title: PD.dol ? 'Adapter à ma douleur' : 'Point du dimanche', side: true, render: pdHtml}); }
+/* ---------- le même point, pour une douleur au-dessus de 3/10 ----------
+   Z = [{z zone, v note, c {v, d} : la dernière adaptation}]. Muscu et sprint ensemble : une douleur ne choisit pas. */
+function pointPain(Z, onClose) { if (JSON.stringify((PD.dol || []).map(x => [x.z, x.v])) !== JSON.stringify(Z.map(x => [x.z, x.v]))) Object.assign(PD, {sent: false, res: null, err: '', paste: '', say: ''}); PD.dol = Z; PD.who = 'all'; PD.txt = ''; PD.undo = false; openPane({title: 'Adapter à ma douleur', side: true, render: pdHtml, ...(onClose ? {onClose} : {})}); }
+function pdDolHtml() {
+  const Z = PD.dol, x = Z[0], up = x.c;
+  return `<div class="pd"><div class="card pddol">${Z.map(y => `<div class="pdz1"><b>${esc(cap(painTxt(y.z)))}</b><strong class="num">${y.c ? `<s>${y.c.v}</s> ` : ''}${y.v}<small>/10</small></strong></div>`).join('')}
+      <p>${up ? 'Elle a monté depuis la dernière adaptation. Tes préparateurs et ton kiné revoient toutes tes séances à venir.' : 'Elle est un peu haute : tes prochaines séances peuvent être compliquées. Tes préparateurs et ton kiné les revoient une par une.'}</p></div>
+    <div class="card" style="margin-top:12px"><span class="eyebrow">1 · Ma douleur et mes séances</span>
+      <label class="ctf"><span>Comment ça fait mal ?</span><textarea data-pdk="say" rows="2" placeholder="ex. ça tire au départ, rien au repos, depuis hier soir">${esc(PD.say)}</textarea></label>
+      <button type="button" class="btn" style="width:100%;margin-top:12px" data-pdcopy>${PD.sent ? 'Copié · copier encore' : 'Copier pour Claude'}</button>
+      ${PD.sent ? '<button type="button" class="btn ghost" style="width:100%;margin-top:8px" data-pdgo>Ouvrir Claude</button>' : ''}
+      <button type="button" class="linkbtn pdsee" data-pdsee aria-expanded="${!!PD.txt}">${PD.txt ? 'Cacher' : 'Voir ce qui part'}</button>${PD.txt ? `<pre class="ctctx pdtxt">${esc(PD.txt)}</pre>` : ''}</div>
+    <div class="card" style="margin-top:12px"><span class="eyebrow">2 · La réponse de Claude</span>
+      <button type="button" class="btn${PD.sent ? '' : ' ghost'}" style="width:100%;margin-top:10px" data-pdpaste>Coller sa réponse</button>
+      <textarea class="pdin" data-pdk="paste" rows="3" aria-label="La réponse de Claude" placeholder="ou colle-la ici">${esc(PD.paste)}</textarea>
+      ${PD.err ? `<p class="pdz" role="alert">${esc(PD.err)}</p>` : ''}</div></div>`;
+}
+const PD_RULE_DOL = `CE QUE TU FAIS, DANS CET ORDRE
+1. En kiné et médecin du sport : d'après la zone, l'heure, son mot et l'évolution, dis ce que ça peut être (jamais un diagnostic) et cherche les signes d'alerte. S'il y en a un, dis-le en premier : qui voir, et quand. Au-dessus de 5/10, ou si elle monte de jour en jour : kiné ou médecin, même si les séances sont adaptées.
+2. En préparateurs physiques : passe TOUTES les séances à venir au crible, muscu et sprint, exercice par exercice. Ce qui charge la zone est retiré, remplacé ou allégé ; ce qui ne la charge pas reste comme prévu, pour garder la forme.
+   - Remplace par un exercice qu'il connaît, du même but, sans douleur (3/10 au plus pendant l'effort, et revenu à la normale le lendemain matin).
+   - Les premiers jours : le plus prudent. Ensuite, remonte par étapes jusqu'aux séances prévues, et écris dans "why" le signe qui permet de passer à l'étape d'après.
+   - Pointes, sauts, départs, côtes, vitesse maximale : seulement si la zone le permet.
+   - Garde l'échéance de la saison en tête, mais une séance perdue coûte moins qu'une blessure.
+   - Séances de sprint : si le champ "coach" existe, elles viennent de son coach de club. Tu peux les changer pour cette douleur, et écris dans "why" qu'il doit prévenir son coach.
+   - Une séance qui ne charge pas la zone : n'y touche pas.
+3. Si elle avait déjà été adaptée et qu'elle a monté : la dernière adaptation ne suffisait pas. Va un cran plus loin que la dernière fois, et dis lequel.
+4. Avant de répondre, fais chaque séance changée à sa place, exercice par exercice, dans la salle choisie.`;
+function pdTextDol() {
+  const s = (f, d = 'Pas de donnée.') => { try { return f() || d; } catch (e) { (window.__pdErr ||= []).push(String(e)); return d; } }, Z = PD.dol, D = [...Array(21)].map((_, i) => addDays(TODAY, i - 21)), dol = Z; PD.dol = null; const T = s(pdText); PD.dol = dol;
+  const evo = z => { const id = painZone(z); return D.map(k => { const v = Object.entries(pains(k) || {}).filter(([l]) => painZone(l) === id).map(x => +x[1]); return v.length ? `${k} ${Math.max(...v)}/10${M(k, 'painAt')?.[z] ? ' à ' + M(k, 'painAt')[z] : ''}` : ''; }).filter(Boolean).join(' ; ') || 'première fois'; };
+  const oth = Object.entries(pains(TODAY)).filter(([z, v]) => +v > 0 && !Z.some(x => x.z === z)).map(([z, v]) => `${painTxt(z)} ${v}/10`);
+  const top = `Utilise les skills « recup-kine » (kiné et médecin du sport), « prepa-physique » et « coach-sprint » (préparateurs physiques d'Oscar, sprinteur 60 / 100 m et coach de musculation). C'est un POINT POUR UNE DOULEUR : il a mal, réadapte toutes ses séances à venir, musculation et sprint. Tout est dans ce texte : pas besoin d'autre chose.
+Nous sommes le ${pdDn(TODAY)}, il est ${new Date().toTimeString().slice(0, 5)}.
+
+LA DOULEUR
+${Z.map(x => `- ${cap(painTxt(x.z))} : ${x.v}/10 aujourd'hui${M(TODAY, 'painAt')?.[x.z] ? ' à ' + M(TODAY, 'painAt')[x.z] : ''}. ${x.c ? `Séances déjà adaptées le ${x.c.d}, quand elle était à ${x.c.v}/10 : elle a monté de ${x.v - x.c.v} points depuis.` : 'Pas encore adaptée.'}\n  Ses 3 dernières semaines : ${evo(x.z)}.`).join('\n')}${oth.length ? `\n- Aussi : ${oth.join(', ')}.` : ''}
+${PD.say.trim() ? `\nCE QU'OSCAR EN DIT\n${PD.say.trim()}\n` : ''}
+${PD_RULE_DOL}
+
+NOTES ET MOTS`;
+  const i = T.indexOf('NOTES ET MOTS'); return (i < 0 ? T : top + T.slice(i + 13)).replace('ce que la semaine dit, en 3 lignes au plus', 'ce que la douleur peut être et s\'il faut consulter, en 3 lignes au plus');
+}
 const pdTop = () => requestAnimationFrame(() => { const el = document.querySelector('.pd')?.closest('.pane-b, .sheet, [data-scroll], .pane') || null; if (el) el.scrollTop = 0; });
 let PD_T = 0;
 document.addEventListener('input', e => { const k = e.target.dataset?.pdk; if (!k) return; PD[k] = e.target.value; if (k !== 'paste') return; clearTimeout(PD_T); PD_T = setTimeout(() => { pdParse(PD.paste); if (PD.res || PD.err) paneRender(); if (PD.res) pdTop(); }, 260); });
@@ -416,11 +457,11 @@ document.addEventListener('click', async e => {
   if (at('[data-point]')) { pointOpen(); return; }
   if ((b = at('[data-pdwho]'))) { PD.who = b.dataset.pdwho; PD.sent = false; if (PD.txt) PD.txt = pdText(); paneRender(); return; }
   if (at('[data-pdsee]')) { PD.txt = PD.txt ? '' : pdText(); paneRender(); return; }
-  if (at('[data-pdcopy]')) { try { await navigator.clipboard.writeText(pdText()); PD.sent = true; toast('Semaine copiée : colle-la dans Claude'); } catch (er) { PD.txt = pdText(); toast('Copie bloquée : sélectionne le texte et copie-le'); } paneRender(); return; }
+  if (at('[data-pdcopy]')) { try { await navigator.clipboard.writeText(pdText()); PD.sent = true; toast(PD.dol ? 'Copié : colle-le dans Claude' : 'Semaine copiée : colle-la dans Claude'); } catch (er) { PD.txt = pdText(); toast('Copie bloquée : sélectionne le texte et copie-le'); } paneRender(); return; }
   if (at('[data-pdgo]')) { aiOpenClaude(); return; }
   if (at('[data-pdpaste]')) { let t = ''; try { t = await navigator.clipboard.readText(); } catch (er) { const i = document.querySelector('[data-pdk="paste"]'); i?.focus(); toast('Appuie longtemps dans la case, puis « Coller »'); return; }
     if (!t.trim()) { PD.err = 'Rien à coller : copie d\'abord la réponse de Claude.'; paneRender(); return; } PD.paste = t; pdParse(t); if (!PD.res) PD.paste = ''; paneRender(); if (PD.res) pdTop(); return; }
   if (at('[data-pdre]')) { PD.res = null; PD.paste = ''; PD.err = ''; paneRender(); pdTop(); return; }
-  if ((b = at('[data-pdok]'))) { if (b.disabled) return; b.disabled = true; await pdApply(); paneRender(); pdTop(); return; }
+  if ((b = at('[data-pdok]'))) { if (b.disabled) return; b.disabled = true; const d = !!PD.dol; await pdApply(); if (d) closePane(); else { paneRender(); pdTop(); } return; }
   if (at('[data-pdundo]')) { if (!PD.undo) { PD.undo = true; paneRender(); return; } PD.undo = false; await pdUndo(); paneRender(); return; }
 });

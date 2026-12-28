@@ -58,7 +58,7 @@ function rapList() {
   // 7. Une étape de sa reprise ou un rendez-vous daté d'aujourd'hui.
   H(() => { for (const m of S.profile?.milestones || []) if (!m.done && m.date === TODAY) add('ms-' + m.date, 6.5, 'cal', m.label, m.detail || 'Prévu aujourd\'hui', {go: 'profil'}); });
   // 8. Un test prévu dans la séance du jour, ou un départ à filmer (dernière vidéo de plus de 13 jours).
-  H(() => { const P = xPlan(); if (P.race) return; const t = trk && P.trk?.k === TODAY && !P.trk.inPlan ? P.trk : gym && P.gym?.k === TODAY && !P.gym.inPlan ? P.gym : null; if (t) add('test-' + t.id, 5, 'test', t.n, `Test au début de ta séance, ${rapAt(t.env === 'trk' ? 'track' : 'gym')}`, {attr: t.attr}); });
+  H(() => { const P = xPlan(); if (P.race) return; const t = trk && P.trk?.k === TODAY && !P.trk.inPlan ? P.trk : gym && P.gym?.k === TODAY && !P.gym.inPlan ? P.gym : null; if (t) add('test-' + t.id, 5, 'test', t.n, `Test ${t.env === 'trk' ? 'dans' : 'au début de'} ta séance, ${rapAt(t.env === 'trk' ? 'track' : 'gym')}`, {attr: t.attr}); });
   H(() => { if (!trk || out.some(x => /film/i.test(x.t))) return; const b = flmBest(flmDay(TODAY), TODAY); if (!b) return; const v = TV.list().find(v => vKind(v) === 'run' && flmPh(v) === b.ph); if (v && daysBetween(v.d, TODAY) < 14) return; add('film', 4, 'film', 'À filmer : ' + b.lb.toLowerCase(), `${b.t}, ${rapAt('track')}`, {attr: `data-flblk="|${TODAY}|${esc(b.lb)}"`}); });
   // 9. Une paire au bout (l'usure : one-gear.js).
   H(() => { if (typeof gearWorn !== 'function') return; for (const g of gearWorn()) add('gear-' + g.id, 3.5, g.bike ? 'bike' : 'shoe', `${g.n} : ${g.bike ? 'révision à faire' : 'bientôt à changer'}`, g.s, {go: 'gear', days: 21}); });

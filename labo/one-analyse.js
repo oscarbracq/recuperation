@@ -312,11 +312,6 @@ function sprintCue(p) {
   const vc = W.find(w => w.axe === cand.id && w.cue)?.cue;
   return {t: cand.cue || vc || AXE_CUE[cand.id] || cand.n, axe: cand.id, n: cand.n, type};
 }
-function cueCard(p) {
-  const c = sprintCue(p); if (!c) return '';
-  return `<div class="card cuec"><span class="eyebrow">Le seul détail de la séance</span><b class="cuet">« ${esc(c.t)} »</b>${c.n ? `<p class="small muted" data-tip="1" style="margin:4px 0 0">Ton axe : ${esc(c.n)}${c.own ? '' : ' · choisi dans Ton cap et tes vidéos'}</p>` : ''}</div>`;
-}
-
 /* ---------- 5) l'écran de la vidéo : analyser, voir le bonhomme, le coach ---------- */
 const anDot = l => `<i class="anad ${l}"></i>`;
 // L'unique intention à garder en tête : le point à corriger le plus important (ordre de Ton cap pour la course).
@@ -486,6 +481,3 @@ document.addEventListener('click', e => { let b;
   if ((b = e.target.closest?.('[data-propts]'))) { vidPane('', b.dataset.propts, true); return; } });
 const tProfile0 = tProfile;
 tProfile = function () { const h = tProfile0(); return h.replace('<div class="sec-label">Mes résultats</div>', proAnaCards() + '<div class="sec-label">Mes résultats</div>'); };
-// La consigne aussi pendant la séance de sprint.
-const liveBody0 = liveBody;
-liveBody = function () { const h = liveBody0(), L = S.live, p = L && L.kind === 'track' ? liveSes() : null; return (p ? cueCard(p) : '') + h; };

@@ -128,7 +128,3 @@ document.addEventListener('click', async e => {
       try { await dbSet('settings/app', {...S.app, updatedAt: new Date().toISOString()}); toast('Bilan enregistré'); } catch (er) { toast('Pas enregistré : réessaie avec du réseau'); } return; }
     MN.i = Math.max(0, Math.min(MN_SEC.length - 1, MN.i + d)); paneRender(); $('#pane-scroll')?.scrollTo({top: 0, behavior: 'smooth'}); }
 });
-// La notification du mois (./?q=mental) ouvre directement le bilan.
-function mnAuto() { const t = setInterval(() => { if (!S.app || window.TNR_SPLASH_ON || document.getElementById('splash')) return; clearInterval(t); mnOpen(); }, 250); }
-navigator.serviceWorker?.addEventListener('message', e => { if (/[?&]q=mental/.test(e.data?.open || '')) mnAuto(); });
-if (new URLSearchParams(location.search).get('q') === 'mental') { history.replaceState(history.state, '', location.pathname); mnAuto(); }

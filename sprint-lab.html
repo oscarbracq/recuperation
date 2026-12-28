@@ -3035,7 +3035,7 @@ const BILIC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
 function homeActs() {
   return `<div class="hm-acts" id="hm-acts"${HP.why ? ' hidden' : ''}>
       <button class="hm-act" data-hlog><span class="ic">${BOOK}</span><span>Journal de bord</span></button>
-      <button class="hm-act hm-plus" data-hday><span class="ic"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></span><span>Questionnaire du jour</span></button>
+      <button class="hm-act hm-plus" data-hday><span class="ic"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></span><span>Questionnaires</span></button>
       <button class="hm-act" data-hbilan><span class="ic">${BILIC}</span><span>Bilan de la semaine</span></button></div>`;
 }
 function homeWhy() {
@@ -4478,7 +4478,7 @@ function vToday() {
       <article class="card hero">
         <div class="rings">
           <button class="ringbtn" data-metric="sleepH">${ring(sp, 100, 'var(--violet)', 'sm')}<b class="num">${sp != null ? fx(sp) + '<small>%</small>' : '–'}</b><span>Sommeil${lag(kG)}</span></button>
-          <button class="ringbtn main" data-metric="recovery">${ring(rec?.score, 100, ZCOL[z], 'lg')}<b class="num">${rec ? rec.score + '<small>%</small>' : '–'}</b><span>Récupération${lag(kG)}</span></button>
+          <button class="ringbtn main" data-metric="recovery">${typeof recBat === 'function' ? recBat(rec?.score, ZCOL[z]) : ring(rec?.score, 100, ZCOL[z], 'lg')}<b class="num">${rec ? rec.score + '<small>%</small>' : '–'}</b><span>Récupération${lag(kG)}</span></button>
           <button class="ringbtn" ${feel == null && !past ? 'data-qopen="matin"' : 'data-metric="feel"'}>${ring(feel, 100, SC_C, 'sm')}<b class="num">${feel != null ? feel + '<small>%</small>' : '–'}</b><span>Ressenti${feel == null ? '' : lag(kF)}</span></button>
         </div>
         ${F ? `<button type="button" class="fdj" data-recsc="${kF}" style="--c:${ZCOL[zF]}"><span class="t"><span>Forme du jour</span><b class="num">${F.score}<small>%</small></b></span><span class="bar"><i style="width:${F.score}%"></i></span></button>` : ''}
@@ -5914,17 +5914,12 @@ noteBody = k => {
   return head + (S.qm === 'matin' ? mor + sickHtml()
     : qmMornPart(k) + (qmEveSoon(k) ? `<p class="small muted" style="margin:14px 4px 0">Le soir reste le meilleur moment pour ta journée, mais tu peux remplir maintenant.</p>` : '') + ((eve.includes('<div class="sec-label">Information pour l\'appli') ? eve.replace('<div class="sec-label">Information pour l\'appli', eveHtml() + '<div class="sec-label">Information pour l\'appli') : eve.replace('<div class="sec-label">Eau</div>', eveHtml() + '<div class="sec-label">Eau</div>'))));
 };
-// La notification du matin (ou l'appli ouverte le matin sans avoir répondu) ouvre directement le questionnaire du matin.
-function qmAuto(force) {
+// L'appli ouverte le matin sans avoir répondu ouvre directement le questionnaire du matin. Les notifications : labo/one-ouvre.js.
+function qmAuto() {
   const t = setInterval(() => { if (!S.manual || !S.rd?.manualFresh || window.TNR_SPLASH_ON || document.getElementById('splash')) return; clearInterval(t);
-    if (S.sheet || M(TODAY, 'mornAt')) return; let seen = ''; try { seen = localStorage.getItem('tnr-qm') || ''; } catch (e) {}
-    const h = new Date().getHours(); if (!force && (seen === TODAY || h < 6 || h >= 11 || liveFresh())) return;
+    if (S.sheet || M(TODAY, 'mornAt') || (typeof ouvAttend === 'function' && ouvAttend())) return; let seen = ''; try { seen = localStorage.getItem('tnr-qm') || ''; } catch (e) {}
+    const h = new Date().getHours(); if (seen === TODAY || h < 6 || h >= 11 || liveFresh()) return;
     try { localStorage.setItem('tnr-qm', TODAY); } catch (e) {} draft = {}; S.qmForce = 'matin'; openSheet('note', TODAY); }, 250);
-}
-// La notification du soir (./?q=soir) ouvre directement le questionnaire du soir, même si la journée est déjà enregistrée.
-function qmSoir() {
-  const t = setInterval(() => { if (!S.manual || !S.rd?.manualFresh || window.TNR_SPLASH_ON || document.getElementById('splash')) return; clearInterval(t);
-    if (S.sheet?.kind === 'note' && S.qm === 'soir') return; draft = {}; S.qmForce = 'soir'; if (M(TODAY, 'closed')) S.noteEdit = true; openSheet('note', TODAY); }, 250);
 }
 
 function noteRecap(k) {
@@ -7784,7 +7779,7 @@ function pcNavHtml() {
   return `<div class="pcn-top"><button class="pcn-brand" data-pcgo="home||"><b>TRF</b><span>Athletics</span></button></div>
     <button class="pcn-i${S.mod === 'home' ? ' on' : ''}" data-pcgo="home||" style="--c:var(--fg)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11l8-7 8 7v9a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1z"/></svg><span>Accueil</span></button>
     ${typeof vTests === 'function' ? `<button class="pcn-i${S.mod === 'X' ? ' on' : ''}" data-pcgo="X||" style="--c:var(--fg)">${XIC}<span>Tests</span></button>` : ''}
-    <div class="pcn-acts"><button class="pcn-i pcn-q" data-hday style="--c:var(--fg)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span>Questionnaire du jour</span></button><button class="pcn-i" data-hplan style="--c:var(--fg)">${CAL}<span>Planning</span></button><button class="pcn-i" data-hbilan style="--c:var(--fg)">${BILIC}<span>Bilan de la semaine</span></button><button class="pcn-i" data-hlog style="--c:var(--fg)">${BOOK}<span>Journal de bord</span></button></div>
+    <div class="pcn-acts"><button class="pcn-i pcn-q" data-hday style="--c:var(--fg)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span>Questionnaires</span></button><button class="pcn-i" data-hplan style="--c:var(--fg)">${CAL}<span>Planning</span></button><button class="pcn-i" data-hbilan style="--c:var(--fg)">${BILIC}<span>Bilan de la semaine</span></button><button class="pcn-i" data-hlog style="--c:var(--fg)">${BOOK}<span>Journal de bord</span></button></div>
     ${HOME_K.map(grp).join('')}
     <div class="pcn-foot"><button class="pcn-i" data-pcref style="--c:var(--fg)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg><span>Actualiser</span></button><button class="pcn-i" data-hmenu style="--c:var(--fg)">${BARS}<span>Menu et réglages</span></button></div>`;
 }
@@ -8144,8 +8139,6 @@ document.addEventListener('change', async e => {
   await dbSet('settings/app', {...S.app, updatedAt: new Date().toISOString()});
   toast(v ? `Questionnaire du ${QN[f][0]} à ${tfr(v)}` : `Plus de notification pour le questionnaire du ${QN[f][0]}`);
 });
-// Touchée alors que l'appli était déjà ouverte : la notification lui dit quoi ouvrir.
-navigator.serviceWorker?.addEventListener('message', e => { const o = e.data?.open || ''; if (/[?&]q=matin/.test(o)) qmAuto(true); else if (/[?&]q=soir/.test(o)) qmSoir(); });
 async function saveNotifTimes(times) {
   S.app = {...(S.app || {}), notifTimes: [...new Set(times.filter(Boolean))].sort()};
   paneRender();
@@ -8629,7 +8622,7 @@ function tToday() {
     if (kindSkip(TODAY, kd)) return `<article class="card skipc"><span class="chiptag miss"><svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg> ${lab} · pas faite aujourd'hui</span><div class="bigname">${esc(q.name)}</div>${q.title || q.desc ? `<p style="margin:2px 0 0;font-weight:600">${esc(q.title || q.desc)}</p>` : ''}
         <p class="small muted" style="margin-top:8px">Tu as choisi de ne pas la faire. Tu peux changer d'avis jusqu'à ce soir.</p><div style="margin-top:14px"><button class="btn" data-tunskip="${kd}">Finalement, je la fais</button></div></article>`;
     const cv = verOf(kd), qv = sesOf(q, cv), MW = motsOf(qv), CB = kd === 'track' && typeof sp4Of === 'function' ? sp4Of(qv, TODAY) : null;
-    return `<article class="card"><span class="chiptag${liveOn(q) ? ' okt' : ''}">${liveOn(q) ? 'En cours' : 'Aujourd\'hui'} · ${lab}${b ? ' · ' + tfr(b.a) : ''} · ${estMin(qv)} min</span>${CB ? sp4Chip(CB) : ''}<button type="button" class="linkcard" data-tplanv="${q.id}"${q.n ? ` data-tn="${q.n}"` : ''}><div class="bigname">${esc(q.name)}</div>${q.title || q.desc ? `<p style="margin:2px 0 0;font-weight:600">${esc(q.title || q.desc)}</p>` : ''}</button>
+    return `<article class="card"><span class="chiptag${liveOn(q) ? ' okt' : ''}">${liveOn(q) ? 'En cours' : 'Aujourd\'hui'} · ${lab}${b ? ' · ' + tfr(b.a) : ''} · ${estMin(qv)} min</span>${CB ? shoeTop(qv, TODAY, CB) : ''}<button type="button" class="linkcard" data-tplanv="${q.id}"${q.n ? ` data-tn="${q.n}"` : ''}><div class="bigname">${esc(q.name)}</div>${q.title || q.desc ? `<p style="margin:2px 0 0;font-weight:600">${esc(q.title || q.desc)}</p>` : ''}</button>
         ${gymLine(q, TODAY, cv)}${verSeg(kd, q, cv)}${binLine(kd)}
         <button type="button" class="linkcard" data-tplanv="${q.id}"${q.n ? ` data-tn="${q.n}"` : ''}><ul class="exl">${qv.items.map((it, j) => `<li><span>${esc(exOf(it.ex).n)}${swapTag(it, qv.gym)}${MW[j] ? `<small class="exmot">${esc(MW[j])}${CB?.by[j] ? ' · ' + sp4B(CB.by[j], sp4N(it)) : ''}</small>` : ''}</span><span>${itemText({...it, note: ''})}</span></li>`).join('')}</ul></button>
         ${liveOn(q) ? `<div class="btnrow go2" style="margin-top:14px"><button class="btn ghost" data-tplanv="${q.id}"${q.n ? ` data-tn="${q.n}"` : ''}>Visualiser</button><button class="btn" data-tlive>Continuer la séance</button></div></article>` : `<div class="btnrow three" style="margin-top:14px"><button class="btn ghost" data-tplanv="${q.id}"${q.n ? ` data-tn="${q.n}"` : ''}>Visualiser</button><button class="btn" data-tstart="${q.id}" data-tv="${cv}"${q.n ? ` data-tn="${q.n}"` : ''}>Commencer</button><button class="btn ghost" data-tskip="${kd}">Ne pas la faire</button></div></article>`}`; };
@@ -9508,9 +9501,8 @@ function planView(id, n, from) {
     const day = tk ? TODAY : Object.entries(S.tset?.dated || {}).filter(([d, x]) => x === caleRef(p) && d.slice(0, 10) >= TODAY).map(([d]) => d.slice(0, 10)).sort()[0] || TODAY;
     GYM_CTX = q.gym;
     const mine = !BUILTIN.includes(p), CB = p.kind === 'track' && typeof sp4Of === 'function' ? sp4Of(q, day) : null;
-    return `<div class="dhead"><span class="chiptag">${p.kind === 'gym' ? 'Musculation' : 'Sprint'} · ${estMin(q)} min</span>${CB ? sp4Chip(CB) : ''}<div class="bigname" style="font-size:1.75rem">${esc(p.name)}</div>${p.title ? `<p style="margin:4px 0 0;font-weight:600">Objectif : ${esc(p.title)}</p>` : ''}<p class="small muted">${esc(dTx(p.desc))}</p></div>
+    return `<div class="dhead"><span class="chiptag">${p.kind === 'gym' ? 'Musculation' : 'Sprint'} · ${estMin(q)} min</span>${CB ? shoeTop(q, day, CB) : ''}<div class="bigname" style="font-size:1.75rem">${esc(p.name)}</div>${p.title ? `<p style="margin:4px 0 0;font-weight:600">Objectif : ${esc(p.title)}</p>` : ''}<p class="small muted">${esc(dTx(p.desc))}</p></div>
       ${gymLine(p, day, v)}${tk && !sk ? verSeg(tk, p, v) : ''}
-      ${p.kind === 'track' && typeof cueCard === 'function' ? cueCard(q) : ''}
       ${q.warm?.sel?.length ? `<div class="card wtxt"><span class="eyebrow">Échauffement · ${warmMin(q.warm)} min</span>${warmTable(q.warm, false, null, CB?.warm)}</div>` : ''}
       ${typeof xSesCard === 'function' ? xSesCard(p) : ''}
       ${p.tech ? `<div class="card wtxt"><span class="eyebrow">Travail technique</span><p class="small">${esc(p.tech)}</p></div>` : ''}
@@ -10404,9 +10396,9 @@ function liveBody() {
   const doneSets = L.items.reduce((s, it) => s + (it.sets || it.reps || []).filter(x => x.done).length, 0), all = L.items.reduce((s, it) => s + (it.sets || it.reps || []).length, 0);
   const wt = warmText(L.warm), ct = coolText(L.cool), wn = (L.warm?.sel?.length || 0) + (L.warmX?.length || 0), wd = Object.values(L.warmOk || {}).filter(Boolean).length;
   // L'échauffement se replie tout seul dès qu'il est fini (tout coché, ou une série faite).
-  return `${LT_MINI}${lt === 'top' ? LT_BOX : ''}${formCard()}${L.kind === 'track' && typeof shoeLine === 'function' ? shoeLine('live') : ''}${wt.length || L.warmX?.length ? `<details class="card wtxt" style="margin-top:12px"${liveWarm() >= 1 ? '' : ' open'}><summary class="eyebrow">Échauffement · ${warmMin(L.warm)} min${wn ? ` · <span class="wcnt${wd >= wn ? ' ok' : ''}">${wd}/${wn}</span>` : ''}</summary>${warmTable(L.warm, false, L, !!L.sp4?.w)}</details>` : ''}
+  return `${LT_MINI}${lt === 'top' ? LT_BOX : ''}${formCard()}${wt.length || L.warmX?.length ? `<details class="card wtxt" style="margin-top:12px"${liveWarm() >= 1 ? '' : ' open'}><summary class="eyebrow">Échauffement · ${warmMin(L.warm)} min${wn ? ` · <span class="wcnt${wd >= wn ? ' ok' : ''}">${wd}/${wn}</span>` : ''}</summary>${warmTable(L.warm, false, L, !!L.sp4?.w)}</details>` : ''}
     ${ct.length ? `<details class="card wtxt" style="margin-top:8px"><summary class="eyebrow">Retour au calme, à la fin · ${L.cool.min} min</summary>${coolTable(L.cool)}</details>` : ''}
-    <div class="livehead"><span class="chiptag">${L.kind === 'gym' ? 'Musculation' : L.kind === 'class' ? 'Cours collectif' : 'Sprint'} · <span data-lcount>${doneSets}/${all}</span></span>${L.kind === 'gym' && L.gym ? `<small class="lgym">${esc(gymName(L.gym))}</small>` : ''}${gA ? `<b>${fx(gA.min)} min</b>` : ''}</div>${L.kind === 'track' && typeof xPiste === 'function' ? xPiste() : ''}${typeof xLiveTest === 'function' ? xLiveTest() : ''}
+    <div class="livehead"><span class="chiptag">${L.kind === 'gym' ? 'Musculation' : L.kind === 'class' ? 'Cours collectif' : 'Sprint'} · <span data-lcount>${doneSets}/${all}</span></span>${L.kind === 'gym' && L.gym ? `<small class="lgym">${esc(gymName(L.gym))}</small>` : ''}${L.kind === 'track' && typeof shoeTopL === 'function' ? shoeTopL() : ''}${gA ? `<b>${fx(gA.min)} min</b>` : ''}</div>${L.kind === 'track' && typeof xPiste === 'function' ? xPiste() : ''}${typeof xLiveTest === 'function' ? xLiveTest() : ''}
     ${L.kind === 'track' ? `<div class="edrow" style="margin-top:10px;grid-template-columns:1fr 1fr"><label>Lieu<select class="mini-in" data-lmeta="place">${['', ...PLACES].map(o => `<option${(L.place || '') === o ? ' selected' : ''}>${o}</option>`).join('')}</select></label><label>Conditions<select class="mini-in" data-lmeta="cond">${['', 'Piste, vent favorable', 'Piste, sans vent', 'Piste, vent contraire', 'Indoor', 'Pluie'].map(o => `<option${(L.cond || '') === o ? ' selected' : ''}>${o}</option>`).join('')}</select></label></div>` : ''}
     ${L.fill ? `<p class="small muted" style="margin:10px 4px 0">Tout est rempli comme prévu. Corrige ce qui a changé et décoche ce que tu n'as pas fait.</p>` : ''}
     ${L.kind === 'gym' && typeof isPC === 'function' && isPC() ? liveTable(lt) : liveList(lt)}
@@ -10537,7 +10529,7 @@ function liveBox(it, i, sup) {
   const ok = (a, done) => `<button class="ok" data-tok="${a}" aria-label="Valider" aria-pressed="${done}">${TICK}</button>`;
   let rows;
   if (it.reps && e.u === 'm') {
-    rows = allRow(it, i, 'rpe', 'r5') + `<div class="setrow r5 hd"><span>#</span><span>Distance</span><span>Temps</span><span>RPE</span><span></span></div>` + it.reps.map((r, j) => `${serHead(it, j)}<div class="setrow r5 ${r.done ? 'done' : ''}"><span class="n">${serN(it, j)}</span><span class="dl">${r.dist ? r.dist + ' m' : '–'}${typeof sp4Run === 'function' && sp4Run(it, j) ? sp4T(1) : ''}${r.v ? `<small>${fx(+r.v, 1)} m/s</small>` : ''}</span><input class="mini-in" inputmode="decimal" data-lv="${i}.${j}.t" value="${esc(r.t ?? '')}" placeholder="${runAimT(it, j)}" aria-label="Temps en secondes, visé ${runAimT(it, j)}"><input class="mini-in eff" inputmode="decimal" data-lv="${i}.${j}.rpe" value="${esc(r.rpe ?? '')}" placeholder="${numFr(runRpe(it, j))}" aria-label="RPE de la répétition ${j + 1}">${ok(i + '.' + j, r.done)}</div>`).join('');
+    rows = allRow(it, i, 'rpe', 'r5') + `<div class="setrow r5 hd"><span>#</span><span>Distance</span><span>Temps</span><span>RPE</span><span></span></div>` + it.reps.map((r, j) => `${serHead(it, j)}<div class="setrow r5 ${r.done ? 'done' : ''}"><span class="n">${serN(it, j)}</span><span class="dl">${r.dist ? r.dist + ' m' : '–'}${it.p?.shoe !== 'carbon' && typeof sp4Run === 'function' && sp4Run(it, j) ? sp4T(1) : ''}${r.v ? `<small>${fx(+r.v, 1)} m/s</small>` : ''}</span><input class="mini-in" inputmode="decimal" data-lv="${i}.${j}.t" value="${esc(r.t ?? '')}" placeholder="${runAimT(it, j)}" aria-label="Temps en secondes, visé ${runAimT(it, j)}"><input class="mini-in eff" inputmode="decimal" data-lv="${i}.${j}.rpe" value="${esc(r.rpe ?? '')}" placeholder="${numFr(runRpe(it, j))}" aria-label="RPE de la répétition ${j + 1}">${ok(i + '.' + j, r.done)}</div>`).join('');
   } else if (it.reps) {
     const timed = e.u === 'm';
     rows = (e.u === 'min' ? '' : `<div class="setrow hd"><span>#</span><span>Distance</span><span>${timed ? 'Temps' : ''}</span><span>${timed ? 'Vitesse' : ''}</span><span></span></div>`) + it.reps.map((r, j) => {
@@ -12495,7 +12487,7 @@ document.addEventListener('click', e => {
   if (at('[data-hwhy]')) { homeWhy(); return; }
   if ((b = at('[data-hsay]'))) { homeSay(b); return; }
   if (at('[data-hlog]')) { homeReset(); journalLog(); return; }
-  if (at('[data-hday]')) { homeReset(); openSheet('note', TODAY); return; }
+  if (at('[data-hday]')) { qhPane(); return; }
   if (at('[data-qopen]')) { draft = {}; S.qmForce = at('[data-qopen]').dataset.qopen; openSheet('note', TODAY); return; }
   if (at('[data-hplan]')) { homeReset(); planningPane(); return; }
   if (at('[data-hbilan]')) { homeReset(); bilanPane(); return; }
@@ -12663,10 +12655,7 @@ go('home', false);
   db.collection('screen').onSnapshot(snap => { const o = {}; snap.docs.forEach(d => o[d.id] = d.data()); if (snap.metadata?.same) return; S.screen = o; drawSoon('scr'); }, () => {});
   bootTNR(db);
   if (AW_DESK) { setTimeout(() => awSync(true), 2500); setInterval(() => awSync(), 5 * 60e3); document.addEventListener('visibilitychange', () => { if (!document.hidden) awSync(); }); }
-  const qParam = new URLSearchParams(location.search).get('q');
-  if (qParam === 'matin' || qParam === 'soir') history.replaceState(history.state, '', location.pathname);
-  if (qParam === 'matin') qmAuto(true); else if (qParam === 'soir') qmSoir(); else qmAuto(false);
-  if (new URLSearchParams(location.search).get('rpe')) { history.replaceState(history.state, '', location.pathname); const t = setInterval(() => { if (!S.manual) return; clearInterval(t); go('home', false); draft = {}; openSheet('note', TODAY); const i = SES_K.find(([kind]) => sesInfo(TODAY, kind)); if (i) { draft._ses = i[0]; $('#e-ses').innerHTML = noteSessions(TODAY); } }, 200); }
+  qmAuto();
   // Back from the Withings sign-in page: say how it went, show the settings, then fetch the data.
   if (window.RECUP_WITHINGS_DONE) window.RECUP_WITHINGS_DONE.then(m => { homeSettings(); toast(m); if (/connecté/.test(m)) refreshAll(true); });
   else if (PREFS.autoSync && window.RECUP_SYNC) { window.TNR_SPLASH?.ready('sync'); refreshAll(true); }  // v219 : la synchro montre / balance se fait derrière, sans bloquer l'ouverture

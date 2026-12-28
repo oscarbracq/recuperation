@@ -49,11 +49,18 @@ function flmBest(B, k) {
     // Le sprint retenu : seulement s'il n'y a rien d'autre à filmer, et une fois par mois.
     for (const s of B) { const v = V.find(v => flmPh(v) === s.ph), j = v ? daysBetween(v.d, k) : P[s.ph] || 99; if (s.ph === 'sled' ? B.every(x => x.ph === 'sled') && j > 27 : j > m) { m = j; b = s; } } return b; } catch (e) { return null; }
 }
+// Le seul bloc à filmer (ou à chronométrer) d'une séance : celui du test prévu ce jour-là, sinon celui qu'il court avec ses pointes de course
+// quand il n'y en a qu'une partie, sinon la partie de course filmée il y a le plus longtemps. t : le test, by : les courses en pointes de course.
+function flmOn(I, k, t, by) {
+  const n = t && t.env === 'trk' ? xBlk(t.id, I) : -1; if (n > -1) return {i: n, cel: t.id === 'vmax'};
+  const B = flmBlocks(I), P = B.filter(b => by?.[b.i]), b = (P.length < B.length && flmBest(P, k)) || flmBest(B, k); return {i: b ? b.i : -1};
+}
 var FLM_CAM = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6.500" width="12" height="11" rx="3"/><path d="m15 11 6-3.500v9L15 13"/></svg>';
 // Le bouton d'un bloc : « + Vidéo » sur le bloc conseillé (filmer ou importer, pendant ou après), la caméra seule sur les autres, « Voir » quand elle est là.
 var FLM_PLAY = '<svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M8 5.200v13.600a1 1 0 0 0 1.530.850l10.900-6.800a1 1 0 0 0 0-1.700L9.530 4.350A1 1 0 0 0 8 5.200Z"/></svg>';
 function flmBtn(it, src, I, k) {
-  try { const s = flmSpec(it); if (!s) return ''; const V = flmVids(src, s.lb), on = !V.length && flmBest(flmBlocks(I, src), k)?.lb === s.lb;
+  try { const s = flmSpec(it); if (!s) return ''; const V = flmVids(src, s.lb), L = S.live, J = L && I === L.items ? I.map(x => ({...(x.tg || {}), ex: x.ex, dist: +x.tg?.dist || +x.reps?.[0]?.dist || 0})) : null, f = J ? flmOn(J, k, L.xt && !L.xt.later ? L.xt : null, I.map(x => +(x.p?.shoe === 'carbon'))) : null, on = !V.length && (f ? f.i === I.indexOf(it) && !f.cel : flmBest(flmBlocks(I, src), k)?.lb === s.lb);
+    if (f?.cel && f.i === I.indexOf(it) && !V.length) return `<button type="button" class="flb on" data-xo="cel">${xIc('cell')}<b>Cellule photo</b></button>`;
     return `<button type="button" class="flb${V.length ? ' ok' : on ? ' on' : ''}" data-flblk="${esc((src || '') + '|' + k + '|' + s.lb)}" aria-label="${V.length ? 'Voir la vidéo de ce bloc' : 'Ajouter une vidéo de ce bloc'}">${V.length ? FLM_PLAY : FLM_CAM}${V.length ? `<b>${V.length > 1 ? V.length + ' vidéos' : 'Voir'}</b>` : on ? '<b>+ Vidéo</b>' : ''}</button>`; } catch (e) { return ''; }
 }
 

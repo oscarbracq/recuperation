@@ -1673,3 +1673,27 @@ div.f3m{cursor:default}
 /* Menus du jour (veille, jour de course) dans « Mes 4 semaines » : le nom entier tient dans la case */
 html.one .mboard .bcell .mchip:is([data-mref="crsV"],[data-mref="crsJ"]){padding:4px 3px;justify-content:center;text-align:center}html.one .mboard .bcell .mchip:is([data-mref="crsV"],[data-mref="crsJ"]) span{white-space:normal;line-height:1.02;font-size:.625rem;text-overflow:clip}html.one .mboard .bcell .mchip:is([data-mref="crsV"],[data-mref="crsJ"]) .bx{display:none}
 @media (max-width:374px){html.one .mboard .bcell .mchip:not([data-mref="crsV"],[data-mref="crsJ"]){padding:0 1px 0 2px;gap:0}html.one .mboard .bcell .mchip .bx{width:10px;height:10px}html.one .mboard .bcell .mchip .bx svg{width:7px;height:7px}}
+/* Le « + » : cinq blocs de la même hauteur (labo/one-quest.js) */
+.qhp{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding-top:4px}
+.qhb{position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:6px;height:136px;padding:14px;border:0;border-radius:20px;background:var(--card);color:var(--fg);font:inherit;text-align:left;min-width:0;transition:transform .15s}
+.qhb:active{transform:scale(.97)}.qhb.w2{grid-column:1/-1}
+.qhb .qhh{display:flex;align-items:center;gap:8px;max-width:100%}.qhb .qhh svg{flex:none;opacity:.75}.qhb .qhh b{font-size:.9375rem;font-weight:650;line-height:1.15}
+.qhb strong{font:700 1.625rem/1.1 var(--display,system-ui);letter-spacing:-.01em;margin-top:auto;font-variant-numeric:tabular-nums}
+.qhb small{font-size:.8125rem;line-height:1.25;color:var(--fg2,var(--muted));max-width:100%;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.qhb.due::after{content:"";position:absolute;top:14px;right:14px;width:9px;height:9px;border-radius:50%;background:#0a84ff}
+/* Douleur au-dessus de 3/10 : adapter les séances */
+.padp{padding:14px;margin:0;border-top:1px solid color-mix(in srgb,var(--fg) 10%,transparent);background:color-mix(in srgb,#ff9f0a 14%,transparent)}
+.padp.hi{background:color-mix(in srgb,#ff453a 15%,transparent)}.padp b{font-size:1.0625rem}.padp p{margin:4px 0 12px;font-size:.9375rem;line-height:1.4}.padp .btn{width:100%}
+.pddol p{margin:8px 0 0;line-height:1.4}.pdz1{display:flex;align-items:baseline;justify-content:space-between;gap:12px}.pdz1 b{font-size:1.125rem}.pdz1 strong{font:700 1.75rem/1.15 var(--display,system-ui)}.pdz1 small{font-size:.9375rem;font-weight:600;opacity:.6}.pdz1 s{opacity:.45;font-size:1.25rem}
+/* La paire d'un bloc : un petit menu (labo/one-gear.js) */
+.shsel{position:relative;display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 10px;border-radius:12px;background:color-mix(in srgb,var(--fg) 9%,transparent);color:var(--fg);max-width:100%}
+.shsel>svg{flex:none;pointer-events:none}.shsel .shc{opacity:.55}
+.shsel select{appearance:none;-webkit-appearance:none;border:0;background:none;color:inherit;font:600 .875rem/1.2 inherit;font-family:inherit;padding:0 26px 0 34px;margin:0 -20px 0 -34px;height:36px;max-width:190px;text-overflow:ellipsis;cursor:pointer;field-sizing:content;outline-offset:2px}
+.shsel select option{background:var(--card);color:var(--fg)}
+.shsel.car{background:color-mix(in srgb,var(--one-c,#ff9f0a) 24%,transparent)}
+.ptab-x{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0 2px}.ptab-x .flb{position:static;margin:0;height:36px}
+/* Nutrition : + le nombre sur la partie rouge ; la petite marque du minimum. Recovery : la batterie. */
+.rpb .n .zp{color:#FF453A;font-weight:700}html[data-theme=light] .rpb .n .zp{color:#D70015}@media (prefers-color-scheme:light){html:not([data-theme=dark]) .rpb .n .zp{color:#D70015}}
+.nrings .mkm{stroke-width:3}.nrings .mko{stroke-width:6}.nrings .mkn{stroke:color-mix(in srgb,var(--fg) 55%,transparent);stroke-width:1.600}
+.rpout{height:28px}.rpout span{top:4px}.rpout b{font-size:1.0625rem}
+.rbf{fill:color-mix(in srgb,var(--bc) 80%,var(--card))}html[data-theme=light] .rbf{fill:color-mix(in srgb,var(--bc) 55%,var(--card))}@media (prefers-color-scheme:light){html:not([data-theme=dark]) .rbf{fill:color-mix(in srgb,var(--bc) 55%,var(--card))}}.ringbtn.main .rbat+b{font-size:2.125rem;text-shadow:0 0 6px var(--card),0 0 2px var(--card)}
