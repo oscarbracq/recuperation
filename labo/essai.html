@@ -18799,7 +18799,7 @@ async function osSaveApp(patch) {
 // au retour dans l'appli (et 4 s après l'ouverture), on regarde la version en ligne. Plus récente : on recharge, une seule fois
 // par version, et jamais quand une page est ouverte, qu'une séance est en cours, qu'on filme ou qu'on écrit. Jamais sous le doigt
 // non plus : l'écran déjà touché depuis l'ouverture ou depuis le retour, ce sera pour la fois d'après.
-const OS_VER = '253'; let OS_CHK = 0;
+const OS_VER = '254'; let OS_CHK = 0;
 async function osFresh() {
   if (window.TNR_LEGER) return TNR_LEGER.fresh();   // l'appli en ligne a sa propre règle (labo/leger/leger.js) ; la suite sert aux pages d'essai
   if (document.hidden || !/^\d+$/.test(OS_VER) || Date.now() - OS_CHK < 6e4) return; OS_CHK = Date.now();
@@ -25396,7 +25396,9 @@ document.addEventListener('click', async e => {
 const ASI = {key: null, dim: {}, cal: [], ok: false, sub: null, B: {}, run: new Map(), pix: new Map(), cam: null, kt: 0};
 const ASI_M = ['gemini-helium', 'gemini-4-hydrogen', 'gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite'];
 // v253 : les rapides donnent un premier résultat en quelques secondes, les précis le corrigent juste après.
-const ASI_F = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.6-flash', 'gemini-3.8-flash'], ASI_P = ['gemini-3.8-flash', 'gemini-4-hydrogen', 'gemini-helium', 'gemini-3.6-flash'];
+// v254, mesuré sur ses 5 assiettes le 29 décembre 2026 : 3.5-flash-lite répond en 2 à 8 s, et en réfléchissant plus (HIGH) en 6 à 14 s, aussi juste que les gros.
+// Les gros modèles gratuits (3.8, 4-hydrogen, helium) mettent 25 à 45 s ou ne répondent pas : ils ne servent plus que de secours.
+const ASI_F = ['gemini-3.5-flash-lite:LOW', 'gemini-3.1-flash-lite:LOW', 'gemini-3.6-flash:LOW'], ASI_P = ['gemini-3.5-flash-lite:HIGH', 'gemini-3.1-flash-lite:HIGH', 'gemini-3.6-flash:LOW', 'gemini-helium:LOW', 'gemini-3.8-flash:LOW'];
 const ASI_API = 'https://generativelanguage.googleapis.com/v1beta/models/', ASI_KEYS = 'https://aistudio.google.com/apikey';
 const ASI_X = [[.5, 'Moitié'], [1, 'Tout'], [1.5, '× 1,5'], [2, '× 2'], [3, '× 3']];
 const ASI_D = [['main', 'Largeur de ta main', 'Aux articulations, sans le pouce', 'Main'], ['majeur', 'Longueur du majeur', 'Du bout au creux entre les doigts', 'Majeur'], ['assiette', 'Ton assiette', 'Le diamètre, bord compris', 'Assiette'], ['bol', 'Ton bol', 'Le diamètre en haut', 'Bol']];
@@ -25416,7 +25418,7 @@ Travaille dans cet ordre.
 2. LE POIDS TOTAL, dans "total" : surface couverte par la nourriture × hauteur moyenne × densité.
 3. CHAQUE ALIMENT, une ligne par ingrédient, jamais « plat complet ». Un plat mélangé se découpe : pâtes, sauce, viande, fromage. Dans "dim", écris longueur × largeur × épaisseur en cm, puis déduis le poids tel qu'il est servi : cuit si c'est cuit, sans os. Pense à ce qui est caché dessous et à la profondeur d'une assiette creuse ou d'un bol. Dans "aire", écris la part du récipient que cet aliment couvre, vu d'au-dessus, en % de toute sa surface, bord compris : mesure-la sur l'image, sans la déduire du poids (0 si l'aliment est caché, étalé sur un autre ou posé à côté). Dans "fam", sa famille.
 Densités en g par ml, aliment servi : riz cuit 0,75 ; pâtes cuites 0,55 ; semoule 0,65 ; purée 0,9 ; yaourt, skyr, compote 1,03 ; légumes cuits en morceaux 0,65 ; légumes en sauce 0,9 ; haricots verts 0,5 ; légumes secs cuits 0,8 ; frites 0,4 ; salade verte 0,1 ; viande, poisson, jambon, fromage 1,05 ; pain blanc 0,25 ; pain de seigle compact 0,8 ; bord de pizza 0,35, fond garni 0,85 ; noix 0,45 ; sauce 1.
-Pièces du commerce, entières : cordon bleu 100 à 125 g ; steak haché 100 à 125 ; escalope panée 120 à 150 ; nugget 20 ; saucisse 60 à 100 ; œuf 55 sans coquille ; tranche de jambon 40 ; tranche de pain de mie 25 à 30 ; biscuit à la cuillère 8 ; yaourt 125. S'il en manque un morceau, compte seulement ce qui reste dans l'assiette. Un produit pané ou farci (cordon bleu, nugget, quiche, burger) est UN aliment, avec ses valeurs à lui : ne le découpe pas et n'ajoute pas d'huile.
+Pièces du commerce, ENTIÈRES : cordon bleu 110 g (ovale de 12 × 8 cm) ; steak haché 100 à 125 g (rond de 11 cm) ; escalope panée 130 g (15 × 10 cm) ; nugget 20 ; saucisse 60 à 100 ; œuf 55 ; tranche de jambon 40 ; tranche de pain de mie 25 à 30 ; biscuit à la cuillère 8 (9 × 3 cm) ; yaourt 125. Avant de prendre un de ces poids, regarde le contour : un bord droit ou net, un ovale ou un rond incomplet, l'intérieur visible = le morceau est COUPÉ. Compte alors la part qui reste (la moitié = la moitié du poids) et écris-le dans dim. Un produit pané ou farci (cordon bleu, nugget, quiche, burger) est UN aliment, avec ses valeurs à lui : ne le découpe pas et n'ajoute pas d'huile.
 4. CE QUI NE SE VOIT PAS : huile, beurre, vinaigrette, crème, sucre. Une ligne à part avec "cache": true, seulement si c'est vraisemblable (aspect brillant, cuisson à la poêle, salade assaisonnée). Poêle : 5 à 10 g par personne. Vinaigrette : 10 à 15 g. Friture : 10 à 15 % du poids.
 5. LA VÉRIFICATION. La somme des aliments doit retomber sur "total". Puis reprends chaque aliment : surface couverte en cm² × épaisseur × densité doit redonner son poids à 15 % près. Sinon, cherche ce qui est faux (l'échelle, l'épaisseur ou la densité) et corrige.
 
@@ -25507,23 +25509,25 @@ async function asiOne(m, body, sig, key, ms, lvl) {
     if (r.status === 403 && /free.?tier|been denied access/i.test(x)) throw asiErr('compte', d);
     if (r.status === 429) { const day = /PerDay/i.test(x), q = asiQuota(); q[m] = day ? asiReset() : Date.now() + Math.min(9e4, 1e3 * (+(x.match(/"retryDelay":"(\d+)/) || [])[1] || 45)); asiQuota(q); throw asiErr(day ? 'jour' : 'vite', d); }
     // Réglage de réflexion refusé par ce modèle : une fois sans. Sinon (absent, en panne, réservé au payant) : le modèle suivant.
+    // Débordé : un second essai tout de suite, ça passe souvent.
+    if (r.status === 503 && !t) { await new Promise(z => setTimeout(z, 1200)); if (sig?.aborted) throw asiErr('stop'); continue; }
     if (r.status === 400 && !t) { b = {...b, generationConfig: {...b.generationConfig, thinkingConfig: undefined}}; continue; }
-    ASI_LAG[m] = Date.now(); throw asiErr(r.status === 403 ? 'refus' : r.status >= 500 ? 'panne' : 'autre', d);
+    if (r.status !== 503) ASI_LAG[m] = Date.now(); throw asiErr(r.status === 403 ? 'refus' : r.status >= 500 ? 'panne' : 'autre', d);
   }
 }
 const ASI_STOP = ['cle', 'neuf', 'verif', 'compte', 'net', 'stop'], asiWorst = E => E.find(e => ASI_STOP.includes(e.k)) || ['jour', 'vite', 'long', 'panne'].map(k => E.find(e => e.k === k)).find(Boolean) || E[0] || asiErr('panne');
 // Une file de modèles : si le premier n'a rien dit au bout de « next » ms, le suivant part EN PLUS, sans arrêter le premier. Le premier qui répond gagne.
 function asiLane(L, body, sig, o) {
-  const late = m => Date.now() - (ASI_LAG[m] || 0) < 12e5, q = [...L].sort((a, b) => late(a) - late(b)), E = [];
+  const late = m => Date.now() - (ASI_LAG[m] || 0) < 12e5, nm = x => x.split(':')[0], q = [...L].sort((a, b) => late(nm(a)) - late(nm(b))), E = [];
   return new Promise((res, rej) => {
     let live = 0, over = false, T = 0; const end = (f, v) => { if (over) return; over = true; clearTimeout(T); f(v); };
     const go = () => {
       clearTimeout(T); if (over) return; let m; while ((m = q.shift()) && o.use.has(m)); if (!m) { if (!live) end(rej, asiWorst(E)); return; }
       o.use.add(m); live++; T = setTimeout(go, o.next);
-      asiOne(m, body, sig, o.key || ASI.key, o.ms, o.lvl).then(v => end(res, v), e => { live--; E.push(e); if (ASI_STOP.includes(e.k)) end(rej, e); else go(); });
+      asiOne(nm(m), body, sig, o.key || ASI.key, o.ms, m.split(':')[1]).then(v => end(res, v), e => { live--; E.push(e); if (ASI_STOP.includes(e.k)) end(rej, e); else go(); });
     }; go(); });
 }
-const asiAsk = (body, sig, key) => asiLane(ASI_F, body, sig, {key, use: new Set(), next: 8e3, ms: 25e3, lvl: 'LOW'});
+const asiAsk = (body, sig, key) => asiLane(ASI_F, body, sig, {key, use: new Set(), next: 8e3, ms: 25e3});
 
 /* ---------- la réponse, nettoyée : seulement des noms courts et des nombres plausibles entrent dans l'appli ---------- */
 function asiClean(j, p) {
@@ -25608,17 +25612,17 @@ function asiGood(r) {
   const f = asiSurf(r); for (const x of r.items) if (!x.ed) { const s = x.hid ? 1 : f, e = x.g * s, k = s * asiEye(x.n); x.e = Math.round(e); x.g = Math.max(1, Math.round(x.g * k)); x.lo = Math.min(x.g, Math.round(x.lo * k)); x.hi = Math.max(x.g, Math.round(x.hi * k)); }
   return r;
 }
-// v253 : un rapide et un précis en même temps. Le rapide s'affiche dès qu'il répond (first) ; le précis a 45 s pour le corriger. Plus de 42 % d'écart
+// v253 : un rapide et un précis en même temps. Le rapide s'affiche dès qu'il répond (first) ; le précis a 32 s pour le corriger. Plus de 42 % d'écart
 // en calories : un troisième lit, et on garde celui du milieu.
 async function asiTeam(p, shots, sig, first) {
   const body = asiBody(p, shots), use = new Set(), c = new AbortController(), stop = () => c.abort(), late = (q, ms) => Promise.race([q, new Promise(r => setTimeout(r, ms, null))]); sig.addEventListener('abort', stop);
-  const lane = (L, next, ms, lvl) => asiLane(L, body, c.signal, {use, next, ms, lvl}).then(o => asiClean(o, p)).catch(err => ({err})), ok = r => r?.items?.length > 0;
+  const lane = (L, next, ms) => asiLane(L, body, c.signal, {use, next, ms}).then(o => asiClean(o, p)).catch(err => ({err})), ok = r => r?.items?.length > 0;
   try {
-    let end = false; const P1 = lane(ASI_P, 16e3, 45e3, 'LOW'), F1 = lane(ASI_F, 9e3, 25e3, 'LOW'); F1.then(r => { if (ok(r) && !end) first?.(structuredClone(r)); });
-    let a = await late(P1, 45e3), b = await late(F1, ok(a) ? 4e3 : 15e3); end = true;
+    let end = false; const P1 = lane(ASI_P, 11e3, 28e3), F1 = lane(ASI_F, 7e3, 25e3); F1.then(r => { if (ok(r) && !end) first?.(structuredClone(r)); });
+    let a = await late(P1, 32e3), b = await late(F1, ok(a) ? 3e3 : 8e3); end = true;
     if (!ok(a) && !ok(b)) { const none = [a, b].find(r => r && !r.err); if (none) return none; throw asiWorst([a, b].filter(Boolean).map(r => r.err)) || asiErr('long'); }
     if (!ok(a) || !ok(b)) return ok(a) ? a : b;
-    if (Math.abs(Math.log((asiKc(a) + 1) / (asiKc(b) + 1))) > .35) { const z = await late(lane(ASI_P, 9e3, 20e3, 'LOW'), 20e3); if (ok(z)) return [a, b, z].sort((x, y) => asiKc(x) - asiKc(y))[1]; const f = Math.exp(asiCl(Math.log((asiKc(b) + 1) / (asiKc(a) + 1)) / 3, .3)); for (const x of a.items) if (!x.ed) { x.lo = Math.round(Math.min(x.lo, x.g * f)); x.hi = Math.round(Math.max(x.hi, x.g * f)); x.g = Math.max(1, Math.round(x.g * f)); } return {...a, two: 1}; }   // pas de troisième : la liste du modèle précis, tirée d'un tiers vers l'autre
+    if (Math.abs(Math.log((asiKc(a) + 1) / (asiKc(b) + 1))) > .35) { const z = await late(lane(ASI_P, 7e3, 12e3), 12e3); if (ok(z)) return [a, b, z].sort((x, y) => asiKc(x) - asiKc(y))[1]; const f = Math.exp(asiCl(Math.log((asiKc(b) + 1) / (asiKc(a) + 1)) / 3, .3)); for (const x of a.items) if (!x.ed) { x.lo = Math.round(Math.min(x.lo, x.g * f)); x.hi = Math.round(Math.max(x.hi, x.g * f)); x.g = Math.max(1, Math.round(x.g * f)); } return {...a, two: 1}; }   // pas de troisième : la liste du modèle précis, tirée d'un tiers vers l'autre
     return asiMix(a, b);
   } finally { sig.removeEventListener('abort', stop); stop(); }
 }
