@@ -26,7 +26,7 @@ const pdDn = k => `${DAYS_FR[dow(k)].toLowerCase()} ${k}`;
 function pdActs(k) {
   const own = kd => logsOn(k).some(l => l.kind === kd) || !!M(k, kd + 'Rpe'), g = wkSafe(() => gymAct(k)), t = wkSafe(() => trackAct(k)), rec = (M(k, 'recov') || []).reduce((a, x) => a + (+x.min || 0), 0);
   return [...(G(k, 'acts') || []).filter(a => !(a === g && own('gym')) && !(a === t && own('track')) && a.min >= 5).map(a => `${(ACT[a.type]?.[0] || a.name || a.type || 'activité').toLowerCase()} ${Math.round(a.min)} min${a.km ? ` ${fx(a.km, 1)} km` : ''}${a.avgHr ? ` FC ${Math.round(a.avgHr)}` : ''}`),
-    ...(M(k, 'acts') || []).filter(a => a.t !== 'gym' && a.t !== 'track').map(a => `${(RACT_N[a.t] || a.t).toLowerCase()} ${a.min || '?'} min${a.rpe ? ` RPE ${a.rpe}` : ''}`), rec ? `récup active ${rec} min` : ''].filter(Boolean).join(', ');
+    ...(M(k, 'acts') || []).filter(a => a.t !== 'gym' && a.t !== 'track').map(a => `${(RACT_N[a.t] || a.t).toLowerCase()} ${a.min || '?'} min${a.rpe && !clsMine(a) ? ` RPE ${a.rpe}` : ''}`), rec ? `récup active ${rec} min` : ''].filter(Boolean).join(', ');
 }
 function pdDays(from) {
   const L = [];

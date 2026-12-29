@@ -37,7 +37,7 @@ function painAskHtml(P) {
   return `<div class="padp${hi ? ' hi' : ''}"><b>${esc(n)} à ${x.v}/10</b><p>${up ? `Tes séances étaient adaptées pour ${up.v}/10. Elle a monté : elles ne le sont plus assez.` : 'La douleur est un peu haute : ça peut gêner tes prochaines séances.'}${hi ? ' Montre-la aussi à ton kiné ou à ton médecin.' : ''}</p><button type="button" class="btn" data-padapt>${up ? 'Adapter encore mes séances' : 'Adapter mes séances'}</button></div>`;
 }
 const painSection244 = painSection;
-painSection = function () { requestAnimationFrame(padSee); return painSection244() + ((S.sheet?.arg || TODAY) === TODAY ? painAskHtml(draft.pains) : ''); };
+painSection = function () { requestAnimationFrame(padSee); return painSection244() + ((S.sheet?.arg || TODAY) === TODAY && !draft._addp && !draft._region ? painAskHtml(draft.pains) : ''); };
 
 // Le bloc vient d'apparaître : il se montre en entier, au-dessus du bouton « Enregistrer ».
 var PAD_ON = '';
@@ -56,13 +56,11 @@ noteBody = function (k) {
 const openSheet244 = openSheet;
 openSheet = function (kind, ...a) {
   var r = openSheet244(kind, ...a), d = kind === 'note' && S.qm === 'douleur' && !$('#sheet-body .recap'); sheetEl.classList.toggle('qdol', !!d);
-  if (d) { $('#sheet-title').textContent = 'Douleur'; $('#sh-save').textContent = 'Enregistrer'; var m = document.querySelector('[data-sh-mental]'); if (m) m.hidden = true; } return r;
+  if (d) { $('#sheet-title').textContent = 'Douleur'; $('#sh-save').textContent = 'Enregistrer'; } return r;
 };
 function dolOpen() { if (S.sheet) closeSheet(); draft = {}; S.qmForce = 'douleur'; S.noteEdit = true; openSheet('note', TODAY); }
 document.addEventListener('click', e => {
-  if (S.sheet?.kind !== 'note') return; const at = q => e.target.closest?.(q); let b;
-  // Dans la journée, l'heure est celle de la dernière note.
-  if (S.qm === 'douleur' && (b = at('[data-painset]'))) { const i = b.dataset.painset.lastIndexOf('|'), z = b.dataset.painset.slice(0, i); if (+draft.pains[z] !== +b.dataset.painset.slice(i + 1) && draft.painAt) delete draft.painAt[z]; return; }
+  if (S.sheet?.kind !== 'note') return; const at = q => e.target.closest?.(q);
   if (S.qm === 'douleur' && at('#sh-save')) { e.preventDefault(); e.stopImmediatePropagation(); dolSave(); return; }
   if (at('[data-padapt]')) { e.preventDefault(); e.stopImmediatePropagation(); padOpen(); }
 }, true);

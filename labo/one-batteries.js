@@ -44,7 +44,7 @@ function btSes(k) {
     if (r) L.push({k, n: p.name, r, kd, a: at(b?.a || (kd === 'gym' ? '10:00' : '18:00')), t: t > now ? t : now + 36e5, pl: p, did: false});
   }
   if (k >= TODAY && !race && !(M(k, 'closed') && k === TODAY)) {
-    const c = clsDue(k), cr = c && en3Act((1 + .6 * c.rpe) * bodyWk(k).w / 60 * c.min, c.min, .5 + .045 * c.rpe, k), done = L.reduce((s, x) => s + (x.did && x.r.kind === 'act' ? x.r.go : 0), 0), r = btUsual(k, done + (cr ? cr.go : 0));
+    const c = clsDue(k), cr = c && en3Act(manKcal(c) * bodyWk(k).w, c.min, manHr(c), k), done = L.reduce((s, x) => s + (x.did && x.r.kind === 'act' ? x.r.go : 0), 0), r = btUsual(k, done + (cr ? cr.go : 0));
     if (cr) L.push({k, n: 'Cours collectif', r: cr, kd: 'act', a: at(c.a), t: at(c.b), did: at(c.b) <= now});   // l'heure passée, il est donné
     if (r) L.push({k, n: !cr && efWho(k) || 'Le reste de ta journée', r, kd: 'act', a: at('17:00'), t: Math.max(at('19:00'), now + 6e5), did: false});
   }
@@ -149,26 +149,29 @@ function en3When(d) {
   return h < 7 ? j + ' au réveil' : h >= 23 ? j + ' soir' : `${j} vers ${h} h`;
 }
 /* ================= Ce qu'il voit =================
-   Dans Training, sous l'effort sur 21 : l'influx nerveux en grand, puis les 3 filières. Pour chacun, deux barres à la même échelle, l'une sur
-   l'autre : ce que la journée demande (plein = fait, clair = prévu), et ce qu'il a. En rouge : ce qui manque. */
+   Dans Training, sous l'effort sur 21 : l'influx nerveux en grand, puis les 3 filières. Pour chacun, une batterie (ce qu'il a) avec un trait blanc
+   (ce que la journée demande encore), et les deux chiffres en dessous, dans la même unité : « Dispo » et « Besoin ». En rouge : ce qui manque. */
 function btCol(q, v) { const [a, b] = q === 'n' ? [85, 60] : q === 'l' ? [70, 45] : [65, 35]; return v >= a ? 'var(--good)' : v >= b ? 'var(--warn)' : 'var(--bad)'; }
 function btN(v) { return v > 100.5 ? '100+' : fx(Math.round(v)); }
 function btNeed(x, col) { const t = Math.min(100, x.d + x.p); return `<i class="bqn" style="--mc:${col}" aria-hidden="true">${x.p > .5 ? `<u class="p" style="width:${t.toFixed(1)}%"></u>` : ''}<u style="width:${Math.min(100, x.d).toFixed(1)}%"></u></i>`; }
-function btBat(q, v, need, c) { const x = Math.round(v), gap = q !== 'a' && need > v + 2 ? Math.min(100, need) - x : 0; return `<i class="bqb${c ? ' ' + c : ''}" style="--bc:${btCol(q, v)}" aria-hidden="true"><span><u style="width:${x}%"></u>${gap >= 2 ? `<s style="left:${x}%;width:${gap.toFixed(1)}%"></s>` : ''}</span></i>`; }
+// L'alactique se remplit en 3 à 6 minutes entre deux sprints : elle ne manque jamais, donc pas de rouge.
+function btBat(q, v, need) { return bat(v, btCol(q, v), q === 'a' ? Math.min(need, v ?? 100) : need); }
+// Les mots : [ce qu'il a, le besoin en court, en long, sa valeur, le trait]. Une fois la séance faite, le besoin devient ce qu'il a donné.
+function btWord(k, x) {
+  if (k < TODAY) return ['Au réveil', 'Donné', 'Donné ce jour-là', x.d, x.d]; if (k > TODAY) return ['Au réveil', 'Besoin', 'Besoin du jour', x.p, x.p];
+  return x.d < .5 ? ['Dispo', 'Besoin', 'Besoin du jour', x.p, x.p] : x.p < .5 ? ['Dispo', 'Donné', 'Donné aujourd\'hui', x.d, 0] : ['Dispo', 'Encore', 'Encore besoin de', x.p, x.p];
+}
+function btTwo(q, k, x, v, big) {
+  const [a, b, c, n, t] = btWord(k, x), low = q !== 'a' && v != null && t > v + 2;
+  return `${v == null ? '' : `<span class="r"><small>${a}</small><b class="num">${Math.round(v)}<small> %</small></b></span>`}<span class="r${low ? ' low' : ''}"><small>${t >= .5 ? '<em></em>' : ''}${big ? c : b}</small><b class="num">${btN(n)}<small> %</small></b></span>`;
+}
 function btFour(k) {
-  const D = btDay(k), now = k === TODAY, past = k < TODAY; if (!D.seen) return '';
-  const t1 = past ? 'Donné ce jour-là' : now ? 'À donner aujourd\'hui' : 'À donner', t2 = now ? 'Tu as maintenant' : past ? 'Tu avais au réveil' : 'Tu auras au réveil';
-  const one = ([q, n, col], i) => { const x = D.need[q], t = x.d + x.p, v = D.have?.[i], a = `<b class="num">${btN(t)}<small>/100</small></b>`, b = v == null ? '' : `<b class="num">${Math.round(v)}<small> %</small></b>`, bar = btNeed(x, col) + (v == null ? '' : btBat(q, v, past ? t : x.p, i ? '' : 'l'));
-    return `<button type="button" class="bq1${i ? '' : ' big'}" data-bq="${q}|${k}" aria-label="${n}. ${t1} : ${btN(t)} sur 100.${v == null ? '' : ` ${t2} : ${Math.round(v)} %.`}">${i ? `<span class="t">${n}</span>${a}${bar}${b}` : `<span class="t">${n}${jrChev(1)}</span><span class="r"><small>${t1}</small>${a}</span>${bar}${v == null ? '' : `<span class="r"><small>${t2}</small>${b}</span>`}`}</button>`; };
+  const D = btDay(k); if (!D.seen) return '';
+  const one = ([q, n], i) => { const x = D.need[q], v = D.have?.[i], W = btWord(k, x), B = btBat(q, v, W[4]), T = btTwo(q, k, x, v, !i);
+    return `<button type="button" class="bq1${i ? '' : ' big'}" data-bq="${q}|${k}" aria-label="${n}.${v == null ? '' : ` ${W[0]} : ${Math.round(v)} %.`} ${W[2]} : ${btN(W[3])} %."><span class="t">${n}${i ? '' : jrChev(1)}</span>${i ? B + T : `<span class="bqw">${B}<span>${T}</span></span>`}</button>`; };
   return `<div class="bq4">${one(BTN[0], 0)}<div class="bq3">${BTN.slice(1).map((x, i) => one(x, i + 1)).join('')}</div></div>`;
 }
 function en3Strip(k) { try { return btFour(k); } catch (e) { console.error(e); return ''; } }
-// Dans Recovery : les 4 batteries, en petit.
-function btMini(k) {
-  try { const D = btDay(k); if (!D.have || !D.seen) return '';
-    return `<article class="card bqm"><span class="eyebrow">Tes batteries${k === TODAY ? '' : ', au réveil'}</span><div>${BTN.map(([q, n], i) => `<button type="button" data-bq="${q}|${k}" aria-label="${n} : ${Math.round(D.have[i])} %">${btBat(q, D.have[i], 0)}<b class="num">${Math.round(D.have[i])}<small> %</small></b><span>${n}</span></button>`).join('')}</div></article>`;
-  } catch (e) { console.error(e); return ''; }
-}
 /* ---------- La page d'une batterie ---------- */
 // Des séances types, passées dans le même moteur que les siennes.
 function btRef() {
@@ -246,10 +249,10 @@ function btBody(q, k) {
   const Z = []; for (const z of D.L) { const g = z.trip && Z.find(y => y.trip && y.did === z.did); if (g) g.v += z.c[q]; else Z.push({n: z.n, trip: z.trip, did: z.did, v: z.c[q]}); }
   // Son test de 3 sauts : la hauteur moyenne dit le mieux si les jambes sont fatiguées (Claudino 2017, 151 articles). Il vérifie la batterie, il ne la change pas.
   const fr = q === 'n' && k === TODAY && typeof fraWord === 'function' ? tests().find(t => t.type === 'frais' && t.date === TODAY) : null, chk = q !== 'n' || k !== TODAY || typeof fraWord !== 'function' ? '' : fr ? row('Tes 3 sauts du jour', esc(fraWord(fr))) : `<button type="button" class="row bqj" data-xo="frais"><span class="l">Vérifier avec 3 sauts</span>${jrChev(1)}</button>`;
-  return `<div class="card bqh"><div class="bqh1"><b class="num">${v == null ? '–' : Math.round(v)}<small> %</small></b><span>${k === TODAY ? 'maintenant' : esc((past ? 'au réveil, ' : 'au réveil, ') + jrTitle(k).toLowerCase())}</span></div>${v == null ? '' : btBat(q, v, past ? t : x.p, 'l')}<p>${I.d}</p>
+  return `<div class="card bqh"><div class="bqw bq1 big">${btBat(q, v, btWord(k, x)[4])}<span>${btTwo(q, k, x, v, true)}</span></div>${k === TODAY ? '' : `<small class="bqd">${esc(jrTitle(k))}</small>`}<p>${I.d}</p>
       ${k === TODAY && v != null ? row(q === 'n' ? 'Prêt pour un sprint à fond' : q === 'a' ? 'Entre deux sprints' : 'Pleine', q === 'a' ? '3 à 6 min' : v >= goal ? 'maintenant' : F ? esc(en3When(new Date(F[0]))) : 'dans plus de 4 jours') : ''}${chk}</div>
-    <div class="card"><div class="chead"><span class="eyebrow">${past ? 'Ce que tu as donné' : 'À donner'}${k === TODAY ? ' aujourd\'hui' : ''}</span><b class="num bqv">${btN(t)}<small>/100</small></b></div>${btNeed(x, col)}
-      <div class="bqrows">${Z.filter(z => z.v >= .5).map(z => row(esc(z.n) + (z.did ? '' : '<small>prévu</small>'), btN(z.v))).join('')}${btRaw(q, D.L).map(([a, b]) => row(a, b, 'g')).join('')}${left != null ? row('Ce qu\'il te restera', Math.round(left) + ' %', 'g') : ''}</div></div>
+    ${t < .5 ? '' : `<div class="card"><div class="chead"><span class="eyebrow">${past ? 'Donné ce jour-là' : 'Besoin du jour'}</span><b class="num bqv">${btN(t)}<small> %</small></b></div>${btNeed(x, col)}
+      <div class="bqrows">${Z.filter(z => z.v >= .5).map(z => row(esc(z.n) + (z.did ? '' : '<small>prévu</small>'), btN(z.v))).join('')}${btRaw(q, D.L).map(([a, b]) => row(a, b, 'g')).join('')}${left != null ? row('Ce qu\'il te restera', Math.round(left) + ' %', 'g') : ''}</div></div>`}
     ${v == null ? '' : `<div class="card"><span class="eyebrow">${past ? 'Autour de ce jour' : '48 h avant, 48 h après'}</span>${btCurve(q, Y, tn - 48 * 36e5, past ? Math.min(now, tn + 864e5) : Y.V.at(-1)[0], tn)}</div>`}
     ${G24 && G24.L.length ? `<div class="card"><span class="eyebrow">${past ? 'Ce jour-là' : 'Depuis 24 heures'}</span><div class="bqrows">${row(past ? 'À minuit, la veille' : 'Hier, même heure', G24.a + ' %')}${G24.L.map(z => row(esc(btWhy(z.c, Y)), (z.r > 0 ? '+ ' : '− ') + Math.abs(z.r), z.r > 0 ? 'up' : 'dn')).join('')}${row(past ? 'À minuit' : 'Maintenant', G24.b + ' %', 'tot')}</div></div>` : ''}
     <div class="card"><span class="eyebrow">Ce qui la recharge</span><div class="bqrows">${I.r.map(([a, b]) => row(a, b)).join('')}</div></div>

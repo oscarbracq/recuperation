@@ -375,6 +375,10 @@ function hxSrc() {
 // Le nombre de lignes de la dernière version (en haut de la liste).
 const XNEWS_N = 4;
 const XNEWS = [
+  ['Batteries plus simples', 'Ce que tu as, et ce que ta journée demande, sur la même batterie.', 'data-bq="n|auj"'],
+  ['Ce qui change dans ton menu', 'Grammes et aliments en couleur, face au menu d\'avant.', ''],
+  ['Une autre douleur, à toute heure', 'Ou celle du matin qui a monté.', 'data-qh="douleur"'],
+  ['Ton objectif', 'Il se rentre dans « Préparer ma course ».', 'data-xo="prp"'],
   ['Tes 4 batteries', 'Influx nerveux, alactique, lactique, aérobie : ce que ta journée demande, et ce que tu as.', 'data-metric="effort"'],
   ['Ce que coûte une séance', 'Avant de la faire, et juste après : la même échelle que tes batteries.', ''],
   ['Petite séance le matin', 'Le soir, ta batterie nerveuse est presque pleine.', 'data-bq="n|auj"'],
@@ -384,7 +388,6 @@ const XNEWS = [
   ['Une chaussure par bloc', 'Tu la choisis sur le bloc, ses kilomètres se comptent.', ''],
   ['Tests de piste sur tes blocs', 'Rien en plus : tu filmes une course de ta séance.', ''],
   ['Ronds de Nutrition', 'Ton activité pousse l\'optimal, comme sur les calories.', ''],
-  ['Récupération en batterie', 'La charge de ton corps au réveil.', ''],
   ['Sommeil et effort, en détail', 'Touche une ligne : tes 7 derniers jours, un par un.', 'data-part="reg"'],
   ['Ton bilan en 3 signes', 'Ce qui a bougé cette semaine, et 3 choses à faire.', 'data-bilan'],
   ['À ne pas oublier', 'Sous ton bilan. Rien à faire : elle disparaît.', 'data-rapall'],
@@ -397,7 +400,7 @@ const XNEWS = [
   ['Vidéo de sprint plus juste', 'Toutes tes foulées servent à en mesurer une seule.', 'data-xvid'],
   ['Calories plus justes', 'Vérifiées avec ta balance et tes repas.', 'data-xo="cal"'],
   ['Assiette : deux lectures', 'Deux avis au lieu d\'un, et tes corrections comptent.', ''],
-  ['Ta réussite de la semaine', 'Séances, repas et récup en un seul chiffre, sur l\'accueil.', 'data-reussite'],
+  ['Ta préparation de la semaine', 'Séances, repas et récup en un seul chiffre, sur l\'accueil.', 'data-reussite'],
   ['Tes pointes de course', 'Quand les mettre, et pour quelles courses, avant une compétition.', 'data-sp4'],
   ['Jour de course', 'Écris l\'heure de ta série : ta journée se remplit toute seule.', 'data-crslist'],
   ['Affûtage avant tes courses', 'Ta saison garde du sprint jusqu\'au grand jour.', 'data-tseason'],
@@ -407,7 +410,7 @@ const XNEWS = [
   ['Bouger une séance', 'Dans la semaine : un autre jour, une autre heure.', ''],
   ['Assiette en plus du menu', 'Ton repas préparé reste compté. Tu peux choisir l\'inverse.', ''],
   ['Point du dimanche', 'Ta semaine part chez Claude, sa réponse réadapte tes séances.', 'data-point'],
-  ['Forme du jour', 'Ce que dit ta montre, ce que tu dis, et la moyenne des deux.', ''],
+  ['Forme du jour', 'En batterie dans Recovery : ta montre et ton ressenti, à parts égales.', ''],
   ['Questionnaire à glisser', 'Matin et soir séparés, une question par page.', 'data-qopen="matin"'],
   ['3 ronds dans Training', 'Effort d\'hier, d\'aujourd\'hui et de demain.', ''],
   ['3 ronds dans Nutrition', 'La grande marque, c\'est ton optimal. Touche pour le détail.', ''],

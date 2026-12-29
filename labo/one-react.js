@@ -396,9 +396,9 @@ document.addEventListener('change', e => {
   if (d.rccfg) { const v = +String(t.value).replace(',', '.'); if (!isNaN(v)) rcSetCfg({[d.rccfg]: v}); return; }
   if (d.rcfile !== undefined) rcVidLoad(t.files?.[0]);
 });
-/* La récupération en batterie (v244) : « on regarde toujours la batterie de nos téléphones […] c'est un peu la batterie de mon corps ».
-   Même place et même taille que le rond d'avant ; le chiffre reste celui de la nuit. */
-function recBat(v, col) {
-  const w = v == null ? 0 : Math.max(4, 80 * clamp(v, 0, 100) / 100);
-  return `<svg class="ring lg rbat" viewBox="0 0 100 100" style="--bc:${col}" aria-hidden="true"><rect x="1.500" y="20.500" width="88" height="59" rx="16" fill="none" stroke="color-mix(in srgb,var(--fg) 34%,transparent)" stroke-width="2.600"/><path d="M93 42.500c3.200 1.200 5 4 5 7.500s-1.800 6.300-5 7.500z" fill="color-mix(in srgb,var(--fg) 34%,transparent)"/><clipPath id="rbatc"><rect x="5.500" y="24.500" width="80" height="51" rx="12"/></clipPath><g clip-path="url(#rbatc)"><rect class="rbf" x="5.500" y="24.500" width="${w.toFixed(1)}" height="51" rx="${w < 78 ? 3 : 12}"/></g></svg>`;
+/* Une batterie, en vraie forme de batterie (29 décembre : « qu'elle soit proportionnelle quand on imagine une batterie »).
+   v = le niveau ; need = le trait blanc, ce que la journée demande encore ; en rouge, ce qui manque ; txt = le chiffre, posé dessus. */
+function bat(v, col, need, txt) {
+  const x = v == null ? 0 : clamp(Math.round(v), 0, 100), n = need >= .5 ? Math.min(100, need) : 0;
+  return `<i class="bat" style="--bc:${col}"${txt ? '' : ' aria-hidden="true"'}><span><u style="width:${x ? Math.max(5, x) : 0}%"></u>${n > x + 2 ? `<s style="left:${x}%;width:${(n - x).toFixed(1)}%"></s>` : ''}${n ? `<em style="left:${n.toFixed(1)}%"></em>` : ''}</span>${txt || ''}</i>`;
 }

@@ -69,6 +69,11 @@ function prpNow(r, W = prpWeeks(r)) { for (let w = r.s; w > 0; w--) { const L = 
 
 /* ---------- à l'écran ---------- */
 function prpBar(r) { return `<i class="prp-b" aria-hidden="true">${[6, 5, 4, 3, 2, 1].map(w => `<u${w > r.s ? ' class="on"' : w === r.s ? ` class="now" style="--p:${Math.round(Math.max(.08, Math.min(1, (7 * w - r.j) / 7)) * 100)}%"` : ''}></u>`).join('')}</i>`; }
+// Son objectif se rentre ici (29 décembre : « mon objectif, je le rentre où ? […] il faudrait que tu le mettes dans J-12 ») : pour cette course, et pour la grande de sa saison.
+function prpGoal(d) {
+  const L = crsAll().filter(x => x.d >= TODAY && (x.d === d || x.but)), day = k => new Date(k + 'T12:00').toLocaleDateString('fr-FR', {day: 'numeric', month: 'long'});
+  return L.length ? `<div class="card prpg"><b>Ton objectif</b>${L.map(x => `<label class="crs1"><span>${esc(x.n)}<small>${esc(x.ev)} · ${esc(day(x.d))}</small></span><input class="mini-in num" inputmode="decimal" data-prpobj="${x.d}" value="${x.to ? fx(x.to, 2) : ''}" placeholder="7,45" aria-label="Ton objectif, en secondes"></label>`).join('')}</div>` : '';
+}
 function prpHtml(d) {
   const q = crsOn(d); if (!q) return '<div class="empty" style="margin-top:14px">Cette course a été retirée.</div>';
   const j = daysBetween(TODAY, d), r = {...q, j, s: Math.max(1, prpS(j))}, W = prpWeeks(r), T = Object.values(W).flat(), n = T.filter(x => x.done).length, V = {}; for (let w = 6; w > 0; w--) V[w] = prpVol(addDays(d, -7 * w), addDays(d, -7 * w + 6));
@@ -77,12 +82,17 @@ function prpHtml(d) {
   const wk = w => { const a = addDays(d, -7 * w), b = addDays(d, -7 * w + 6), v = V[w], cut = w < 3 && big ? Math.round((v.m / big - 1) * 100) : 0, L = W[w] || [], past = w > r.s;
     return `<details class="prpw${w === r.s ? ' now' : past ? ' off' : ''}"${w === r.s ? ' open' : ''}><summary><span class="prpw-n num">S-${w}</span><span><b>${esc(PRP_MOT[w])}</b><small>${esc(bsRange(a, b))}</small></span><i>${L.length ? `${L.filter(x => x.done).length}/${L.length}` : ''}</i>${v.m && big ? `<span class="prpw-v"><u style="width:${Math.round(Math.min(1, v.m / top) * 100)}%"></u><em class="num">${fx(v.m)} m${cut <= -10 ? ` · ${fx(cut).replace('-', '−')} %` : ''}</em></span>` : ''}</summary>${L.length ? `<ul>${L.map(row).join('')}</ul>` : '<p class="small muted" data-tip="1" style="margin:4px 0 10px">Suis ton programme, rien de plus.</p>'}</details>`; };
   return `<div class="prpp">${next.length > 1 ? `<div class="chipsx">${next.map(x => `<button type="button" class="chip" data-prpto="${x.d}" aria-pressed="${x.d === d}">${esc(new Date(x.d + 'T12:00').toLocaleDateString('fr-FR', {day: 'numeric', month: 'short'}))}</button>`).join('')}</div>` : ''}
-    <div class="crsh"><span class="eyebrow">${esc(cap(fmtDay(d)))}</span><h2 class="num">J-${j}</h2><p>${esc(r.n)} · ${esc(r.ev)}${r.to ? ' · objectif ' + chr(r.to) : ''}</p></div>
-    ${j <= 42 ? prpBar(r) : ''}<p class="prpk"><b class="num">${n}<small>/${T.length}</small></b> prêt${n > 1 ? 's' : ''}${big ? '<span>Mètres de sprint par semaine</span>' : ''}</p>
+    <div class="crsh"><span class="eyebrow">${esc(cap(fmtDay(d)))}</span><h2 class="num">J-${j}</h2><p>${esc(r.n)} · ${esc(r.ev)}</p></div>
+    ${j <= 42 ? prpBar(r) : ''}${prpGoal(d)}<p class="prpk"><b class="num">${n}<small>/${T.length}</small></b> prêt${n > 1 ? 's' : ''}${big ? '<span>Mètres de sprint par semaine</span>' : ''}</p>
     ${[6, 5, 4, 3, 2, 1].filter(w => w <= r.s).map(wk).join('')}${r.s < 6 ? `<details class="reu-d prpo"><summary>Les semaines passées</summary>${[6, 5, 4, 3, 2].filter(w => w > r.s).map(wk).join('')}</details>` : ''}
     <button type="button" class="btn" data-course="${d}" style="width:100%;margin-top:16px">Ma journée de course</button></div>`;
 }
 function prpPane(d) { d = d || crsNext()?.d; openPane({title: 'Préparer ma course', full: true, prp: d, render: () => prpHtml(P.stack.at(-1)?.prp || d)}); }
+document.addEventListener('change', e => {
+  const t = e.target, d = t.dataset?.prpobj, r = d && crsOn(d); if (!r) return; const v = Math.round(parseFloat(t.value.replace(/["″]/g, ',').replace(',', '.')) * 100) / 100;
+  if (v > 5 && v < 60) { crsSave(r, {n: r.n, d, ev: r.ev, to: v}); try { oneHap(8); } catch (er) {} } else if (t.value.trim()) toast('Écris ton chrono, ex. 7,45'); else if (!r.but) crsSave(r, {n: r.n, d, ev: r.ev, to: null});
+  crsDraw();
+});
 document.addEventListener('click', e => {
   let b; const at = q => (b = e.target.closest?.(q));
   if (at('[data-prp]')) { e.preventDefault(); try { oneHap(6); } catch (er) {} prpPane(b.dataset.prp); return; }
