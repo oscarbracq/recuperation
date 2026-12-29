@@ -373,8 +373,10 @@ function hxSrc() {
 
 /* ---------- ce qui est nouveau dans la bêta : une ligne par ajout, et un bouton pour y aller ---------- */
 // Le nombre de lignes de la dernière version (en haut de la liste).
-const XNEWS_N = 4;
+const XNEWS_N = 2;
 const XNEWS = [
+  ['Ta montre dans tes séances', 'Ton cœur et tes vrais repos entre les courses.', ''],
+  ['Tes filières, plus justes', 'Calculées avec les repos que ta montre a vus.', ''],
   ['Préparer ma course, en clair', 'Touche une ligne : elle t\'explique quoi faire.', 'data-xo="prp"'],
   ['Mon rituel', '1 min 30 pour faire redescendre le stress.', 'data-qh="rit"'],
   ['Ta liste de courses d\'avant-course', 'Tout pour la veille et le jour J.', 'data-xo="prp"'],

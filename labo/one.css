@@ -1709,3 +1709,8 @@ html.one .mboard .bcell .mchip:is([data-mref="crsV"],[data-mref="crsJ"]){padding
 .rpb .n .zp{color:#FF453A;font-weight:700}html[data-theme=light] .rpb .n .zp{color:#D70015}@media (prefers-color-scheme:light){html:not([data-theme=dark]) .rpb .n .zp{color:#D70015}}
 .nrings .mkm{stroke-width:3}.nrings .mko{stroke-width:6}.nrings .mkn{stroke:color-mix(in srgb,var(--fg) 55%,transparent);stroke-width:1.600}
 .rpout{height:28px}.rpout span{top:4px}.rpout b{font-size:1.0625rem}
+/* v251 · La montre dans la séance */
+.wmg{display:block;width:100%;height:auto;margin-top:10px}.wmg polyline{fill:none;stroke:#FF453A;stroke-width:2;stroke-linejoin:round}.wmg circle{fill:var(--fg);stroke:var(--card);stroke-width:2}
+.wml{display:flex;justify-content:space-between;font-size:.75rem;color:var(--fg2);margin:2px 0 6px}.wml i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--fg);margin-right:6px}
+.wmc details.wmr{display:block}div.wmr,.wmr summary{display:flex;align-items:center;gap:10px;min-height:52px;padding:6px 0}.wmr{border-top:1px solid var(--line)}.wmr summary{list-style:none;cursor:pointer;padding:0}.wmr summary::-webkit-details-marker{display:none}
+.wmr span{flex:1;min-width:0}.wmr small{display:block;color:var(--fg2);font-size:.8125rem}.wmr b{white-space:nowrap}.wmr svg{width:16px;height:16px;color:var(--fg2);transition:transform .2s}.wmr[open] svg{transform:rotate(90deg)}.wmr p{margin:0 0 12px;font-size:.9375rem;line-height:1.45}
