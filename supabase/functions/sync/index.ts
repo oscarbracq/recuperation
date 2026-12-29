@@ -37,6 +37,7 @@ const localHM = (v: unknown) => {
   const d = typeof v === 'number' ? new Date(v) : new Date(String(v).replace(' ', 'T') + (String(v).endsWith('Z') ? '' : 'Z'));
   return isNaN(+d) ? undefined : d.toISOString().slice(11, 16);
 };
+const gmt = (v: unknown) => new Date(typeof v === 'number' ? v : String(v).replace(' ', 'T').replace(/Z?$/, 'Z'));
 const clean = (o: Record<string, unknown>) => { Object.keys(o).forEach(k => o[k] === undefined && delete o[k]); return o; };
 
 async function sha256(s: string) {
@@ -63,7 +64,7 @@ async function putPrivate(k: string, v: unknown) {
 // Merges fresh days into the month documents; a fresh day replaces the fields it carries.
 async function mergeMonths(collection: string, days: Record<string, Record<string, unknown>>, extra: (doc: Record<string, unknown>) => void = () => {}) {
   const months: Record<string, string[]> = {};
-  for (const k of Object.keys(days)) (months[k.slice(0, 7)] ||= []).push(k);
+  for (const k of Object.keys(days).sort()) (months[k.slice(0, 7)] ||= []).push(k);
   for (const [m, keys] of Object.entries(months)) {
     const doc = (await getDoc(collection, m)) || {days: {}};
     doc.days ||= {};
@@ -105,6 +106,11 @@ async function syncGarmin(nDays: number, debug: boolean) {
     if (!r.ok) throw new Error(r.status + ' ' + p.split('?')[0]);
     return r.json();
   };
+  const file = async (id: string) => {
+    const r = await fetch(`${GARMIN}/download-service/files/activity/${id}`, {headers: {Authorization: 'Bearer ' + jwt}});
+    if (!r.ok) throw new Error(r.status + ' /download-service/files/activity');
+    return new Uint8Array(await r.arrayBuffer());
+  };
   const today = parisDay(new Date()), first = addDays(today, -(nDays - 1));
   const days: Record<string, Record<string, unknown>> = {};
   const day = (k: string) => days[k] ||= {};
@@ -130,6 +136,11 @@ async function syncGarmin(nDays: number, debug: boolean) {
       bed: localHM(pick(s, ['sleepStartTimestampLocal', 'localSleepStartTimeInMillis'])),
       wake: localHM(pick(s, ['sleepEndTimestampLocal', 'localSleepEndTimeInMillis']))
     }));
+    // Naps the watch measured: clock time and minutes. The summary may only carry their total: the day's own page has them one by one.
+    let np = s.dailyNapDTOS;
+    if (!np?.length && s.napTimeSeconds > 0) try { const d = await get(`/sleep-service/sleep/dailySleep?date=${k}`); np = (d.dailySleepDTO || d).dailyNapDTOS; } catch { /* the night is enough */ }
+    const naps = (np || []).filter((n: any) => n.napTimeSec >= 300 && n.napStartTimestampGMT).map((n: any) => ({a: parisTime(gmt(n.napStartTimestampGMT)), m: Math.round(n.napTimeSec / 60)}));
+    if (naps.length) day(k).naps = naps;
   }
   for (let k = first; k <= today; k = addDays(k, 1)) {
     if (days[k]?.rhr != null) continue;
@@ -138,23 +149,32 @@ async function syncGarmin(nDays: number, debug: boolean) {
 
   const acts = await get(`/activitylist-service/activities/search/activities?startDate=${first}&endDate=${today}&limit=100`);
   if (debug) raw.activity = acts[0];
-  let hrMax = 0;
-  const seen = new Set<string>(), ids: string[] = [];
+  // Lower limits of the watch's five heart-rate zones, per sport: they go with the seconds spent in each zone.
+  const floors: Record<string, number[]> = {};
+  if (acts.some((a: any) => a.hrTimeInZone_1 != null)) try {
+    const Z = await get('/biometric-service/heartRateZones/v2');
+    for (const z of Array.isArray(Z) ? Z : [Z]) if (z.zone1Floor) floors[z.sport || 'DEFAULT'] = [1, 2, 3, 4, 5].map(i => z['zone' + i + 'Floor']);
+  } catch { /* the app then takes 50, 60, 70, 80 and 90 % of his maximum */ }
+  const seen = new Set<string>();
   for (const a of acts) {
     const k = String(a.startTimeLocal || '').slice(0, 10); if (!k) continue;
-    if (a.maxHR > hrMax) hrMax = a.maxHR;
     const d = day(k);
     // The API returns every activity of the day, so the day's list and bike totals are rebuilt from scratch.
     if (!seen.has(k)) { seen.add(k); d.acts = []; d.trips = []; d.bikeKm = undefined; d.bikeMin = undefined; }
-    const min = r1((a.movingDuration || a.duration || 0) / 60) || 0, type = a.activityType?.typeKey || 'other';
+    // mov = minutes in movement, all = minutes of the timer. Between two sprints he stands still: the moving minutes are a quarter of
+    // a track session, so only bike rides are counted by them. A timer left running for hours is not a session.
+    const type = a.activityType?.typeKey || 'other', bike = /cycling|biking/.test(type), mov = r1((a.movingDuration || a.duration || 0) / 60) || 0,
+      all = r1((a.duration || 0) / 60) || 0, min = bike || all > 240 && mov < 90 ? mov : Math.max(mov, all), el = r1((a.elapsedDuration || 0) / 60) || 0;
     // Bike totals include commutes: he gets around by bike, so it is real daily load.
-    if (/cycling|biking/.test(type)) { d.bikeKm = r1(((d.bikeKm as number) || 0) + (a.distance || 0) / 1000); d.bikeMin = Math.round(((d.bikeMin as number) || 0) + min); }
+    if (bike) { d.bikeKm = r1(((d.bikeKm as number) || 0) + (a.distance || 0) / 1000); d.bikeMin = Math.round(((d.bikeMin as number) || 0) + min); }
     // Short bike/walk rides under 12 min are commutes: too little load to matter, too much noise.
     // They still go in "trips" (shown one by one in the app, paired as round trips) but never in the load.
-    const id = a.activityId ? String(a.activityId) : undefined; if (id) ids.push(id);
-    if (min < 12 && /cycling|biking|walking/.test(type)) { (d.trips as unknown[]).push(clean({id, type, start: String(a.startTimeLocal || '').slice(11, 16), min, km: a.distance ? r1(a.distance / 1000) : undefined,
+    const id = a.activityId ? String(a.activityId) : undefined;
+    if (mov < 12 && /cycling|biking|walking/.test(type)) { (d.trips as unknown[]).push(clean({id, type, start: String(a.startTimeLocal || '').slice(11, 16), min: mov, km: a.distance ? r1(a.distance / 1000) : undefined,
       avgHr: a.averageHR ? Math.round(a.averageHR) : undefined, maxHr: a.maxHR ? Math.round(a.maxHR) : undefined})); continue; }
-    const o: Record<string, unknown> = {id, type, start: String(a.startTimeLocal || '').slice(11, 16), min, km: a.distance ? r1(a.distance / 1000) : undefined,
+    const z = [1, 2, 3, 4, 5].map(i => Math.round(a['hrTimeInZone_' + i] || 0)), zs = z.some(Boolean);
+    const o: Record<string, unknown> = {id, type, start: String(a.startTimeLocal || '').slice(11, 16), min, mov: min - mov >= 1 ? mov : undefined, el: el - min >= 3 && el <= 240 ? el : undefined,
+      z: zs ? z : undefined, zf: zs ? floors[/running/.test(type) ? 'RUNNING' : bike ? 'CYCLING' : 'DEFAULT'] || floors.DEFAULT : undefined, km: a.distance ? r1(a.distance / 1000) : undefined,
       avgHr: a.averageHR ? Math.round(a.averageHR) : undefined, maxHr: a.maxHR ? Math.round(a.maxHR) : undefined,
       elev: a.elevationGain != null ? Math.round(a.elevationGain) : undefined, kcal: a.calories ? Math.round(a.calories) : undefined,
       cad: Math.round(a.averageRunningCadenceInStepsPerMinute || a.averageBikingCadenceInRevPerMinute || 0) || undefined};
@@ -162,43 +182,97 @@ async function syncGarmin(nDays: number, debug: boolean) {
     (d.acts as unknown[]).push(clean(o));
   }
   for (const d of Object.values(days)) { clean(d); if (Array.isArray(d.acts) && !d.acts.length) delete d.acts; if (Array.isArray(d.trips) && !d.trips.length) delete d.trips; }
-  const n = await mergeMonths('garmin', days, doc => { if (hrMax > ((doc.hrMax as number) || 0)) doc.hrMax = hrMax; });
-  const curves = await actCurves(get, ids, debug ? raw : null);
-  return debug ? {days: n, curves, keyExpires, keyErr, raw} : {days: n, curves, keyExpires, keyErr: keyErr || undefined};
+  // His highest heart rate of the month and of the one before, kept only when another activity comes within 5 beats of it:
+  // a lone peak, far above all the others, is a sensor error.
+  const peaks = (doc: any) => Object.values(doc?.days || {}).flatMap((d: any) => [...(d.acts || []), ...(d.trips || [])]).map((a: any) => a.maxHr || 0);
+  let old = peaks(await getDoc('garmin', addDays(first.slice(0, 8) + '01', -1).slice(0, 7)));
+  const n = await mergeMonths('garmin', days, doc => { const now = peaks(doc), L = [...now, ...old].sort((x, y) => y - x), h = L.find((v, i) => i + 1 < L.length && v - L[i + 1] <= 5); if (h) doc.hrMax = h; old = now; });
+  const C = await actCurves(get, file, acts, debug ? raw : null);
+  return debug ? {days: n, ...C, keyExpires, keyErr, raw} : {days: n, ...C, keyExpires, keyErr: keyErr || undefined};
 }
 
-// Curves of each activity (heart rate, speed, altitude, cadence, power) and its laps, as Garmin Connect shows them.
-// Fetched once per activity, 300 points at most, into gact/<activity id>. No GPS track: it would show where he lives.
-async function actCurves(get: (p: string) => Promise<any>, ids: string[], raw: Record<string, unknown> | null) {
-  if (!ids.length) return 0;
-  const {data: have} = await db.from('docs').select('id').eq('collection', 'gact').in('id', ids);
-  const done = new Set((have || []).map((r: {id: string}) => r.id));
-  let n = 0;
-  for (const id of ids.filter(i => !done.has(i)).slice(0, 12)) {
-    try {
-      const d = await get(`/activity-service/activity/${id}/details?maxChartSize=300&maxPolylineSize=0&maxHeatMapSize=0`);
-      if (raw && !raw.details) raw.details = {keys: (d.metricDescriptors || []).map((m: any) => m.key), first: d.activityDetailMetrics?.[0]};
-      const desc = d.metricDescriptors || [], rows = d.activityDetailMetrics || [];
-      const ix = (...k: string[]) => { for (const x of k) { const m = desc.find((q: any) => q.key === x); if (m) return m.metricsIndex as number; } return -1; };
-      const iT = ix('sumDuration', 'sumMovingDuration', 'sumElapsedDuration'), iTs = ix('directTimestamp'), iD = ix('sumDistance'), iH = ix('directHeartRate'),
-        iS = ix('directSpeed'), iA = ix('directElevation'), iC = ix('directRunCadence', 'directBikeCadence', 'directDoubleCadence'), iP = ix('directPower');
-      const col = (i: number, f: (v: number) => number) => i < 0 ? undefined : rows.map((r: any) => { const v = r.metrics?.[i]; return v == null ? null : f(v); });
-      const ts0 = iTs >= 0 ? rows[0]?.metrics?.[iTs] : null;
-      const t = iT >= 0 ? col(iT, v => Math.round(v)) : iTs >= 0 && ts0 != null ? col(iTs, v => Math.round((v - ts0) / 1000)) : undefined;
-      const doc: Record<string, unknown> = clean({t, dist: col(iD, v => Math.round(v)), hr: col(iH, v => Math.round(v)), spd: col(iS, v => Math.round(v * 36) / 10),
-        alt: col(iA, v => Math.round(v * 10) / 10), cad: col(iC, v => Math.round(v)), pw: col(iP, v => Math.round(v))});
-      try {
-        const sp = await get(`/activity-service/activity/${id}/splits`);
-        const laps = (sp.lapDTOs || []).map((l: any) => clean({km: l.distance ? Math.round(l.distance) / 1000 : undefined, s: Math.round(l.movingDuration || l.duration || 0),
-          hr: l.averageHR ? Math.round(l.averageHR) : undefined, hrMax: l.maxHR ? Math.round(l.maxHR) : undefined, spd: l.averageSpeed ? Math.round(l.averageSpeed * 36) / 10 : undefined,
-          vmax: l.maxSpeed ? Math.round(l.maxSpeed * 36) / 10 : undefined, elev: l.elevationGain != null ? Math.round(l.elevationGain) : undefined}));
-        if (laps.length) doc.laps = laps;
-      } catch { /* no laps for this activity */ }
-      doc.at = new Date().toISOString();
-      await putDoc('gact', id, doc); n++;
-    } catch (e) { if (raw) (raw.curveErr ||= [] as unknown[]) && (raw.curveErr as unknown[]).push(id + ' ' + (e as Error).message); }
+// Curves of each activity (heart rate, speed, altitude, cadence, power) and its laps, into gact/<activity id>, once per activity.
+// They come from the activity's original file, one line per second, as the watch wrote it (documented for personal keys;
+// /activity/{id}/details answers 404 since 15 December 2026). Without it: the day's heart rate, one point every two minutes.
+// Message 20 = one second, 19 = one lap: field number → name, divided by, minus. Fields 0 and 1 of message 20 are the GPS position:
+// they are not in this list and are never read, because they would show where he lives.
+const FIT: Record<number, Record<number, [string, number, number]>> = {
+  20: {3: ['hr', 1, 0], 4: ['cad', 1, 0], 5: ['dist', 100, 0], 6: ['spd', 1000, 0], 73: ['spd', 1000, 0], 2: ['alt', 5, 500], 78: ['alt', 5, 500], 7: ['pw', 1, 0]},
+  19: {8: ['s', 1000, 0], 9: ['dist', 100, 0], 15: ['hr', 1, 0], 16: ['hrMax', 1, 0], 13: ['spd', 1000, 0], 110: ['spd', 1000, 0], 14: ['vmax', 1000, 0], 111: ['vmax', 1000, 0], 21: ['elev', 1, 0]}
+};
+async function unzip(b: Uint8Array) {
+  const v = new DataView(b.buffer, b.byteOffset, b.byteLength);
+  if (b.length < 30 || v.getUint32(0, true) !== 0x04034b50) return b;
+  let e = b.length - 22; while (e > 0 && v.getUint32(e, true) !== 0x06054b50) e--;
+  let p = v.getUint32(e + 16, true);
+  for (let n = v.getUint16(e + 10, true); n > 0; n--) {
+    const len = v.getUint16(p + 28, true);
+    if (/\.fit$/i.test(new TextDecoder().decode(b.subarray(p + 46, p + 46 + len)))) {
+      const at = v.getUint32(p + 42, true), s = at + 30 + v.getUint16(at + 26, true) + v.getUint16(at + 28, true), z = b.slice(s, s + v.getUint32(p + 20, true));
+      return v.getUint16(p + 10, true) ? new Uint8Array(await new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer()) : z;
+    }
+    p += 46 + len + v.getUint16(p + 30, true) + v.getUint16(p + 32, true);
   }
-  return n;
+  throw new Error('pas de fichier .FIT');
+}
+function readFit(b: Uint8Array) {
+  if (b.length < 14 || String.fromCharCode(b[8], b[9], b[10], b[11]) !== '.FIT') throw new Error('fichier .FIT illisible');
+  const v = new DataView(b.buffer, b.byteOffset, b.byteLength), end = Math.min(b.length, b[0] + v.getUint32(4, true)), defs: any = {}, out: any = {20: [], 19: []};
+  let p = b[0], ts = 0;
+  while (p < end) {
+    const h = b[p++];
+    // A definition: which fields the next lines of this kind carry, and where. Field 253 = the time.
+    if (!(h & 128) && h & 64) {
+      const le = !b[p + 1], g = v.getUint16(p + 2, le), F: any[] = []; let n = b[p + 4], size = 0; p += 5;
+      for (; n > 0; n--, p += 3) { const m = b[p] === 253 ? ['ts', 1, 0] : FIT[g]?.[b[p]]; if (m) F.push([size, b[p + 1], ...m]); size += b[p + 1]; }
+      if (h & 32) for (n = b[p++]; n > 0; n--, p += 3) size += b[p + 1];
+      defs[h & 15] = {g, le, F, size}; continue;
+    }
+    const d = defs[h & 128 ? h >> 5 & 3 : h & 15]; if (!d) throw new Error('fichier .FIT illisible');
+    const o: any = {}; if (h & 128) ts += (h & 31) - (ts & 31) & 31;
+    for (const [at, size, name, by, less] of d.F) {
+      const x = size === 1 ? b[p + at] : size === 2 ? v.getUint16(p + at, d.le) : size === 4 ? v.getUint32(p + at, d.le) : null;
+      // All bits at 1 = no value; a heart rate of 0 = the watch lost the skin.
+      if (x == null || x === 2 ** (8 * size) - 1 || name === 'hr' && !x) continue;
+      if (name === 'ts') ts = x; else o[name] = x / by - less;
+    }
+    p += d.size; o.ts = ts; out[d.g]?.push(o);
+  }
+  return out;
+}
+// 300 points at most, each the average of its few seconds. On foot, speed keeps the fastest second instead: a four-second sprint would vanish.
+function curveOf(F: any, foot: boolean) {
+  const R = F[20], t0 = R[0]?.ts, last = (V: any[]) => V[V.length - 1], span = R.length ? last(R).ts - t0 : 0; if (span < 60) return null;
+  const step = Math.ceil((span + 1) / 300), B: any[] = []; for (const r of R) if (r.ts >= t0) (B[Math.floor((r.ts - t0) / step)] ||= []).push(r);
+  const L = B.filter(Boolean), avg = (V: number[]) => V.reduce((a, b) => a + b, 0) / V.length, top = (V: number[]) => Math.max(...V);
+  const col = (k: string, how: (V: number[]) => number, f = Math.round) => R.some((r: any) => r[k] != null) ? L.map(b => { const V = b.map((r: any) => r[k]).filter((x: any) => x != null); return V.length ? f(how(V)) : null; }) : undefined;
+  const laps = F[19].filter((l: any) => l.s >= 1).map((l: any) => clean({km: l.dist ? Math.round(l.dist) / 1000 : undefined, s: Math.round(l.s), hr: l.hr, hrMax: l.hrMax,
+    spd: l.spd ? Math.round(l.spd * 36) / 10 : undefined, vmax: l.vmax ? Math.round(l.vmax * 36) / 10 : undefined, elev: l.elev}));
+  return clean({t: L.map(b => last(b).ts - t0), dist: col('dist', last), hr: col('hr', avg), spd: col('spd', foot ? top : avg, x => Math.round(x * 36) / 10),
+    alt: col('alt', avg, x => Math.round(x * 10) / 10), cad: col('cad', avg), pw: col('pw', avg), laps: laps.length ? laps : undefined});
+}
+async function dayCurve(get: (p: string) => Promise<any>, a: any) {
+  const from = +gmt(a.startTimeGMT), to = from + (a.elapsedDuration || a.duration || 0) * 1000, d = await get('/wellness-service/wellness/dailyHeartRate?date=' + String(a.startTimeLocal).slice(0, 10));
+  const ix = (k: string, i: number) => d.heartRateValueDescriptors?.find((x: any) => x.key === k)?.index ?? i, iT = ix('timestamp', 0), iH = ix('heartrate', 1);
+  const V = (d.heartRateValues || []).filter((x: any) => x[iH] > 0 && x[iT] >= from && x[iT] <= to);
+  return V.length >= 3 ? {t: V.map((x: any) => Math.round((x[iT] - from) / 1000)), hr: V.map((x: any) => x[iH]), src: 'jour'} : null;
+}
+async function actCurves(get: (p: string) => Promise<any>, file: (id: string) => Promise<Uint8Array>, acts: any[], raw: Record<string, unknown> | null) {
+  const L = acts.filter(a => a.activityId); if (!L.length) return {curves: 0};
+  const {data: have} = await db.from('docs').select('id, src:data->>src, at:data->>at').eq('collection', 'gact').in('id', L.map(a => String(a.activityId)));
+  // A curve made from the day's heart rate waits 12 hours before the file is asked for again.
+  const done = new Set((have || []).filter((r: any) => r.src !== 'jour' || Date.parse(r.at) > Date.now() - 432e5).map((r: any) => r.id));
+  let n = 0, err: string | undefined;
+  for (const a of L.filter(x => !done.has(String(x.activityId))).slice(0, 12)) {
+    const id = String(a.activityId); let doc: any = null;
+    try {
+      const F = readFit(await unzip(await file(id))); doc = curveOf(F, /running|track|walk|hik/.test(a.activityType?.typeKey || ''));
+      if (raw && !raw.file) raw.file = {id, seconds: F[20].length, laps: F[19].length, first: F[20][0]};
+    } catch (e) { err ||= String((e as Error).message || e); }
+    if (!doc) try { doc = await dayCurve(get, a); } catch (e) { err ||= String((e as Error).message || e); }
+    if (doc) { await putDoc('gact', id, {...doc, at: new Date().toISOString()}); n++; }
+  }
+  return {curves: n, curveErr: err};
 }
 
 async function syncWithings(nDays: number) {

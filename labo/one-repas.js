@@ -14,7 +14,7 @@ const RPC = {p: ['Protéines', '#E0352B'], c: ['Glucides', '#2F7BF5'], f: ['Lipi
 // · Ni carnet ni séance connue : la durée et le ressenti, à la dépense moyenne de ces séances.
 function repReal(k, kind) {
   const B = bodyWk(k), gym = kind === 'gym', q = gym ? 'gym' : 'track', a = (gym ? gymAct : trackAct)(k), note = M(k, q + 'Rpe') || 0; let e = 0, min = 0;
-  try { for (const l of en3Log(k, kind)) { const r = en3Ses(l, kind, k); if (r) { e += r.kcal; min += +l.min || (gym ? 80 : 90); } } if (!e && (note || a?.min >= 10 || kindDone(k, kind))) { const r = en3Guess(k, kind); if (r) { e = r.kcal; min = M(k, q + 'Min') || (gym ? 85 : 90); } } } catch (x) { console.error(x); }
+  try { for (const l of en3Log(k, kind)) { const r = en3Ses(l, kind, k); if (r) { e += r.kcal; min += +l.min || (gym ? 80 : 90); } } if (!e && (note || en3Seen(k, kind) || kindDone(k, kind))) { const r = en3Guess(k, kind); if (r) { e = r.kcal; min = M(k, q + 'Min') || (gym ? 85 : 90); } } } catch (x) { console.error(x); }
   const w = !gym && a?.kcal > 0 ? a.kcal / 1.25 - B.bmr / 1440 * Math.max(min || a.min || 0, a.min || 0) : 0;
   if (e) return w > e * .6 && w < e * 1.7 ? (e + w) / 2 : e; if (w > 0) return w;
   const L = logsOn(k).filter(x => x.kind === kind && x.min), kc = (m, r) => (gym ? .039 : .052) * B.w * m * (.58 + .06 * (r || 7));
@@ -24,7 +24,7 @@ function repDid(k, kind) { return kindDone(k, kind) || ((kind === 'gym' ? gymAct
 // Une séance à venir : ce que coûteront SES lignes (un 5 × 200 m coûte plus que des départs). Sans lignes : la moyenne de ses séances du même type.
 function repKcalSes(k, kind) {
   const real = repDid(k, kind) ? repReal(k, kind) : 0, w = bodyWk(k).w, cl = v => Math.max(100, Math.min(1100, v)); if (real > 0) return Math.min(1500, real);
-  try { const p = planForK(k, kind), r = en3Plan(p, kind, k); if (r) return cl(r.kcal); } catch (e) { console.error(e); }
+  try { const p = en3Due(k, kind), r = en3Plan(p, kind, k); if (r) return cl(r.kcal); } catch (e) { console.error(e); }
   const L = []; for (let i = 1; i <= 90 && L.length < 8; i++) { const d = addDays(k, -i), v = repDid(d, kind) ? repReal(d, kind) : 0; if (v > 0) L.push(v); }
   return cl(L.length >= 2 ? mean(L) : (kind === 'gym' ? 3.4 : 4.7) * w);
 }
@@ -37,6 +37,8 @@ function repKcalSes(k, kind) {
 //   en aérobie, d'où plus de lipides qu'en lactique. Le 65 / 30 / 5 et le 85 / 10 / 5 du lactique sont nos estimations.
 // · Protéines : 5 % des kcal, 10 % au-delà de 90 min.
 function repMixHr(x, min) {
+  // Plusieurs morceaux (les zones du cœur) : chacun son mélange, pesé par ce qu'il a brûlé.
+  if (Array.isArray(x)) { const o = {c: 0, f: 0, p: 0, by: {a: {c: 0, f: 0, p: 0}, l: {c: 0, f: 0, p: 0}, o: {c: 0, f: 0, p: 0}}}; let h = 0; for (const [q, e] of hrParts(x, min)) { const m = repMixHr(q, min); h += q * e; for (const j of 'cfp') { o[j] += e * m[j]; o.by.o[j] += e * m.by.o[j]; } o.by.l.c += e * m.by.l.c; } o.n = o.by.l.c >= .017 ? 'Aérobie et lactique' : h < .74 ? 'Aérobie facile' : 'Aérobie'; return o; }
   const T = [[.5, .44], [.656, .46], [.74, .51], [.838, .76], [.92, .9], [1, .98]], i = T.findIndex(q => x <= q[0]), a = i <= 0 ? null : T[i - 1], b = T[i < 0 ? T.length - 1 : i];
   let g = a ? a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0]) : b[1]; g = Math.max(.3, g - .08 * Math.max(0, (min || 0) / 60 - 1));
   const p = min > 90 ? .1 : .05, c = g * (1 - p), l = Math.min(c, clamp((x - .86) / .1, 0, 1) * .06 * 9.8); return {c, f: (1 - g) * (1 - p), p, by: {a: {c: 0, f: 0, p: 0}, l: {c: l, f: 0, p: 0}, o: {c: c - l, f: (1 - g) * (1 - p), p}}, n: x < .74 ? 'Aérobie facile' : x < .89 ? 'Aérobie' : 'Aérobie et lactique'};
@@ -47,12 +49,12 @@ function repMix(k, kind, a) {
   const l = logsOn(k).find(x => x.kind === 'track'), pl = (l?.plan && planById(l.plan)) || planForK(k, 'track'), x = (l?.name || '') + ' ' + (pl ? pl.name + ' ' + (pl.title || '') : ''), I = l?.items || pl?.items || [];
   const D = I.filter(it => SPRINT_CATS.includes(exOf(it.ex).cat)).flatMap(it => Array.isArray(it.reps) ? it.reps.map(r => +r.dist || 0) : it.seq || [+it.dist || 0]), far = Math.max(0, ...D);
   if (/lactique|endurance.{0,12}vitesse|endurance vitesse/i.test(x) && !/alactique/i.test(x) || far >= 100 && !/tempo/i.test(x)) return {c: .85, f: .1, p: .05, n: 'Sprint, lactique'};
-  if (!l && !pl || /tempo|footing/i.test(x)) return a?.avgHr ? repMixHr(a.avgHr / S.hrMax, a.min) : repMixHr(.75, 45);
+  if (!l && !pl || /tempo|footing/i.test(x)) return a?.avgHr ? repMixHr(actHr(a), a.min) : repMixHr(.75, 45);
   return {c: .65, f: .3, p: .05, n: 'Sprint, alactique'};
 }
 // Les autres activités de la journée : leur mélange, pondéré par ce que chacune a coûté (montre, trajets à vélo, activités notées).
-function repMixMore(k, E, skip) {
-  const L = (G(k, 'acts') || []).filter(a => !skip.includes(a) && a.avgHr && a.min).map(a => [actNet(a, E.w, E.age, E.bmr / 1440), repMixHr(a.avgHr / S.hrMax, a.min)]).concat((M(k, 'acts') || []).map(a => [(1 + .6 * (a.rpe || 5)) * E.w / 60 * (a.min || 0), repMixHr(.5 + .045 * (a.rpe || 5), a.min)])).filter(x => x[0] > 0), t = L.reduce((a, x) => a + x[0], 0);
+function repMixMore(k, E, skip, nc) {
+  const L = (G(k, 'acts') || []).filter(a => !skip.includes(a) && a.avgHr && a.min).map(a => [actNet(a, E.w, E.age, E.bmr / 1440), repMixHr(actHr(a), a.min)]).concat(manActs(k).filter(a => !nc || a.t !== 'class').map(a => [(1 + .6 * (a.rpe || 5)) * E.w / 60 * (a.min || 0), repMixHr(.5 + .045 * (a.rpe || 5), a.min)])).filter(x => x[0] > 0), t = L.reduce((a, x) => a + x[0], 0);
   if (!t) return repMixHr(.7, 30); const m = q => L.reduce((a, x) => a + x[0] * x[1][q], 0) / t; const z = L.reduce((a, x) => a + x[0] * x[1].by.l.c, 0) / t; return {c: m('c'), f: m('f'), p: m('p'), by: {a: {c: 0, f: 0, p: 0}, l: {c: z, f: 0, p: 0}, o: {c: m('c') - z, f: m('f'), p: m('p')}}, n: L.sort((a, b) => b[0] - a[0])[0][1].n};
 }
 // En grammes : ce que des séances ont pris.
@@ -60,18 +62,24 @@ function repCost(T) { return T.reduce((o, x) => ({kcal: o.kcal + x.kcal, p: o.p 
 // Tout ce qui fait bouger la journée : les séances faites, celles encore prévues (sauf si elle a déjà été faite un jour d'avant),
 // et les autres activités (montre, vélo, activité notée) au-dessus de son activité habituelle, déjà comptée dans le jour normal.
 function repTrain(k) {
-  const E = energyWeek(k), T = []; let seen = 0;
+  const E = energyWeek(k), T = [], race = typeof crsOn === 'function' && crsOn(k); let seen = 0;
   for (const [kind, c, n] of [['gym', 'muscu', 'muscu'], ['track', 'athle', 'piste']]) {
-    const did = repDid(k, kind), b = dayPlan(k).find(x => x.c === c), pl = planForK(k, kind), before = pl && !did && logs().some(l => l.plan && l.plan === pl.id && l.date < k && l.date >= addDays(k, -6));
-    if (did ? false : k < TODAY || !b && !pl || before) continue;
+    const did = repDid(k, kind), rx = kind === 'track' && race && !en3Log(k, 'track').length ? btRace(k, race) : null;
+    // Un jour de course : l'échauffement et ses tours, comme pour ses batteries.
+    if (rx) { const m = t => { const d = new Date(t); return d.getHours() * 60 + d.getMinutes(); }; if (did) seen += repReal(k, kind); T.push({n: 'course', d: 'ta', at: tstr(m(rx.a)), a: m(rx.a), b: m(rx.t), kcal: rx.r.kcal, did: rx.did, mix: en3Mix(rx.r)}); continue; }
+    const b = dayPlan(k).find(x => x.c === c), pl = planForK(k, kind), before = pl && !did && logs().some(l => l.plan && l.plan === pl.id && l.date < k && l.date >= addDays(k, -6));
+    if (did ? false : k < TODAY || !b && !pl || before || kindSkip(k, kind) || k === TODAY && M(k, 'closed')) continue;
     const a = did && (kind === 'gym' ? gymAct : trackAct)(k), at = a?.start && /^\d\d:\d\d/.test(a.start) ? a.start.slice(0, 5) : b?.a, t0 = at ? tmin(at) : null;
     if (did) seen += repReal(k, kind);
-    T.push({n, d: 'ta', at, a: t0, b: t0 == null ? null : a?.min && at === a.start?.slice(0, 5) ? t0 + a.min : b ? tmin(b.b) : t0 + 90, kcal: repKcalSes(k, kind), did, mix: repMix(k, kind, a || null)});
+    T.push({n, d: 'ta', at, a: t0, b: t0 == null ? null : a?.min && at === a.start?.slice(0, 5) ? t0 + Math.max(a.el || a.min, +en3Log(k, kind)[0]?.min || 0) : b ? tmin(b.b) : t0 + 90, kcal: repKcalSes(k, kind), did, mix: repMix(k, kind, a || null)});
   }
-  const more = Math.min(2500, activeKcal(k, E.w, E.age, E.bmr) - seen - E.aR);
-  if (k <= TODAY && more >= 60) {
-    const g = repDid(k, 'gym') && gymAct(k), r = repDid(k, 'track') && trackAct(k), A = (G(k, 'acts') || []).filter(a => a !== g && a !== r && a.min && /^\d\d:\d\d/.test(a.start || '')).sort((x, y) => y.min - x.min)[0], t0 = A ? tmin(A.start.slice(0, 5)) : null;
-    T.push({n: 'activité', d: 'ton', at: A?.start.slice(0, 5), a: t0, b: A ? t0 + A.min : null, kcal: more, did: true, lab: A && ACT[A.type]?.[0] ? ACT[A.type][0].toLowerCase() : null, mix: repMixMore(k, E, [g, r])});
+  // Le cours qu'il donne : compté dès le matin, comme une séance prévue (clsDue), puis tel que son journal l'a écrit.
+  const cb = dayPlan(k).find(x => x.c === 'cours'), man = manActs(k), cn = man.find(a => a.t === 'class'), cp = cn ? null : clsDue(k), ca = cn || cp, ck = ca ? (1 + .6 * (ca.rpe || 5)) * E.w / 60 * (ca.min || 0) : 0;
+  const more = Math.min(2500, (k <= TODAY ? activeKcal(k, E.w, E.age, E.bmr) : 0) + (cp ? ck : 0) - seen - E.aR), cv = more >= 60 ? Math.min(ck, more) : 0, rest = more - cv;
+  if (cv) T.push({n: 'cours', d: 'ton', at: cb?.a, a: cb ? tmin(cb.a) : null, b: cb ? tmin(cb.b) : null, kcal: rest >= 60 ? cv : more, did: !cp || k === TODAY && new Date().getHours() * 60 + new Date().getMinutes() >= tmin(cb.b), lab: 'cours collectif', mix: repMixHr(.5 + .045 * (ca.rpe || 5), ca.min)});
+  if (rest >= 60) {
+    const own = actsOwn(k), A = (G(k, 'acts') || []).filter(a => !own.includes(a) && a.min && /^\d\d:\d\d/.test(a.start || '')).sort((x, y) => y.min - x.min)[0], t0 = A ? tmin(A.start.slice(0, 5)) : null, bk = !A && G(k, 'bikeMin') >= 5 && !man.some(a => a.t !== 'class');
+    T.push({n: 'activité', d: 'ton', at: A?.start.slice(0, 5), a: t0, b: A ? t0 + (A.el || A.min) : null, kcal: rest, did: true, lab: bk ? 'trajets à vélo' : A && ACT[A.type]?.[0] ? ACT[A.type][0].toLowerCase() : null, mix: repMixMore(k, E, own, !!cv)});
   }
   return T;
 }
@@ -134,8 +142,11 @@ function repBy(T) {
 // Le détail : ce que chaque séance a brûlé (ou brûlera), donc ce qu'elle ajoute à l'objectif.
 function repOutPane(k) {
   openPane({title: 'Carburant de tes séances', render: () => {
-    const T = repDay(k).T, card = (h, L) => `<div class="sec-label">${esc(h)}</div>${repBy(L)}`;
-    return (T.length > 1 ? card('Ajouté à ton objectif', T) : '') + T.map(x => card(cap(x.lab || x.n) + (x.did ? '' : ' prévue') + (x.at ? ' · ' + tfr(x.at) : ''), [x])).join(''); }});
+    const T = repDay(k).T, own = actsOwn(k);
+    // La montre affiche plus : elle ajoute la dépense au repos, et les Garmin récentes comptent 17 à 30 % de trop.
+    const wt = L => { const x = L.length === 1 && L[0].did ? L[0] : null, v = !x ? 0 : x.n === 'activité' ? (G(k, 'acts') || []).reduce((s, a) => s + (own.includes(a) ? 0 : +a.kcal || 0), 0) : +{muscu: gymAct, piste: trackAct}[x.n]?.(k)?.kcal || 0; return x && v >= x.kcal + 60 ? `<p class="rpw">Ta montre dit ${fx(v)} kcal : repos compris, et souvent trop.</p>` : ''; };
+    const card = (h, L) => `<div class="sec-label">${esc(h)}</div>${repBy(L)}${wt(L)}`;
+    return (T.length > 1 ? card('Ajouté à ton objectif', T) : '') + T.map(x => card(cap(x.lab || x.n) + (x.did ? '' : x.d === 'ton' ? ' prévu' : ' prévue') + (x.at ? ' · ' + tfr(x.at) : ''), [x])).join(''); }});
 }
 document.addEventListener('click', e => { const b = e.target.closest?.('[data-rpout]'); if (b) repOutPane(b.dataset.rpout); });
 const repSum = L => L.reduce((t, x) => ({kcal: t.kcal + +x.kcal, p: t.p + +x.p, c: t.c + +x.c, f: t.f + +x.f}), {kcal: 0, p: 0, c: 0, f: 0});

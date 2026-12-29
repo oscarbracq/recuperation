@@ -1029,7 +1029,7 @@ details.slow[open]>summary h2::after{content:" ▴"}
 .atl>div{background:var(--card);border-radius:14px;padding:10px 10px 9px;min-width:0}
 .atl b{display:block;font:600 1.125rem var(--display);font-variant-numeric:tabular-nums;white-space:nowrap}.atl b small{font-size:.75rem;font-weight:500;color:var(--fg2);margin-left:2px}
 .atl span{display:block;font-size:.6875rem;color:var(--fg2);text-transform:uppercase;letter-spacing:.04em;margin-top:2px}
-.azone{display:grid;grid-template-columns:76px 1fr 64px;gap:8px;align-items:center;font-size:.8125rem;padding:5px 0}
+.azone{display:grid;grid-template-columns:94px 1fr 90px;gap:8px;align-items:center;font-size:.8125rem;padding:5px 0;white-space:nowrap}
 .azone i{display:block;height:10px;border-radius:5px;background:var(--c)}.azone em{font-style:normal;color:var(--fg2);text-align:right;font-variant-numeric:tabular-nums}
 .alaps{width:100%;border-collapse:collapse;font-size:.8125rem;font-variant-numeric:tabular-nums}.alaps th{font-weight:500;color:var(--fg2);text-align:right;padding:4px 4px 6px}.alaps td{text-align:right;padding:7px 4px;border-top:1px solid var(--line)}.alaps th:first-child,.alaps td:first-child{text-align:left}
 .ahead{display:flex;align-items:center;gap:12px;margin:2px 0 12px}.ahead .ic{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:var(--card2);color:var(--accent)}.ahead b{display:block;font-size:1.0625rem}.ahead span{color:var(--fg2);font-size:.875rem}
@@ -1594,12 +1594,13 @@ const S = { db: null, g: {}, w: {}, manual: {}, analysis: null, reports: [], pro
 // Season weeks run Monday to Sunday; week 1 is the week of 31 August 2026 unless the profile says otherwise.
 function seasonWeek(k) { const s = S.profile?.seasonStart || '2026-08-31'; return Math.floor((new Date(k + 'T12:00:00') - new Date(s + 'T12:00:00')) / 6048e5) + 1; }
 const GYM_RE = /strength|fitness_equipment|hiit|cardio_training|training/;
-// The watch's activity that is the same session as the one started in the app: it began around the same time
-// (from 45 min before to 3 h after the app's start). Otherwise, for sprint: a track run, a run that reached sprint
-// speed (24 km/h or more), or an evening run.
+// The watch's activity that is the same session as the one in the log: the closest one, within 3 h before or after. Before counts too:
+// a session filled in afterwards carries the hour it was written, not the hour it was done. Otherwise, for sprint: a track run, or an evening run.
 function actOfLog(k, kind, A) { const l = (typeof logsOn === 'function' ? logsOn(k) : []).find(x => x.kind === kind && x.start); if (!l) return null; const d = new Date(l.start), m = d.getHours() * 60 + d.getMinutes();
-  return A.find(a => a.start && /^\d\d:\d\d/.test(a.start) && (() => { const s = +a.start.slice(0, 2) * 60 + +a.start.slice(3, 5); return s >= m - 45 && s <= m + 180; })()) || null; }
-function gymAct(k) { const A = (G(k, 'acts') || []).filter(a => GYM_RE.test(a.type)); return actOfLog(k, 'gym', A) || A[0]; }
+  let best = null, gap = 181; for (const a of A) if (/^\d\d:\d\d/.test(a.start || '')) { const g = Math.abs(+a.start.slice(0, 2) * 60 + +a.start.slice(3, 5) - m); if (g < gap) { best = a; gap = g; } } return best; }
+// The group class he teaches (« Cardio » or « HIIT » on the watch, during the class of his planning) is not his gym session.
+function inCls(k, a) { const c = a.min >= 30 && /^\d\d:\d\d/.test(a.start || '') && !/running|cycl|bik|walk|hik|strength/.test(a.type) ? planRaw(k).find(b => b.c === 'cours') : null, t = c && tmin(a.start.slice(0, 5)); return !!c && t >= tmin(c.a) - 30 && t < tmin(c.b); }
+function gymAct(k) { const A = (G(k, 'acts') || []).filter(a => GYM_RE.test(a.type)); return actOfLog(k, 'gym', A) || A.find(a => !inCls(k, a)); }
 function trackAct(k) { const A = (G(k, 'acts') || []).filter(a => /running|track/.test(a.type)); return actOfLog(k, 'track', A) || A.find(a => /track/.test(a.type)) || A.find(a => (a.start || '') >= '16:00'); }
 
 /* ---------- metrics ---------- */
@@ -1636,6 +1637,13 @@ function sumN(f, n = 7, end = TODAY) { return series(f, n, end).reduce((s, p) =>
 function lastKey(f) { for (let i = 0; i < 10; i++) { const k = addDays(TODAY, -i); if (VAL[f](k) != null) return k; } return null; }
 // Days imported from the history only carry daily totals (runKm, trimp), not the session list.
 function runKm(k) { const acts = G(k, 'acts'); return acts ? acts.filter(a => /running|track/.test(a.type)).reduce((s, a) => s + (a.km || 0), 0) : (G(k, 'runKm') || 0); }
+// Sa FC max : la plus haute que la montre a vue, si une autre activité la confirme à 5 battements près. Un pic tout seul vient du capteur :
+// il baissait d'un coup tout ce qui se calcule avec le cœur. Repère : 208 − 0,7 × âge (Tanaka 2001, 351 études).
+// D = les mois de la montre. Un mois sans détail (l'historique) ne donne que son maximum.
+function hrMaxOf(D) {
+  const L = []; for (const x of D) { const A = Object.values(x.days || {}).flatMap(d => [...(d.acts || []), ...(d.trips || [])]).map(a => a.maxHr).filter(h => h >= 100 && h <= 230); L.push(...A); if (x.hrMax >= 100 && x.hrMax <= 230 && !(Math.max(0, ...A) >= x.hrMax)) L.push(x.hrMax); }
+  L.sort((a, b) => b - a); const v = L.find((h, i) => i + 1 < L.length && h - L[i + 1] <= 5); return v >= 175 ? v : 195;
+}
 let REST = null;
 function restHr() { return REST ??= base('rhr', TODAY, 60)?.m ?? 50; }
 function trimpOf(a) {
@@ -1646,6 +1654,18 @@ function trimpOf(a) {
 // Daily load = cardio TRIMP from the watch + session-RPE (Foster) for sessions done without it, scaled to TRIMP units.
 // When the watch recorded the gym or track session and an RPE is noted, the RPE replaces that session's heart-rate load
 // (HR underestimates strength and sprint work) and the watch supplies the duration.
+// Une activité notée à la main (ou tirée du planning, comme le cours du mardi) que la montre a vue aussi : elle ne compte qu'une fois.
+function manActs(k) {
+  const L = M(k, 'acts') || [], A = L.length ? G(k, 'acts') || [] : []; if (!A.length) return L;
+  const RE = {run: /running/, bike: /cycl|bik/, walk: /walk|hik/, swim: /swim/};
+  return L.filter(a => !A.some(x => RE[a.t] ? x.min >= 10 && RE[a.t].test(x.type) && x !== trackAct(k) && Math.abs(x.min - a.min) <= .35 * a.min : a.t === 'class' && inCls(k, x)));
+}
+// Son cours à venir, d'après son planning : compté dès le matin dans Training et dans Nutrition, comme son journal l'écrira ce soir.
+// Rien s'il est déjà noté, déjà vu par la montre, retiré, ou si la journée est close.
+function clsDue(k) {
+  if (k < TODAY || k === TODAY && M(k, 'closed') || M(k, 'noClass') || (M(k, 'acts') || []).some(a => a.t === 'class') || (G(k, 'acts') || []).some(a => inCls(k, a))) return null;
+  const b = dayPlan(k).find(x => x.c === 'cours' && /circuit|renfo/i.test(x.n)); return b ? {t: 'class', min: 120, rpe: 5, a: b.a, b: b.b} : null;
+}
 function loadDay(k) {
   const acts = G(k, 'acts') || [], gA = gymAct(k), tA = trackAct(k);
   const gR = M(k, 'gymRpe'), tR = M(k, 'trackRpe');
@@ -1654,7 +1674,7 @@ function loadDay(k) {
   if (gR) L += gR * (M(k, 'gymMin') || gA?.min || 90) / 4;
   for (const x of logsOn(k)) if (x.kind === 'extra' && !x.planned) L += (x.rpe || 5) * (x.min || 0) / 4;
   if (tR) L += tR * (M(k, 'trackMin') || tA?.min || 75) / 4;
-  for (const a of M(k, 'acts') || []) L += (a.rpe || 5) * (a.min || 0) / 4;
+  for (const a of manActs(k)) L += (a.rpe || 5) * (a.min || 0) / 4;
   return L;
 }
 // Effort on a 0-21 scale, logarithmic like cardiovascular strain: doubling the load does not double the score.
@@ -4153,7 +4173,7 @@ function weekEvents() {
   const ev = [];
   for (let i = 0; i < 7; i++) { const k = addDays(TODAY, -i), w = i <= 1 ? 1 : i <= 3 ? .7 : .4;
     for (const a of G(k, 'acts') || []) { const kind = actKindOf(a.type, a.min || 0); if (kind && (a.min || 0) >= 15) ev.push({k, kind, min: a.min || 0, km: a.km, dose: (a.min || 0) * w}); }
-    for (const a of M(k, 'acts') || []) { const kind = actKindOf(a.t, a.min || 0); if (kind) ev.push({k, kind, min: a.min || 0, km: a.km, dose: (a.min || 0) * w * (a.rpe || 5) / 5}); }
+    for (const a of manActs(k)) { const kind = actKindOf(a.t, a.min || 0); if (kind) ev.push({k, kind, min: a.min || 0, km: a.km, dose: (a.min || 0) * w * (a.rpe || 5) / 5}); }
     for (const l of logsOn(k)) { const kind = l.kind === 'track' ? 'track' : 'gym'; if (!ev.some(e => e.k === k && e.kind === kind)) ev.push({k, kind, min: l.min || 75, dose: (l.min || 75) * w * 1.2}); }
   }
   return ev;
@@ -4681,26 +4701,29 @@ function actBody(r) {
   const a = r.a || {}, C = a.id ? GACT[a.id] : null, run = /run|walk|hik/.test(a.type || '') || r.kind === 'track', bike = /cycl|bik/.test(a.type || '');
   const ic = r.kind === 'gym' ? 'gym' : r.kind === 'track' ? 'bolt' : r.ic || ACT[a.type]?.[1] || 'load';
   const tile = (v, u, l) => v == null || v === '' || v === 0 ? '' : `<div><b>${v}${u ? `<small>${u}</small>` : ''}</b><span>${l}</span></div>`;
-  const min = a.min || r.dur || r.tot?.min, km = a.km || r.tot?.km, spd = (a.min || r.tot?.min) && km ? km / ((a.min || r.tot.min) / 60) : null;
+  const min = a.min || r.dur || r.tot?.min, km = a.km || r.tot?.km, spd = (a.min || r.tot?.min) && km ? km / ((a.mov || a.min || r.tot.min) / 60) : null;
   const rpe = r.rpe || M(r.k, 'actRpe')?.[a.start];
   let h = `<div class="ahead"><span class="ic">${ICON[ic] || ICON.load}</span><span><b>${esc(r.name)}</b><span>${esc(cap(fmtDay(r.k)))}${r.t ? ' · ' + esc(tfr(r.t)) : ''}</span></span></div>
     <div class="atl">${tile(min ? durTxt(Math.round(min)) : null, '', 'Durée')}${tile(km ? fx(km, 1) : null, ' km', 'Distance')}${tile(spd && r.kind !== 'track' ? (run ? paceOf(spd).replace(' /km', '') : fx(spd, 1)) : null, run ? ' /km' : ' km/h', run ? 'Allure moy.' : 'Vitesse moy.')}
-      ${tile(a.avgHr, ' bpm', 'FC moy.')}${tile(a.maxHr, ' bpm', 'FC max')}${tile(a.elev, ' m', 'Dénivelé +')}${tile(a.cad, run ? ' pas/min' : ' tr/min', 'Cadence')}${tile(a.kcal, ' kcal', 'Calories')}
+      ${tile(a.avgHr, ' bpm', 'FC moy.')}${tile(a.maxHr, ' bpm', 'FC max')}${tile(a.elev, ' m', 'Dénivelé +')}${tile(run && a.cad < 60 ? null : a.cad, run ? ' pas/min' : ' tr/min', 'Cadence')}${tile(a.kcal, ' kcal', 'Calories')}
       ${tile(rpe, '/10', 'RPE')}${tile(r.eff ? fx(r.eff, 1) : null, '/21', 'Effort')}${r.kind === 'track' && M(r.k, 'sprintM') ? tile(M(r.k, 'sprintM'), ' m', 'Sprint') : ''}</div>${bike && typeof rideLine === 'function' ? rideLine(r) : ''}${typeof btActCard === 'function' ? btActCard(r) : ''}`;
+  const zRows = z => { const t = z.reduce((x, y) => x + y, 0) || 1; return HRZ.map((q, j) => [q, j]).filter(([, j]) => j > 0 || z[0] > 0).map(([q, j]) => `<div class="azone"><span>${q[0]}</span><span style="background:var(--card2);border-radius:5px"><i style="--c:${q[2]};width:${Math.max(z[j] ? 2 : 0, z[j] / t * 100)}%"></i></span><em>${hms(z[j])} · ${Math.round(z[j] / t * 100)} %</em></div>`).join(''); };
+  // Pas de courbe : le temps par zone que la montre a compté elle-même, avec ses propres limites.
+  if (a.z && a.zf && a.maxHr <= S.hrMax + 5 && !C?.hr?.some(v => v)) h += `<div class="card" style="margin-top:12px"><div class="chead"><span class="eyebrow">Temps par zone cardiaque</span><span class="small muted">zones de ta montre</span></div>${zRows([Math.max(0, Math.round((a.min || 0) * 60) - a.z.reduce((x, y) => x + y, 0)), ...a.z])}</div>`;
   if (C && C.t?.length > 2) {
-    const T = C.t, n = T.length, end = T[n - 1] || 1, step = Math.max(1, Math.ceil(n / 160)), I = [...Array(n).keys()].filter(i => i % step === 0 || i === n - 1);
+    const T = C.t, n = T.length, end = T[n - 1] || 1, step = Math.max(1, Math.ceil(n / 160)), I = [...Array(Math.ceil(n / step)).keys()].map(j => [...Array(Math.min(step, n - j * step)).keys()].map(i => j * step + i));
     const tip = i => hms(T[i]) + (C.dist?.[i] != null ? ' · ' + fx(C.dist[i] / 1000, 2) + ' km' : '');
-    const series = (arr, f = v => v) => I.map((i, j) => ({v: arr[i] == null || arr[i] === 0 && arr !== C.alt ? null : f(arr[i]), tip: tip(i), lab: j === 0 ? '0:00' : j === I.length - 1 ? hms(end) : undefined}));
+    // 160 points à l'écran : chacun garde la moyenne des siens. En course, la vitesse garde le plus rapide : un sprint de 4 secondes ne doit pas disparaître.
+    const series = (arr, f = v => v, top) => I.map((q, j) => { const V = q.map(i => arr[i]).filter(v => v != null && (v !== 0 || arr === C.alt)); return {v: V.length ? f(top ? Math.max(...V) : arr === C.spd ? Math.round(mean(V) * 10) / 10 : Math.round(mean(V))) : null, tip: tip(q[0]), lab: j === 0 ? '0:00' : j === I.length - 1 ? hms(end) : undefined}; });
     const card = (t, sub, body) => `<div class="card" style="margin-top:12px"><div class="chead"><span class="eyebrow">${t}</span>${sub ? `<span class="small muted">${sub}</span>` : ''}</div>${body}</div>`;
     if (C.hr?.some(v => v)) {
       h += card('Fréquence cardiaque', a.avgHr ? `moy. ${a.avgHr} · max ${a.maxHr || '–'} bpm` : '', chart(series(C.hr), {color: '#FF453A', unit: 'bpm'}));
       const z = HRZ.map(() => 0); let tot = 0;
       for (let i = 1; i < n; i++) { const v = C.hr[i], dt = Math.max(0, (T[i] || 0) - (T[i - 1] || 0)); if (!v || dt > 120) continue; const x = v / S.hrMax; let zi = -1; HRZ.forEach((q, j) => { if (x >= q[1]) zi = j; }); if (zi >= 0) z[zi] += dt; tot += dt; }
-      const ZL = HRZ.map((q, j) => [q, j]).filter(([, j]) => j > 0 || z[0] > 0);
-      if (tot > 0) h += card('Temps par zone cardiaque', `FC max ${S.hrMax} bpm`, ZL.map(([q, j]) => `<div class="azone"><span>${q[0]}</span><span style="background:var(--card2);border-radius:5px"><i style="--c:${q[2]};width:${Math.max(z[j] ? 2 : 0, z[j] / tot * 100)}%"></i></span><em>${hms(z[j])} · ${Math.round(z[j] / tot * 100)} %</em></div>`).join('')
+      if (tot > 0) h += card('Temps par zone cardiaque', `FC max ${S.hrMax} bpm`, zRows(z)
         + `<p class="small muted" style="margin:8px 0 0">Zones en % de ta FC max : 50, 60, 70, 80 et 90 %. Au-dessus de 80 %, le temps compte comme activité intense dans ton effort du jour.</p>`);
     }
-    if (C.spd?.some(v => v > 0)) h += card(run ? 'Vitesse et allure' : 'Vitesse', r.kind === 'track' ? 'montre : approximatif' : '', chart(series(C.spd), {color: 'var(--blue)', fmt: v => run ? `${fx(v, 1)} km/h · ${paceOf(v)}` : fx(v, 1) + ' km/h', min0: true}));
+    if (C.spd?.some(v => v > 0)) h += card(run ? 'Vitesse et allure' : 'Vitesse', r.kind === 'track' ? 'montre : approximatif' : '', chart(series(C.spd, v => v, run), {color: 'var(--blue)', fmt: v => run ? `${fx(v, 1)} km/h · ${paceOf(v)}` : fx(v, 1) + ' km/h', min0: true}));
     if (C.alt?.some(v => v != null) && Math.max(...C.alt.filter(v => v != null)) - Math.min(...C.alt.filter(v => v != null)) >= 3) h += card('Altitude', a.elev ? `+${a.elev} m` : '', chart(series(C.alt), {color: 'var(--violet)', unit: 'm'}));
     // Garmin's running cadence curve counts one leg: doubled, it matches the steps per minute of the summary.
     if (C.cad?.some(v => v > 0)) h += card('Cadence', '', chart(series(C.cad, v => run && Math.max(...C.cad.filter(Boolean)) < 140 ? v * 2 : v), {color: 'var(--teal)', unit: run ? 'pas/min' : 'tr/min'}));
@@ -4939,7 +4962,7 @@ function sleepParts(kG) {
 }
 // The effort of the day taken apart, against the daily average of the last 30 days.
 function effParts(d) { let lo = 0, hi = 0; const src = {lo: {}, hi: {}}, add = (w, n, m) => { src[w][n] = (src[w][n] || 0) + (m || 0); }, tA = trackAct(d), tl = logsOn(d).find(l => l.kind === 'track'), nm = a => a === tA && (M(d, 'trackRpe') || tl) ? tl?.name || 'Séance de piste' : a.name || ACT[a.type]?.[0] || 'Activité';
-  for (const a of G(d, 'acts') || []) { if (GYM_RE.test(a.type)) continue; const x = a.avgHr ? a.avgHr / S.hrMax : .6; if (x >= .8) { hi += a.min || 0; add('hi', nm(a), a.min); } else { lo += a.min || 0; add('lo', nm(a), a.min); } }
+  for (const a of G(d, 'acts') || []) { if (GYM_RE.test(a.type)) continue; const q = actHr(a, .6), m = a.min || 0, H = Array.isArray(q) ? q.reduce((t, [x, n]) => t + (x >= .79 ? n : 0), 0) : q >= .8 ? m : 0; if (H >= 1) { hi += H; add('hi', nm(a), H); } if (m - H >= 1) { lo += m - H; add('lo', nm(a), m - H); } }
   for (const t of G(d, 'trips') || []) { lo += t.min || 0; add('lo', /cycl|bik/.test(t.type) ? 'Trajets à vélo' : 'Trajets à pied', t.min); }
   const gl = logsOn(d).find(l => l.kind === 'gym');
   const gym = M(d, 'gymRpe') ? M(d, 'gymMin') || 90 : logsOn(d).filter(l => l.kind === 'gym').reduce((s, l) => s + (l.min || 0), 0);
@@ -7416,7 +7439,7 @@ function musEvents(from, end, src = S.msrc || 'all') {
       const L = trimpOf(a) * .5, c = actCoef(a.type); if (!L) continue;
       const m = {}; for (const x in c) m[x] = L * c[x]; out.push({date: k, m});
     }
-    for (const a of M(k, 'acts') || []) {
+    for (const a of manActs(k)) {
       if (a.t === 'gym' || a.t === 'track') continue;
       const L = (a.rpe || 5) * (a.min || 0) / 8, c = actCoef(MAN_MUS[a.t] || a.t); const m = {}; for (const x in c) m[x] = L * c[x]; out.push({date: k, m});
     }
@@ -9613,7 +9636,7 @@ function planView(id, n, from) {
       ${typeof xSesCard === 'function' ? xSesCard(p) : ''}
       ${p.tech ? `<div class="card wtxt"><span class="eyebrow">Travail technique</span><p class="small">${esc(p.tech)}</p></div>` : ''}
       ${p.items.some(x => x.seq) ? '<div class="sec-label">Séance principale</div>' : ''}
-      ${planTable(q, day)}
+      ${planTable(q, day)}${typeof btPlanCard === 'function' ? btPlanCard({...q, id: p.id + '~' + v}, day) : ''}
       ${p.cool?.sel?.length ? `<div class="card wtxt" style="margin-top:12px"><span class="eyebrow">Retour au calme · ${p.cool.min} min</span>${coolTable(p.cool)}</div>` : ''}
       ${p.kind === 'gym' ? capsLine(planCheck(q.items)) : ''}
       <div class="stack" style="margin-top:16px">${(() => {
@@ -10836,7 +10859,7 @@ function finishPane() {
     <div class="list"><div class="row col"><label for="fin-rpe">Difficulté ressentie (RPE)<span class="hint">${auto ? `${sr.length > 1 ? `Moyenne de tes ${sr.length} séries ${fx(mAll, 1)}, tiers le plus dur ${fx(mTop, 1)}` : `Une seule série notée, ${fx(mAll, 1)}`} : RPE de séance ${auto}. Les séries dures comptent plus que la moyenne, car le RPE d'une séance noté après coup est plus haut que la moyenne de ses séries (Day et al. 2004). RIR converti : RPE = 10 − RIR. Tu peux l'ajuster.` : '1 = très facile · 10 = effort maximal'}</span></label><div class="rangeline"><input type="range" id="fin-rpe" min="1" max="10" value="${rpe}" data-finrpe><output>${rpe}</output></div></div>
     <div class="row"><label for="fin-min">Durée<span class="hint${chrono || L.garmin ? '' : ' dt'}">${chrono ? 'ton chrono, du début à la fin de la séance' : L.garmin ? 'enregistrée par ta montre' : 'estimée, modifiable'}</span></label><input inputmode="text" data-dur="1" id="fin-min" value="${durTxt(min)}" style="width:96px;text-align:right" class="mini-in"></div></div>
     ${L.kind === 'gym' ? `<div class="sec-label">Salle</div><div class="chips2b">${GYMS.map(([g, n]) => `<button type="button" class="chip" data-fingym="${g}" aria-pressed="${L.gym === g}">${esc(n)}</button>`).join('')}</div>` : ''}
-    ${typeof sp4Fin === 'function' ? sp4Fin() : ''}${finBody()}
+    ${typeof btLiveCard === 'function' ? btLiveCard(L, min) : ''}${typeof sp4Fin === 'function' ? sp4Fin() : ''}${finBody()}
     <div class="sec-label">Note</div><textarea id="fin-note" rows="3" placeholder="Sensations, douleurs, consignes du coach…">${esc(L.note || '')}</textarea>
     <p class="note" style="text-align:left">En enregistrant, la séance est ajoutée à « Ma journée » dans ${modName('R')} : elle compte dans ton effort du jour et dans ta récupération.</p>
     <div style="margin-top:14px"><button class="btn" data-tsave>Enregistrer la séance</button></div>`});
@@ -11266,19 +11289,21 @@ function bodyWk(k) {
 }
 function actNet(a, w, age, bmrMin) {
   // Une montre qui ne donne que les minutes en mouvement compterait trop de calories par minute : là, on calcule avec le cœur (Keytel 2005).
-  const r = a.avgHr ? (-55.0969 + .6309 * a.avgHr + .1988 * w + .2017 * age) / 4.184 : null;
-  if (a.kcal > 0 && a.min && (r == null || a.kcal / a.min <= 1.35 * r)) return Math.max(0, a.kcal / 1.2 - bmrMin * a.min);
-  if (r != null && a.min) return Math.max(0, r / 1.2 - bmrMin) * a.min;
-  return 0;
+  const r = a.avgHr ? (-55.0969 + .6309 * a.avgHr + .1988 * w + .2017 * age) / 4.184 : null; let v = 0;
+  if (a.kcal > 0 && a.min && (r == null || a.kcal / a.min <= 1.35 * r)) v = Math.max(0, a.kcal / 1.2 - bmrMin * a.min);
+  else if (r != null && a.min) v = Math.max(0, r / 1.2 - bmrMin) * a.min;
+  // Une montre mal serrée lit mal le cœur. En course, la distance la vérifie : environ 1 kcal par kilo et par km, plus la montée (di Prampero 2005).
+  const d = /running/.test(a.type || '') && a.km >= 1 ? w * (a.km + .0094 * (a.elev || 0)) : 0;
+  return d ? clamp(v, .8 * d, 1.25 * d) : v;
 }
 // Ce que le mouvement a coûté ce jour-là, en plus du calme : ses séances (repReal), puis les autres activités de la montre, le vélo, ce qu'il a noté.
 function activeKcal(k, w, age, bmr) {
-  const bm = bmr / 1440, acts = G(k, 'acts') || [], own = []; let t = 0;
-  for (const kind of ['gym', 'track']) if (repDid(k, kind)) { const a = (kind === 'gym' ? gymAct : trackAct)(k); if (a) own.push(a); t += repReal(k, kind); }
+  const bm = bmr / 1440, acts = G(k, 'acts') || [], own = actsOwn(k); let t = 0;
+  for (const kind of ['gym', 'track']) if (repDid(k, kind)) t += repReal(k, kind);
   t += acts.reduce((s, a) => s + (own.includes(a) ? 0 : actNet(a, w, age, bm)), 0);
   const bikeShown = acts.filter(a => /cycling|biking/.test(a.type)).reduce((s, a) => s + (a.min || 0), 0), trip = (G(k, 'bikeMin') || 0) - bikeShown;
   if (trip > 0) t += 5 * w * trip / 60;
-  for (const a of M(k, 'acts') || []) if (!(a.t === 'gym' && repDid(k, 'gym')) && !(a.t === 'track' && repDid(k, 'track'))) t += Math.max(0, 1 + .6 * (a.rpe || 5)) * w / 60 * (a.min || 0);
+  for (const a of manActs(k)) if (!(a.t === 'gym' && repDid(k, 'gym')) && !(a.t === 'track' && repDid(k, 'track'))) t += Math.max(0, 1 + .6 * (a.rpe || 5)) * w / 60 * (a.min || 0);
   return t;
 }
 // Le vrai besoin se lit sur la balance : ce qu'il mange, moins ce que son poids a pris ou perdu. P = [[jour, poids]], D = [[mangé, dépense calculée]].
@@ -12743,7 +12768,8 @@ go('home', false);
     if (snap.metadata.same) { ok(snap); return; }
     const o = {}; let synced = S.syncedAt;
     let own = null;
-    snap.docs.forEach(d => { const x = d.data(); Object.assign(o, x.days || {}); if (x.hrMax) S.hrMax = x.hrMax; if (x.syncedAt && (!own || x.syncedAt > own)) own = x.syncedAt; });
+    snap.docs.forEach(d => { const x = d.data(); Object.assign(o, x.days || {}); if (x.syncedAt && (!own || x.syncedAt > own)) own = x.syncedAt; });
+    if (col === 'garmin') S.hrMax = hrMaxOf(snap.docs.map(d => d.data()));
     if (own && (!synced || own > synced)) synced = own;
     S[target] = o; S.syncedAt = synced; (S.sync ||= {})[col] = own; REST = null; ok(snap); drawSoon();
   }, fail);

@@ -373,8 +373,12 @@ function hxSrc() {
 
 /* ---------- ce qui est nouveau dans la bêta : une ligne par ajout, et un bouton pour y aller ---------- */
 // Le nombre de lignes de la dernière version (en haut de la liste).
-const XNEWS_N = 6;
+const XNEWS_N = 4;
 const XNEWS = [
+  ['Tes 4 batteries', 'Influx nerveux, alactique, lactique, aérobie : ce que ta journée demande, et ce que tu as.', 'data-metric="effort"'],
+  ['Ce que coûte une séance', 'Avant de la faire, et juste après : la même échelle que tes batteries.', ''],
+  ['Petite séance le matin', 'Le soir, ta batterie nerveuse est presque pleine.', 'data-bq="n|auj"'],
+  ['Repas pas noté', 'Tes batteries suivent ton menu, puis tes repas habituels.', ''],
   ['Le + ouvre tes questionnaires', 'Matin, soir, point du dimanche, santé mentale et douleur.', 'data-hday'],
   ['Douleur à toute heure', 'Plus de 3/10 : l\'appli te propose d\'adapter tes séances.', 'data-qh="douleur"'],
   ['Une chaussure par bloc', 'Tu la choisis sur le bloc, ses kilomètres se comptent.', ''],
@@ -387,7 +391,6 @@ const XNEWS = [
   ['Préparer ta course', 'Semaine par semaine, jusqu\'au jour J.', 'data-xo="prp"'],
   ['Équipement', 'Tes chaussures et tes vélos. L\'usure se compte toute seule.', 'data-eqpall'],
   ['Filmer, bloc par bloc', 'Où poser ton téléphone. Filme ou importe pendant la séance.', 'data-xadd="run"'],
-  ['Tes 4 batteries', 'Influx nerveux, alactique, lactique, aérobie : ce que ta journée demande, et ce que tu as.', 'data-metric="effort"'],
   ['Ton objectif avance', 'Tes séances ajoutent des calories. Ce que tu as mangé ne bouge plus.', ''],
   ['Des mots clairs en sprint', 'Compris tout de suite. Touche un mot pour mettre le tien.', ''],
   ['Un bloc retiré par erreur', 'Un bouton le remet dans ta séance.', ''],
