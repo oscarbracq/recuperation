@@ -88,6 +88,7 @@ function pdWho() {
 }
 function pdVid() {
   const o = []; for (const [k, n] of [['run', 'course'], ['lift', 'musculation']]) { const v = wkSafe(() => anaPts(k)); if (!v?.n) continue; o.push(`Vidéos de ${n} (${v.n}) · points faibles : ${v.faibles.slice(0, 5).map(x => x.t).join(' ; ') || 'aucun'} · points forts : ${v.forts.slice(0, 4).map(x => x.t).join(' ; ') || 'aucun'}`); }
+  const s = typeof vsText === 'function' ? vsText(pdFrom()) : ''; if (s) o.push(s);
   return o.join('\n') || 'Aucune vidéo analysée.';
 }
 // Une séance à venir, telle que l'appli l'affiche : note du coach courte, mot de chaque bloc, champs vides retirés.

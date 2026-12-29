@@ -162,6 +162,8 @@ function motsRaw(p) {
   const M = I.map((it, i) => ({it, i})).filter(x => motMain(x.it)); if (!M.length) return R;
   M.forEach(x => { x.t = motType(x.it); x.v = (+x.it.blocks || +x.it.reps || 1) * (x.it.seq || [+x.it.dist || 0]).reduce((a, b) => a + b, 0); const w = motCut(x.it.mot); if (w) R[x.i] = w; });
   const f = M.findIndex(x => x.t !== 'tech'); if (f > 0) M.splice(0, f); // le bloc technique du début, juste après l'échauffement : pas de mot
+  // v252 : le défaut qui revient sur ses vidéos choisit le mot du bloc où il se travaille (sauf consigne écrite dans la séance). La séance ne change pas, seulement le mot.
+  if (typeof vsAxes === 'function' && !p.cue && !(p.date && p.date < TODAY)) for (const a of vsAxes()) { const v = AXE_MOT[a]; if (!v || R.includes(v)) continue; const x = M.find(x => !R[x.i] && x.t !== 'tech' && (MOT_AXE[a] || []).includes(x.t)); if (x) { R[x.i] = v; break; } }
   const c = typeof sprintCue === 'function' ? sprintCue(p) : null, w = c ? motCut(c.t) || AXE_MOT[c.axe] || '' : '';
   if (w && !M.some(x => R[x.i] === w)) {
     const A = MOT_AXE[c.axe] || [], fit = x => A.includes(x.t) ? 2 : 0, dep = /^(releve|tete|talons|ligne)$/.test(c.axe || ''); // un mot de départ ne va jamais sur une course déjà lancée
