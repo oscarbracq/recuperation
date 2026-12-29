@@ -253,7 +253,7 @@ function en3Day(k) {
   for (const a of T) P.push({a, trip: true, r: en3Act(5 * E.w * a.min / 60, a.min, actHr(a, .62), k), t: /^\d\d:\d\d/.test(a.start || '') ? at(a.start.slice(0, 5), a.min) : at('13:00'), n: 'Trajets à vélo'});
   if (tr >= 5) P.push({trip: true, r: en3Act(5 * E.w * tr / 60, tr, .62, k), t: at('13:00'), n: 'Trajets à vélo'});
   const crs = dayPlan(k).find(b => b.c === 'cours');
-  for (const a of manActs(k)) if (!['gym', 'track'].includes(a.t) && a.min) P.push({r: en3Act((1 + .6 * (a.rpe || 5)) * E.w / 60 * a.min, a.min, .5 + .045 * (a.rpe || 5), k, a.t === 'team'), t: at(a.t === 'class' && crs ? crs.b : '18:00'), n: RACT_N[a.t] || a.t});
+  for (const a of manActs(k)) if (!['gym', 'track'].includes(a.t) && a.min) P.push({r: en3Act(manKcal(a) * E.w, a.min, manHr(a), k, a.t === 'team'), t: at(a.t === 'class' && crs ? crs.b : '18:00'), n: RACT_N[a.t] || a.t});
   if (!P.length) return null;
   const s = q => P.reduce((t, x) => t + (x.r[q] || 0), 0), f = (x, x0) => 21 * (1 - Math.exp(-x / x0));
   return {P, raw: [s('x'), s('lx'), s('mv')], v: [f(s('x'), 6), f(s('lx'), 1700), f(s('mv'), 38)], m: s('m'), n: s('n'), hv: s('hv'), ju: s('ju'), set: s('set'), lac: Math.max(...P.map(x => x.r.lac)), act: s('act'), kcal: s('kcal'), c: s('c'), f: s('f'), p: s('p')};

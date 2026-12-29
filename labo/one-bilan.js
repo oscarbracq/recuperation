@@ -31,10 +31,10 @@ function blnRows(A, N, end) {
     ['weight', 'Poids', bf(A.weight, 1, ' kg'), bf(N.weight, 1, ' kg'), dd(A.weight, N.weight, 1, ' kg')]];
   return `<div class="bln-t"><div class="bln-r bln-hd"><span></span><b>Cette semaine</b><b>Ta normale</b><b>Écart</b></div>${blnReu(end, dd)}${R.map(([m, l, a, n, d]) => `<div class="bln-r${m ? ' bln-go' : ''}"${m ? ` data-metric="${m}" role="button"` : ''}><span>${l}</span><b>${a}</b><span>${n}</span><span>${d}</span></div>`).join('')}</div>`;
 }
-// v241 : la réussite de cette semaine-là, face à la moyenne des 4 d'avant.
+// v241 : la préparation de cette semaine-là (séances, repas, récup), face à la moyenne des 4 d'avant.
 function blnReu(end, dd) {
   const X = typeof reuPast === 'function' ? reuSafe(() => reuPast(end)) : null; if (!X) return '';
-  const n = wkMean([1, 2, 3, 4].map(i => reuSafe(() => reuPast(addDays(end, -7 * i)))?.v)); return `<div class="bln-r bln-go" data-reussite role="button"><span>Réussite</span><b>${bf(X.v, 0, ' %')}</b><span>${bf(n, 0, ' %')}</span><span>${dd(X.v, n, 0, n != null && Math.abs(X.v - n) < 1.5 ? ' pt' : ' pts')}</span></div>`;
+  const n = wkMean([1, 2, 3, 4].map(i => reuSafe(() => reuPast(addDays(end, -7 * i)))?.v)); return `<div class="bln-r bln-go" data-reussite role="button"><span>Préparation</span><b>${bf(X.v, 0, ' %')}</b><span>${bf(n, 0, ' %')}</span><span>${dd(X.v, n, 0, n != null && Math.abs(X.v - n) < 1.5 ? ' pt' : ' pts')}</span></div>`;
 }
 /* ---------- le détail d'une ligne : son graphique, puis 2 ou 3 chiffres ----------
    Une fonction par graphique : [titre, graphique, [[libellé, valeur], …]]. Rien d'inventé : pas assez de valeurs, pas de graphique. */

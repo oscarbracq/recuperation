@@ -220,7 +220,6 @@ try { history.scrollRestoration = 'manual'; } catch (e) {}
 // Ce qui compte « jusqu'à aujourd'hui » compte jusqu'à la fin de la période choisie quand une page la demande.
 const oneTo = () => ONE.per && ONE.per.to < TODAY ? ONE.per.to : TODAY;
 const oneShift = f => (0, eval)('(' + f.toString().replace(/\bTODAY\b/g, 'oneTo()') + ')');
-painSection = (0, eval)('(' + painSection.toString().replace("draft._view || 'back'", "draft._view || 'front'") + ')');
 musPeriod = oneShift(musPeriod); tBuckets = oneShift(tBuckets); painWindow = oneShift(painWindow); zoneCare = oneShift(zoneCare);
 const ONE_DAYS = {day: 1, week: 7, month: 30, year: 365, all: 3650};
 const onePerBar = P => granSeg() + `<div class="card" style="margin-top:10px;padding:8px 12px">${periodNav(P)}</div>`;

@@ -1,4 +1,5 @@
-/* ================= Ta réussite de la semaine (v241, décembre 2026) =================
+/* ================= Ta préparation de la semaine (v241, décembre 2026 ; « Ta réussite » jusqu'à la v248) =================
+   Le mot vient de lui (29 décembre) : « c'est pas ta réussite, c'est plutôt tout ce que je mets en place pour arriver à mon objectif ».
    Demande d'Oscar du 25 décembre : à côté du bilan de la semaine, un seul pourcentage pour tout ce qui va dans le sens
    de son objectif de sprint. C'est la moyenne de trois parts égales, sur les mêmes 7 jours que le bilan :
    · Séances : faites ÷ prévues sur la semaine. Pas la moyenne des jours, sinon un jour à 0 % ou à 100 % pèse trop.
@@ -43,7 +44,7 @@ function reuSafe(f) { try { return f(); } catch (e) { console.error(e); return n
 function reuHome() {
   const W = reuSafe(() => reuWeek(TODAY)); if (!W || W.v == null) return '';
   const k = [W.v, ...reuParts().map(([m]) => W[m].v ?? '')].join(); if (k !== REUK) { queueMicrotask(reuIn); requestAnimationFrame(reuIn); }
-  return `<button type="button" class="reu-t${k === REUK ? ' go' : ''}" data-reussite data-k="${k}" aria-label="Ta réussite des 7 derniers jours : ${W.v} %. Ouvrir le détail"><span class="reu-n"><b><i class="num">${W.v}</i><small>%</small></b><em>de réussite ›</em></span>${reuParts().map(([m, n, c]) => `<span class="reu-1" style="--c:${c}">${ring(W[m].v, 100, c, 'sm')}<b class="num">${W[m].v ?? '–'}</b><em>${n}</em></span>`).join('')}</button>`;
+  return `<button type="button" class="reu-t${k === REUK ? ' go' : ''}" data-reussite data-k="${k}" aria-label="Ta préparation des 7 derniers jours : ${W.v} %. Ouvrir le détail"><span class="reu-n"><b><i class="num">${W.v}</i><small>%</small></b><em>Préparation ›</em></span>${reuParts().map(([m, n, c]) => `<span class="reu-1" style="--c:${c}">${ring(W[m].v, 100, c, 'sm')}<b class="num">${W[m].v ?? '–'}</b><em>${n}</em></span>`).join('')}</button>`;
 }
 // À l'ouverture, et quand un chiffre change : les anneaux se dessinent et les chiffres montent (une seule fois par valeur).
 function reuIn() {
@@ -77,7 +78,8 @@ function reuHtml() {
   const H = reuHist(), cur = H.find(x => x[0] === REUP.off) || H.at(-1); if (!cur) return '<p class="muted">Pas encore assez de jours notés.</p>';
   const [off, W] = cur, prev = H.find(x => x[0] === off + 1)?.[1], all = H.map(x => x[1].v), avg = Math.round(all.reduce((a, x) => a + x, 0) / all.length), best = H.reduce((a, x) => x[1].v > a[1].v ? x : a);
   const c = typeof capGet === 'function' ? capGet() : null, dj = c?.date ? daysBetween(TODAY, c.date) : null, d = prev ? W.v - prev.v : null;
-  const goal = c?.to && dj >= 0 ? `<p class="reu-g"><span>Vers ton objectif</span><b>${esc(c.ev)} en ${chr(c.to)}</b><span>J-${dj}</span></p>` : '';
+  // Son objectif : il se rentre et se change dans « Préparer ma course » (prpGoal, labo/one-prepa.js).
+  const goal = c?.to && dj >= 0 ? `<button type="button" class="reu-g" data-prp="${c.date}"><span>Ton objectif</span><b>${esc(c.ev)} en ${chr(c.to)}</b><span>J-${dj} ›</span></button>` : `<button type="button" class="reu-g" data-reubut><span>Ton objectif</span><b>Rentre ton chrono ›</b></button>`;
   const wait = off ? '' : W.T.d[TODAY].wait ? 'T' : jrN(TODAY).v != null ? 'N' : '';
   const part = ([m, n, col]) => { const x = W[m];
     return `<section class="card reu-p" style="--accent:${col}"><button type="button" class="reu-h" data-reugo="${m}"><i></i><b>${m === 'R' ? 'Récupération' : n}</b><span>${m === 'T' ? (W.due ? `${W.n} sur ${W.due}` : 'aucune prévue') : m === 'N' ? (n => `${n} jour${n > 1 ? 's' : ''} noté${n > 1 ? 's' : ''}`)(Object.keys(x.d).length) : (n => `${n} matin${n > 1 ? 's' : ''}`)(Object.keys(x.d).length)}</span><strong>${x.v == null ? '–' : x.v + '<small>%</small>'}</strong>${ICON.chev}</button>
@@ -85,16 +87,18 @@ function reuHtml() {
   return `<div class="reu"><div class="reu-top"><span class="reu-tot">${ring(W.v, 100, 'var(--c)', 'lg')}<b class="num">${W.v}<small>%</small></b></span><div class="reu-k">
       <div><b>${d == null ? '–' : (d > 0 ? '+' : d < 0 ? '−' : '') + Math.abs(d)}</b><span>${d != null && Math.abs(d) < 2 ? 'point' : 'points'} ${off ? 'sur la semaine d\'avant' : 'sur les 7 jours d\'avant'}</span></div>
       <div><b>${avg}<small>%</small></b><span>ta moyenne, ${H.length} semaine${H.length > 1 ? 's' : ''}</span></div>
-      <div><b>${best[1].v}<small>%</small></b><span>ta meilleure, ${esc(reuRange(best[1]))}</span></div></div></div>${goal}
+      <div><b>${best[1].v}<small>%</small></b><span>ta meilleure, ${esc(reuRange(best[1]))}</span></div></div></div>
+    ${H.length > 1 ? `<div class="sec-label">Semaine après semaine <small>touche une semaine</small></div><section class="card reu-w8"><div class="reu-col" style="--mn:${avg}">${H.map(([i, x]) => `<button type="button" data-reuoff="${i}"${i === off ? ' aria-current="true"' : ''} aria-label="${esc(reuRange(x))} : ${x.v} %"><b>${x.v}</b><span class="reu-bar"><i style="height:${x.v}%"></i></span><small>${i ? `${+x.end.slice(8)}/${+x.end.slice(5, 7)}` : 'Auj.'}</small></button>`).join('')}</div></section>` : ''}
+    ${goal}
     <div class="sec-label">${off ? esc(reuRange(W)) : 'Tes 7 derniers jours'}</div>
     ${reuParts().map(part).join('')}
-    ${H.length > 1 ? `<div class="sec-label">Semaine après semaine <small>touche une semaine</small></div><section class="card reu-w8"><div class="reu-col" style="--mn:${avg}">${H.map(([i, x]) => `<button type="button" data-reuoff="${i}"${i === off ? ' aria-current="true"' : ''} aria-label="${esc(reuRange(x))} : ${x.v} %"><b>${x.v}</b><span class="reu-bar"><i style="height:${x.v}%"></i></span><small>${i ? `${+x.end.slice(8)}/${+x.end.slice(5, 7)}` : 'Auj.'}</small></button>`).join('')}</div></section>` : ''}
     <details class="card reu-d"><summary>Comment c'est compté</summary><ul><li><b>Trois parts égales</b> : séances, repas, récup. Le chiffre est leur moyenne.</li><li><b>Séances</b> : faites sur prévues. Le repos ne compte pas. Allégée ou rattrapée compte comme faite.</li><li><b>Repas et récup</b> : la moyenne des jours, les mêmes chiffres que dans Nutrition et Recovery.</li><li>Après une grosse semaine, la récup baisse : c'est normal. Regarde la suite des semaines.</li><li><b>Ce n'est pas ta chance</b> de faire ton chrono : personne ne sait la calculer.</li></ul></details>
     <details class="card reu-d"><summary>Ce que disent les études</summary><ul><li><b>Séances</b> : plus de 80 % des semaines prévues faites, 7 fois plus de chances d'atteindre l'objectif. 33 athlètes internationaux, 5 ans (Raysmith 2016).</li><li><b>Sommeil</b> : après une nuit de 6 h ou moins, environ 7,5 % de performance en moins. 69 études (Craven 2022).</li><li><b>Suivre ses progrès</b> aide à atteindre son but. 138 études (Harkin 2016).</li><li><b>Parts égales</b> : quand on ne connaît pas le bon poids, elles font presque aussi bien (Dawes 1979).</li></ul></details></div>`;
 }
-function reuPane(off) { REUP = {off: off || 0}; openPane({title: 'Ta réussite', full: true, render: reuHtml}); }
+function reuPane(off) { REUP = {off: off || 0}; openPane({title: 'Ta préparation', full: true, render: reuHtml}); }
 document.addEventListener('click', e => { let b; const at = q => (b = e.target.closest?.(q));
   if (at('[data-reussite]')) { e.preventDefault(); e.stopPropagation(); reuPane(+b.dataset.reussite || 0); return; }
+  if (at('[data-reubut]')) { const n = crsNext(); if (n) prpPane(n.d); else crsEdPane(''); return; }
   if (at('[data-reuoff]')) { REUP.off = +b.dataset.reuoff; const y = $('#pane-scroll')?.scrollTop; paneRender(); if (y != null) $('#pane-scroll').scrollTop = y; return; }
   if (at('.reu-h[data-reugo]')) { const m = b.dataset.reugo; e.stopPropagation(); closeAllPanes(); go(m); }
 }, true);

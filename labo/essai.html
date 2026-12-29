@@ -1330,7 +1330,7 @@ body.bdragging{cursor:grabbing;user-select:none;-webkit-user-select:none}
 .sheet.full .sheet-gap{display:none}.sheet.full .sheet-card{border-radius:0;max-width:none}.sheet.full header::before{display:none}.sheet.full header{cursor:default;padding-top:calc(12px + env(safe-area-inset-top,0px))}
 .sheet.full .sfoot{position:sticky;bottom:0;background:linear-gradient(transparent,var(--bg) 30%);padding-top:18px}
 .durq{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.durq button{padding:7px 12px;border-radius:99px;background:var(--card2);color:var(--fg);font-size:.8125rem;font-weight:600}.durq button.on{background:var(--accent);color:#fff}
-.painat{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:2px 0 8px;font-size:.875rem;color:var(--fg2)}.painat input{width:96px}
+.painat{display:flex;justify-content:flex-end;align-items:center;gap:8px;margin:8px 0 0;font-size:.875rem;color:var(--fg2)}.painat input{width:96px}.painat b{color:var(--fg)}.pnh{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:34px}.pnh b{font-size:1.0625rem;font-weight:650}.pnh .chip{padding:6px 12px;font-size:.8125rem}.btn.pnadd{width:100%;color:var(--fg)}.zoom .painbtns button:not([aria-pressed="true"]){background:var(--card)}.zoom .chips2b+.eyebrow{margin-top:6px}
 .seg.segsm button{font-size:.75rem;padding-left:2px;padding-right:2px;min-width:0}
 .hm-head{flex:1 1 auto;min-height:0;max-height:none;padding-bottom:18px;-webkit-mask-image:linear-gradient(#000 calc(100% - 22px),transparent);mask-image:linear-gradient(#000 calc(100% - 22px),transparent)}
 .hm .hm-acts{flex:none;width:100%;margin:8px auto 0}
@@ -1486,7 +1486,7 @@ input[type=date].mini-in,input[type=date]{min-width:165px;flex:none}
 .pnext small{display:block;font-size:.6875rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--accent)}.pnext b{font:700 1.25rem var(--display)}.pnext>svg{width:14px;height:14px;color:var(--accent);flex:none}.donel .doneses{opacity:.45}
 .plfilt{margin-top:8px}
 #e-date{min-width:175px;flex:none;width:auto;text-align:right}
-.painbtns{display:grid;grid-template-columns:repeat(11,1fr);gap:4px;margin-top:6px}.painbtns button{height:36px;border-radius:10px;background:var(--card2);font-weight:700;font-size:.875rem;color:var(--fg2)}
+.painbtns{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:4px;margin-top:6px}.painbtns button{padding:0;height:36px;border-radius:10px;background:var(--card2);font-weight:700;font-size:.875rem;color:var(--fg2)}
 .painbtns button[aria-pressed="true"]{background:var(--blue,#2F7BF5);color:#fff}.painbtns button.hi[aria-pressed="true"]{background:var(--bad)}.painl .hint{display:block;margin-top:8px}
 .zoom .zhide{margin:0;color:var(--fg2)}.zoom .zrow{display:flex;justify-content:space-between;align-items:center;gap:10px}.zoom{gap:6px;padding:10px 12px}
 .parts .prow{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}.parts .prow:first-of-type{border-top:0}
@@ -2729,17 +2729,11 @@ canvas.vbar{position:absolute;inset:0;width:100%;height:100%;pointer-events:none
 :not(.stack,.pagrid)>.card+.card,:not(.stack,.pagrid)>.card+.pop,:not(.stack,.pagrid)>.pop+.card{margin-top:12px}
 
 /* v205 · Santé mentale : petit carré en haut à gauche du questionnaire, en face de la croix. */
-.sheet header .sh-men{grid-column:1;grid-row:1;justify-self:start;position:relative;width:46px;height:46px;border-radius:16px;display:grid;place-items:center;align-content:center;gap:2px;background:var(--card2,#2c2c2e);color:var(--fg);font:inherit;font-size:.5rem;font-weight:800;line-height:1.05;letter-spacing:0;text-align:center;border:0;padding:0}
-.sheet header .sh-men[hidden]{display:none}
-.sheet header .sh-men svg{color:var(--blue,#0a84ff)}
-.sheet header .sh-men:active{transform:scale(.92)}
-.sheet header .sh-men.due::after{content:"";position:absolute;top:4px;right:4px;width:7px;height:7px;border-radius:50%;background:#0a84ff;box-shadow:0 0 0 2px var(--card,#1c1c1e)}
 /* v206 : notes du coach, le bouton « Ajouter » prenait toute la largeur (champ écrasé, bouton hors de la carte) */
 .cprow{align-items:stretch}.cprow input{flex:1 1 auto;min-width:0;width:auto!important}.cprow .btn{flex:0 0 auto;width:auto!important;min-width:0;margin:0!important}
 /* v206 : gourdes au toucher, la page défile normalement par-dessus */
 .wtap{touch-action:manipulation!important;cursor:pointer;-webkit-user-select:none;user-select:none;font:inherit;border:0}
 .btl2.wtap{width:100%}.rbtl .rq.wtap{color:var(--fg2)}.rbtl .rq.wtap.on{color:#40C8E0}.wglass .rq.wtap.on{color:#3E9BFF;box-shadow:inset 0 0 0 1.5px #3E9BFF}
-.sheet header .sh-men svg{color:currentColor}
 .wglass+.hint{display:block;margin-top:10px}
 /* v207 : la barre, chiffres de l'essai */
 .barsum{margin:12px 4px 8px;font-size:15px;line-height:1.45}
@@ -2962,7 +2956,7 @@ html.one :is(#f-view,.gv-f-view,#t-view,.gv-t-view,#v-today,.gv-v-today)>header.
 @media (prefers-reduced-motion:reduce){.jrc.in :is(i,i svg){animation:none}}
 .gkc{display:grid;grid-template-columns:48px 1fr 48px;align-items:center;margin-top:16px;text-align:center}.gkc button{display:grid;place-items:center;width:48px;height:48px;padding:0;border:0;border-radius:50%;background:var(--card2);color:var(--fg);cursor:pointer}.gkc button:disabled{opacity:.3}.gkc svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}.gkc b{display:block;font:700 2rem/1.1 var(--display);letter-spacing:-.03em;font-variant-numeric:tabular-nums}.gkc span{font-size:.875rem;color:var(--fg2)}
 .gkr{display:grid;gap:8px;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}.gkr span{display:flex;justify-content:space-between;color:var(--fg2)}.gkr b{color:var(--fg);font-variant-numeric:tabular-nums}
-.fdj{display:block;width:100%;margin-top:14px;padding:12px 0 4px;border:0;border-top:1px solid var(--line);background:none;color:var(--fg);font:inherit;text-align:left;cursor:pointer}.fdj .t{display:flex;align-items:baseline;justify-content:space-between;font-weight:600}.fdj b{font:700 1.75rem/1.1 var(--display);letter-spacing:-.03em;color:var(--c);font-variant-numeric:tabular-nums}.fdj b small{font-size:.55em;margin-left:1px}.fdj .bar{display:block;height:8px;margin-top:8px;border-radius:4px;background:var(--card2);overflow:hidden}.fdj .bar i{display:block;height:100%;border-radius:4px;background:var(--c);transition:width .9s cubic-bezier(.32,.72,0,1)}
+.fdj{display:flex;flex-direction:column;align-items:center;gap:10px;width:100%;margin-top:16px;padding:20px 0 0;border:0;border-top:1px solid var(--line);background:none;color:var(--fg);font:inherit;cursor:pointer;transition:transform .12s ease-out}.fdj:active{transform:scale(.98)}.fdj .bat{--bp:4px;width:184px;margin-right:7px;border-width:3px}.fdj>span{font-size:1.0625rem;font-weight:650}
 .efh{gap:8px}.efh .target{width:100%;margin-top:6px}.efh .rings{width:100%;max-width:440px;margin:0 auto}.efh .efr{font-size:1rem!important;letter-spacing:0!important}.efh .main .efr{font-size:1.5rem!important}.efh .ringbtn>span small{min-height:1.35em}.pcside{display:flex;flex-direction:column;gap:12px}.pc .pcside{align-self:start}.pcside>*{margin:0!important}
 .qfeel{display:flex;align-items:center;gap:16px;width:100%;margin-top:16px;padding:14px 16px;border:0;border-radius:20px;background:var(--card);color:var(--fg);font:inherit;text-align:left;cursor:pointer}.qfeel .w{position:relative;flex:none;width:96px;height:96px}.qfeel .w svg{width:100%;height:100%;display:block}.qfeel .w b{position:absolute;inset:0;display:grid;place-content:center;grid-auto-flow:column;align-items:baseline;font:700 1.5rem/1 var(--display);letter-spacing:-.03em;font-variant-numeric:tabular-nums}.qfeel .w small{font-size:.55em;margin-left:1px}.qfeel .l{font:700 1.25rem/1.2 var(--display)}
 .rptop .nd{margin-top:6px!important;font-size:.875rem!important}.rpk .t em.g{width:3px;margin-left:-1.5px;background:var(--fg)}
@@ -3083,7 +3077,7 @@ div.cap-ed{text-decoration:none;font-weight:500}.crsf{margin-bottom:6px}.crsf .c
 .reu-1 b{position:absolute;top:0;left:0;width:52px;height:52px;display:grid;place-items:center;font:600 1rem/1 var(--display);letter-spacing:-.02em;font-variant-numeric:tabular-nums}.reu-1 em{font-size:.75rem;line-height:1.2}
 .reu-t:not(.go) .num,.reu-t:not(.go) .ring circle+circle{opacity:0}
 .reu-top{display:grid;grid-template-columns:148px minmax(0,1fr);gap:20px;align-items:center;margin:18px 0 16px}.reu-tot{position:relative;display:block;width:148px;height:148px;--c:#5b76ad}.reu-tot .ring{display:block;width:100%;height:100%}.reu-tot b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:600 2.25rem/1 var(--display);letter-spacing:-.035em}.reu-tot small{margin-left:1px;font-size:.55em;font-weight:600}.reu-k{display:grid;gap:12px}.reu-k b{display:block;font:800 1.375rem/1.1 var(--display);letter-spacing:-.02em;font-variant-numeric:tabular-nums}.reu-k small{font-size:.7em;margin-left:1px}.reu-k span{font-size:.8125rem;line-height:1.3;color:var(--fg2)}
-.reu-g{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin:0 0 6px;padding:11px 14px;border-radius:14px;background:var(--card);font-size:.875rem}.reu-g span{color:var(--fg2)}.reu-g span:last-child{margin-left:auto}
+.reu-g{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;width:100%;min-height:48px;margin:0 0 6px;padding:14px;border:0;border-radius:14px;background:var(--card);color:var(--fg);font:inherit;font-size:.875rem;text-align:left;cursor:pointer}.reu-g:active{opacity:.7}.reu-g span{color:var(--fg2)}.reu-g span:last-child{margin-left:auto}
 .reu .card{margin:0 0 10px;padding:12px}.reu-h{display:flex;align-items:center;gap:8px;width:100%;min-height:32px;padding:0 2px;border:0;background:none;color:var(--fg);font:inherit;text-align:left;cursor:pointer}.reu-h i{flex:none;width:9px;height:9px;border-radius:50%;background:var(--accent)}.reu-h b{font-weight:700}.reu-h span{flex:1;min-width:0;font-size:.8125rem;color:var(--fg2)}.reu-h strong{font:800 1.25rem/1 var(--display);letter-spacing:-.02em;font-variant-numeric:tabular-nums}.reu-h strong small{font-size:.65em;margin-left:1px}.reu-h svg{flex:none;width:16px;height:16px;opacity:.5}
 .reu-7{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin-top:8px}.reu-7 .jrc{height:54px;border-width:1.5px;border-radius:12px;cursor:default}.reu-7 .jrc span{font-size:.6875rem}.reu-7 .jrc.now span{padding:2px 5px}.reu-7 .jrc b{font-size:.875rem}.reu-7 .jrc.jrr b{font-size:.625rem}.reu-7 .reu-w{border-style:dashed}.reu-7 .reu-w i{opacity:.45}
 .reu-m{margin:9px 2px 0;font-size:.8125rem;line-height:1.45;color:var(--fg2)}.reu-m b{color:var(--fg)}
@@ -3092,6 +3086,7 @@ div.cap-ed{text-decoration:none;font-weight:500}.crsf{margin-bottom:6px}.crsf .c
 .reu-d summary{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:32px;padding:0 4px;font-weight:600;cursor:pointer;list-style:none}.reu-d summary::-webkit-details-marker{display:none}.reu-d summary::after{content:"";flex:none;width:8px;height:8px;margin:0 5px 3px 0;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);opacity:.5;transition:transform .25s}.reu-d[open] summary::after{transform:rotate(-135deg);margin-bottom:-4px}.reu-d ul{margin:10px 0 2px;padding-left:18px;display:grid;gap:8px;font-size:.875rem;line-height:1.45;color:var(--fg2)}.reu-d li b{color:var(--fg)}
 @media (min-width:980px){.reu{max-width:720px;margin:0 auto}}
 /* Avant de se dessiner (pendant l'envol du logo), la bande est vide : jamais le chiffre plein puis zéro. */
+@media (max-width:360px){.reu-t{grid-template-columns:minmax(0,1fr) repeat(3,46px);gap:0 8px}.reu-1 .ring,.reu-1 b{width:46px;height:46px}.reu-n b{font-size:2.25rem}.reu-n em{font-size:.8125rem}}
 #hm .reu-t:not(.go) :is(.num,.reu-n small){visibility:hidden}#hm .reu-t:not(.go) svg.ring>:last-child{stroke-opacity:0}
 /* Les pointes carbone (labo/one-sp4.js) : un mot, là où il le lit ; une pastille pleine en haut de la séance. */
 .sp4t{margin-left:6px;font-style:normal;font-weight:800;font-size:.6875rem;letter-spacing:.03em;white-space:nowrap;color:var(--accent)}.exmot .sp4t{margin:0;font-size:inherit;letter-spacing:0}.ptbr .sp4t,.setrow .sp4t{margin-left:5px}.cuec>.sp4t{margin-left:8px}
@@ -3116,7 +3111,7 @@ html.one .one-hm.hfx{overflow-y:auto;overscroll-behavior:contain;padding-bottom:
 
 /* Le bilan : 3 signes, un titre, 3 actions */
 html.one .one-hm .wkb{padding:12px 14px}
-.wk-hl{display:flex;align-items:center;min-width:0}
+.wk-hl{display:flex;align-items:baseline;gap:9px;min-width:0;flex:1}html.one .wkb .wk-h{align-items:center}
 html.one .wkb .wk-t{margin:5px 0 0;font:700 1.1875rem/1.2 var(--display);letter-spacing:-.015em}
 .wk-s{display:grid;grid-template-columns:repeat(var(--n,3),minmax(0,1fr));gap:12px;margin:9px 0 0}
 .wk-s b{display:block;font:700 1.375rem/1 var(--display);letter-spacing:-.03em;white-space:nowrap;font-variant-numeric:tabular-nums}.wk-s b small{font-size:.6em;font-weight:600;letter-spacing:0;color:var(--fg2)}
@@ -3129,7 +3124,7 @@ html.one .wkb .wk-t{margin:5px 0 0;font:700 1.1875rem/1.2 var(--display);letter-
 .wk-n li b{display:block;font-size:.9375rem;font-weight:650;line-height:1.25}.wk-n li em{display:block;margin-top:1px;font-style:normal;font-size:.8125rem;line-height:1.3;color:#b8b8c0;text-wrap:pretty}
 .hf2 .wk-n{margin-top:8px;padding-top:7px}.hf2 .wk-n ol{gap:5px;margin-top:4px}.hf2 .wk-s{margin-top:7px}
 /* Le haut-parleur, dans l'en-tête de la bulle */
-.wk-say{position:relative;flex:none;display:grid;place-items:center;width:26px;height:26px;margin:-6px 0 -6px 8px;padding:0;border:0;border-radius:50%;color:var(--fg2,#c7c7cc);background:rgba(255,255,255,.09);cursor:pointer;transition:background .2s,color .2s,transform .3s cubic-bezier(.3,1.4,.5,1)}
+.wk-say{position:relative;flex:none;display:grid;place-items:center;width:32px;height:32px;margin:-8px -8px -8px 0;padding:0;border:0;border-radius:50%;color:var(--fg2,#c7c7cc);background:rgba(255,255,255,.09);cursor:pointer;transition:background .2s,color .2s,transform .3s cubic-bezier(.3,1.4,.5,1)}
 .wk-say::before{content:"";position:absolute;inset:-9px}.wk-say:active{transform:scale(.88)}.wk-say.on{color:#fff;background:#0a84ff}
 .wkb:not(.wk-fin) .wk-say{opacity:0;pointer-events:none}.wkb .wk-say{transition:opacity .3s,background .2s,color .2s,transform .3s cubic-bezier(.3,1.4,.5,1)}
 .say-on{position:relative}.say-on::after{content:"";position:absolute;inset:-6px -8px;border-radius:12px;background:rgba(10,132,255,.2);pointer-events:none;animation:sayon .25s ease-out}@keyframes sayon{from{opacity:0}}
@@ -3161,7 +3156,7 @@ html.one .wkb .wk-t{margin:5px 0 0;font:700 1.1875rem/1.2 var(--display);letter-
 @media (min-width:900px){.bp-s,.bp-a{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}.bp-s .bp,.bp-a .bp{margin:0}}
 
 /* La page « Préparer ma course » */
-.prpp{padding-bottom:30px}.prpp .crsh h2{font-size:3rem;line-height:1}.prpp .prp-b{margin:14px 4px 0}.prpk{display:flex;align-items:baseline;gap:5px;margin:10px 4px 14px;color:var(--fg2);font-size:.9375rem}.prpk b{font:700 1.375rem/1 var(--display);color:var(--fg);letter-spacing:-.02em}.prpk span{margin-left:auto;font-size:.78rem;color:var(--fg3)}.prpk b small{font-size:.65em;color:var(--fg2);font-weight:600}
+.prpg{display:grid;gap:14px;margin:18px 0 4px}.prpg>b{font:700 1.0625rem/1.2 var(--display)}.prpg .crs1 span{min-width:0}.prpp{padding-bottom:30px}.prpp .crsh h2{font-size:3rem;line-height:1}.prpp .prp-b{margin:14px 4px 0}.prpk{display:flex;align-items:baseline;gap:5px;margin:10px 4px 14px;color:var(--fg2);font-size:.9375rem}.prpk b{font:700 1.375rem/1 var(--display);color:var(--fg);letter-spacing:-.02em}.prpk span{margin-left:auto;font-size:.78rem;color:var(--fg3)}.prpk b small{font-size:.65em;color:var(--fg2);font-weight:600}
 .prpw{margin-top:10px;border-radius:20px;background:var(--card);overflow:hidden}.prpw summary{display:flex;align-items:center;gap:12px;min-height:58px;padding:8px 14px;list-style:none;cursor:pointer}.prpw summary::-webkit-details-marker{display:none}.prpw-n{flex:none;min-width:38px;font:800 1.0625rem/1 var(--display);letter-spacing:-.02em;color:var(--fg2)}.prpw.now .prpw-n{color:var(--accent)}
 .prpw summary>span:nth-child(2){flex:1;min-width:0}.prpw summary b{display:block;font-size:1rem;font-weight:700;line-height:1.25}.prpw summary small{display:block;margin-top:1px;font-size:.78rem;color:var(--fg2)}.prpw summary{flex-wrap:wrap}.prpw-v{flex:0 0 100%;display:flex;align-items:center;gap:8px;margin:-4px 0 4px}.prpw-v u{height:5px;min-width:5px;border-radius:5px;background:color-mix(in srgb,var(--accent) 70%,transparent);text-decoration:none}.prpw-v em{flex:none;font-style:normal;font-size:.75rem;color:var(--fg2)}.prpw-v u{flex:0 1 auto}.prpw summary>i{font-style:normal;font-size:.8125rem;font-weight:600;color:var(--fg2)}
 .prpw ul{margin:0;padding:0 14px 6px;list-style:none}.prpw li{display:flex;align-items:center;gap:12px;border-top:1px solid color-mix(in srgb,var(--fg) 8%,transparent)}.prpw .rap-m{min-height:56px;padding:8px 0}.prpw .rap-m b{font-size:.9375rem}.prpw .rap-m small{margin-top:2px;font-size:.8125rem;line-height:1.35;color:var(--fg2)}.prpw .rap-m em{flex:none;font-style:normal;font-size:.6875rem;font-weight:600;color:#30a14e}.prpw li:is(.ok,.late) .rap-m{opacity:.5}
@@ -3214,24 +3209,33 @@ html.one .wkb .wk-t{margin:5px 0 0;font:700 1.1875rem/1.2 var(--display);letter-
 .f3b{display:flex;gap:3px;height:12px;margin-top:12px}.f3b i{min-width:3px;border-radius:3px}.f3b i:first-child{border-radius:6px 3px 3px 6px}.f3b i:last-child{border-radius:3px 6px 6px 3px}
 .f3l{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 14px;margin-top:12px;font-size:.875rem;color:var(--fg2)}.f3l span{display:grid;grid-template-columns:auto auto;column-gap:7px;align-items:center;justify-content:start}.f3l i{width:8px;height:8px;border-radius:50%}.f3l b{grid-column:2;color:var(--fg);font-size:1.0625rem;font-weight:700}
 .f3s{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
-/* v244 · Les 4 batteries (labo/one-batteries.js) : besoin et réalité, l'un sur l'autre, à la même échelle */
+/* v249 · Les batteries (labo/one-react.js, labo/one-batteries.js) : une vraie forme de batterie ; le trait blanc = le besoin */
 @keyframes f3w{from{width:0}}
-.bq4{display:grid;gap:14px;width:100%;max-width:440px;margin:6px auto 0}.bq3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
-.bq1{display:flex;flex-direction:column;min-width:0;padding:0;border:0;background:none;color:var(--fg);font:inherit;text-align:left;cursor:pointer;transition:transform .12s ease-out}.bq1:active{transform:scale(.98)}.bq1 .t{font-size:.8125rem;font-weight:600;color:var(--fg2)}.bq1.big .t{display:flex;align-items:center;justify-content:space-between;color:var(--fg);font-size:1rem;font-weight:700}.bq1 .t svg{width:18px;height:18px;fill:none;stroke:var(--fg3);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
-.bq1 .r{display:flex;align-items:baseline;justify-content:space-between;gap:10px}.bq1 .r>small{color:var(--fg2);font-size:.8125rem;font-weight:500}.bq1 b{font:700 1.1875rem/1.3 var(--display);letter-spacing:-.02em}.bq1.big b{font-size:1.5rem;line-height:1.25}.bq1 b small{font:600 .75rem/1 var(--font);letter-spacing:0;color:var(--fg2)}
+.bat{--bl:color-mix(in srgb,var(--fg) 34%,transparent);--bp:3px;position:relative;display:block;width:calc(100% - 7px);aspect-ratio:1.75;border:2.5px solid var(--bl);border-radius:15%/26%;box-sizing:border-box}
+.bat::after{content:"";position:absolute;left:calc(100% + 5px);top:33%;width:4px;height:34%;border-radius:0 4px 4px 0;background:var(--bl)}
+.bat>span{position:absolute;inset:var(--bp);border-radius:11%/20%;overflow:hidden}.bat u{position:absolute;inset:0 auto 0 0;border-radius:3px;background:color-mix(in srgb,var(--bc) 82%,var(--card));animation:f3w .9s cubic-bezier(.32,.72,0,1)}
+.bat s{position:absolute;top:0;bottom:0;background:repeating-linear-gradient(-45deg,var(--bad) 0 4px,transparent 4px 8px)}.bat em{position:absolute;top:0;bottom:0;width:3px;margin-left:-3px;background:var(--fg);box-shadow:0 0 0 1.5px var(--card)}
+html[data-theme=light] .bat u{background:color-mix(in srgb,var(--bc) 62%,var(--card))}@media (prefers-color-scheme:light){html:not([data-theme=dark]) .bat u{background:color-mix(in srgb,var(--bc) 62%,var(--card))}}
+.bat>b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:700 2.75rem/1 var(--display);letter-spacing:-.035em;text-shadow:0 0 7px var(--card),0 0 2px var(--card)}.bat>b small{margin-left:2px;font-size:.5em;font-weight:600}
+.bq4{display:grid;gap:18px;width:100%;max-width:440px;margin:8px auto 0}.bq3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.bq1{display:flex;flex-direction:column;min-width:0;padding:0;border:0;background:none;color:var(--fg);font:inherit;text-align:left}button.bq1{cursor:pointer;transition:transform .12s ease-out}button.bq1:active{transform:scale(.98)}.bq1 .t{margin-bottom:7px;font-size:.875rem;font-weight:650}.bq1.big .t{display:flex;align-items:center;justify-content:space-between;margin-bottom:9px;font-size:1rem;font-weight:700}.bq1 .t svg{width:18px;height:18px;fill:none;stroke:var(--fg3);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.bqw{display:grid!important;grid-template-columns:128px minmax(0,1fr);gap:20px;align-items:center}.bqw>span{display:grid;gap:6px}.bq1:not(.big) .bat{margin-bottom:8px}
+.bq1 .r{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;column-gap:4px}.bq1 .r>small{display:inline-flex;align-items:center;color:var(--fg2);font-size:.8125rem;font-weight:500}.bq1.big .r>small{font-size:.9375rem}.bq1 .r em{display:inline-block;width:3px;height:.85em;margin-right:6px;border-radius:1px;background:var(--fg)}.bq1 .r b{margin-left:auto;font:700 .9375rem/1.45 var(--display);letter-spacing:-.02em}.bq1.big .r b{font-size:1.5rem;line-height:1.2}.bq1 .r b small{font:600 .75em/1 var(--font);letter-spacing:0;color:var(--fg2)}.bq1 .low b,.bq1 .low b small{color:var(--bad)}
 .bqn{position:relative;display:block;height:7px;margin:3px 8px 5px 4px;border-radius:4px;background:var(--card2);overflow:hidden}.bqn u{position:absolute;inset:0 auto 0 0;border-radius:4px;background:var(--mc);animation:f3w .9s cubic-bezier(.32,.72,0,1)}.bqn .p{opacity:.38}
-.bqb{--bl:color-mix(in srgb,var(--fg) 32%,transparent);position:relative;display:block;height:18px;margin:0 4px 3px 0;padding:2px;border:2px solid var(--bl);border-radius:7px;box-sizing:border-box}.bqb::after{content:"";position:absolute;right:-5.5px;top:50%;width:2.5px;height:7px;margin-top:-3.5px;border-radius:0 2px 2px 0;background:var(--bl)}.bqb span{position:relative;display:block;height:100%;border-radius:3px;overflow:hidden}.bqb u{display:block;height:100%;min-width:3px;border-radius:3px;background:var(--bc);animation:f3w .9s cubic-bezier(.32,.72,0,1)}.bqb s{position:absolute;top:0;bottom:0;background:repeating-linear-gradient(-45deg,var(--bad) 0 3px,transparent 3px 6px)}
-.bqb.l{height:26px;border-radius:9px}.bqb.l span,.bqb.l u{border-radius:5px}
-.bqm>div{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:12px}.bqm button{display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;min-width:0;padding:0;border:0;background:none;color:var(--fg);font:inherit;text-align:left;cursor:pointer}.bqm b{display:block;font:700 1.0625rem/1.3 var(--display)}.bqm b small{font:600 .75rem/1 var(--font);color:var(--fg2)}.bqm button>span{display:block;font-size:.75rem;line-height:1.2;color:var(--fg2)}
-.bqp{margin-top:12px}.bqh1{display:flex;align-items:baseline;gap:10px;margin-bottom:10px}.bqh1 b{font:700 2.75rem/1 var(--display);letter-spacing:-.03em}.bqh1 b small{font:600 1.25rem/1 var(--font);color:var(--fg2)}.bqh1 span{color:var(--fg2);font-size:.9375rem}.bqh p{margin:12px 0 8px;font-size:.9375rem;line-height:1.4;color:var(--fg2)}
+.bqp{margin-top:12px}.bqd{display:block;margin-top:10px;color:var(--fg2);font-size:.8125rem}.bqh p{margin:12px 0 8px;font-size:.9375rem;line-height:1.4;color:var(--fg2)}
 .bqp .row{display:flex;justify-content:space-between;align-items:center;gap:14px;min-height:42px;padding:6px 0;border-top:1px solid var(--line);font-size:.9375rem;line-height:1.3}.bqp .row .l{min-width:0}.bqp .row .l small{display:block;color:var(--fg2);font-size:.78rem}.bqp .row b{font-weight:600;text-align:right;text-wrap:balance}.bqp .row.g .l,.bqp .row.g b{color:var(--fg2)}.bqp .row.up b{color:var(--good)}.bqp .row.dn b{color:var(--bad)}.bqp .row.tot b,.bqp .row.tot .l{font-weight:700}.bqp .bqj{width:100%;border-width:1px 0 0;border-style:solid;background:none;color:var(--fg);font-family:inherit;text-align:left;cursor:pointer}.bqj svg{flex:none;width:18px;height:18px;fill:none;stroke:var(--fg3);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}.bqrows{margin-top:8px}.bqrows .row:first-child{border-top:0}.bqp .dot{display:inline-block;width:9px;height:9px;margin-right:9px;border-radius:50%}.bqv{font:700 1.375rem/1.1 var(--display)}.bqv small{font:600 .8125rem/1 var(--font);color:var(--fg2)}
 :is(.bqp,.rpby) .chead{margin-bottom:10px;min-height:0;height:auto}.bqc{position:relative;max-width:620px;margin:12px auto 0;touch-action:pan-y}.bqc p{position:absolute;right:0;top:-32px;display:flex;gap:8px;align-items:baseline;margin:0;font-size:.875rem;color:var(--fg2)}.bqc p b{color:var(--fg)}.bqc svg{display:block;width:100%;height:auto;overflow:visible}.bqc text{fill:var(--fg2);font:500 10.5px var(--font)}.bqc .s{fill:var(--fg);font-weight:700}
 .bqr{display:grid;grid-template-columns:104px 1fr 40px;align-items:center;gap:10px;width:100%;min-height:40px;padding:0;border:0;background:none;color:var(--fg);font:inherit;font-size:.9375rem;text-align:left;cursor:pointer}.eyebrow+.bqr{margin-top:6px}div.bqr{cursor:default}.bqr .bqn{height:9px;margin:0}.bqr b{text-align:right;font:700 1.125rem/1 var(--display)}
 .bqf svg{display:block;width:100%;height:92px;margin-top:10px}.bqf svg.c{height:34px;border-radius:7px}.bqx{display:flex;justify-content:space-between;margin-top:5px;font-size:.75rem;color:var(--fg2)}.bql{display:flex;flex-wrap:wrap;gap:4px 16px;margin:8px 0 18px;font-size:.8125rem;color:var(--fg2)}.bql i,.bqt i,.rpby i[style]:not(.f3b i){display:inline-block;width:8px;height:8px;margin-right:7px;border-radius:50%}
 .bqt,.rpby table{width:100%;margin-top:10px;border-collapse:collapse;font-size:.875rem}.bqt th,.rpby th{padding:4px 0;font-size:.75rem;font-weight:500;color:var(--fg2);text-align:right}.bqt td,.rpby td{padding:8px 0;border-top:1px solid var(--line);text-align:right}.bqt td:first-child,.rpby td:first-child{text-align:left}.rpby table{margin-top:14px}.rpby .chead b{font:700 1.375rem/1.1 var(--display)}
+/* Un menu : ce qui change depuis celui d'avant (menuDiff) */
+.mdsel{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;font-weight:600}.mdsel select{appearance:none;-webkit-appearance:none;max-width:52%;min-height:36px;padding:0 30px 0 12px;border:0;border-radius:12px;background:var(--card2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23999' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 4.5 6 7.5l3-3'/%3E%3C/svg%3E") no-repeat right 10px center/12px;color:var(--fg);font:600 .9375rem/1.2 var(--font);text-overflow:ellipsis}
+.mdcard .stats em{display:block;margin-top:2px;font-style:normal;font-size:.8125rem;font-weight:650;color:var(--fg3)}
+.md b.num{white-space:nowrap}.md s{color:var(--fg3);font-weight:500}.mup:not(.mnew) .l,.mup b.num,.mdcard em.mup{color:var(--good)}.mdn:not(.mnew) .l,.mdn b.num,.mdcard em.mdn{color:var(--warn)}.mnew .l{color:#4DA3FF}.mnew .hint{color:var(--fg2)}.mnew:not(.mup,.mdn) b.num{color:#4DA3FF}.mout .l s,.mout b.num,.mout .l{color:var(--bad)}.mout .hint{color:var(--fg2)}
+html[data-theme=light] .mnew .l,html[data-theme=light] .mnew:not(.mup,.mdn) b.num{color:#0062CC}@media (prefers-color-scheme:light){html:not([data-theme=dark]) .mnew .l,html:not([data-theme=dark]) .mnew:not(.mup,.mdn) b.num{color:#0062CC}}
 .rpw{margin:8px 16px 0;font-size:.8125rem;line-height:1.35;color:var(--fg2)}
 .bqk{display:flex;align-items:center;gap:7px;margin:8px 0 0;font-size:.8125rem;color:var(--fg2)}.bqk i{width:12px;height:12px;border-radius:3px;background:var(--card2)}.bqg{margin-top:16px}.bqg>b{font-size:.875rem;font-weight:600}.bqg>div{display:flex;gap:7px;margin-top:4px}.bqg .c{flex:1 1 0;min-width:0;padding:0;border:0;background:none;color:var(--fg);font:inherit;text-align:center}.bqg em{display:block;height:17px;font-style:normal;font-size:.75rem;font-weight:600}.bqg .c>span{position:relative;display:block;height:54px;border-bottom:1px solid var(--line)}.bqg u,.bqg .c i{position:absolute;left:0;right:0;bottom:0;border-radius:4px 4px 0 0}.bqg u{background:var(--card2)}.bqg .c i{left:22%;right:22%}.bqg .c small{display:block;margin-top:4px;color:var(--fg2);font-size:.6875rem;line-height:1.25}
-@media (prefers-reduced-motion:reduce){.bqn u,.bqb u{animation:none}}
+@media (prefers-reduced-motion:reduce){.bqn u,.bat u{animation:none}}
 .dhead:has(>.big.num){padding-bottom:14px}
 /* Menus du jour (veille, jour de course) dans « Mes 4 semaines » : le nom entier tient dans la case */
 html.one .mboard .bcell .mchip:is([data-mref="crsV"],[data-mref="crsJ"]){padding:4px 3px;justify-content:center;text-align:center}html.one .mboard .bcell .mchip:is([data-mref="crsV"],[data-mref="crsJ"]) span{white-space:normal;line-height:1.02;font-size:.625rem;text-overflow:clip}html.one .mboard .bcell .mchip:is([data-mref="crsV"],[data-mref="crsJ"]) .bx{display:none}
@@ -3255,11 +3259,10 @@ html.one .mboard .bcell .mchip:is([data-mref="crsV"],[data-mref="crsJ"]){padding
 .shsel select option{background:var(--card);color:var(--fg)}
 .shsel.car{background:color-mix(in srgb,var(--one-c,#ff9f0a) 24%,transparent)}
 .ptab-x{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0 2px}.ptab-x .flb{position:static;margin:0;height:36px}
-/* Nutrition : + le nombre sur la partie rouge ; la petite marque du minimum. Recovery : la batterie. */
+/* Nutrition : + le nombre sur la partie rouge ; la petite marque du minimum. */
 .rpb .n .zp{color:#FF453A;font-weight:700}html[data-theme=light] .rpb .n .zp{color:#D70015}@media (prefers-color-scheme:light){html:not([data-theme=dark]) .rpb .n .zp{color:#D70015}}
 .nrings .mkm{stroke-width:3}.nrings .mko{stroke-width:6}.nrings .mkn{stroke:color-mix(in srgb,var(--fg) 55%,transparent);stroke-width:1.600}
 .rpout{height:28px}.rpout span{top:4px}.rpout b{font-size:1.0625rem}
-.rbf{fill:color-mix(in srgb,var(--bc) 80%,var(--card))}html[data-theme=light] .rbf{fill:color-mix(in srgb,var(--bc) 55%,var(--card))}@media (prefers-color-scheme:light){html:not([data-theme=dark]) .rbf{fill:color-mix(in srgb,var(--bc) 55%,var(--card))}}.ringbtn.main .rbat+b{font-size:2.125rem;text-shadow:0 0 6px var(--card),0 0 2px var(--card)}
 
 /* ---------- v236 : une assiette en photo, dans l'appli (labo/one-plate.js) ---------- */
 /* la caméra */
@@ -3472,8 +3475,17 @@ function manActs(k) {
 // Rien s'il est déjà noté, déjà vu par la montre, retiré, ou si la journée est close.
 function clsDue(k) {
   if (k < TODAY || k === TODAY && M(k, 'closed') || M(k, 'noClass') || (M(k, 'acts') || []).some(a => a.t === 'class') || (G(k, 'acts') || []).some(a => inCls(k, a))) return null;
-  const b = dayPlan(k).find(x => x.c === 'cours' && /circuit|renfo/i.test(x.n)); return b ? {t: 'class', min: 120, rpe: 5, a: b.a, b: b.b} : null;
+  const b = dayPlan(k).find(x => x.c === 'cours' && /circuit|renfo/i.test(x.n)); return b ? {t: 'class', min: 120, rpe: 5, auto: true, a: b.a, b: b.b} : null;
 }
+// Ses 3 cours du mardi, comptés d'après ce qu'IL fait, lui (29 décembre), et non plus « 2 h à 5 sur 10 » en bloc : le circuit, il encourage et explique
+// (4 MET, code 15140) ; le renfo, il fait tout avec eux (6,8 MET, code 02110) ; le stretching, il montre, regarde, corrige (2,8 MET, code 11593).
+// Compendium 2024 (Herrmann, 1 114 activités). L'effort suit la formule de la montre (trimpOf) : la part du VO2max utilisée est aussi celle du cœur (Swain 1997).
+// S'il note lui-même un cours, avec son RPE, c'est son RPE qui compte.
+const CLS3 = [[45, 4], [45, 6.8], [30, 2.8]], clsMine = a => a.t === 'class' && !!a.auto, clsVo2 = t => (t - 1) / ((typeof en3Vo2 === 'function' ? en3Vo2(TODAY) : 52) / 3.5 - 1);
+function manLoad(a) { return clsMine(a) ? CLS3.reduce((s, [m, t]) => s + m * clsVo2(t) * .64 * Math.exp(1.92 * clsVo2(t)), 0) : (a.rpe || 5) * (a.min || 0) / 4; }
+// Une activité notée à la main : ce qu'elle brûle en plus du repos (kcal par kilo), et la part de son cœur maximum.
+function manKcal(a) { return clsMine(a) ? CLS3.reduce((s, [m, t]) => s + m * (t - 1) / 60, 0) : (1 + .6 * (a.rpe || 5)) / 60 * (a.min || 0); }
+function manHr(a) { return clsMine(a) ? CLS3.map(([m, t]) => [(restHr() + clsVo2(t) * (S.hrMax - restHr())) / S.hrMax, m]) : .5 + .045 * (a.rpe || 5); }
 function loadDay(k) {
   const acts = G(k, 'acts') || [], gA = gymAct(k), tA = trackAct(k);
   const gR = M(k, 'gymRpe'), tR = M(k, 'trackRpe');
@@ -3482,7 +3494,7 @@ function loadDay(k) {
   if (gR) L += gR * (M(k, 'gymMin') || gA?.min || 90) / 4;
   for (const x of logsOn(k)) if (x.kind === 'extra' && !x.planned) L += (x.rpe || 5) * (x.min || 0) / 4;
   if (tR) L += tR * (M(k, 'trackMin') || tA?.min || 75) / 4;
-  for (const a of manActs(k)) L += (a.rpe || 5) * (a.min || 0) / 4;
+  for (const a of manActs(k)) L += manLoad(a);
   return L;
 }
 // Effort on a 0-21 scale, logarithmic like cardiovascular strain: doubling the load does not double the score.
@@ -6418,13 +6430,13 @@ function vToday() {
       <article class="card hero">
         <div class="rings">
           <button class="ringbtn" data-metric="sleepH">${ring(sp, 100, 'var(--violet)', 'sm')}<b class="num">${sp != null ? fx(sp) + '<small>%</small>' : '–'}</b><span>Sommeil${lag(kG)}</span></button>
-          <button class="ringbtn main" data-metric="recovery">${typeof recBat === 'function' ? recBat(rec?.score, ZCOL[z]) : ring(rec?.score, 100, ZCOL[z], 'lg')}<b class="num">${rec ? rec.score + '<small>%</small>' : '–'}</b><span>Récupération${lag(kG)}</span></button>
+          <button class="ringbtn main" data-metric="recovery">${ring(rec?.score, 100, ZCOL[z], 'lg')}<b class="num">${rec ? rec.score + '<small>%</small>' : '–'}</b><span>Récupération${lag(kG)}</span></button>
           <button class="ringbtn" ${feel == null && !past ? 'data-qopen="matin"' : 'data-metric="feel"'}>${ring(feel, 100, SC_C, 'sm')}<b class="num">${feel != null ? feel + '<small>%</small>' : '–'}</b><span>Ressenti${feel == null ? '' : lag(kF)}</span></button>
         </div>
-        ${F ? `<button type="button" class="fdj" data-recsc="${kF}" style="--c:${ZCOL[zF]}"><span class="t"><span>Forme du jour</span><b class="num">${F.score}<small>%</small></b></span><span class="bar"><i style="width:${F.score}%"></i></span></button>` : ''}
+        ${F ? `<button type="button" class="fdj" data-recsc="${kF}" aria-label="Forme du jour : ${F.score} %">${bat(F.score, ZCOL[zF], 0, `<b class="num">${F.score}<small>%</small></b>`)}<span>Forme du jour</span></button>` : ''}
         <div class="state"><p class="small muted" style="width:100%;text-align:center">${F && F.rec == null ? 'Sans ta montre pour l\'instant' : F && F.feel == null && !past ? 'Sans ton ressenti pour l\'instant' : ZONE_SUB[zF]}</p></div>
       </article>
-      ${typeof btMini === 'function' ? btMini(D) : ''}${past ? '' : coachRecovery(rec, tgt, kG)}${!past && typeof xMatin === 'function' ? xMatin() : ''}
+      ${past ? '' : coachRecovery(rec, tgt, kG)}${!past && typeof xMatin === 'function' ? xMatin() : ''}
       ${recParts(kG)}${sleepParts(kG)}${past ? '' : effortParts()}
       ${rec?.ill ? '<div class="card ill"><b>Possible début d\'infection</b><p class="small" style="margin:6px 0 0">Ta respiration ou ta température de peau de la nuit sortent de ta normale. Journée calme, hydrate-toi, et pas d\'intensité tant que ça ne redescend pas.</p></div>' : ''}
       ${past ? '' : diagHtml(recDiag(), 'Tendances')}
@@ -7603,29 +7615,39 @@ function bodySvg(view) {
   const sel = draft._region ? (() => { const [id, side = ''] = draft._region.split(/(?= [DG]$)/), r = regionAt(view, id); if (!r) return ''; const sx = side === ' D' ? -1 : side === ' G' ? 1 : 0, cx = 100 + (view === 'front' ? sx : -sx) * r[2]; return `<ellipse cx="${cx}" cy="${r[3]}" rx="${r[4] + 4}" ry="${r[5] + 4}" fill="#FF453A" opacity=".85" filter="url(#softb)"/>`; })() : '';
   return `<svg class="body sil" data-bodyhit="${view}" viewBox="0 0 200 392" role="group" aria-label="Silhouette ${view === 'front' ? 'de face' : 'de dos'} : touche l'endroit qui fait mal">${s}<g clip-path="url(#silcb)" pointer-events="none">${z}${sel}</g></svg>`;
 }
+/* Une douleur, à toute heure (29 décembre) : « même si j'ai déjà mis une de mes douleurs, pouvoir en rajouter […] peut-être qu'elle a augmenté dans la journée ».
+   Les douleurs du jour d'abord, chacune avec son chiffre de maintenant et ceux d'avant ; puis « Une autre douleur » : où, quoi, combien.
+   painLog garde chaque changement de la journée, [[heure, chiffre], …] ; pains reste le dernier chiffre, et painAt son heure. */
+function painLogOf(l, D = draft) { return D.painLog?.[l]?.length ? D.painLog[l] : D.painAt?.[l] && D.pains?.[l] != null ? [[D.painAt[l], +D.pains[l]]] : []; }
+function painPut(l, v, type, from) {
+  const k = $('#e-date')?.value || S.sheet?.arg || TODAY, now = new Date().toTimeString().slice(0, 5), L = painLogOf(from in draft.pains ? from : l).map(x => [...x]), z = L.at(-1);
+  // Le même chiffre, ou changé dans les 10 minutes : c'est la même note. Plus tard dans la journée : une nouvelle ligne, avec son heure.
+  if (z && (k !== TODAY || z[1] === v || Math.abs(tmin(now) - tmin(z[0])) < 10)) z[1] = v; else L.push([now, v]);
+  if (from && from !== l) painOut(from); draft.pains[l] = v; if (type) draft.painTypes[l] = type; draft.painLog = {...(draft.painLog || {}), [l]: L}; draft.painAt = {...(draft.painAt || {}), [l]: L.at(-1)[0]};
+}
+// La zone touchée : ses choix remontent au-dessus du bouton « Enregistrer ».
+function painSee() { const b = document.querySelector('#e-pains .zoom'), s = $('#sheet-scroll'); if (!b || !s) return; const f = $('#sh-foot'), d = b.getBoundingClientRect().bottom - ((f && !f.hidden && f.getBoundingClientRect().top || innerHeight) - 12); if (d > 0) s.scrollBy({top: d, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'}); }
+function painOut(l) { delete draft.pains[l]; delete draft.painTypes[l]; if (draft.painLog) delete draft.painLog[l]; if (draft.painAt) delete draft.painAt[l]; }
 function painSection() {
-  const view = draft._view || 'back';
-  const [rid, side = ''] = (draft._region || '').split(/(?= [DG]$)/);
-  const r = rid ? regionAt(view, rid) : null;
-  const sideTxt = side === ' D' ? ' droit(e)' : side === ' G' ? ' gauche' : '';
-  const zoneKey = r ? r[1] + side : null;
-  const chip = (st, type) => { const l = st + side; return `<button type="button" class="chip" data-struct="${esc(l)}" data-stype="${type}" aria-pressed="${l in draft.pains}">${esc(st)}</button>`; };
-  return `<div class="row col">
-    <span class="l">Où as-tu mal ?<span class="hint">Touche la zone. Tu peux ensuite préciser le muscle ou l'articulation, si tu le sens.</span></span>
+  const view = draft._view || 'front', L = Object.entries(draft.pains), [rid, side = ''] = (draft._region || '').split(/(?= [DG]$)/), r = rid ? regionAt(view, rid) : null;
+  const nums = (l, v, t) => `<div class="painbtns" role="group" aria-label="${esc(cap(painTxt(l)))}, sur 10">${[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => `<button type="button" data-painset="${esc(l)}|${n}"${t ? ` data-stype="${t}"` : ''} aria-pressed="${v != null && +v === n}" class="${n >= 3 ? 'hi' : ''}">${n}</button>`).join('')}</div>`;
+  if (L.length && !draft._addp && !r) return L.map(([l, v]) => { const G = painLogOf(l);
+      return `<div class="row col painl"><div class="pnh"><b>${esc(cap(painTxt(l)))}</b><button type="button" class="chip" data-spot="${esc(l)}">Retirer</button></div>${nums(l, v)}
+        <div class="painat"><span>${G.length > 1 ? G.slice(0, -1).map(([t, n]) => `${esc(tfr(t).replace(/^0(?=\d)/, ''))} : <b>${n}</b>`).join(' → ') + ' →' : ''}</span><input type="time" class="mini-in" data-painat="${esc(l)}" value="${draft.painAt?.[l] || ''}" aria-label="Heure de la douleur"></div></div>`; }).join('')
+    + '<div class="row col"><button type="button" class="btn ghost pnadd" data-painadd="1">Une autre douleur</button></div>';
+  const z = r ? r[1] + side : null, sel = r ? draft._st || (z in draft.pains || !L.some(([l]) => [...r[6], ...r[7]].some(s => s + side === l)) ? z : L.find(([l]) => [...r[6], ...r[7]].some(s => s + side === l))[0]) : null, ty = l => l === z ? 'zone' : r[7].some(s => s + side === l) ? 'joint' : 'muscle';
+  const chip = (l, n) => `<button type="button" class="chip" data-struct="${esc(l)}" aria-pressed="${l === sel}">${esc(n)}</button>`, grp = (t, S2) => S2.length ? `<span class="eyebrow">${t}</span><div class="chips2b">${S2.map(s => chip(s + side, s)).join('')}</div>` : '';
+  return `<div class="row col"><div class="pnh"><b>Où as-tu mal ?</b>${L.length ? '<button type="button" class="chip" data-painadd="">Annuler</button>' : ''}</div>
     <div class="seg" role="group" aria-label="Vue">${[['front', 'Face'], ['back', 'Dos']].map(([v, l]) => `<button type="button" data-bview="${v}" aria-pressed="${view === v}">${l}</button>`).join('')}</div>
     ${bodySvg(view)}
-    ${r ? `<div class="zoom"><div class="zh"><b>${esc(r[1])}${sideTxt}</b><button type="button" class="chip" data-struct="${esc(zoneKey)}" data-stype="zone" aria-pressed="${zoneKey in draft.pains}">${zoneKey in draft.pains ? 'Zone notée ✓' : 'Noter la zone'}</button></div>
-      ${draft._precise ? `<span class="eyebrow">Muscles et tendons</span><div class="chips2b">${r[6].map(st => chip(st, 'muscle')).join('')}</div>
-        <span class="eyebrow">Articulations et os</span><div class="chips2b">${r[7].map(st => chip(st, 'joint')).join('')}</div>` : ''}<div class="zrow">${draft._precise ? '<span></span>' : `<button type="button" class="linkbtn" data-eprecise>Préciser le muscle ou l'articulation</button>`}<button type="button" class="linkbtn zhide" data-region="${esc(draft._region)}">Masquer</button></div></div>`
-    : '<span class="hint" style="text-align:center">D = droite, G = gauche. Les zones notées sont en rouge.</span>'}</div>
-    ${Object.entries(draft.pains).map(([l, v]) => `<div class="row col painl"><span class="l" style="display:flex;justify-content:space-between;align-items:center;gap:8px">${esc(l)}<button type="button" class="chip" data-spot="${esc(l)}" style="padding:4px 10px;font-size:.75rem">Retirer</button></span><div class="painat"><label for="pa-${esc(l)}">Heure de la douleur</label><input type="time" id="pa-${esc(l)}" class="mini-in" data-painat="${esc(l)}" value="${draft.painAt?.[l] || ''}"></div><div class="painbtns" role="group" aria-label="Douleur ${esc(l)} sur 10">${[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => `<button type="button" data-painset="${esc(l)}|${n}" aria-pressed="${+v === n}" class="${n >= 3 ? 'hi' : ''}">${n}</button>`).join('')}</div>
-      ${l === Object.keys(draft.pains).at(-1) ? '<span class="hint">0 = rien · 1-2 = gêne tolérable · 3 et plus = réduis la charge sur cette zone</span>' : ''}</div>`).join('')}`;
+    ${r ? `<div class="zoom"><div class="pnh"><b>${esc(cap(painTxt(z)))}</b></div><div class="chips2b">${chip(z, 'Toute la zone')}</div>${grp('Muscles et tendons', r[6])}${grp('Articulations et os', r[7])}
+      <span class="eyebrow">Combien, sur 10</span>${nums(sel, draft.pains[sel], ty(sel))}</div>` : ''}</div>`;
 }
 // Activities he adds himself (no watch, or a second session): type, minutes, RPE, distance. They count in the effort.
 const MAN_ACT = [['gym', 'Musculation'], ['track', 'Athlétisme'], ['run', 'Course'], ['bike', 'Vélo'], ['swim', 'Natation'], ['walk', 'Marche'], ['class', 'Cours collectif'], ['mob', 'Mobilité'], ['team', 'Sport collectif'], ['other', 'Autre']];
 function noteActs() {
   const L = draft.acts || [], f = draft._act;
-  return `${L.length ? `<div class="list">${L.map((a, i) => `<div class="sess"><span class="ic">${ICON[{gym: 'gym', track: 'bolt', run: 'run', bike: 'bike'}[a.t] || 'load']}</span><span><b>${esc(MAN_ACT.find(x => x[0] === a.t)?.[1] || a.t)}</b><span class="meta">${fx(a.min)} min · RPE ${a.rpe}${a.km ? ' · ' + fx(a.km, 1) + ' km' : ''} · ${a.auto ? 'd\'après ton planning' : 'ajoutée à la main'}</span></span><button type="button" class="chip" data-eactdel="${i}">Retirer</button></div>`).join('')}</div>` : ''}
+  return `${L.length ? `<div class="list">${L.map((a, i) => `<div class="sess"><span class="ic">${ICON[{gym: 'gym', track: 'bolt', run: 'run', bike: 'bike'}[a.t] || 'load']}</span><span><b>${esc(MAN_ACT.find(x => x[0] === a.t)?.[1] || a.t)}</b><span class="meta">${clsMine(a) ? '2 h · circuit, renfo, stretching' : `${fx(a.min)} min · RPE ${a.rpe}`}${a.km ? ' · ' + fx(a.km, 1) + ' km' : ''} · ${a.auto ? 'd\'après ton planning' : 'ajoutée à la main'}</span></span><button type="button" class="chip" data-eactdel="${i}">Retirer</button></div>`).join('')}</div>` : ''}
     ${f ? `<div class="list" style="margin-top:8px"><div class="row col"><div class="chips2b">${MAN_ACT.map(([v, l]) => `<button type="button" class="chip" data-eactt="${v}" aria-pressed="${f.t === v}">${l}</button>`).join('')}</div></div>
       <div class="row col"><div class="row" style="padding:0;min-height:0;background:none"><label for="ea-min">Durée<span class="hint">2 h, 1 h 30, 45…</span></label><input id="ea-min" class="mini-in" inputmode="text" data-dur="1" style="width:96px" placeholder="1 h 30" value="${parseDur(f.min) ? durTxt(parseDur(f.min)) : ''}"></div>${durChips('ea-min')}</div>
       <div class="row col"><label for="ea-rpe">Effort ressenti (RPE)</label><div class="rangeline"><input type="range" id="ea-rpe" min="1" max="10" value="${f.rpe || 6}" oninput="this.nextElementSibling.value=this.value"><output>${f.rpe || 6}</output></div></div>
@@ -7637,7 +7659,6 @@ document.addEventListener('click', e => {
   const at = q => e.target.closest(q); let b;
   const actBtn = () => { const c = $('#e-actbtn'); if (c) c.textContent = draft._act ? 'Annuler' : '+ Ajouter'; };
   if (at('[data-eact]') || at('[data-eactno]')) { draft._act = draft._act && !at('[data-eactopen]') ? null : {t: 'gym', rpe: 6}; $('#e-acts').innerHTML = noteActs(); actBtn(); return; }
-  if (at('[data-eprecise]')) { draft._precise = true; $('#e-pains').innerHTML = painSection(); return; }
   if ((b = at('[data-eactt]'))) { draft._act.t = b.dataset.eactt; draft._act.min = parseDur($('#ea-min').value) || ''; draft._act.km = $('#ea-km').value; draft._act.rpe = +$('#ea-rpe').value; $('#e-acts').innerHTML = noteActs(); return; }
   if ((b = at('[data-eactdel]'))) { if (draft.acts?.[+b.dataset.eactdel]?.t === 'class') draft.noClass = true; draft.acts = (draft.acts || []).filter((_, i) => i !== +b.dataset.eactdel); $('#e-acts').innerHTML = noteActs(); return; }
   if (at('[data-eactok]')) {
@@ -7958,6 +7979,7 @@ function noteCollect() {
   if (draft.sick) { if (draft.sick.length) doc.sick = [...draft.sick]; else delete doc.sick; } if (draft.eve) doc.eve = {...draft.eve};
   doc.pains = {...draft.pains}; doc.painTypes = {...draft.painTypes}; delete doc.pain;
   const pa = Object.fromEntries(Object.entries(draft.painAt || {}).filter(([l, t]) => t && l in doc.pains)); if (Object.keys(pa).length) doc.painAt = pa; else delete doc.painAt;
+  const pg = Object.fromEntries(Object.entries(draft.painLog || {}).filter(([l, t]) => t.length > 1 && l in doc.pains)); if (Object.keys(pg).length) doc.painLog = pg; else delete doc.painLog;
   const acts = (draft.acts || []).map(a => ({...a})); if (acts.length) doc.acts = acts; else delete doc.acts;
   if (draft.noClass) doc.noClass = true;
   for (const f of ['gymRpe', 'gymMin', 'trackRpe', 'trackMin', 'sprintM']) { if (draft[f] != null && draft[f] !== '') doc[f] = +draft[f]; }
@@ -8038,7 +8060,7 @@ document.addEventListener('input', e => { const t = e.target; if (S.sheet?.kind 
   const tt = $('#e-scr-tot'); if (tt) tt.textContent = a != null || b != null ? durTxt(Math.round((a || 0) + (b || 0))) : '–';
   const h = document.querySelector(`[data-escrh="${d}"]`); if (h) h.classList.toggle('dt', draft.scrEd[d] != null || !scrAuto(k, d)); if (h) h.textContent = draft.scrEd[d] != null ? 'corrigé par toi · efface pour revenir à la mesure' : scrAuto(k, d) ? 'mesuré tout seul' : 'pas de mesure : écris-le';
   noteAutosave(); return; }
-  if (S.sheet?.kind === 'note' && t.id === 'e-screen') { const m = parseDur(t.value); draft.screen = t.value.trim() ? m : null; noteAutosave(); return; } if (S.sheet?.kind === 'note' && t.dataset?.painat) { draft.painAt = {...(draft.painAt || {}), [t.dataset.painat]: t.value}; noteAutosave(); } });
+  if (S.sheet?.kind === 'note' && t.id === 'e-screen') { const m = parseDur(t.value); draft.screen = t.value.trim() ? m : null; noteAutosave(); return; } if (S.sheet?.kind === 'note' && t.dataset?.painat) { const l = t.dataset.painat; draft.painAt = {...(draft.painAt || {}), [l]: t.value}; if (draft.painLog?.[l]?.length && t.value) draft.painLog[l].at(-1)[0] = t.value; noteAutosave(); } });
 document.addEventListener('input', e => { const t = e.target; if (S.sheet?.kind !== 'note') return; if (t.dataset?.esf) { const v = t.value.replace(',', '.'); draft[t.dataset.esf] = v === '' ? null : t.dataset.dur ? parseDur(t.value) : +v; } });
 document.addEventListener('change', e => { const t = e.target; if (!t.dataset?.dur) return; const m = parseDur(t.value); if (m) t.value = durTxt(m); });
 // One-touch durations under a duration field.
@@ -8304,14 +8326,17 @@ document.addEventListener('click', e => {
       const cx = 100 + (view === 'front' ? sx : -sx) * r[2], d = ((pt.x - cx) / (r[4] + 4)) ** 2 + ((pt.y - r[3]) / (r[5] + 4)) ** 2;
       if (!best || d < best.d) best = {d, key: r[0] + side};
     }
-    if (best) { draft._region = best.key; draft._precise = false; if (PREFS.haptic) navigator.vibrate?.(6); $('#e-pains').innerHTML = painSection(); }
+    if (best) { draft._region = best.key; draft._st = null; if (PREFS.haptic) navigator.vibrate?.(6); $('#e-pains').innerHTML = painSection(); painSee(); }
     return;
   }
-  const rg = e.target.closest('[data-region]'); if (rg) { draft._region = draft._region === rg.dataset.region ? null : rg.dataset.region; $('#e-pains').innerHTML = painSection(); }
-  const ps = e.target.closest('[data-painset]'); if (ps) { const i = ps.dataset.painset.lastIndexOf('|'); const pl = ps.dataset.painset.slice(0, i); draft.pains[pl] = +ps.dataset.painset.slice(i + 1); if (!draft.painAt?.[pl]) draft.painAt = {...(draft.painAt || {}), [pl]: new Date().toTimeString().slice(0, 5)}; $('#e-pains').innerHTML = painSection(); }
-  const st = e.target.closest('[data-struct]') || e.target.closest('[data-spot]');
-  if (st) { const l = st.dataset.struct || st.dataset.spot; if (l in draft.pains) { delete draft.pains[l]; delete draft.painTypes[l]; } else { draft.pains[l] = 1; draft.painTypes[l] = st.dataset.stype || 'muscle'; if (!draft.painAt?.[l]) draft.painAt = {...(draft.painAt || {}), [l]: new Date().toTimeString().slice(0, 5)}; } $('#e-pains').innerHTML = painSection(); }
-  const bv = e.target.closest('[data-bview]'); if (bv) { draft._view = bv.dataset.bview; draft._region = null; $('#e-pains').innerHTML = painSection(); }
+  const pn = f => { f(); $('#e-pains').innerHTML = painSection(); };
+  const ps = e.target.closest('[data-painset]'); if (ps) { const x = ps.dataset.painset.lastIndexOf('|'), l = ps.dataset.painset.slice(0, x), [id, sd = ''] = (draft._region || '').split(/(?= [DG]$)/), r = id && regionAt(draft._view || 'front', id), z = r ? r[1] + sd : ''; if (PREFS.haptic) navigator.vibrate?.(6);
+    // Il précise le muscle d'une zone déjà notée : la note suit, elle ne se dédouble pas.
+    pn(() => { painPut(l, +ps.dataset.painset.slice(x + 1), ps.dataset.stype, z && z !== l && z in draft.pains ? z : l); draft._region = draft._st = null; draft._addp = false; }); }
+  const st = e.target.closest('[data-struct]'); if (st) pn(() => { draft._st = st.dataset.struct; });
+  const sp = e.target.closest('[data-spot]'); if (sp) pn(() => painOut(sp.dataset.spot));
+  const ad = e.target.closest('[data-painadd]'); if (ad) pn(() => { draft._addp = !!ad.dataset.painadd; draft._region = draft._st = null; });
+  const bv = e.target.closest('[data-bview]'); if (bv) { draft._view = bv.dataset.bview; draft._region = draft._st = null; $('#e-pains').innerHTML = painSection(); }
   const hd = e.target.closest('[data-hd]');
   if (hd) { hd.setAttribute('aria-pressed', hd.getAttribute('aria-pressed') !== 'true'); }
 });
@@ -9258,7 +9283,7 @@ function musEvents(from, end, src = S.msrc || 'all') {
     }
     for (const a of manActs(k)) {
       if (a.t === 'gym' || a.t === 'track') continue;
-      const L = (a.rpe || 5) * (a.min || 0) / 8, c = actCoef(MAN_MUS[a.t] || a.t); const m = {}; for (const x in c) m[x] = L * c[x]; out.push({date: k, m});
+      const L = manLoad(a) / 2, c = actCoef(MAN_MUS[a.t] || a.t); const m = {}; for (const x in c) m[x] = L * c[x]; out.push({date: k, m});
     }
   }
   return out;
@@ -10260,7 +10285,12 @@ document.addEventListener('click', async e => {
 });
 
 // The pain, the session it touches, and for each exercise that loads the zone the first adaptation, written out.
-const painTxt = l => l.replace(/[()]/g, '').replace(/ G$/, ' gauche').replace(/ D$/, ' droite').toLowerCase();
+const PAIN_F = /^(poitrine|tête|hanche|aine|cuisse|jambe|cheville|épaule|rotule|fibula(?!ire)|ulna|patte|bandelette|clavicule|malléole|bourse|omoplate|côtes|facettes?|vertèbre)|(claviculaire|humérale|fémorale|sacro-iliaque|talienne)$|(muscles|élévateur) de la /i;
+function painTxt(l) {   // « Hanche (avant) D » → « hanche avant droite » ; « Mollet D » → « mollet droit » ; « Bas du dos G » → « bas du dos, à gauche »
+  const s = / ([DG])$/.exec(l)?.[1], z = l.replace(/ [DG]$/, ''); if (S.lang === 'en' && window.tnrTr) return (s ? (s === 'G' ? 'left ' : 'right ') : '') + tnrTr(z).toLowerCase();
+  let t = z.replace(/[()]/g, ''); if (!/^[A-Z]{2}/.test(t)) t = t.charAt(0).toLowerCase() + t.slice(1); if (!s) return t; if (/ du dos$/.test(t)) return t + (s === 'G' ? ', à gauche' : ', à droite');
+  const w = t.split(' ')[0], pl = /(s|aux)$/.test(w) && !/^(bas|dessus|dessous|psoas|bras|avant-bras|biceps|triceps|humérus|radius|sartorius|rachis)$/.test(w) || / et /.test(t), f = PAIN_F.test(t); return `${t} ${s === 'G' ? 'gauche' : f ? 'droite' : 'droit'}${pl && !/de la /.test(t) ? 's' : ''}`;
+}
 function painCoach() {
   const P = painNow().sort((a, b) => b.v - a.v); if (!P.length) return null;
   const top = P[0], head = `Douleur notée : ${painTxt(top.l)}, ${top.v}/10.`;
@@ -13120,7 +13150,7 @@ function activeKcal(k, w, age, bmr) {
   t += acts.reduce((s, a) => s + (own.includes(a) ? 0 : actNet(a, w, age, bm)), 0);
   const bikeShown = acts.filter(a => /cycling|biking/.test(a.type)).reduce((s, a) => s + (a.min || 0), 0), trip = (G(k, 'bikeMin') || 0) - bikeShown;
   if (trip > 0) t += 5 * w * trip / 60;
-  for (const a of manActs(k)) if (!(a.t === 'gym' && repDid(k, 'gym')) && !(a.t === 'track' && repDid(k, 'track'))) t += Math.max(0, 1 + .6 * (a.rpe || 5)) * w / 60 * (a.min || 0);
+  for (const a of manActs(k)) if (!(a.t === 'gym' && repDid(k, 'gym')) && !(a.t === 'track' && repDid(k, 'track'))) t += manKcal(a) * w;
   return t;
 }
 // Le vrai besoin se lit sur la balance : ce qu'il mange, moins ce que son poids a pris ou perdu. P = [[jour, poids]], D = [[mangé, dépense calculée]].
@@ -13580,18 +13610,48 @@ function menuNeedCard(t) {
     ${mGauge('Calories', t.kcal, N.kcal, 'kcal', 'var(--one-c,var(--accent))')}${mGauge('Protéines', t.p, N.p, 'g', '#E0352B')}${mGauge('Glucides', t.c, N.c, 'g', '#2F7BF5')}${mGauge('Lipides', t.f, N.f, 'g', '#E8900A')}
     <p class="small muted" style="margin:8px 2px 0">Ton besoin moyen par jour sur ta semaine prévue (${N.on} jour${N.on > 1 ? 's' : ''} d'entraînement, ${7 - N.on} plus calme${N.on < 6 ? 's' : ''}) : ta dépense mesurée, ${g}, ${fx(protKg(TODAY), 1)} g de protéines par kilo. Le trait marque ton besoin.</p></div>`;
 }
+// Ce qui change d'une semaine à l'autre (29 décembre : « tout de suite voir quels sont les changements, en grammes ou au niveau de l'aliment »).
+// Le menu d'avant : le dernier menu de semaine différent, en remontant le calendrier depuis le jour touché ; jamais posé : celui d'aujourd'hui.
+function menuPrev(id, from) {
+  const D = Object.keys(S.fset.menuDated || {}).filter(k => S.fset.menuDated[k] === id).sort(), k0 = from || D.find(k => k >= TODAY) || D.at(-1), W = myMenus().filter(m => m.kind !== 'day'), i = W.findIndex(m => m.id === id);
+  const ok = k => { const m = menuOfDay(k), v = m?.id || ''; return v !== (id || '') && m?.kind !== 'day' && (m ? m.items : planItems())?.length ? v : null; };
+  if (k0) for (let j = 1; j <= 60; j++) { const v = ok(addDays(k0, -j)); if (v != null) return v; }
+  return ok(TODAY) ?? (i > 0 ? W[i - 1].id : id && planItems().length ? '' : null);
+}
+// Aliment par aliment, repas par repas : le même (en plus ou en moins), passé à un autre repas, remplacé (même rôle dans le repas), nouveau, ou retiré.
+function menuDiff(A, B) {
+  const same = (a, b) => (a.food && a.food === b.food) || a.n === b.n || shopSame(a.n, b.n), used = new Set(), take = f => { const o = A.find(a => !used.has(a) && f(a)); if (o) used.add(o); return o; };
+  const R = B.map(x => ({x, o: take(a => a.meal === x.meal && same(a, x))}));
+  for (const r of R) if (!r.o && (r.o = take(a => same(a, r.x)))) r.mov = true;
+  for (const r of R) if (!r.o && (r.o = take(a => a.meal === r.x.meal && mainMacro(a) === mainMacro(r.x)))) r.rep = true;
+  return {R, gone: A.filter(a => !used.has(a)), n: R.filter(r => !r.o || r.mov || r.rep || Math.round(r.o.g) !== Math.round(r.x.g)).length + A.length - used.size};
+}
+function menuRows(L, D, ml) {
+  const g = v => fx(Math.round(v)) + ' g', low = m => (mealLab(m) || '').toLowerCase(), row = (c, a, b, s) => `<div class="row md${c}"><span class="l">${a}${s ? `<span class="hint dt">${s}</span>` : ''}</span><b class="num">${b}</b></div>`;
+  if (!D) return L.filter(x => x.meal === ml).map(x => row('', esc(x.n), g(x.g))).join('');
+  return D.R.filter(r => r.x.meal === ml).map(({x, o, mov, rep}) => { const d = o ? Math.round(x.g) - Math.round(o.g) : 0, c = d > 0 ? ' mup' : d < 0 ? ' mdn' : '', n = d ? `<s>${fx(Math.round(o.g))}</s> → ${g(x.g)}` : g(x.g);
+      return !o ? row(' mnew', esc(x.n), g(x.g), 'nouveau') : rep ? row(' mnew', esc(x.n), g(x.g), `à la place de ${esc(o.n)}, ${g(o.g)}`) : mov ? row(' mnew' + c, esc(x.n), n, `avant : ${esc(low(o.meal))}`) : row(c, esc(x.n), n); }).join('')
+    + D.R.filter(r => r.mov && r.o.meal === ml).map(r => row(' mout', `<s>${esc(r.o.n)}</s>`, `au ${esc(low(r.x.meal))}`)).join('') + D.gone.filter(o => o.meal === ml).map(o => row(' mout', `<s>${esc(o.n)}</s>`, 'retiré', g(o.g))).join('');
+}
+function menuCmp(id, ref, L, D) {   // en haut de la page : comparé à quel menu, et ce que ça change en tout
+  const O = [...(planItems().length ? [['', 'Menu de base']] : []), ...myMenus().filter(m => m.kind !== 'day').map(m => [m.id, m.name.split(' · ')[0]])].filter(([v]) => v !== (id || '')), a = menuTot(ref ? menuById(ref)?.items || [] : planItems()), b = menuTot(L);
+  const T = [['kcal', 'kcal', ''], ['p', 'protéines', ' g'], ['c', 'glucides', ' g'], ['f', 'lipides', ' g']].map(([q, n, u]) => { const d = Math.round(b[q]) - Math.round(a[q]); return `<div><b>${fx(b[q])}${u}</b><span>${n}</span><em class="${d > 0 ? 'mup' : d < 0 ? 'mdn' : ''}">${d ? (d > 0 ? '+ ' : '− ') + fx(Math.abs(d)) : '='}</em></div>`; }).join('');
+  return `<div class="card mdcard" style="margin-top:14px"><label class="mdsel"><span>${D.n ? `${D.n} changement${D.n > 1 ? 's' : ''} depuis` : 'Aucun changement depuis'}</span><select data-mcmp aria-label="Comparer à un autre menu">${O.map(([v, n]) => `<option value="${esc(v)}"${v === ref ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></label><div class="stats mac">${T}</div></div>`;
+}
+document.addEventListener('change', e => { const t = e.target; if (!t.matches?.('[data-mcmp]')) return; const p = P.stack.at(-1); if (p) { p.cmp = t.value; paneRender(); } });
 function menuView(id, from) {
-  openPane({title: menuById(id)?.name || 'Menu de base', render: () => {
-    const m = id ? menuById(id) : null, L = m ? m.items || [] : planItems(), t = menuTot(L);
+  const pane = {title: menuById(id)?.name || 'Menu de base', cmp: menuPrev(id, from), render: () => {
+    const m = id ? menuById(id) : null, L = m ? m.items || [] : planItems(), t = menuTot(L), ref = pane.cmp, D = ref == null ? null : menuDiff(ref ? menuById(ref)?.items || [] : planItems(), L);
     if (id && !m) return '<p class="small muted" style="margin-top:16px">Ce bloc a été supprimé.</p>';
     const wk = m ? Object.keys(S.fset.menuWeek || {}).filter(k => S.fset.menuWeek[k] === id && addDays(k, 6) >= TODAY).map(k => 'S' + seasonWeek(k)) : [], dy = m ? Object.keys(S.fset.menuDated || {}).filter(k => S.fset.menuDated[k] === id && k >= TODAY).map(k => fmtShort(k)) : [];
-    return `${menuNeedCard(t)}<div class="card" style="margin-top:14px"><div class="stats mac"><div><b>${fx(t.kcal)}</b><span>kcal</span></div><div><b>${fx(t.p)} g</b><span>protéines</span></div><div><b>${fx(t.c)} g</b><span>glucides</span></div><div><b>${fx(t.f)} g</b><span>lipides</span></div></div>
-        <p class="small muted" style="margin:8px 0 0">${m ? (m.kind === 'day' ? 'Bloc jour' : 'Bloc semaine') : 'Les jours sans bloc'}${wk.length ? ' · calé ' + wk.join(', ') : ''}${dy.length ? ' · calé le ' + esc(dy.join(', ')) : ''}</p></div>
-      ${MEALS.map(([ml]) => { const lab = mealLab(ml), its = L.filter(x => x.meal === ml); if (!its.length) return ''; const s = menuTot(its); return `<div class="sec-label">${lab} <small>${fx(s.kcal)} kcal · P ${fx(s.p)} · G ${fx(s.c)}</small></div><div class="list">${its.map(x => `<div class="row"><span class="l">${esc(x.n)}</span><b class="num">${fx(x.g)} g</b></div>`).join('')}</div>`; }).join('')}
+    return `${D ? menuCmp(id, ref, L, D) : ''}
+      ${MEALS.map(([ml]) => { const its = L.filter(x => x.meal === ml), h = menuRows(L, D, ml); if (!h) return ''; const s = menuTot(its); return `<div class="sec-label">${mealLab(ml)} <small>${fx(s.kcal)} kcal · P ${fx(s.p)} · G ${fx(s.c)}</small></div><div class="list">${h}</div>`; }).join('')}
+      ${menuNeedCard(t)}<div class="card" style="margin-top:14px"><p class="small muted" style="margin:0">${m ? (m.kind === 'day' ? 'Bloc jour' : 'Bloc semaine') : 'Les jours sans bloc'}${wk.length ? ' · calé ' + wk.join(', ') : ''}${dy.length ? ' · calé le ' + esc(dy.join(', ')) : ''}</p></div>
       <div class="btnrow" style="margin-top:14px"><button class="btn ghost" data-medit="${id || ''}">Modifier</button><button class="btn ghost" data-mdup="${id || ''}">Dupliquer</button>${m ? `<button class="btn" data-mplace="${id}">Caler</button>` : ''}</div>
       <p class="small muted" style="margin:6px 2px 0">Dupliquer crée le menu suivant avec les mêmes aliments : tu changes seulement ce qui bouge.</p>
       ${from && from >= TODAY ? `<button class="btn ghost" style="margin-top:10px;width:100%" data-mx="${from}">Retirer du ${esc(fmtShort(from))}</button>` : ''}
-      ${m ? `<button class="btn ghost" style="margin-top:10px;width:100%;color:var(--bad);background:color-mix(in srgb,var(--bad) 10%,transparent)" data-mdelm="${id}">Supprimer ce bloc</button>` : ''}`; }});
+      ${m ? `<button class="btn ghost" style="margin-top:10px;width:100%;color:var(--bad);background:color-mix(in srgb,var(--bad) 10%,transparent)" data-mdelm="${id}">Supprimer ce bloc</button>` : ''}`; }};
+  openPane(pane);
 }
 function menuOpen(id) { MEDIT = id || null; openPane({title: id ? (menuById(id)?.name || 'Menu') : 'Menu de base', onClose: () => { MEDIT = null; renderMod(true); }, render: menuEditor}); }
 // Choosing by touch: a week takes week blocks; a day takes any block, or goes back to its week.
@@ -14833,7 +14893,6 @@ try { history.scrollRestoration = 'manual'; } catch (e) {}
 // Ce qui compte « jusqu'à aujourd'hui » compte jusqu'à la fin de la période choisie quand une page la demande.
 const oneTo = () => ONE.per && ONE.per.to < TODAY ? ONE.per.to : TODAY;
 const oneShift = f => (0, eval)('(' + f.toString().replace(/\bTODAY\b/g, 'oneTo()') + ')');
-painSection = (0, eval)('(' + painSection.toString().replace("draft._view || 'back'", "draft._view || 'front'") + ')');
 musPeriod = oneShift(musPeriod); tBuckets = oneShift(tBuckets); painWindow = oneShift(painWindow); zoneCare = oneShift(zoneCare);
 const ONE_DAYS = {day: 1, week: 7, month: 30, year: 365, all: 3650};
 const onePerBar = P => granSeg() + `<div class="card" style="margin-top:10px;padding:8px 12px">${periodNav(P)}</div>`;
@@ -16198,11 +16257,11 @@ document.addEventListener('change', e => {
   if (d.rccfg) { const v = +String(t.value).replace(',', '.'); if (!isNaN(v)) rcSetCfg({[d.rccfg]: v}); return; }
   if (d.rcfile !== undefined) rcVidLoad(t.files?.[0]);
 });
-/* La récupération en batterie (v244) : « on regarde toujours la batterie de nos téléphones […] c'est un peu la batterie de mon corps ».
-   Même place et même taille que le rond d'avant ; le chiffre reste celui de la nuit. */
-function recBat(v, col) {
-  const w = v == null ? 0 : Math.max(4, 80 * clamp(v, 0, 100) / 100);
-  return `<svg class="ring lg rbat" viewBox="0 0 100 100" style="--bc:${col}" aria-hidden="true"><rect x="1.500" y="20.500" width="88" height="59" rx="16" fill="none" stroke="color-mix(in srgb,var(--fg) 34%,transparent)" stroke-width="2.600"/><path d="M93 42.500c3.200 1.200 5 4 5 7.500s-1.800 6.300-5 7.500z" fill="color-mix(in srgb,var(--fg) 34%,transparent)"/><clipPath id="rbatc"><rect x="5.500" y="24.500" width="80" height="51" rx="12"/></clipPath><g clip-path="url(#rbatc)"><rect class="rbf" x="5.500" y="24.500" width="${w.toFixed(1)}" height="51" rx="${w < 78 ? 3 : 12}"/></g></svg>`;
+/* Une batterie, en vraie forme de batterie (29 décembre : « qu'elle soit proportionnelle quand on imagine une batterie »).
+   v = le niveau ; need = le trait blanc, ce que la journée demande encore ; en rouge, ce qui manque ; txt = le chiffre, posé dessus. */
+function bat(v, col, need, txt) {
+  const x = v == null ? 0 : clamp(Math.round(v), 0, 100), n = need >= .5 ? Math.min(100, need) : 0;
+  return `<i class="bat" style="--bc:${col}"${txt ? '' : ' aria-hidden="true"'}><span><u style="width:${x ? Math.max(5, x) : 0}%"></u>${n > x + 2 ? `<s style="left:${x}%;width:${(n - x).toFixed(1)}%"></s>` : ''}${n ? `<em style="left:${n.toFixed(1)}%"></em>` : ''}</span>${txt || ''}</i>`;
 }
 
 /* ================= Test de réaction · le bonhomme et le ralenti =================
@@ -18662,7 +18721,7 @@ async function osSaveApp(patch) {
 // au retour dans l'appli (et 4 s après l'ouverture), on regarde la version en ligne. Plus récente : on recharge, une seule fois
 // par version, et jamais quand une page est ouverte, qu'une séance est en cours, qu'on filme ou qu'on écrit. Jamais sous le doigt
 // non plus : l'écran déjà touché depuis l'ouverture ou depuis le retour, ce sera pour la fois d'après.
-const OS_VER = '248'; let OS_CHK = 0;
+const OS_VER = '249'; let OS_CHK = 0;
 async function osFresh() {
   if (window.TNR_LEGER) return TNR_LEGER.fresh();   // l'appli en ligne a sa propre règle (labo/leger/leger.js) ; la suite sert aux pages d'essai
   if (document.hidden || !/^\d+$/.test(OS_VER) || Date.now() - OS_CHK < 6e4) return; OS_CHK = Date.now();
@@ -18892,10 +18951,10 @@ function blnRows(A, N, end) {
     ['weight', 'Poids', bf(A.weight, 1, ' kg'), bf(N.weight, 1, ' kg'), dd(A.weight, N.weight, 1, ' kg')]];
   return `<div class="bln-t"><div class="bln-r bln-hd"><span></span><b>Cette semaine</b><b>Ta normale</b><b>Écart</b></div>${blnReu(end, dd)}${R.map(([m, l, a, n, d]) => `<div class="bln-r${m ? ' bln-go' : ''}"${m ? ` data-metric="${m}" role="button"` : ''}><span>${l}</span><b>${a}</b><span>${n}</span><span>${d}</span></div>`).join('')}</div>`;
 }
-// v241 : la réussite de cette semaine-là, face à la moyenne des 4 d'avant.
+// v241 : la préparation de cette semaine-là (séances, repas, récup), face à la moyenne des 4 d'avant.
 function blnReu(end, dd) {
   const X = typeof reuPast === 'function' ? reuSafe(() => reuPast(end)) : null; if (!X) return '';
-  const n = wkMean([1, 2, 3, 4].map(i => reuSafe(() => reuPast(addDays(end, -7 * i)))?.v)); return `<div class="bln-r bln-go" data-reussite role="button"><span>Réussite</span><b>${bf(X.v, 0, ' %')}</b><span>${bf(n, 0, ' %')}</span><span>${dd(X.v, n, 0, n != null && Math.abs(X.v - n) < 1.5 ? ' pt' : ' pts')}</span></div>`;
+  const n = wkMean([1, 2, 3, 4].map(i => reuSafe(() => reuPast(addDays(end, -7 * i)))?.v)); return `<div class="bln-r bln-go" data-reussite role="button"><span>Préparation</span><b>${bf(X.v, 0, ' %')}</b><span>${bf(n, 0, ' %')}</span><span>${dd(X.v, n, 0, n != null && Math.abs(X.v - n) < 1.5 ? ' pt' : ' pts')}</span></div>`;
 }
 /* ---------- le détail d'une ligne : son graphique, puis 2 ou 3 chiffres ----------
    Une fonction par graphique : [titre, graphique, [[libellé, valeur], …]]. Rien d'inventé : pas assez de valeurs, pas de graphique. */
@@ -19957,25 +20016,13 @@ const seqSplit = it => { if (!it?.seq || it.seq.length < 2 || (+it.blocks || 1) 
 // 1) Glissement : la page voisine se dessine maintenant au premier mouvement du pouce, en une fraction de seconde (v237) :
 //    plus rien à préparer d'avance, donc plus de copie qui pouvait dater.
 
-// 2) Santé mentale : le bilan du mois s'ouvre depuis le questionnaire (« + »), par un petit carré en haut à gauche,
-//    en face de la croix. Les deux carrés de l'Accueil (bilan mental, Ton cap) disparaissent : moins d'éléments, plus symétrique.
-document.querySelector('#sheet header')?.insertAdjacentHTML('afterbegin', `<button type="button" class="sh-men" data-sh-mental hidden aria-label="Santé mentale : ton bilan du mois" title="Santé mentale"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21v-3.2A7 7 0 1 1 18.6 12l1.4 3h-2v2.5a1.5 1.5 0 0 1-1.5 1.5H14v2"/><path d="M10.5 9.5a2 2 0 1 1 2.5 1.9V12"/></svg><span>Santé<br>mentale</span></button>`);
-const shMen = () => { const b = document.querySelector('[data-sh-mental]'); if (!b) return; b.hidden = S.sheet?.kind !== 'note'; b.classList.toggle('due', typeof mnDone === 'function' && !mnDone()); };
-const openSheet205 = openSheet; openSheet = function () { const r = openSheet205.apply(this, arguments); shMen(); return r; };
-document.addEventListener('click', e => { if (!e.target.closest?.('[data-sh-mental]')) return; e.preventDefault(); e.stopPropagation();
-  (async () => { try { await noteFlush(); } catch (er) {} closeSheet(); setTimeout(() => mnOpen(), 280); })(); }, true);
+// 2) Le bouton « Santé mentale » n'est plus en haut à gauche du questionnaire (29 décembre) : il a sa place dans la page du « + » (labo/one-quest.js).
 
 /* ================= v206 : Ton cap et bilan mental retirés de l'Accueil pour de bon, gourdes au toucher, verres des compléments ================= */
 
 // 1) Les deux carrés de l'Accueil (bilan mental, Ton cap « J-92 ») sont retirés de la page, pas seulement cachés.
-//    Le bilan mental du mois s'ouvre depuis le questionnaire (carré « Santé mentale » en haut à gauche).
+//    Le bilan mental du mois s'ouvre depuis la page du « + ».
 document.querySelectorAll('.one-hmen, .one-hcap').forEach(b => b.remove());
-
-// 2) Pastille du carré « Santé mentale » : seulement si le bilan du mois n'est pas fait, et seulement quand les réglages
-//    sont chargés (avant, rien ne disait « pas fait » à tort). Recalculée à chaque ouverture du questionnaire.
-const shMen206 = () => { const b = document.querySelector('[data-sh-mental]'); if (!b) return;
-  b.classList.toggle('due', !!S.app?.updatedAt && typeof mnDone === 'function' && !mnDone()); };
-const openSheet206 = openSheet; openSheet = function () { const r = openSheet206.apply(this, arguments); shMen206(); return r; };
 
 // 3) L'eau du questionnaire : on touche, on ne glisse plus (glisser gênait le défilement de la page).
 //    Gourdes 1 et 2 (1 L) : remplies d'office ; un appui = vide, puis moitié, puis pleine.
@@ -23903,7 +23950,7 @@ const pdDn = k => `${DAYS_FR[dow(k)].toLowerCase()} ${k}`;
 function pdActs(k) {
   const own = kd => logsOn(k).some(l => l.kind === kd) || !!M(k, kd + 'Rpe'), g = wkSafe(() => gymAct(k)), t = wkSafe(() => trackAct(k)), rec = (M(k, 'recov') || []).reduce((a, x) => a + (+x.min || 0), 0);
   return [...(G(k, 'acts') || []).filter(a => !(a === g && own('gym')) && !(a === t && own('track')) && a.min >= 5).map(a => `${(ACT[a.type]?.[0] || a.name || a.type || 'activité').toLowerCase()} ${Math.round(a.min)} min${a.km ? ` ${fx(a.km, 1)} km` : ''}${a.avgHr ? ` FC ${Math.round(a.avgHr)}` : ''}`),
-    ...(M(k, 'acts') || []).filter(a => a.t !== 'gym' && a.t !== 'track').map(a => `${(RACT_N[a.t] || a.t).toLowerCase()} ${a.min || '?'} min${a.rpe ? ` RPE ${a.rpe}` : ''}`), rec ? `récup active ${rec} min` : ''].filter(Boolean).join(', ');
+    ...(M(k, 'acts') || []).filter(a => a.t !== 'gym' && a.t !== 'track').map(a => `${(RACT_N[a.t] || a.t).toLowerCase()} ${a.min || '?'} min${a.rpe && !clsMine(a) ? ` RPE ${a.rpe}` : ''}`), rec ? `récup active ${rec} min` : ''].filter(Boolean).join(', ');
 }
 function pdDays(from) {
   const L = [];
@@ -24984,7 +25031,7 @@ function repMix(k, kind, a) {
 }
 // Les autres activités de la journée : leur mélange, pondéré par ce que chacune a coûté (montre, trajets à vélo, activités notées).
 function repMixMore(k, E, skip, nc) {
-  const L = (G(k, 'acts') || []).filter(a => !skip.includes(a) && a.avgHr && a.min).map(a => [actNet(a, E.w, E.age, E.bmr / 1440), repMixHr(actHr(a), a.min)]).concat(manActs(k).filter(a => !nc || a.t !== 'class').map(a => [(1 + .6 * (a.rpe || 5)) * E.w / 60 * (a.min || 0), repMixHr(.5 + .045 * (a.rpe || 5), a.min)])).filter(x => x[0] > 0), t = L.reduce((a, x) => a + x[0], 0);
+  const L = (G(k, 'acts') || []).filter(a => !skip.includes(a) && a.avgHr && a.min).map(a => [actNet(a, E.w, E.age, E.bmr / 1440), repMixHr(actHr(a), a.min)]).concat(manActs(k).filter(a => !nc || a.t !== 'class').map(a => [manKcal(a) * E.w, repMixHr(manHr(a), a.min)])).filter(x => x[0] > 0), t = L.reduce((a, x) => a + x[0], 0);
   if (!t) return repMixHr(.7, 30); const m = q => L.reduce((a, x) => a + x[0] * x[1][q], 0) / t; const z = L.reduce((a, x) => a + x[0] * x[1].by.l.c, 0) / t; return {c: m('c'), f: m('f'), p: m('p'), by: {a: {c: 0, f: 0, p: 0}, l: {c: z, f: 0, p: 0}, o: {c: m('c') - z, f: m('f'), p: m('p')}}, n: L.sort((a, b) => b[0] - a[0])[0][1].n};
 }
 // En grammes : ce que des séances ont pris.
@@ -25004,9 +25051,9 @@ function repTrain(k) {
     T.push({n, d: 'ta', at, a: t0, b: t0 == null ? null : a?.min && at === a.start?.slice(0, 5) ? t0 + Math.max(a.el || a.min, +en3Log(k, kind)[0]?.min || 0) : b ? tmin(b.b) : t0 + 90, kcal: repKcalSes(k, kind), did, mix: repMix(k, kind, a || null)});
   }
   // Le cours qu'il donne : compté dès le matin, comme une séance prévue (clsDue), puis tel que son journal l'a écrit.
-  const cb = dayPlan(k).find(x => x.c === 'cours'), man = manActs(k), cn = man.find(a => a.t === 'class'), cp = cn ? null : clsDue(k), ca = cn || cp, ck = ca ? (1 + .6 * (ca.rpe || 5)) * E.w / 60 * (ca.min || 0) : 0;
+  const cb = dayPlan(k).find(x => x.c === 'cours'), man = manActs(k), cn = man.find(a => a.t === 'class'), cp = cn ? null : clsDue(k), ca = cn || cp, ck = ca ? manKcal(ca) * E.w : 0;
   const more = Math.min(2500, (k <= TODAY ? activeKcal(k, E.w, E.age, E.bmr) : 0) + (cp ? ck : 0) - seen - E.aR), cv = more >= 60 ? Math.min(ck, more) : 0, rest = more - cv;
-  if (cv) T.push({n: 'cours', d: 'ton', at: cb?.a, a: cb ? tmin(cb.a) : null, b: cb ? tmin(cb.b) : null, kcal: rest >= 60 ? cv : more, did: !cp || k === TODAY && new Date().getHours() * 60 + new Date().getMinutes() >= tmin(cb.b), lab: 'cours collectif', mix: repMixHr(.5 + .045 * (ca.rpe || 5), ca.min)});
+  if (cv) T.push({n: 'cours', d: 'ton', at: cb?.a, a: cb ? tmin(cb.a) : null, b: cb ? tmin(cb.b) : null, kcal: rest >= 60 ? cv : more, did: !cp || k === TODAY && new Date().getHours() * 60 + new Date().getMinutes() >= tmin(cb.b), lab: 'cours collectif', mix: repMixHr(manHr(ca), ca.min)});
   if (rest >= 60) {
     const own = actsOwn(k), A = (G(k, 'acts') || []).filter(a => !own.includes(a) && a.min && /^\d\d:\d\d/.test(a.start || '')).sort((x, y) => y.min - x.min)[0], t0 = A ? tmin(A.start.slice(0, 5)) : null, bk = !A && G(k, 'bikeMin') >= 5 && !man.some(a => a.t !== 'class');
     T.push({n: 'activité', d: 'ton', at: A?.start.slice(0, 5), a: t0, b: A ? t0 + (A.el || A.min) : null, kcal: rest, did: true, lab: bk ? 'trajets à vélo' : A && ACT[A.type]?.[0] ? ACT[A.type][0].toLowerCase() : null, mix: repMixMore(k, E, own, !!cv)});
@@ -25054,7 +25101,7 @@ function repBar(k, v, G, mx, g0, add = 0, plan = false, one = false) {
 }
 // Le haut de la page Nutrition : l'objectif du jour en grand (séances comprises), ce qu'il reste à manger, puis la barre.
 // Vert = ce qu'il a mangé. Zone rouge = ce que son activité ajoute à l'objectif, et juste « + le nombre » dessous (v244 : ni tiret, ni liste).
-// Atteint = à 5 % près, comme dans « Ta réussite ».
+// Atteint = à 5 % près, comme dans « Ta préparation ».
 function repTop(k, t) {
   const D = repDay(k), e = D.extra, goal = D.kcal, left = goal - t.kcal, need = D.need + e, mx = Math.max(goal, t.kcal, D.adj ? need : 0) * 1.04, X = x => Math.max(0, Math.min(100, x / mx * 100)).toFixed(1), hw = Math.round(6 + `+ ${fx(e)}`.length * 4.5);
   const say = t.kcal >= goal * .95 && t.kcal <= goal * 1.05 ? 'Objectif atteint' : left > 0 ? `Il te ${k < TODAY ? 'manquait' : 'reste'} ${fx(left)} kcal` : `${fx(-left)} kcal au-dessus`;
@@ -25614,7 +25661,7 @@ function efDay(k) {
   // La version choisie (complète, allégée, flash) raccourcit la séance d'aujourd'hui.
   for (const kd of due) { let f = 1; if (k === TODAY) try { const q = planForK(k, kd); if (q) f = clamp(estMin(sessVer(q, verOf(kd))) / estMin(q), .2, 1); } catch (e) { console.error(e); } L += efUse(kd) * f; }
   let d = k; while (d >= TODAY) d = addDays(d, -7);
-  const c = clsDue(k); L += Math.max(c ? c.rpe * c.min / 4 : 0, efMid([0, 7, 14, 21].map(i => efOth(addDays(d, -i)))) - efOth(k));
+  const c = clsDue(k); L += Math.max(c ? manLoad(c) : 0, efMid([0, 7, 14, 21].map(i => efOth(addDays(d, -i)))) - efOth(k));
   return {v: toEffort(now + L), done, left: L > 1};
 }
 // Ce qui revient d'habitude ce jour de la semaine, hors séances : « Cours collectif, 2 h ».
@@ -26100,6 +26147,10 @@ function hxSrc() {
 // Le nombre de lignes de la dernière version (en haut de la liste).
 const XNEWS_N = 4;
 const XNEWS = [
+  ['Batteries plus simples', 'Ce que tu as, et ce que ta journée demande, sur la même batterie.', 'data-bq="n|auj"'],
+  ['Ce qui change dans ton menu', 'Grammes et aliments en couleur, face au menu d\'avant.', ''],
+  ['Une autre douleur, à toute heure', 'Ou celle du matin qui a monté.', 'data-qh="douleur"'],
+  ['Ton objectif', 'Il se rentre dans « Préparer ma course ».', 'data-xo="prp"'],
   ['Tes 4 batteries', 'Influx nerveux, alactique, lactique, aérobie : ce que ta journée demande, et ce que tu as.', 'data-metric="effort"'],
   ['Ce que coûte une séance', 'Avant de la faire, et juste après : la même échelle que tes batteries.', ''],
   ['Petite séance le matin', 'Le soir, ta batterie nerveuse est presque pleine.', 'data-bq="n|auj"'],
@@ -26109,7 +26160,6 @@ const XNEWS = [
   ['Une chaussure par bloc', 'Tu la choisis sur le bloc, ses kilomètres se comptent.', ''],
   ['Tests de piste sur tes blocs', 'Rien en plus : tu filmes une course de ta séance.', ''],
   ['Ronds de Nutrition', 'Ton activité pousse l\'optimal, comme sur les calories.', ''],
-  ['Récupération en batterie', 'La charge de ton corps au réveil.', ''],
   ['Sommeil et effort, en détail', 'Touche une ligne : tes 7 derniers jours, un par un.', 'data-part="reg"'],
   ['Ton bilan en 3 signes', 'Ce qui a bougé cette semaine, et 3 choses à faire.', 'data-bilan'],
   ['À ne pas oublier', 'Sous ton bilan. Rien à faire : elle disparaît.', 'data-rapall'],
@@ -26122,7 +26172,7 @@ const XNEWS = [
   ['Vidéo de sprint plus juste', 'Toutes tes foulées servent à en mesurer une seule.', 'data-xvid'],
   ['Calories plus justes', 'Vérifiées avec ta balance et tes repas.', 'data-xo="cal"'],
   ['Assiette : deux lectures', 'Deux avis au lieu d\'un, et tes corrections comptent.', ''],
-  ['Ta réussite de la semaine', 'Séances, repas et récup en un seul chiffre, sur l\'accueil.', 'data-reussite'],
+  ['Ta préparation de la semaine', 'Séances, repas et récup en un seul chiffre, sur l\'accueil.', 'data-reussite'],
   ['Tes pointes de course', 'Quand les mettre, et pour quelles courses, avant une compétition.', 'data-sp4'],
   ['Jour de course', 'Écris l\'heure de ta série : ta journée se remplit toute seule.', 'data-crslist'],
   ['Affûtage avant tes courses', 'Ta saison garde du sprint jusqu\'au grand jour.', 'data-tseason'],
@@ -26132,7 +26182,7 @@ const XNEWS = [
   ['Bouger une séance', 'Dans la semaine : un autre jour, une autre heure.', ''],
   ['Assiette en plus du menu', 'Ton repas préparé reste compté. Tu peux choisir l\'inverse.', ''],
   ['Point du dimanche', 'Ta semaine part chez Claude, sa réponse réadapte tes séances.', 'data-point'],
-  ['Forme du jour', 'Ce que dit ta montre, ce que tu dis, et la moyenne des deux.', ''],
+  ['Forme du jour', 'En batterie dans Recovery : ta montre et ton ressenti, à parts égales.', ''],
   ['Questionnaire à glisser', 'Matin et soir séparés, une question par page.', 'data-qopen="matin"'],
   ['3 ronds dans Training', 'Effort d\'hier, d\'aujourd\'hui et de demain.', ''],
   ['3 ronds dans Nutrition', 'La grande marque, c\'est ton optimal. Touche pour le détail.', ''],
@@ -27273,7 +27323,7 @@ function en3Day(k) {
   for (const a of T) P.push({a, trip: true, r: en3Act(5 * E.w * a.min / 60, a.min, actHr(a, .62), k), t: /^\d\d:\d\d/.test(a.start || '') ? at(a.start.slice(0, 5), a.min) : at('13:00'), n: 'Trajets à vélo'});
   if (tr >= 5) P.push({trip: true, r: en3Act(5 * E.w * tr / 60, tr, .62, k), t: at('13:00'), n: 'Trajets à vélo'});
   const crs = dayPlan(k).find(b => b.c === 'cours');
-  for (const a of manActs(k)) if (!['gym', 'track'].includes(a.t) && a.min) P.push({r: en3Act((1 + .6 * (a.rpe || 5)) * E.w / 60 * a.min, a.min, .5 + .045 * (a.rpe || 5), k, a.t === 'team'), t: at(a.t === 'class' && crs ? crs.b : '18:00'), n: RACT_N[a.t] || a.t});
+  for (const a of manActs(k)) if (!['gym', 'track'].includes(a.t) && a.min) P.push({r: en3Act(manKcal(a) * E.w, a.min, manHr(a), k, a.t === 'team'), t: at(a.t === 'class' && crs ? crs.b : '18:00'), n: RACT_N[a.t] || a.t});
   if (!P.length) return null;
   const s = q => P.reduce((t, x) => t + (x.r[q] || 0), 0), f = (x, x0) => 21 * (1 - Math.exp(-x / x0));
   return {P, raw: [s('x'), s('lx'), s('mv')], v: [f(s('x'), 6), f(s('lx'), 1700), f(s('mv'), 38)], m: s('m'), n: s('n'), hv: s('hv'), ju: s('ju'), set: s('set'), lac: Math.max(...P.map(x => x.r.lac)), act: s('act'), kcal: s('kcal'), c: s('c'), f: s('f'), p: s('p')};
@@ -27353,7 +27403,7 @@ function btSes(k) {
     if (r) L.push({k, n: p.name, r, kd, a: at(b?.a || (kd === 'gym' ? '10:00' : '18:00')), t: t > now ? t : now + 36e5, pl: p, did: false});
   }
   if (k >= TODAY && !race && !(M(k, 'closed') && k === TODAY)) {
-    const c = clsDue(k), cr = c && en3Act((1 + .6 * c.rpe) * bodyWk(k).w / 60 * c.min, c.min, .5 + .045 * c.rpe, k), done = L.reduce((s, x) => s + (x.did && x.r.kind === 'act' ? x.r.go : 0), 0), r = btUsual(k, done + (cr ? cr.go : 0));
+    const c = clsDue(k), cr = c && en3Act(manKcal(c) * bodyWk(k).w, c.min, manHr(c), k), done = L.reduce((s, x) => s + (x.did && x.r.kind === 'act' ? x.r.go : 0), 0), r = btUsual(k, done + (cr ? cr.go : 0));
     if (cr) L.push({k, n: 'Cours collectif', r: cr, kd: 'act', a: at(c.a), t: at(c.b), did: at(c.b) <= now});   // l'heure passée, il est donné
     if (r) L.push({k, n: !cr && efWho(k) || 'Le reste de ta journée', r, kd: 'act', a: at('17:00'), t: Math.max(at('19:00'), now + 6e5), did: false});
   }
@@ -27458,26 +27508,29 @@ function en3When(d) {
   return h < 7 ? j + ' au réveil' : h >= 23 ? j + ' soir' : `${j} vers ${h} h`;
 }
 /* ================= Ce qu'il voit =================
-   Dans Training, sous l'effort sur 21 : l'influx nerveux en grand, puis les 3 filières. Pour chacun, deux barres à la même échelle, l'une sur
-   l'autre : ce que la journée demande (plein = fait, clair = prévu), et ce qu'il a. En rouge : ce qui manque. */
+   Dans Training, sous l'effort sur 21 : l'influx nerveux en grand, puis les 3 filières. Pour chacun, une batterie (ce qu'il a) avec un trait blanc
+   (ce que la journée demande encore), et les deux chiffres en dessous, dans la même unité : « Dispo » et « Besoin ». En rouge : ce qui manque. */
 function btCol(q, v) { const [a, b] = q === 'n' ? [85, 60] : q === 'l' ? [70, 45] : [65, 35]; return v >= a ? 'var(--good)' : v >= b ? 'var(--warn)' : 'var(--bad)'; }
 function btN(v) { return v > 100.5 ? '100+' : fx(Math.round(v)); }
 function btNeed(x, col) { const t = Math.min(100, x.d + x.p); return `<i class="bqn" style="--mc:${col}" aria-hidden="true">${x.p > .5 ? `<u class="p" style="width:${t.toFixed(1)}%"></u>` : ''}<u style="width:${Math.min(100, x.d).toFixed(1)}%"></u></i>`; }
-function btBat(q, v, need, c) { const x = Math.round(v), gap = q !== 'a' && need > v + 2 ? Math.min(100, need) - x : 0; return `<i class="bqb${c ? ' ' + c : ''}" style="--bc:${btCol(q, v)}" aria-hidden="true"><span><u style="width:${x}%"></u>${gap >= 2 ? `<s style="left:${x}%;width:${gap.toFixed(1)}%"></s>` : ''}</span></i>`; }
+// L'alactique se remplit en 3 à 6 minutes entre deux sprints : elle ne manque jamais, donc pas de rouge.
+function btBat(q, v, need) { return bat(v, btCol(q, v), q === 'a' ? Math.min(need, v ?? 100) : need); }
+// Les mots : [ce qu'il a, le besoin en court, en long, sa valeur, le trait]. Une fois la séance faite, le besoin devient ce qu'il a donné.
+function btWord(k, x) {
+  if (k < TODAY) return ['Au réveil', 'Donné', 'Donné ce jour-là', x.d, x.d]; if (k > TODAY) return ['Au réveil', 'Besoin', 'Besoin du jour', x.p, x.p];
+  return x.d < .5 ? ['Dispo', 'Besoin', 'Besoin du jour', x.p, x.p] : x.p < .5 ? ['Dispo', 'Donné', 'Donné aujourd\'hui', x.d, 0] : ['Dispo', 'Encore', 'Encore besoin de', x.p, x.p];
+}
+function btTwo(q, k, x, v, big) {
+  const [a, b, c, n, t] = btWord(k, x), low = q !== 'a' && v != null && t > v + 2;
+  return `${v == null ? '' : `<span class="r"><small>${a}</small><b class="num">${Math.round(v)}<small> %</small></b></span>`}<span class="r${low ? ' low' : ''}"><small>${t >= .5 ? '<em></em>' : ''}${big ? c : b}</small><b class="num">${btN(n)}<small> %</small></b></span>`;
+}
 function btFour(k) {
-  const D = btDay(k), now = k === TODAY, past = k < TODAY; if (!D.seen) return '';
-  const t1 = past ? 'Donné ce jour-là' : now ? 'À donner aujourd\'hui' : 'À donner', t2 = now ? 'Tu as maintenant' : past ? 'Tu avais au réveil' : 'Tu auras au réveil';
-  const one = ([q, n, col], i) => { const x = D.need[q], t = x.d + x.p, v = D.have?.[i], a = `<b class="num">${btN(t)}<small>/100</small></b>`, b = v == null ? '' : `<b class="num">${Math.round(v)}<small> %</small></b>`, bar = btNeed(x, col) + (v == null ? '' : btBat(q, v, past ? t : x.p, i ? '' : 'l'));
-    return `<button type="button" class="bq1${i ? '' : ' big'}" data-bq="${q}|${k}" aria-label="${n}. ${t1} : ${btN(t)} sur 100.${v == null ? '' : ` ${t2} : ${Math.round(v)} %.`}">${i ? `<span class="t">${n}</span>${a}${bar}${b}` : `<span class="t">${n}${jrChev(1)}</span><span class="r"><small>${t1}</small>${a}</span>${bar}${v == null ? '' : `<span class="r"><small>${t2}</small>${b}</span>`}`}</button>`; };
+  const D = btDay(k); if (!D.seen) return '';
+  const one = ([q, n], i) => { const x = D.need[q], v = D.have?.[i], W = btWord(k, x), B = btBat(q, v, W[4]), T = btTwo(q, k, x, v, !i);
+    return `<button type="button" class="bq1${i ? '' : ' big'}" data-bq="${q}|${k}" aria-label="${n}.${v == null ? '' : ` ${W[0]} : ${Math.round(v)} %.`} ${W[2]} : ${btN(W[3])} %."><span class="t">${n}${i ? '' : jrChev(1)}</span>${i ? B + T : `<span class="bqw">${B}<span>${T}</span></span>`}</button>`; };
   return `<div class="bq4">${one(BTN[0], 0)}<div class="bq3">${BTN.slice(1).map((x, i) => one(x, i + 1)).join('')}</div></div>`;
 }
 function en3Strip(k) { try { return btFour(k); } catch (e) { console.error(e); return ''; } }
-// Dans Recovery : les 4 batteries, en petit.
-function btMini(k) {
-  try { const D = btDay(k); if (!D.have || !D.seen) return '';
-    return `<article class="card bqm"><span class="eyebrow">Tes batteries${k === TODAY ? '' : ', au réveil'}</span><div>${BTN.map(([q, n], i) => `<button type="button" data-bq="${q}|${k}" aria-label="${n} : ${Math.round(D.have[i])} %">${btBat(q, D.have[i], 0)}<b class="num">${Math.round(D.have[i])}<small> %</small></b><span>${n}</span></button>`).join('')}</div></article>`;
-  } catch (e) { console.error(e); return ''; }
-}
 /* ---------- La page d'une batterie ---------- */
 // Des séances types, passées dans le même moteur que les siennes.
 function btRef() {
@@ -27555,10 +27608,10 @@ function btBody(q, k) {
   const Z = []; for (const z of D.L) { const g = z.trip && Z.find(y => y.trip && y.did === z.did); if (g) g.v += z.c[q]; else Z.push({n: z.n, trip: z.trip, did: z.did, v: z.c[q]}); }
   // Son test de 3 sauts : la hauteur moyenne dit le mieux si les jambes sont fatiguées (Claudino 2017, 151 articles). Il vérifie la batterie, il ne la change pas.
   const fr = q === 'n' && k === TODAY && typeof fraWord === 'function' ? tests().find(t => t.type === 'frais' && t.date === TODAY) : null, chk = q !== 'n' || k !== TODAY || typeof fraWord !== 'function' ? '' : fr ? row('Tes 3 sauts du jour', esc(fraWord(fr))) : `<button type="button" class="row bqj" data-xo="frais"><span class="l">Vérifier avec 3 sauts</span>${jrChev(1)}</button>`;
-  return `<div class="card bqh"><div class="bqh1"><b class="num">${v == null ? '–' : Math.round(v)}<small> %</small></b><span>${k === TODAY ? 'maintenant' : esc((past ? 'au réveil, ' : 'au réveil, ') + jrTitle(k).toLowerCase())}</span></div>${v == null ? '' : btBat(q, v, past ? t : x.p, 'l')}<p>${I.d}</p>
+  return `<div class="card bqh"><div class="bqw bq1 big">${btBat(q, v, btWord(k, x)[4])}<span>${btTwo(q, k, x, v, true)}</span></div>${k === TODAY ? '' : `<small class="bqd">${esc(jrTitle(k))}</small>`}<p>${I.d}</p>
       ${k === TODAY && v != null ? row(q === 'n' ? 'Prêt pour un sprint à fond' : q === 'a' ? 'Entre deux sprints' : 'Pleine', q === 'a' ? '3 à 6 min' : v >= goal ? 'maintenant' : F ? esc(en3When(new Date(F[0]))) : 'dans plus de 4 jours') : ''}${chk}</div>
-    <div class="card"><div class="chead"><span class="eyebrow">${past ? 'Ce que tu as donné' : 'À donner'}${k === TODAY ? ' aujourd\'hui' : ''}</span><b class="num bqv">${btN(t)}<small>/100</small></b></div>${btNeed(x, col)}
-      <div class="bqrows">${Z.filter(z => z.v >= .5).map(z => row(esc(z.n) + (z.did ? '' : '<small>prévu</small>'), btN(z.v))).join('')}${btRaw(q, D.L).map(([a, b]) => row(a, b, 'g')).join('')}${left != null ? row('Ce qu\'il te restera', Math.round(left) + ' %', 'g') : ''}</div></div>
+    ${t < .5 ? '' : `<div class="card"><div class="chead"><span class="eyebrow">${past ? 'Donné ce jour-là' : 'Besoin du jour'}</span><b class="num bqv">${btN(t)}<small> %</small></b></div>${btNeed(x, col)}
+      <div class="bqrows">${Z.filter(z => z.v >= .5).map(z => row(esc(z.n) + (z.did ? '' : '<small>prévu</small>'), btN(z.v))).join('')}${btRaw(q, D.L).map(([a, b]) => row(a, b, 'g')).join('')}${left != null ? row('Ce qu\'il te restera', Math.round(left) + ' %', 'g') : ''}</div></div>`}
     ${v == null ? '' : `<div class="card"><span class="eyebrow">${past ? 'Autour de ce jour' : '48 h avant, 48 h après'}</span>${btCurve(q, Y, tn - 48 * 36e5, past ? Math.min(now, tn + 864e5) : Y.V.at(-1)[0], tn)}</div>`}
     ${G24 && G24.L.length ? `<div class="card"><span class="eyebrow">${past ? 'Ce jour-là' : 'Depuis 24 heures'}</span><div class="bqrows">${row(past ? 'À minuit, la veille' : 'Hier, même heure', G24.a + ' %')}${G24.L.map(z => row(esc(btWhy(z.c, Y)), (z.r > 0 ? '+ ' : '− ') + Math.abs(z.r), z.r > 0 ? 'up' : 'dn')).join('')}${row(past ? 'À minuit' : 'Maintenant', G24.b + ' %', 'tot')}</div></div>` : ''}
     <div class="card"><span class="eyebrow">Ce qui la recharge</span><div class="bqrows">${I.r.map(([a, b]) => row(a, b)).join('')}</div></div>
@@ -27666,7 +27719,8 @@ document.addEventListener('click', e => {
   const w = P.stack.at(-1); if (w) w.onClose = () => { if (S.gran === 'day') { S.gran = g; S.off = o; } };
 });
 
-/* ================= Ta réussite de la semaine (v241, décembre 2026) =================
+/* ================= Ta préparation de la semaine (v241, décembre 2026 ; « Ta réussite » jusqu'à la v248) =================
+   Le mot vient de lui (29 décembre) : « c'est pas ta réussite, c'est plutôt tout ce que je mets en place pour arriver à mon objectif ».
    Demande d'Oscar du 25 décembre : à côté du bilan de la semaine, un seul pourcentage pour tout ce qui va dans le sens
    de son objectif de sprint. C'est la moyenne de trois parts égales, sur les mêmes 7 jours que le bilan :
    · Séances : faites ÷ prévues sur la semaine. Pas la moyenne des jours, sinon un jour à 0 % ou à 100 % pèse trop.
@@ -27711,7 +27765,7 @@ function reuSafe(f) { try { return f(); } catch (e) { console.error(e); return n
 function reuHome() {
   const W = reuSafe(() => reuWeek(TODAY)); if (!W || W.v == null) return '';
   const k = [W.v, ...reuParts().map(([m]) => W[m].v ?? '')].join(); if (k !== REUK) { queueMicrotask(reuIn); requestAnimationFrame(reuIn); }
-  return `<button type="button" class="reu-t${k === REUK ? ' go' : ''}" data-reussite data-k="${k}" aria-label="Ta réussite des 7 derniers jours : ${W.v} %. Ouvrir le détail"><span class="reu-n"><b><i class="num">${W.v}</i><small>%</small></b><em>de réussite ›</em></span>${reuParts().map(([m, n, c]) => `<span class="reu-1" style="--c:${c}">${ring(W[m].v, 100, c, 'sm')}<b class="num">${W[m].v ?? '–'}</b><em>${n}</em></span>`).join('')}</button>`;
+  return `<button type="button" class="reu-t${k === REUK ? ' go' : ''}" data-reussite data-k="${k}" aria-label="Ta préparation des 7 derniers jours : ${W.v} %. Ouvrir le détail"><span class="reu-n"><b><i class="num">${W.v}</i><small>%</small></b><em>Préparation ›</em></span>${reuParts().map(([m, n, c]) => `<span class="reu-1" style="--c:${c}">${ring(W[m].v, 100, c, 'sm')}<b class="num">${W[m].v ?? '–'}</b><em>${n}</em></span>`).join('')}</button>`;
 }
 // À l'ouverture, et quand un chiffre change : les anneaux se dessinent et les chiffres montent (une seule fois par valeur).
 function reuIn() {
@@ -27745,7 +27799,8 @@ function reuHtml() {
   const H = reuHist(), cur = H.find(x => x[0] === REUP.off) || H.at(-1); if (!cur) return '<p class="muted">Pas encore assez de jours notés.</p>';
   const [off, W] = cur, prev = H.find(x => x[0] === off + 1)?.[1], all = H.map(x => x[1].v), avg = Math.round(all.reduce((a, x) => a + x, 0) / all.length), best = H.reduce((a, x) => x[1].v > a[1].v ? x : a);
   const c = typeof capGet === 'function' ? capGet() : null, dj = c?.date ? daysBetween(TODAY, c.date) : null, d = prev ? W.v - prev.v : null;
-  const goal = c?.to && dj >= 0 ? `<p class="reu-g"><span>Vers ton objectif</span><b>${esc(c.ev)} en ${chr(c.to)}</b><span>J-${dj}</span></p>` : '';
+  // Son objectif : il se rentre et se change dans « Préparer ma course » (prpGoal, labo/one-prepa.js).
+  const goal = c?.to && dj >= 0 ? `<button type="button" class="reu-g" data-prp="${c.date}"><span>Ton objectif</span><b>${esc(c.ev)} en ${chr(c.to)}</b><span>J-${dj} ›</span></button>` : `<button type="button" class="reu-g" data-reubut><span>Ton objectif</span><b>Rentre ton chrono ›</b></button>`;
   const wait = off ? '' : W.T.d[TODAY].wait ? 'T' : jrN(TODAY).v != null ? 'N' : '';
   const part = ([m, n, col]) => { const x = W[m];
     return `<section class="card reu-p" style="--accent:${col}"><button type="button" class="reu-h" data-reugo="${m}"><i></i><b>${m === 'R' ? 'Récupération' : n}</b><span>${m === 'T' ? (W.due ? `${W.n} sur ${W.due}` : 'aucune prévue') : m === 'N' ? (n => `${n} jour${n > 1 ? 's' : ''} noté${n > 1 ? 's' : ''}`)(Object.keys(x.d).length) : (n => `${n} matin${n > 1 ? 's' : ''}`)(Object.keys(x.d).length)}</span><strong>${x.v == null ? '–' : x.v + '<small>%</small>'}</strong>${ICON.chev}</button>
@@ -27753,16 +27808,18 @@ function reuHtml() {
   return `<div class="reu"><div class="reu-top"><span class="reu-tot">${ring(W.v, 100, 'var(--c)', 'lg')}<b class="num">${W.v}<small>%</small></b></span><div class="reu-k">
       <div><b>${d == null ? '–' : (d > 0 ? '+' : d < 0 ? '−' : '') + Math.abs(d)}</b><span>${d != null && Math.abs(d) < 2 ? 'point' : 'points'} ${off ? 'sur la semaine d\'avant' : 'sur les 7 jours d\'avant'}</span></div>
       <div><b>${avg}<small>%</small></b><span>ta moyenne, ${H.length} semaine${H.length > 1 ? 's' : ''}</span></div>
-      <div><b>${best[1].v}<small>%</small></b><span>ta meilleure, ${esc(reuRange(best[1]))}</span></div></div></div>${goal}
+      <div><b>${best[1].v}<small>%</small></b><span>ta meilleure, ${esc(reuRange(best[1]))}</span></div></div></div>
+    ${H.length > 1 ? `<div class="sec-label">Semaine après semaine <small>touche une semaine</small></div><section class="card reu-w8"><div class="reu-col" style="--mn:${avg}">${H.map(([i, x]) => `<button type="button" data-reuoff="${i}"${i === off ? ' aria-current="true"' : ''} aria-label="${esc(reuRange(x))} : ${x.v} %"><b>${x.v}</b><span class="reu-bar"><i style="height:${x.v}%"></i></span><small>${i ? `${+x.end.slice(8)}/${+x.end.slice(5, 7)}` : 'Auj.'}</small></button>`).join('')}</div></section>` : ''}
+    ${goal}
     <div class="sec-label">${off ? esc(reuRange(W)) : 'Tes 7 derniers jours'}</div>
     ${reuParts().map(part).join('')}
-    ${H.length > 1 ? `<div class="sec-label">Semaine après semaine <small>touche une semaine</small></div><section class="card reu-w8"><div class="reu-col" style="--mn:${avg}">${H.map(([i, x]) => `<button type="button" data-reuoff="${i}"${i === off ? ' aria-current="true"' : ''} aria-label="${esc(reuRange(x))} : ${x.v} %"><b>${x.v}</b><span class="reu-bar"><i style="height:${x.v}%"></i></span><small>${i ? `${+x.end.slice(8)}/${+x.end.slice(5, 7)}` : 'Auj.'}</small></button>`).join('')}</div></section>` : ''}
     <details class="card reu-d"><summary>Comment c'est compté</summary><ul><li><b>Trois parts égales</b> : séances, repas, récup. Le chiffre est leur moyenne.</li><li><b>Séances</b> : faites sur prévues. Le repos ne compte pas. Allégée ou rattrapée compte comme faite.</li><li><b>Repas et récup</b> : la moyenne des jours, les mêmes chiffres que dans Nutrition et Recovery.</li><li>Après une grosse semaine, la récup baisse : c'est normal. Regarde la suite des semaines.</li><li><b>Ce n'est pas ta chance</b> de faire ton chrono : personne ne sait la calculer.</li></ul></details>
     <details class="card reu-d"><summary>Ce que disent les études</summary><ul><li><b>Séances</b> : plus de 80 % des semaines prévues faites, 7 fois plus de chances d'atteindre l'objectif. 33 athlètes internationaux, 5 ans (Raysmith 2016).</li><li><b>Sommeil</b> : après une nuit de 6 h ou moins, environ 7,5 % de performance en moins. 69 études (Craven 2022).</li><li><b>Suivre ses progrès</b> aide à atteindre son but. 138 études (Harkin 2016).</li><li><b>Parts égales</b> : quand on ne connaît pas le bon poids, elles font presque aussi bien (Dawes 1979).</li></ul></details></div>`;
 }
-function reuPane(off) { REUP = {off: off || 0}; openPane({title: 'Ta réussite', full: true, render: reuHtml}); }
+function reuPane(off) { REUP = {off: off || 0}; openPane({title: 'Ta préparation', full: true, render: reuHtml}); }
 document.addEventListener('click', e => { let b; const at = q => (b = e.target.closest?.(q));
   if (at('[data-reussite]')) { e.preventDefault(); e.stopPropagation(); reuPane(+b.dataset.reussite || 0); return; }
+  if (at('[data-reubut]')) { const n = crsNext(); if (n) prpPane(n.d); else crsEdPane(''); return; }
   if (at('[data-reuoff]')) { REUP.off = +b.dataset.reuoff; const y = $('#pane-scroll')?.scrollTop; paneRender(); if (y != null) $('#pane-scroll').scrollTop = y; return; }
   if (at('.reu-h[data-reugo]')) { const m = b.dataset.reugo; e.stopPropagation(); closeAllPanes(); go(m); }
 }, true);
@@ -27935,7 +27992,7 @@ function bsTitle(F, V, C, A, N, X, end) {
 var BSF = {S: ['Séances', 'cal'], N: ['Repas', 'fuel'], R: ['Récup', 'met:recovery']};
 // Un jour sans séance, mais dur quand même, coincé entre deux jours à fond (son cours du mardi) : [jour, effort].
 function bsSand(end) {
-  for (let i = 1; i <= 7; i++) { const k = addDays(end, -i), e = effortDay(k) || 0; if (e < 10 || kindDone(k, 'gym') || kindDone(k, 'track')) continue;
+  for (let i = 1; i <= 7; i++) { const k = addDays(end, -i), e = effortDay(k) || 0; if (e < 12 || kindDone(k, 'gym') || kindDone(k, 'track')) continue;
     if ([-1, 1].every(s => { const q = addDays(k, s); return q <= end && (effortDay(q) || 0) >= 14; })) return [k, Math.round(e)]; }
   return null;
 }
@@ -27954,15 +28011,13 @@ function bsTodo(end, A, N, X, C) {
   else if (!(A.gym + A.track) && !bsTry(() => [...Array(8)].some((_, i) => planForK(addDays(TODAY, i), 'gym') || planForK(addDays(TODAY, i), 'track')), true)) add('S', 5, 'Place tes séances', 'Rien de prévu dans les 7 jours', '', '');
   else if (up && up <= .7 && (rec == null || rec >= (nr || 50))) add('S', 2.5, 'Tu peux en remettre', `${L} face à ton mois${rec != null ? `, récup ${rec} %` : ''}`, 'load', '');
   else add('S', 1.5, up ? 'Garde ce rythme' : 'Reprends en douceur', up ? `Charge dans ta normale, ${A.gym + A.track} séance${A.gym + A.track > 1 ? 's' : ''}` : 'Pas encore assez de semaines notées', up ? 'load' : '', '');
-  // Repas : assez, puis des glucides les jours durs, puis le repas de course.
+  // Repas : assez, puis des glucides les jours durs. Pas de repas de course à tester pour un 60 m (Oscar, 29 décembre).
   const cb = bsTry(() => bsCarb(end), null), g = cb ? Math.min(120, Math.round((4 * cb.kg - cb.c) / 10) * 10) : 0, need = bsTry(() => bsMean(wkDays(end).map(k => dayTotals(k).kcal ? fuelGoal(k).kcal : null)), null), miss = need && A.kcal ? Math.round(need * (1 - A.kcal) / 50) * 50 : 0;
-  const test = j >= 2 && j <= 21 && bsTry(() => !(S.fset?.crsm?.[r.d]?.t < TODAY), false);
   // La balance a le dernier mot : « mange plus » seulement si le poids baisse vraiment (0,4 kg ou plus en 3 semaines).
   const w0 = bsTry(() => avgN('weight', 7, addDays(end, -21)), null), w1 = bsTry(() => avgN('weight', 7, end), null), dw = w0 && w1 ? w1 - w0 : null;
   if (A.foodN >= 4 && A.kcal < .9 && miss >= 200 && (dw == null || dw <= -.4)) add('N', 6.2, `${fx(miss)} kcal de plus par jour`, dw == null ? `Tu manges ${Math.round(A.kcal * 100)} % de ce que tu dépenses` : `Ton poids baisse : − ${fx(-dw, 1)} kg en 3 semaines`, 'kcal', 'Manquer d\'énergie longtemps abîme les os et la vitesse (REDs, CIO 2023).');
   else if (g >= 30) add('N', 5.5, `${g} g de glucides en plus`, `Les jours à deux séances : ${fx(cb.g, 1)} g par kilo, vise 4`, 'carb', 'Jours durs d\'un sprinteur : 4 à 6 g par kilo (Burke 2019).');
   else if (A.prot && cb && A.prot / cb.kg < 1.6) add('N', 5, `${Math.max(10, Math.round((1.8 * cb.kg - A.prot) / 5) * 5)} g de protéines en plus`, `${fx(A.prot / cb.kg, 1)} g par kilo, vise 1,8`, 'prot', 'Entre 1,6 et 2,2 g par kilo (Morton 2018).');
-  else if (test) add('N', 4.5, 'Teste ton repas de course', `Un soir de piste, avant ${bsDay(r.d)}`, 'carb', 'Rien de nouveau le jour J : on mange ce qu\'on a déjà essayé.', 'cmenu:' + r.d);
   else if (A.kcal) add('N', 1.2, 'Garde ces repas', `${Math.round(A.kcal * 100)} % de tes besoins, ${Math.round(A.prot)} g de protéines`, 'kcal', '');
   // Récup : ce qui empêche d'être frais les jours à fond.
   if (!X?.recent && !X?.early) { const sd = bsTry(() => bsSand(end), null), nv = bsTry(() => en3Nerve(Date.now()), null), nk = bsTry(en3Next, null), dH = A.hrv && N.hrv ? (A.hrv / N.hrv - 1) * 100 : 0;
@@ -27991,7 +28046,7 @@ function bsUpd(C) {
 function wkCard() {
   if (typeof hautSync === 'function') setTimeout(hautSync, 0);
   const C = bsTry(() => bsWeek(TODAY), null); if (!C) return ''; BSC = C; const upd = bsTry(() => bsUpd(C), null);
-  return `${typeof reuHome === 'function' ? reuHome() : ''}<section class="wk wkb${upd && wkStore()?.fresh ? ' wkupd' : ''}" data-bilan role="button" tabindex="0" aria-label="Bilan de la semaine : ouvrir"><div class="wk-h"><span class="wk-hl"><span class="eyebrow">Bilan de la semaine</span>${sayBtn()}</span><small>${esc(bsRange(C.from, TODAY))} ›</small></div>
+  return `${typeof reuHome === 'function' ? reuHome() : ''}<section class="wk wkb${upd && wkStore()?.fresh ? ' wkupd' : ''}" data-bilan role="button" tabindex="0" aria-label="Bilan de la semaine : ouvrir"><div class="wk-h"><span class="wk-hl"><span class="eyebrow">Bilan de la semaine</span><small>${esc(bsRange(C.from, TODAY))} ›</small></span>${sayBtn()}</div>
     <h2 class="wk-t">${esc(C.title)}</h2>${C.sig.length ? `<div class="wk-s" style="--n:${C.sig.length}">${bsSigs(C.sig)}</div>` : ''}
     ${C.todo.length ? `<div class="wk-n"><span class="eyebrow">Pour les 7 jours qui viennent</span><ol>${C.todo.map(bsRow).join('')}</ol></div>` : ''}</section>${typeof rapHome === 'function' ? bsTry(rapHome, '') : ''}`;
 }
@@ -28055,7 +28110,7 @@ function sayClean(s) {
 // Ce qui se lit, et le bout de page qui s'éclaire pendant ce temps.
 function sayPlan(box) {
   const P = [], q = s => box.querySelector(s), qa = s => [...box.querySelectorAll(s)], add = (el, s, gap = 420, rate = .95) => { s = s.trim(); if (s) P.push({el, s: s.replace(/([^.!?:])$/, '$1.'), gap, rate}); }, tx = e => e?.textContent.replace(/\s+/g, ' ').trim() || '';
-  const C = BSC, home = box.closest('#hm'), r = home && home.querySelector('.reu-n .num'); if (r) add(home.querySelector('.reu-t'), `Ta réussite de la semaine : ${tx(r)} pour cent`, 480, .93);
+  const C = BSC, home = box.closest('#hm'), r = home && home.querySelector('.reu-n .num'); if (r) add(home.querySelector('.reu-t'), `Ta préparation de la semaine : ${tx(r)} pour cent`, 480, .93);
   add(q('.wk-t, .bln-h'), tx(q('.wk-t, .bln-h')), 620, .9);
   qa('.wk-s > div, .bp-s .bp-t').forEach(d => add(d, `${tx(d.querySelector('b'))} ${tx(d.querySelector('span'))}`, 380));
   const L = qa('.wk-n li, .bp-a .bp-t2'); if (L.length) { add(q('.wk-n .eyebrow, .bs-al'), 'Pour les sept jours qui viennent', 480, .93); L.forEach((li, i) => { const x = C?.todo[i]; add(li, `${x ? x.say + ' : ' : ''}${tx(li.querySelector('b'))}. ${tx(li.querySelector('em'))}`, 480); }); }
@@ -28242,6 +28297,11 @@ function prpNow(r, W = prpWeeks(r)) { for (let w = r.s; w > 0; w--) { const L = 
 
 /* ---------- à l'écran ---------- */
 function prpBar(r) { return `<i class="prp-b" aria-hidden="true">${[6, 5, 4, 3, 2, 1].map(w => `<u${w > r.s ? ' class="on"' : w === r.s ? ` class="now" style="--p:${Math.round(Math.max(.08, Math.min(1, (7 * w - r.j) / 7)) * 100)}%"` : ''}></u>`).join('')}</i>`; }
+// Son objectif se rentre ici (29 décembre : « mon objectif, je le rentre où ? […] il faudrait que tu le mettes dans J-12 ») : pour cette course, et pour la grande de sa saison.
+function prpGoal(d) {
+  const L = crsAll().filter(x => x.d >= TODAY && (x.d === d || x.but)), day = k => new Date(k + 'T12:00').toLocaleDateString('fr-FR', {day: 'numeric', month: 'long'});
+  return L.length ? `<div class="card prpg"><b>Ton objectif</b>${L.map(x => `<label class="crs1"><span>${esc(x.n)}<small>${esc(x.ev)} · ${esc(day(x.d))}</small></span><input class="mini-in num" inputmode="decimal" data-prpobj="${x.d}" value="${x.to ? fx(x.to, 2) : ''}" placeholder="7,45" aria-label="Ton objectif, en secondes"></label>`).join('')}</div>` : '';
+}
 function prpHtml(d) {
   const q = crsOn(d); if (!q) return '<div class="empty" style="margin-top:14px">Cette course a été retirée.</div>';
   const j = daysBetween(TODAY, d), r = {...q, j, s: Math.max(1, prpS(j))}, W = prpWeeks(r), T = Object.values(W).flat(), n = T.filter(x => x.done).length, V = {}; for (let w = 6; w > 0; w--) V[w] = prpVol(addDays(d, -7 * w), addDays(d, -7 * w + 6));
@@ -28250,12 +28310,17 @@ function prpHtml(d) {
   const wk = w => { const a = addDays(d, -7 * w), b = addDays(d, -7 * w + 6), v = V[w], cut = w < 3 && big ? Math.round((v.m / big - 1) * 100) : 0, L = W[w] || [], past = w > r.s;
     return `<details class="prpw${w === r.s ? ' now' : past ? ' off' : ''}"${w === r.s ? ' open' : ''}><summary><span class="prpw-n num">S-${w}</span><span><b>${esc(PRP_MOT[w])}</b><small>${esc(bsRange(a, b))}</small></span><i>${L.length ? `${L.filter(x => x.done).length}/${L.length}` : ''}</i>${v.m && big ? `<span class="prpw-v"><u style="width:${Math.round(Math.min(1, v.m / top) * 100)}%"></u><em class="num">${fx(v.m)} m${cut <= -10 ? ` · ${fx(cut).replace('-', '−')} %` : ''}</em></span>` : ''}</summary>${L.length ? `<ul>${L.map(row).join('')}</ul>` : '<p class="small muted" data-tip="1" style="margin:4px 0 10px">Suis ton programme, rien de plus.</p>'}</details>`; };
   return `<div class="prpp">${next.length > 1 ? `<div class="chipsx">${next.map(x => `<button type="button" class="chip" data-prpto="${x.d}" aria-pressed="${x.d === d}">${esc(new Date(x.d + 'T12:00').toLocaleDateString('fr-FR', {day: 'numeric', month: 'short'}))}</button>`).join('')}</div>` : ''}
-    <div class="crsh"><span class="eyebrow">${esc(cap(fmtDay(d)))}</span><h2 class="num">J-${j}</h2><p>${esc(r.n)} · ${esc(r.ev)}${r.to ? ' · objectif ' + chr(r.to) : ''}</p></div>
-    ${j <= 42 ? prpBar(r) : ''}<p class="prpk"><b class="num">${n}<small>/${T.length}</small></b> prêt${n > 1 ? 's' : ''}${big ? '<span>Mètres de sprint par semaine</span>' : ''}</p>
+    <div class="crsh"><span class="eyebrow">${esc(cap(fmtDay(d)))}</span><h2 class="num">J-${j}</h2><p>${esc(r.n)} · ${esc(r.ev)}</p></div>
+    ${j <= 42 ? prpBar(r) : ''}${prpGoal(d)}<p class="prpk"><b class="num">${n}<small>/${T.length}</small></b> prêt${n > 1 ? 's' : ''}${big ? '<span>Mètres de sprint par semaine</span>' : ''}</p>
     ${[6, 5, 4, 3, 2, 1].filter(w => w <= r.s).map(wk).join('')}${r.s < 6 ? `<details class="reu-d prpo"><summary>Les semaines passées</summary>${[6, 5, 4, 3, 2].filter(w => w > r.s).map(wk).join('')}</details>` : ''}
     <button type="button" class="btn" data-course="${d}" style="width:100%;margin-top:16px">Ma journée de course</button></div>`;
 }
 function prpPane(d) { d = d || crsNext()?.d; openPane({title: 'Préparer ma course', full: true, prp: d, render: () => prpHtml(P.stack.at(-1)?.prp || d)}); }
+document.addEventListener('change', e => {
+  const t = e.target, d = t.dataset?.prpobj, r = d && crsOn(d); if (!r) return; const v = Math.round(parseFloat(t.value.replace(/["″]/g, ',').replace(',', '.')) * 100) / 100;
+  if (v > 5 && v < 60) { crsSave(r, {n: r.n, d, ev: r.ev, to: v}); try { oneHap(8); } catch (er) {} } else if (t.value.trim()) toast('Écris ton chrono, ex. 7,45'); else if (!r.but) crsSave(r, {n: r.n, d, ev: r.ev, to: null});
+  crsDraw();
+});
 document.addEventListener('click', e => {
   let b; const at = q => (b = e.target.closest?.(q));
   if (at('[data-prp]')) { e.preventDefault(); try { oneHap(6); } catch (er) {} prpPane(b.dataset.prp); return; }
@@ -28325,7 +28390,7 @@ function painAskHtml(P) {
   return `<div class="padp${hi ? ' hi' : ''}"><b>${esc(n)} à ${x.v}/10</b><p>${up ? `Tes séances étaient adaptées pour ${up.v}/10. Elle a monté : elles ne le sont plus assez.` : 'La douleur est un peu haute : ça peut gêner tes prochaines séances.'}${hi ? ' Montre-la aussi à ton kiné ou à ton médecin.' : ''}</p><button type="button" class="btn" data-padapt>${up ? 'Adapter encore mes séances' : 'Adapter mes séances'}</button></div>`;
 }
 const painSection244 = painSection;
-painSection = function () { requestAnimationFrame(padSee); return painSection244() + ((S.sheet?.arg || TODAY) === TODAY ? painAskHtml(draft.pains) : ''); };
+painSection = function () { requestAnimationFrame(padSee); return painSection244() + ((S.sheet?.arg || TODAY) === TODAY && !draft._addp && !draft._region ? painAskHtml(draft.pains) : ''); };
 
 // Le bloc vient d'apparaître : il se montre en entier, au-dessus du bouton « Enregistrer ».
 var PAD_ON = '';
@@ -28344,13 +28409,11 @@ noteBody = function (k) {
 const openSheet244 = openSheet;
 openSheet = function (kind, ...a) {
   var r = openSheet244(kind, ...a), d = kind === 'note' && S.qm === 'douleur' && !$('#sheet-body .recap'); sheetEl.classList.toggle('qdol', !!d);
-  if (d) { $('#sheet-title').textContent = 'Douleur'; $('#sh-save').textContent = 'Enregistrer'; var m = document.querySelector('[data-sh-mental]'); if (m) m.hidden = true; } return r;
+  if (d) { $('#sheet-title').textContent = 'Douleur'; $('#sh-save').textContent = 'Enregistrer'; } return r;
 };
 function dolOpen() { if (S.sheet) closeSheet(); draft = {}; S.qmForce = 'douleur'; S.noteEdit = true; openSheet('note', TODAY); }
 document.addEventListener('click', e => {
-  if (S.sheet?.kind !== 'note') return; const at = q => e.target.closest?.(q); let b;
-  // Dans la journée, l'heure est celle de la dernière note.
-  if (S.qm === 'douleur' && (b = at('[data-painset]'))) { const i = b.dataset.painset.lastIndexOf('|'), z = b.dataset.painset.slice(0, i); if (+draft.pains[z] !== +b.dataset.painset.slice(i + 1) && draft.painAt) delete draft.painAt[z]; return; }
+  if (S.sheet?.kind !== 'note') return; const at = q => e.target.closest?.(q);
   if (S.qm === 'douleur' && at('#sh-save')) { e.preventDefault(); e.stopImmediatePropagation(); dolSave(); return; }
   if (at('[data-padapt]')) { e.preventDefault(); e.stopImmediatePropagation(); padOpen(); }
 }, true);
@@ -31627,11 +31690,8 @@ const I18N_EN = {
 "Têtes des métatarses": "Metatarsal heads",
 "Sésamoïdes": "Sesamoids",
 "Silhouette {} : touche l'endroit qui fait mal": "{} silhouette: tap where it hurts",
-"Zone notée ✓": "Area logged ✓",
-"Noter la zone": "Log the area",
 "Muscles et tendons": "Muscles and tendons",
 "Articulations et os": "Joints and bones",
-"Préciser le muscle ou l'articulation": "Specify the muscle or joint",
 "D = droite, G = gauche. Les zones notées sont en rouge.": "R = right, L = left. Logged areas are in red.",
 "0 = rien · 1-2 = gêne tolérable · 3 et plus = réduis la charge sur cette zone": "0 = nothing · 1-2 = tolerable discomfort · 3 and above = reduce the load on this area",
 "Douleur {} sur 10": "Pain {} out of 10",
@@ -40567,12 +40627,7 @@ const I18N_EN = {
   "Arrivée sur place": "At the venue",
   "Eau, 1 L": "Water, 1 L",
   "Mon 60 m parfait": "My perfect 60 m",
-  "Réussite": "On track",
-  "réussite": "on track",
-  "Ta réussite": "Your week on track",
-  "Ta réussite de la semaine": "Your week on track",
   "Séances, repas et récup en un seul chiffre, sur l'accueil.": "Sessions, meals and recovery in one number, on the home page.",
-  "Ta réussite des 7 derniers jours : {} %. Ouvrir le détail": "Your last 7 days: {}% on track. Open the details",
   "Repas": "Meals",
   "Pas faites ·": "Not done ·",
   "Pas faite ·": "Not done ·",
@@ -40584,7 +40639,6 @@ const I18N_EN = {
   ": sprint ·": ": sprint ·",
   "Tu étais malade : le repos était le bon choix.": "You were ill: rest was the right choice.",
   "Pas encore assez de jours notés.": "Not enough days logged yet.",
-  "Vers ton objectif": "Towards your goal",
   "aucune prévue": "none planned",
   "{} jours notés": "{} days logged",
   "{} matins": "{} mornings",
@@ -40623,7 +40677,6 @@ const I18N_EN = {
   "Ven": "Fri",
   "Sam": "Sat",
   "Dim": "Sun",
-  "de réussite ›": "on track ›",
   "Tes §": "Your §",
   "Quand les mettre, et pour quelles courses, avant une compétition.": "When to wear them, and for which runs, before a race.",
   "en §": "in §",
@@ -40901,7 +40954,6 @@ const I18N_EN = {
   "Rien de prévu dans les 7 jours": "Nothing planned in the next 7 days",
   "Dès aujourd'hui": "From today",
   "Écouter le bilan": "Listen to the review",
-  "Ta réussite de la semaine : {} pour cent": "Your success this week: {} percent",
   "Pour les sept jours qui viennent": "For the next seven days",
   "Pour ces 7 jours": "For the next 7 days",
   "ce soir": "tonight",
@@ -41575,7 +41627,6 @@ const I18N_EN = {
   "Donné ce jour-là": "Given that day",
   "À donner aujourd'hui": "To give today",
   "À donner": "To give",
-  "Tu as maintenant": "You have now",
   "Tu avais au réveil": "You had on waking",
   "Tu auras au réveil": "You will have on waking",
   "Tes batteries, au réveil": "Your batteries, on waking",
@@ -41764,8 +41815,6 @@ const I18N_EN = {
   "Rien en plus : tu filmes une course de ta séance.": "Nothing extra: you film a run of your session.",
   "Ronds de Nutrition": "Nutrition rings",
   "Ton activité pousse l'optimal, comme sur les calories.": "Your activity pushes the optimal mark, like the calories.",
-  "Récupération en batterie": "Recovery as a battery",
-  "La charge de ton corps au réveil.": "Your body's charge when you wake up.",
   "La grande marque, c'est ton optimal. Touche pour le détail.": "The big mark is your optimal. Tap for detail.",
   "Bain froid, ou chaud et froid": "Cold bath, or hot and cold",
   "Compression, rouleau, sauna": "Compression, foam roller, sauna",
@@ -41811,6 +41860,45 @@ const I18N_EN = {
   "zones de ta montre": "your watch's zones",
   "Temps visé à {} % : {} en {}": "Target time at {}%: {} in {}",
   "vélo 8 min": "bike 8 min",
+  "Dispo": "Available",
+  "Besoin": "Need",
+  "Besoin du jour": "Today's need",
+  "Donné": "Given",
+  "Donné aujourd'hui": "Given today",
+  "Encore besoin de": "Still needs",
+  "Au réveil": "On waking",
+  "Forme du jour : {} %": "Form today: {}%",
+  "En batterie dans Recovery : ta montre et ton ressenti, à parts égales.": "As a battery in Recovery: your watch and how you feel, in equal parts.",
+  "changement depuis": "change since",
+  "changements depuis": "changes since",
+  "{} changement depuis": "{} change since",
+  "{} changements depuis": "{} changes since",
+  "Aucun changement depuis": "No change since",
+  "nouveau": "new",
+  "retiré": "removed",
+  "à la place de {}": "instead of {}",
+  "avant : {}": "before: {}",
+  "Comparer à un autre menu": "Compare with another menu",
+  "2 h · circuit, renfo, stretching": "2 h · circuit, toning, stretching",
+  "Une autre douleur": "Another pain",
+  "Toute la zone": "The whole area",
+  "Combien, sur 10": "How much, out of 10",
+  "{}, sur 10": "{}, out of 10",
+  "Préparation": "Preparation",
+  "Préparation ›": "Preparation ›",
+  "Ta préparation": "Your preparation",
+  "Ta préparation de la semaine": "Your preparation this week",
+  "Ta préparation des 7 derniers jours : {} %. Ouvrir le détail": "Your preparation over the last 7 days: {}%. Open the details",
+  "Ta préparation de la semaine : {} pour cent": "Your preparation this week: {} percent",
+  "Rentre ton chrono ›": "Enter your time ›",
+  "Ton objectif, en secondes": "Your goal, in seconds",
+  "Batteries plus simples": "Simpler batteries",
+  "Ce que tu as, et ce que ta journée demande, sur la même batterie.": "What you have, and what your day asks for, on the same battery.",
+  "Ce qui change dans ton menu": "What changes in your menu",
+  "Grammes et aliments en couleur, face au menu d'avant.": "Grams and foods in colour, against the previous menu.",
+  "Une autre douleur, à toute heure": "Another pain, any time",
+  "Ou celle du matin qui a monté.": "Or this morning's that got worse.",
+  "Il se rentre dans « Préparer ma course ».": "You enter it in “Prepare my race”.",
 };
 
 /* ================= TNR · English version =================

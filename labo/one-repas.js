@@ -54,7 +54,7 @@ function repMix(k, kind, a) {
 }
 // Les autres activités de la journée : leur mélange, pondéré par ce que chacune a coûté (montre, trajets à vélo, activités notées).
 function repMixMore(k, E, skip, nc) {
-  const L = (G(k, 'acts') || []).filter(a => !skip.includes(a) && a.avgHr && a.min).map(a => [actNet(a, E.w, E.age, E.bmr / 1440), repMixHr(actHr(a), a.min)]).concat(manActs(k).filter(a => !nc || a.t !== 'class').map(a => [(1 + .6 * (a.rpe || 5)) * E.w / 60 * (a.min || 0), repMixHr(.5 + .045 * (a.rpe || 5), a.min)])).filter(x => x[0] > 0), t = L.reduce((a, x) => a + x[0], 0);
+  const L = (G(k, 'acts') || []).filter(a => !skip.includes(a) && a.avgHr && a.min).map(a => [actNet(a, E.w, E.age, E.bmr / 1440), repMixHr(actHr(a), a.min)]).concat(manActs(k).filter(a => !nc || a.t !== 'class').map(a => [manKcal(a) * E.w, repMixHr(manHr(a), a.min)])).filter(x => x[0] > 0), t = L.reduce((a, x) => a + x[0], 0);
   if (!t) return repMixHr(.7, 30); const m = q => L.reduce((a, x) => a + x[0] * x[1][q], 0) / t; const z = L.reduce((a, x) => a + x[0] * x[1].by.l.c, 0) / t; return {c: m('c'), f: m('f'), p: m('p'), by: {a: {c: 0, f: 0, p: 0}, l: {c: z, f: 0, p: 0}, o: {c: m('c') - z, f: m('f'), p: m('p')}}, n: L.sort((a, b) => b[0] - a[0])[0][1].n};
 }
 // En grammes : ce que des séances ont pris.
@@ -74,9 +74,9 @@ function repTrain(k) {
     T.push({n, d: 'ta', at, a: t0, b: t0 == null ? null : a?.min && at === a.start?.slice(0, 5) ? t0 + Math.max(a.el || a.min, +en3Log(k, kind)[0]?.min || 0) : b ? tmin(b.b) : t0 + 90, kcal: repKcalSes(k, kind), did, mix: repMix(k, kind, a || null)});
   }
   // Le cours qu'il donne : compté dès le matin, comme une séance prévue (clsDue), puis tel que son journal l'a écrit.
-  const cb = dayPlan(k).find(x => x.c === 'cours'), man = manActs(k), cn = man.find(a => a.t === 'class'), cp = cn ? null : clsDue(k), ca = cn || cp, ck = ca ? (1 + .6 * (ca.rpe || 5)) * E.w / 60 * (ca.min || 0) : 0;
+  const cb = dayPlan(k).find(x => x.c === 'cours'), man = manActs(k), cn = man.find(a => a.t === 'class'), cp = cn ? null : clsDue(k), ca = cn || cp, ck = ca ? manKcal(ca) * E.w : 0;
   const more = Math.min(2500, (k <= TODAY ? activeKcal(k, E.w, E.age, E.bmr) : 0) + (cp ? ck : 0) - seen - E.aR), cv = more >= 60 ? Math.min(ck, more) : 0, rest = more - cv;
-  if (cv) T.push({n: 'cours', d: 'ton', at: cb?.a, a: cb ? tmin(cb.a) : null, b: cb ? tmin(cb.b) : null, kcal: rest >= 60 ? cv : more, did: !cp || k === TODAY && new Date().getHours() * 60 + new Date().getMinutes() >= tmin(cb.b), lab: 'cours collectif', mix: repMixHr(.5 + .045 * (ca.rpe || 5), ca.min)});
+  if (cv) T.push({n: 'cours', d: 'ton', at: cb?.a, a: cb ? tmin(cb.a) : null, b: cb ? tmin(cb.b) : null, kcal: rest >= 60 ? cv : more, did: !cp || k === TODAY && new Date().getHours() * 60 + new Date().getMinutes() >= tmin(cb.b), lab: 'cours collectif', mix: repMixHr(manHr(ca), ca.min)});
   if (rest >= 60) {
     const own = actsOwn(k), A = (G(k, 'acts') || []).filter(a => !own.includes(a) && a.min && /^\d\d:\d\d/.test(a.start || '')).sort((x, y) => y.min - x.min)[0], t0 = A ? tmin(A.start.slice(0, 5)) : null, bk = !A && G(k, 'bikeMin') >= 5 && !man.some(a => a.t !== 'class');
     T.push({n: 'activité', d: 'ton', at: A?.start.slice(0, 5), a: t0, b: A ? t0 + (A.el || A.min) : null, kcal: rest, did: true, lab: bk ? 'trajets à vélo' : A && ACT[A.type]?.[0] ? ACT[A.type][0].toLowerCase() : null, mix: repMixMore(k, E, own, !!cv)});
@@ -124,7 +124,7 @@ function repBar(k, v, G, mx, g0, add = 0, plan = false, one = false) {
 }
 // Le haut de la page Nutrition : l'objectif du jour en grand (séances comprises), ce qu'il reste à manger, puis la barre.
 // Vert = ce qu'il a mangé. Zone rouge = ce que son activité ajoute à l'objectif, et juste « + le nombre » dessous (v244 : ni tiret, ni liste).
-// Atteint = à 5 % près, comme dans « Ta réussite ».
+// Atteint = à 5 % près, comme dans « Ta préparation ».
 function repTop(k, t) {
   const D = repDay(k), e = D.extra, goal = D.kcal, left = goal - t.kcal, need = D.need + e, mx = Math.max(goal, t.kcal, D.adj ? need : 0) * 1.04, X = x => Math.max(0, Math.min(100, x / mx * 100)).toFixed(1), hw = Math.round(6 + `+ ${fx(e)}`.length * 4.5);
   const say = t.kcal >= goal * .95 && t.kcal <= goal * 1.05 ? 'Objectif atteint' : left > 0 ? `Il te ${k < TODAY ? 'manquait' : 'reste'} ${fx(left)} kcal` : `${fx(-left)} kcal au-dessus`;

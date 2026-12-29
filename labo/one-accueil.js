@@ -166,7 +166,7 @@ function bsTitle(F, V, C, A, N, X, end) {
 var BSF = {S: ['Séances', 'cal'], N: ['Repas', 'fuel'], R: ['Récup', 'met:recovery']};
 // Un jour sans séance, mais dur quand même, coincé entre deux jours à fond (son cours du mardi) : [jour, effort].
 function bsSand(end) {
-  for (let i = 1; i <= 7; i++) { const k = addDays(end, -i), e = effortDay(k) || 0; if (e < 10 || kindDone(k, 'gym') || kindDone(k, 'track')) continue;
+  for (let i = 1; i <= 7; i++) { const k = addDays(end, -i), e = effortDay(k) || 0; if (e < 12 || kindDone(k, 'gym') || kindDone(k, 'track')) continue;
     if ([-1, 1].every(s => { const q = addDays(k, s); return q <= end && (effortDay(q) || 0) >= 14; })) return [k, Math.round(e)]; }
   return null;
 }
@@ -185,15 +185,13 @@ function bsTodo(end, A, N, X, C) {
   else if (!(A.gym + A.track) && !bsTry(() => [...Array(8)].some((_, i) => planForK(addDays(TODAY, i), 'gym') || planForK(addDays(TODAY, i), 'track')), true)) add('S', 5, 'Place tes séances', 'Rien de prévu dans les 7 jours', '', '');
   else if (up && up <= .7 && (rec == null || rec >= (nr || 50))) add('S', 2.5, 'Tu peux en remettre', `${L} face à ton mois${rec != null ? `, récup ${rec} %` : ''}`, 'load', '');
   else add('S', 1.5, up ? 'Garde ce rythme' : 'Reprends en douceur', up ? `Charge dans ta normale, ${A.gym + A.track} séance${A.gym + A.track > 1 ? 's' : ''}` : 'Pas encore assez de semaines notées', up ? 'load' : '', '');
-  // Repas : assez, puis des glucides les jours durs, puis le repas de course.
+  // Repas : assez, puis des glucides les jours durs. Pas de repas de course à tester pour un 60 m (Oscar, 29 décembre).
   const cb = bsTry(() => bsCarb(end), null), g = cb ? Math.min(120, Math.round((4 * cb.kg - cb.c) / 10) * 10) : 0, need = bsTry(() => bsMean(wkDays(end).map(k => dayTotals(k).kcal ? fuelGoal(k).kcal : null)), null), miss = need && A.kcal ? Math.round(need * (1 - A.kcal) / 50) * 50 : 0;
-  const test = j >= 2 && j <= 21 && bsTry(() => !(S.fset?.crsm?.[r.d]?.t < TODAY), false);
   // La balance a le dernier mot : « mange plus » seulement si le poids baisse vraiment (0,4 kg ou plus en 3 semaines).
   const w0 = bsTry(() => avgN('weight', 7, addDays(end, -21)), null), w1 = bsTry(() => avgN('weight', 7, end), null), dw = w0 && w1 ? w1 - w0 : null;
   if (A.foodN >= 4 && A.kcal < .9 && miss >= 200 && (dw == null || dw <= -.4)) add('N', 6.2, `${fx(miss)} kcal de plus par jour`, dw == null ? `Tu manges ${Math.round(A.kcal * 100)} % de ce que tu dépenses` : `Ton poids baisse : − ${fx(-dw, 1)} kg en 3 semaines`, 'kcal', 'Manquer d\'énergie longtemps abîme les os et la vitesse (REDs, CIO 2023).');
   else if (g >= 30) add('N', 5.5, `${g} g de glucides en plus`, `Les jours à deux séances : ${fx(cb.g, 1)} g par kilo, vise 4`, 'carb', 'Jours durs d\'un sprinteur : 4 à 6 g par kilo (Burke 2019).');
   else if (A.prot && cb && A.prot / cb.kg < 1.6) add('N', 5, `${Math.max(10, Math.round((1.8 * cb.kg - A.prot) / 5) * 5)} g de protéines en plus`, `${fx(A.prot / cb.kg, 1)} g par kilo, vise 1,8`, 'prot', 'Entre 1,6 et 2,2 g par kilo (Morton 2018).');
-  else if (test) add('N', 4.5, 'Teste ton repas de course', `Un soir de piste, avant ${bsDay(r.d)}`, 'carb', 'Rien de nouveau le jour J : on mange ce qu\'on a déjà essayé.', 'cmenu:' + r.d);
   else if (A.kcal) add('N', 1.2, 'Garde ces repas', `${Math.round(A.kcal * 100)} % de tes besoins, ${Math.round(A.prot)} g de protéines`, 'kcal', '');
   // Récup : ce qui empêche d'être frais les jours à fond.
   if (!X?.recent && !X?.early) { const sd = bsTry(() => bsSand(end), null), nv = bsTry(() => en3Nerve(Date.now()), null), nk = bsTry(en3Next, null), dH = A.hrv && N.hrv ? (A.hrv / N.hrv - 1) * 100 : 0;
@@ -222,7 +220,7 @@ function bsUpd(C) {
 function wkCard() {
   if (typeof hautSync === 'function') setTimeout(hautSync, 0);
   const C = bsTry(() => bsWeek(TODAY), null); if (!C) return ''; BSC = C; const upd = bsTry(() => bsUpd(C), null);
-  return `${typeof reuHome === 'function' ? reuHome() : ''}<section class="wk wkb${upd && wkStore()?.fresh ? ' wkupd' : ''}" data-bilan role="button" tabindex="0" aria-label="Bilan de la semaine : ouvrir"><div class="wk-h"><span class="wk-hl"><span class="eyebrow">Bilan de la semaine</span>${sayBtn()}</span><small>${esc(bsRange(C.from, TODAY))} ›</small></div>
+  return `${typeof reuHome === 'function' ? reuHome() : ''}<section class="wk wkb${upd && wkStore()?.fresh ? ' wkupd' : ''}" data-bilan role="button" tabindex="0" aria-label="Bilan de la semaine : ouvrir"><div class="wk-h"><span class="wk-hl"><span class="eyebrow">Bilan de la semaine</span><small>${esc(bsRange(C.from, TODAY))} ›</small></span>${sayBtn()}</div>
     <h2 class="wk-t">${esc(C.title)}</h2>${C.sig.length ? `<div class="wk-s" style="--n:${C.sig.length}">${bsSigs(C.sig)}</div>` : ''}
     ${C.todo.length ? `<div class="wk-n"><span class="eyebrow">Pour les 7 jours qui viennent</span><ol>${C.todo.map(bsRow).join('')}</ol></div>` : ''}</section>${typeof rapHome === 'function' ? bsTry(rapHome, '') : ''}`;
 }
@@ -286,7 +284,7 @@ function sayClean(s) {
 // Ce qui se lit, et le bout de page qui s'éclaire pendant ce temps.
 function sayPlan(box) {
   const P = [], q = s => box.querySelector(s), qa = s => [...box.querySelectorAll(s)], add = (el, s, gap = 420, rate = .95) => { s = s.trim(); if (s) P.push({el, s: s.replace(/([^.!?:])$/, '$1.'), gap, rate}); }, tx = e => e?.textContent.replace(/\s+/g, ' ').trim() || '';
-  const C = BSC, home = box.closest('#hm'), r = home && home.querySelector('.reu-n .num'); if (r) add(home.querySelector('.reu-t'), `Ta réussite de la semaine : ${tx(r)} pour cent`, 480, .93);
+  const C = BSC, home = box.closest('#hm'), r = home && home.querySelector('.reu-n .num'); if (r) add(home.querySelector('.reu-t'), `Ta préparation de la semaine : ${tx(r)} pour cent`, 480, .93);
   add(q('.wk-t, .bln-h'), tx(q('.wk-t, .bln-h')), 620, .9);
   qa('.wk-s > div, .bp-s .bp-t').forEach(d => add(d, `${tx(d.querySelector('b'))} ${tx(d.querySelector('span'))}`, 380));
   const L = qa('.wk-n li, .bp-a .bp-t2'); if (L.length) { add(q('.wk-n .eyebrow, .bs-al'), 'Pour les sept jours qui viennent', 480, .93); L.forEach((li, i) => { const x = C?.todo[i]; add(li, `${x ? x.say + ' : ' : ''}${tx(li.querySelector('b'))}. ${tx(li.querySelector('em'))}`, 480); }); }

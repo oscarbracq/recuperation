@@ -1151,7 +1151,7 @@ body.bdragging{cursor:grabbing;user-select:none;-webkit-user-select:none}
 .sheet.full .sheet-gap{display:none}.sheet.full .sheet-card{border-radius:0;max-width:none}.sheet.full header::before{display:none}.sheet.full header{cursor:default;padding-top:calc(12px + env(safe-area-inset-top,0px))}
 .sheet.full .sfoot{position:sticky;bottom:0;background:linear-gradient(transparent,var(--bg) 30%);padding-top:18px}
 .durq{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.durq button{padding:7px 12px;border-radius:99px;background:var(--card2);color:var(--fg);font-size:.8125rem;font-weight:600}.durq button.on{background:var(--accent);color:#fff}
-.painat{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:2px 0 8px;font-size:.875rem;color:var(--fg2)}.painat input{width:96px}
+.painat{display:flex;justify-content:flex-end;align-items:center;gap:8px;margin:8px 0 0;font-size:.875rem;color:var(--fg2)}.painat input{width:96px}.painat b{color:var(--fg)}.pnh{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:34px}.pnh b{font-size:1.0625rem;font-weight:650}.pnh .chip{padding:6px 12px;font-size:.8125rem}.btn.pnadd{width:100%;color:var(--fg)}.zoom .painbtns button:not([aria-pressed="true"]){background:var(--card)}.zoom .chips2b+.eyebrow{margin-top:6px}
 .seg.segsm button{font-size:.75rem;padding-left:2px;padding-right:2px;min-width:0}
 .hm-head{flex:1 1 auto;min-height:0;max-height:none;padding-bottom:18px;-webkit-mask-image:linear-gradient(#000 calc(100% - 22px),transparent);mask-image:linear-gradient(#000 calc(100% - 22px),transparent)}
 .hm .hm-acts{flex:none;width:100%;margin:8px auto 0}
@@ -1307,7 +1307,7 @@ input[type=date].mini-in,input[type=date]{min-width:165px;flex:none}
 .pnext small{display:block;font-size:.6875rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--accent)}.pnext b{font:700 1.25rem var(--display)}.pnext>svg{width:14px;height:14px;color:var(--accent);flex:none}.donel .doneses{opacity:.45}
 .plfilt{margin-top:8px}
 #e-date{min-width:175px;flex:none;width:auto;text-align:right}
-.painbtns{display:grid;grid-template-columns:repeat(11,1fr);gap:4px;margin-top:6px}.painbtns button{height:36px;border-radius:10px;background:var(--card2);font-weight:700;font-size:.875rem;color:var(--fg2)}
+.painbtns{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:4px;margin-top:6px}.painbtns button{padding:0;height:36px;border-radius:10px;background:var(--card2);font-weight:700;font-size:.875rem;color:var(--fg2)}
 .painbtns button[aria-pressed="true"]{background:var(--blue,#2F7BF5);color:#fff}.painbtns button.hi[aria-pressed="true"]{background:var(--bad)}.painl .hint{display:block;margin-top:8px}
 .zoom .zhide{margin:0;color:var(--fg2)}.zoom .zrow{display:flex;justify-content:space-between;align-items:center;gap:10px}.zoom{gap:6px;padding:10px 12px}
 .parts .prow{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}.parts .prow:first-of-type{border-top:0}
@@ -1558,8 +1558,17 @@ function manActs(k) {
 // Rien s'il est déjà noté, déjà vu par la montre, retiré, ou si la journée est close.
 function clsDue(k) {
   if (k < TODAY || k === TODAY && M(k, 'closed') || M(k, 'noClass') || (M(k, 'acts') || []).some(a => a.t === 'class') || (G(k, 'acts') || []).some(a => inCls(k, a))) return null;
-  const b = dayPlan(k).find(x => x.c === 'cours' && /circuit|renfo/i.test(x.n)); return b ? {t: 'class', min: 120, rpe: 5, a: b.a, b: b.b} : null;
+  const b = dayPlan(k).find(x => x.c === 'cours' && /circuit|renfo/i.test(x.n)); return b ? {t: 'class', min: 120, rpe: 5, auto: true, a: b.a, b: b.b} : null;
 }
+// Ses 3 cours du mardi, comptés d'après ce qu'IL fait, lui (29 décembre), et non plus « 2 h à 5 sur 10 » en bloc : le circuit, il encourage et explique
+// (4 MET, code 15140) ; le renfo, il fait tout avec eux (6,8 MET, code 02110) ; le stretching, il montre, regarde, corrige (2,8 MET, code 11593).
+// Compendium 2024 (Herrmann, 1 114 activités). L'effort suit la formule de la montre (trimpOf) : la part du VO2max utilisée est aussi celle du cœur (Swain 1997).
+// S'il note lui-même un cours, avec son RPE, c'est son RPE qui compte.
+const CLS3 = [[45, 4], [45, 6.8], [30, 2.8]], clsMine = a => a.t === 'class' && !!a.auto, clsVo2 = t => (t - 1) / ((typeof en3Vo2 === 'function' ? en3Vo2(TODAY) : 52) / 3.5 - 1);
+function manLoad(a) { return clsMine(a) ? CLS3.reduce((s, [m, t]) => s + m * clsVo2(t) * .64 * Math.exp(1.92 * clsVo2(t)), 0) : (a.rpe || 5) * (a.min || 0) / 4; }
+// Une activité notée à la main : ce qu'elle brûle en plus du repos (kcal par kilo), et la part de son cœur maximum.
+function manKcal(a) { return clsMine(a) ? CLS3.reduce((s, [m, t]) => s + m * (t - 1) / 60, 0) : (1 + .6 * (a.rpe || 5)) / 60 * (a.min || 0); }
+function manHr(a) { return clsMine(a) ? CLS3.map(([m, t]) => [(restHr() + clsVo2(t) * (S.hrMax - restHr())) / S.hrMax, m]) : .5 + .045 * (a.rpe || 5); }
 function loadDay(k) {
   const acts = G(k, 'acts') || [], gA = gymAct(k), tA = trackAct(k);
   const gR = M(k, 'gymRpe'), tR = M(k, 'trackRpe');
@@ -1568,7 +1577,7 @@ function loadDay(k) {
   if (gR) L += gR * (M(k, 'gymMin') || gA?.min || 90) / 4;
   for (const x of logsOn(k)) if (x.kind === 'extra' && !x.planned) L += (x.rpe || 5) * (x.min || 0) / 4;
   if (tR) L += tR * (M(k, 'trackMin') || tA?.min || 75) / 4;
-  for (const a of manActs(k)) L += (a.rpe || 5) * (a.min || 0) / 4;
+  for (const a of manActs(k)) L += manLoad(a);
   return L;
 }
 // Effort on a 0-21 scale, logarithmic like cardiovascular strain: doubling the load does not double the score.
@@ -4504,13 +4513,13 @@ function vToday() {
       <article class="card hero">
         <div class="rings">
           <button class="ringbtn" data-metric="sleepH">${ring(sp, 100, 'var(--violet)', 'sm')}<b class="num">${sp != null ? fx(sp) + '<small>%</small>' : '–'}</b><span>Sommeil${lag(kG)}</span></button>
-          <button class="ringbtn main" data-metric="recovery">${typeof recBat === 'function' ? recBat(rec?.score, ZCOL[z]) : ring(rec?.score, 100, ZCOL[z], 'lg')}<b class="num">${rec ? rec.score + '<small>%</small>' : '–'}</b><span>Récupération${lag(kG)}</span></button>
+          <button class="ringbtn main" data-metric="recovery">${ring(rec?.score, 100, ZCOL[z], 'lg')}<b class="num">${rec ? rec.score + '<small>%</small>' : '–'}</b><span>Récupération${lag(kG)}</span></button>
           <button class="ringbtn" ${feel == null && !past ? 'data-qopen="matin"' : 'data-metric="feel"'}>${ring(feel, 100, SC_C, 'sm')}<b class="num">${feel != null ? feel + '<small>%</small>' : '–'}</b><span>Ressenti${feel == null ? '' : lag(kF)}</span></button>
         </div>
-        ${F ? `<button type="button" class="fdj" data-recsc="${kF}" style="--c:${ZCOL[zF]}"><span class="t"><span>Forme du jour</span><b class="num">${F.score}<small>%</small></b></span><span class="bar"><i style="width:${F.score}%"></i></span></button>` : ''}
+        ${F ? `<button type="button" class="fdj" data-recsc="${kF}" aria-label="Forme du jour : ${F.score} %">${bat(F.score, ZCOL[zF], 0, `<b class="num">${F.score}<small>%</small></b>`)}<span>Forme du jour</span></button>` : ''}
         <div class="state"><p class="small muted" style="width:100%;text-align:center">${F && F.rec == null ? 'Sans ta montre pour l\'instant' : F && F.feel == null && !past ? 'Sans ton ressenti pour l\'instant' : ZONE_SUB[zF]}</p></div>
       </article>
-      ${typeof btMini === 'function' ? btMini(D) : ''}${past ? '' : coachRecovery(rec, tgt, kG)}${!past && typeof xMatin === 'function' ? xMatin() : ''}
+      ${past ? '' : coachRecovery(rec, tgt, kG)}${!past && typeof xMatin === 'function' ? xMatin() : ''}
       ${recParts(kG)}${sleepParts(kG)}${past ? '' : effortParts()}
       ${rec?.ill ? '<div class="card ill"><b>Possible début d\'infection</b><p class="small" style="margin:6px 0 0">Ta respiration ou ta température de peau de la nuit sortent de ta normale. Journée calme, hydrate-toi, et pas d\'intensité tant que ça ne redescend pas.</p></div>' : ''}
       ${past ? '' : diagHtml(recDiag(), 'Tendances')}
@@ -5689,29 +5698,39 @@ function bodySvg(view) {
   const sel = draft._region ? (() => { const [id, side = ''] = draft._region.split(/(?= [DG]$)/), r = regionAt(view, id); if (!r) return ''; const sx = side === ' D' ? -1 : side === ' G' ? 1 : 0, cx = 100 + (view === 'front' ? sx : -sx) * r[2]; return `<ellipse cx="${cx}" cy="${r[3]}" rx="${r[4] + 4}" ry="${r[5] + 4}" fill="#FF453A" opacity=".85" filter="url(#softb)"/>`; })() : '';
   return `<svg class="body sil" data-bodyhit="${view}" viewBox="0 0 200 392" role="group" aria-label="Silhouette ${view === 'front' ? 'de face' : 'de dos'} : touche l'endroit qui fait mal">${s}<g clip-path="url(#silcb)" pointer-events="none">${z}${sel}</g></svg>`;
 }
+/* Une douleur, à toute heure (29 décembre) : « même si j'ai déjà mis une de mes douleurs, pouvoir en rajouter […] peut-être qu'elle a augmenté dans la journée ».
+   Les douleurs du jour d'abord, chacune avec son chiffre de maintenant et ceux d'avant ; puis « Une autre douleur » : où, quoi, combien.
+   painLog garde chaque changement de la journée, [[heure, chiffre], …] ; pains reste le dernier chiffre, et painAt son heure. */
+function painLogOf(l, D = draft) { return D.painLog?.[l]?.length ? D.painLog[l] : D.painAt?.[l] && D.pains?.[l] != null ? [[D.painAt[l], +D.pains[l]]] : []; }
+function painPut(l, v, type, from) {
+  const k = $('#e-date')?.value || S.sheet?.arg || TODAY, now = new Date().toTimeString().slice(0, 5), L = painLogOf(from in draft.pains ? from : l).map(x => [...x]), z = L.at(-1);
+  // Le même chiffre, ou changé dans les 10 minutes : c'est la même note. Plus tard dans la journée : une nouvelle ligne, avec son heure.
+  if (z && (k !== TODAY || z[1] === v || Math.abs(tmin(now) - tmin(z[0])) < 10)) z[1] = v; else L.push([now, v]);
+  if (from && from !== l) painOut(from); draft.pains[l] = v; if (type) draft.painTypes[l] = type; draft.painLog = {...(draft.painLog || {}), [l]: L}; draft.painAt = {...(draft.painAt || {}), [l]: L.at(-1)[0]};
+}
+// La zone touchée : ses choix remontent au-dessus du bouton « Enregistrer ».
+function painSee() { const b = document.querySelector('#e-pains .zoom'), s = $('#sheet-scroll'); if (!b || !s) return; const f = $('#sh-foot'), d = b.getBoundingClientRect().bottom - ((f && !f.hidden && f.getBoundingClientRect().top || innerHeight) - 12); if (d > 0) s.scrollBy({top: d, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'}); }
+function painOut(l) { delete draft.pains[l]; delete draft.painTypes[l]; if (draft.painLog) delete draft.painLog[l]; if (draft.painAt) delete draft.painAt[l]; }
 function painSection() {
-  const view = draft._view || 'back';
-  const [rid, side = ''] = (draft._region || '').split(/(?= [DG]$)/);
-  const r = rid ? regionAt(view, rid) : null;
-  const sideTxt = side === ' D' ? ' droit(e)' : side === ' G' ? ' gauche' : '';
-  const zoneKey = r ? r[1] + side : null;
-  const chip = (st, type) => { const l = st + side; return `<button type="button" class="chip" data-struct="${esc(l)}" data-stype="${type}" aria-pressed="${l in draft.pains}">${esc(st)}</button>`; };
-  return `<div class="row col">
-    <span class="l">Où as-tu mal ?<span class="hint">Touche la zone. Tu peux ensuite préciser le muscle ou l'articulation, si tu le sens.</span></span>
+  const view = draft._view || 'front', L = Object.entries(draft.pains), [rid, side = ''] = (draft._region || '').split(/(?= [DG]$)/), r = rid ? regionAt(view, rid) : null;
+  const nums = (l, v, t) => `<div class="painbtns" role="group" aria-label="${esc(cap(painTxt(l)))}, sur 10">${[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => `<button type="button" data-painset="${esc(l)}|${n}"${t ? ` data-stype="${t}"` : ''} aria-pressed="${v != null && +v === n}" class="${n >= 3 ? 'hi' : ''}">${n}</button>`).join('')}</div>`;
+  if (L.length && !draft._addp && !r) return L.map(([l, v]) => { const G = painLogOf(l);
+      return `<div class="row col painl"><div class="pnh"><b>${esc(cap(painTxt(l)))}</b><button type="button" class="chip" data-spot="${esc(l)}">Retirer</button></div>${nums(l, v)}
+        <div class="painat"><span>${G.length > 1 ? G.slice(0, -1).map(([t, n]) => `${esc(tfr(t).replace(/^0(?=\d)/, ''))} : <b>${n}</b>`).join(' → ') + ' →' : ''}</span><input type="time" class="mini-in" data-painat="${esc(l)}" value="${draft.painAt?.[l] || ''}" aria-label="Heure de la douleur"></div></div>`; }).join('')
+    + '<div class="row col"><button type="button" class="btn ghost pnadd" data-painadd="1">Une autre douleur</button></div>';
+  const z = r ? r[1] + side : null, sel = r ? draft._st || (z in draft.pains || !L.some(([l]) => [...r[6], ...r[7]].some(s => s + side === l)) ? z : L.find(([l]) => [...r[6], ...r[7]].some(s => s + side === l))[0]) : null, ty = l => l === z ? 'zone' : r[7].some(s => s + side === l) ? 'joint' : 'muscle';
+  const chip = (l, n) => `<button type="button" class="chip" data-struct="${esc(l)}" aria-pressed="${l === sel}">${esc(n)}</button>`, grp = (t, S2) => S2.length ? `<span class="eyebrow">${t}</span><div class="chips2b">${S2.map(s => chip(s + side, s)).join('')}</div>` : '';
+  return `<div class="row col"><div class="pnh"><b>Où as-tu mal ?</b>${L.length ? '<button type="button" class="chip" data-painadd="">Annuler</button>' : ''}</div>
     <div class="seg" role="group" aria-label="Vue">${[['front', 'Face'], ['back', 'Dos']].map(([v, l]) => `<button type="button" data-bview="${v}" aria-pressed="${view === v}">${l}</button>`).join('')}</div>
     ${bodySvg(view)}
-    ${r ? `<div class="zoom"><div class="zh"><b>${esc(r[1])}${sideTxt}</b><button type="button" class="chip" data-struct="${esc(zoneKey)}" data-stype="zone" aria-pressed="${zoneKey in draft.pains}">${zoneKey in draft.pains ? 'Zone notée ✓' : 'Noter la zone'}</button></div>
-      ${draft._precise ? `<span class="eyebrow">Muscles et tendons</span><div class="chips2b">${r[6].map(st => chip(st, 'muscle')).join('')}</div>
-        <span class="eyebrow">Articulations et os</span><div class="chips2b">${r[7].map(st => chip(st, 'joint')).join('')}</div>` : ''}<div class="zrow">${draft._precise ? '<span></span>' : `<button type="button" class="linkbtn" data-eprecise>Préciser le muscle ou l'articulation</button>`}<button type="button" class="linkbtn zhide" data-region="${esc(draft._region)}">Masquer</button></div></div>`
-    : '<span class="hint" style="text-align:center">D = droite, G = gauche. Les zones notées sont en rouge.</span>'}</div>
-    ${Object.entries(draft.pains).map(([l, v]) => `<div class="row col painl"><span class="l" style="display:flex;justify-content:space-between;align-items:center;gap:8px">${esc(l)}<button type="button" class="chip" data-spot="${esc(l)}" style="padding:4px 10px;font-size:.75rem">Retirer</button></span><div class="painat"><label for="pa-${esc(l)}">Heure de la douleur</label><input type="time" id="pa-${esc(l)}" class="mini-in" data-painat="${esc(l)}" value="${draft.painAt?.[l] || ''}"></div><div class="painbtns" role="group" aria-label="Douleur ${esc(l)} sur 10">${[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => `<button type="button" data-painset="${esc(l)}|${n}" aria-pressed="${+v === n}" class="${n >= 3 ? 'hi' : ''}">${n}</button>`).join('')}</div>
-      ${l === Object.keys(draft.pains).at(-1) ? '<span class="hint">0 = rien · 1-2 = gêne tolérable · 3 et plus = réduis la charge sur cette zone</span>' : ''}</div>`).join('')}`;
+    ${r ? `<div class="zoom"><div class="pnh"><b>${esc(cap(painTxt(z)))}</b></div><div class="chips2b">${chip(z, 'Toute la zone')}</div>${grp('Muscles et tendons', r[6])}${grp('Articulations et os', r[7])}
+      <span class="eyebrow">Combien, sur 10</span>${nums(sel, draft.pains[sel], ty(sel))}</div>` : ''}</div>`;
 }
 // Activities he adds himself (no watch, or a second session): type, minutes, RPE, distance. They count in the effort.
 const MAN_ACT = [['gym', 'Musculation'], ['track', 'Athlétisme'], ['run', 'Course'], ['bike', 'Vélo'], ['swim', 'Natation'], ['walk', 'Marche'], ['class', 'Cours collectif'], ['mob', 'Mobilité'], ['team', 'Sport collectif'], ['other', 'Autre']];
 function noteActs() {
   const L = draft.acts || [], f = draft._act;
-  return `${L.length ? `<div class="list">${L.map((a, i) => `<div class="sess"><span class="ic">${ICON[{gym: 'gym', track: 'bolt', run: 'run', bike: 'bike'}[a.t] || 'load']}</span><span><b>${esc(MAN_ACT.find(x => x[0] === a.t)?.[1] || a.t)}</b><span class="meta">${fx(a.min)} min · RPE ${a.rpe}${a.km ? ' · ' + fx(a.km, 1) + ' km' : ''} · ${a.auto ? 'd\'après ton planning' : 'ajoutée à la main'}</span></span><button type="button" class="chip" data-eactdel="${i}">Retirer</button></div>`).join('')}</div>` : ''}
+  return `${L.length ? `<div class="list">${L.map((a, i) => `<div class="sess"><span class="ic">${ICON[{gym: 'gym', track: 'bolt', run: 'run', bike: 'bike'}[a.t] || 'load']}</span><span><b>${esc(MAN_ACT.find(x => x[0] === a.t)?.[1] || a.t)}</b><span class="meta">${clsMine(a) ? '2 h · circuit, renfo, stretching' : `${fx(a.min)} min · RPE ${a.rpe}`}${a.km ? ' · ' + fx(a.km, 1) + ' km' : ''} · ${a.auto ? 'd\'après ton planning' : 'ajoutée à la main'}</span></span><button type="button" class="chip" data-eactdel="${i}">Retirer</button></div>`).join('')}</div>` : ''}
     ${f ? `<div class="list" style="margin-top:8px"><div class="row col"><div class="chips2b">${MAN_ACT.map(([v, l]) => `<button type="button" class="chip" data-eactt="${v}" aria-pressed="${f.t === v}">${l}</button>`).join('')}</div></div>
       <div class="row col"><div class="row" style="padding:0;min-height:0;background:none"><label for="ea-min">Durée<span class="hint">2 h, 1 h 30, 45…</span></label><input id="ea-min" class="mini-in" inputmode="text" data-dur="1" style="width:96px" placeholder="1 h 30" value="${parseDur(f.min) ? durTxt(parseDur(f.min)) : ''}"></div>${durChips('ea-min')}</div>
       <div class="row col"><label for="ea-rpe">Effort ressenti (RPE)</label><div class="rangeline"><input type="range" id="ea-rpe" min="1" max="10" value="${f.rpe || 6}" oninput="this.nextElementSibling.value=this.value"><output>${f.rpe || 6}</output></div></div>
@@ -5723,7 +5742,6 @@ document.addEventListener('click', e => {
   const at = q => e.target.closest(q); let b;
   const actBtn = () => { const c = $('#e-actbtn'); if (c) c.textContent = draft._act ? 'Annuler' : '+ Ajouter'; };
   if (at('[data-eact]') || at('[data-eactno]')) { draft._act = draft._act && !at('[data-eactopen]') ? null : {t: 'gym', rpe: 6}; $('#e-acts').innerHTML = noteActs(); actBtn(); return; }
-  if (at('[data-eprecise]')) { draft._precise = true; $('#e-pains').innerHTML = painSection(); return; }
   if ((b = at('[data-eactt]'))) { draft._act.t = b.dataset.eactt; draft._act.min = parseDur($('#ea-min').value) || ''; draft._act.km = $('#ea-km').value; draft._act.rpe = +$('#ea-rpe').value; $('#e-acts').innerHTML = noteActs(); return; }
   if ((b = at('[data-eactdel]'))) { if (draft.acts?.[+b.dataset.eactdel]?.t === 'class') draft.noClass = true; draft.acts = (draft.acts || []).filter((_, i) => i !== +b.dataset.eactdel); $('#e-acts').innerHTML = noteActs(); return; }
   if (at('[data-eactok]')) {
@@ -6044,6 +6062,7 @@ function noteCollect() {
   if (draft.sick) { if (draft.sick.length) doc.sick = [...draft.sick]; else delete doc.sick; } if (draft.eve) doc.eve = {...draft.eve};
   doc.pains = {...draft.pains}; doc.painTypes = {...draft.painTypes}; delete doc.pain;
   const pa = Object.fromEntries(Object.entries(draft.painAt || {}).filter(([l, t]) => t && l in doc.pains)); if (Object.keys(pa).length) doc.painAt = pa; else delete doc.painAt;
+  const pg = Object.fromEntries(Object.entries(draft.painLog || {}).filter(([l, t]) => t.length > 1 && l in doc.pains)); if (Object.keys(pg).length) doc.painLog = pg; else delete doc.painLog;
   const acts = (draft.acts || []).map(a => ({...a})); if (acts.length) doc.acts = acts; else delete doc.acts;
   if (draft.noClass) doc.noClass = true;
   for (const f of ['gymRpe', 'gymMin', 'trackRpe', 'trackMin', 'sprintM']) { if (draft[f] != null && draft[f] !== '') doc[f] = +draft[f]; }
@@ -6124,7 +6143,7 @@ document.addEventListener('input', e => { const t = e.target; if (S.sheet?.kind 
   const tt = $('#e-scr-tot'); if (tt) tt.textContent = a != null || b != null ? durTxt(Math.round((a || 0) + (b || 0))) : '–';
   const h = document.querySelector(`[data-escrh="${d}"]`); if (h) h.classList.toggle('dt', draft.scrEd[d] != null || !scrAuto(k, d)); if (h) h.textContent = draft.scrEd[d] != null ? 'corrigé par toi · efface pour revenir à la mesure' : scrAuto(k, d) ? 'mesuré tout seul' : 'pas de mesure : écris-le';
   noteAutosave(); return; }
-  if (S.sheet?.kind === 'note' && t.id === 'e-screen') { const m = parseDur(t.value); draft.screen = t.value.trim() ? m : null; noteAutosave(); return; } if (S.sheet?.kind === 'note' && t.dataset?.painat) { draft.painAt = {...(draft.painAt || {}), [t.dataset.painat]: t.value}; noteAutosave(); } });
+  if (S.sheet?.kind === 'note' && t.id === 'e-screen') { const m = parseDur(t.value); draft.screen = t.value.trim() ? m : null; noteAutosave(); return; } if (S.sheet?.kind === 'note' && t.dataset?.painat) { const l = t.dataset.painat; draft.painAt = {...(draft.painAt || {}), [l]: t.value}; if (draft.painLog?.[l]?.length && t.value) draft.painLog[l].at(-1)[0] = t.value; noteAutosave(); } });
 document.addEventListener('input', e => { const t = e.target; if (S.sheet?.kind !== 'note') return; if (t.dataset?.esf) { const v = t.value.replace(',', '.'); draft[t.dataset.esf] = v === '' ? null : t.dataset.dur ? parseDur(t.value) : +v; } });
 document.addEventListener('change', e => { const t = e.target; if (!t.dataset?.dur) return; const m = parseDur(t.value); if (m) t.value = durTxt(m); });
 // One-touch durations under a duration field.
@@ -6390,14 +6409,17 @@ document.addEventListener('click', e => {
       const cx = 100 + (view === 'front' ? sx : -sx) * r[2], d = ((pt.x - cx) / (r[4] + 4)) ** 2 + ((pt.y - r[3]) / (r[5] + 4)) ** 2;
       if (!best || d < best.d) best = {d, key: r[0] + side};
     }
-    if (best) { draft._region = best.key; draft._precise = false; if (PREFS.haptic) navigator.vibrate?.(6); $('#e-pains').innerHTML = painSection(); }
+    if (best) { draft._region = best.key; draft._st = null; if (PREFS.haptic) navigator.vibrate?.(6); $('#e-pains').innerHTML = painSection(); painSee(); }
     return;
   }
-  const rg = e.target.closest('[data-region]'); if (rg) { draft._region = draft._region === rg.dataset.region ? null : rg.dataset.region; $('#e-pains').innerHTML = painSection(); }
-  const ps = e.target.closest('[data-painset]'); if (ps) { const i = ps.dataset.painset.lastIndexOf('|'); const pl = ps.dataset.painset.slice(0, i); draft.pains[pl] = +ps.dataset.painset.slice(i + 1); if (!draft.painAt?.[pl]) draft.painAt = {...(draft.painAt || {}), [pl]: new Date().toTimeString().slice(0, 5)}; $('#e-pains').innerHTML = painSection(); }
-  const st = e.target.closest('[data-struct]') || e.target.closest('[data-spot]');
-  if (st) { const l = st.dataset.struct || st.dataset.spot; if (l in draft.pains) { delete draft.pains[l]; delete draft.painTypes[l]; } else { draft.pains[l] = 1; draft.painTypes[l] = st.dataset.stype || 'muscle'; if (!draft.painAt?.[l]) draft.painAt = {...(draft.painAt || {}), [l]: new Date().toTimeString().slice(0, 5)}; } $('#e-pains').innerHTML = painSection(); }
-  const bv = e.target.closest('[data-bview]'); if (bv) { draft._view = bv.dataset.bview; draft._region = null; $('#e-pains').innerHTML = painSection(); }
+  const pn = f => { f(); $('#e-pains').innerHTML = painSection(); };
+  const ps = e.target.closest('[data-painset]'); if (ps) { const x = ps.dataset.painset.lastIndexOf('|'), l = ps.dataset.painset.slice(0, x), [id, sd = ''] = (draft._region || '').split(/(?= [DG]$)/), r = id && regionAt(draft._view || 'front', id), z = r ? r[1] + sd : ''; if (PREFS.haptic) navigator.vibrate?.(6);
+    // Il précise le muscle d'une zone déjà notée : la note suit, elle ne se dédouble pas.
+    pn(() => { painPut(l, +ps.dataset.painset.slice(x + 1), ps.dataset.stype, z && z !== l && z in draft.pains ? z : l); draft._region = draft._st = null; draft._addp = false; }); }
+  const st = e.target.closest('[data-struct]'); if (st) pn(() => { draft._st = st.dataset.struct; });
+  const sp = e.target.closest('[data-spot]'); if (sp) pn(() => painOut(sp.dataset.spot));
+  const ad = e.target.closest('[data-painadd]'); if (ad) pn(() => { draft._addp = !!ad.dataset.painadd; draft._region = draft._st = null; });
+  const bv = e.target.closest('[data-bview]'); if (bv) { draft._view = bv.dataset.bview; draft._region = draft._st = null; $('#e-pains').innerHTML = painSection(); }
   const hd = e.target.closest('[data-hd]');
   if (hd) { hd.setAttribute('aria-pressed', hd.getAttribute('aria-pressed') !== 'true'); }
 });
@@ -7344,7 +7366,7 @@ function musEvents(from, end, src = S.msrc || 'all') {
     }
     for (const a of manActs(k)) {
       if (a.t === 'gym' || a.t === 'track') continue;
-      const L = (a.rpe || 5) * (a.min || 0) / 8, c = actCoef(MAN_MUS[a.t] || a.t); const m = {}; for (const x in c) m[x] = L * c[x]; out.push({date: k, m});
+      const L = manLoad(a) / 2, c = actCoef(MAN_MUS[a.t] || a.t); const m = {}; for (const x in c) m[x] = L * c[x]; out.push({date: k, m});
     }
   }
   return out;
@@ -8346,7 +8368,12 @@ document.addEventListener('click', async e => {
 });
 
 // The pain, the session it touches, and for each exercise that loads the zone the first adaptation, written out.
-const painTxt = l => l.replace(/[()]/g, '').replace(/ G$/, ' gauche').replace(/ D$/, ' droite').toLowerCase();
+const PAIN_F = /^(poitrine|tête|hanche|aine|cuisse|jambe|cheville|épaule|rotule|fibula(?!ire)|ulna|patte|bandelette|clavicule|malléole|bourse|omoplate|côtes|facettes?|vertèbre)|(claviculaire|humérale|fémorale|sacro-iliaque|talienne)$|(muscles|élévateur) de la /i;
+function painTxt(l) {   // « Hanche (avant) D » → « hanche avant droite » ; « Mollet D » → « mollet droit » ; « Bas du dos G » → « bas du dos, à gauche »
+  const s = / ([DG])$/.exec(l)?.[1], z = l.replace(/ [DG]$/, ''); if (S.lang === 'en' && window.tnrTr) return (s ? (s === 'G' ? 'left ' : 'right ') : '') + tnrTr(z).toLowerCase();
+  let t = z.replace(/[()]/g, ''); if (!/^[A-Z]{2}/.test(t)) t = t.charAt(0).toLowerCase() + t.slice(1); if (!s) return t; if (/ du dos$/.test(t)) return t + (s === 'G' ? ', à gauche' : ', à droite');
+  const w = t.split(' ')[0], pl = /(s|aux)$/.test(w) && !/^(bas|dessus|dessous|psoas|bras|avant-bras|biceps|triceps|humérus|radius|sartorius|rachis)$/.test(w) || / et /.test(t), f = PAIN_F.test(t); return `${t} ${s === 'G' ? 'gauche' : f ? 'droite' : 'droit'}${pl && !/de la /.test(t) ? 's' : ''}`;
+}
 function painCoach() {
   const P = painNow().sort((a, b) => b.v - a.v); if (!P.length) return null;
   const top = P[0], head = `Douleur notée : ${painTxt(top.l)}, ${top.v}/10.`;
@@ -11206,7 +11233,7 @@ function activeKcal(k, w, age, bmr) {
   t += acts.reduce((s, a) => s + (own.includes(a) ? 0 : actNet(a, w, age, bm)), 0);
   const bikeShown = acts.filter(a => /cycling|biking/.test(a.type)).reduce((s, a) => s + (a.min || 0), 0), trip = (G(k, 'bikeMin') || 0) - bikeShown;
   if (trip > 0) t += 5 * w * trip / 60;
-  for (const a of manActs(k)) if (!(a.t === 'gym' && repDid(k, 'gym')) && !(a.t === 'track' && repDid(k, 'track'))) t += Math.max(0, 1 + .6 * (a.rpe || 5)) * w / 60 * (a.min || 0);
+  for (const a of manActs(k)) if (!(a.t === 'gym' && repDid(k, 'gym')) && !(a.t === 'track' && repDid(k, 'track'))) t += manKcal(a) * w;
   return t;
 }
 // Le vrai besoin se lit sur la balance : ce qu'il mange, moins ce que son poids a pris ou perdu. P = [[jour, poids]], D = [[mangé, dépense calculée]].
@@ -11666,18 +11693,48 @@ function menuNeedCard(t) {
     ${mGauge('Calories', t.kcal, N.kcal, 'kcal', 'var(--one-c,var(--accent))')}${mGauge('Protéines', t.p, N.p, 'g', '#E0352B')}${mGauge('Glucides', t.c, N.c, 'g', '#2F7BF5')}${mGauge('Lipides', t.f, N.f, 'g', '#E8900A')}
     <p class="small muted" style="margin:8px 2px 0">Ton besoin moyen par jour sur ta semaine prévue (${N.on} jour${N.on > 1 ? 's' : ''} d'entraînement, ${7 - N.on} plus calme${N.on < 6 ? 's' : ''}) : ta dépense mesurée, ${g}, ${fx(protKg(TODAY), 1)} g de protéines par kilo. Le trait marque ton besoin.</p></div>`;
 }
+// Ce qui change d'une semaine à l'autre (29 décembre : « tout de suite voir quels sont les changements, en grammes ou au niveau de l'aliment »).
+// Le menu d'avant : le dernier menu de semaine différent, en remontant le calendrier depuis le jour touché ; jamais posé : celui d'aujourd'hui.
+function menuPrev(id, from) {
+  const D = Object.keys(S.fset.menuDated || {}).filter(k => S.fset.menuDated[k] === id).sort(), k0 = from || D.find(k => k >= TODAY) || D.at(-1), W = myMenus().filter(m => m.kind !== 'day'), i = W.findIndex(m => m.id === id);
+  const ok = k => { const m = menuOfDay(k), v = m?.id || ''; return v !== (id || '') && m?.kind !== 'day' && (m ? m.items : planItems())?.length ? v : null; };
+  if (k0) for (let j = 1; j <= 60; j++) { const v = ok(addDays(k0, -j)); if (v != null) return v; }
+  return ok(TODAY) ?? (i > 0 ? W[i - 1].id : id && planItems().length ? '' : null);
+}
+// Aliment par aliment, repas par repas : le même (en plus ou en moins), passé à un autre repas, remplacé (même rôle dans le repas), nouveau, ou retiré.
+function menuDiff(A, B) {
+  const same = (a, b) => (a.food && a.food === b.food) || a.n === b.n || shopSame(a.n, b.n), used = new Set(), take = f => { const o = A.find(a => !used.has(a) && f(a)); if (o) used.add(o); return o; };
+  const R = B.map(x => ({x, o: take(a => a.meal === x.meal && same(a, x))}));
+  for (const r of R) if (!r.o && (r.o = take(a => same(a, r.x)))) r.mov = true;
+  for (const r of R) if (!r.o && (r.o = take(a => a.meal === r.x.meal && mainMacro(a) === mainMacro(r.x)))) r.rep = true;
+  return {R, gone: A.filter(a => !used.has(a)), n: R.filter(r => !r.o || r.mov || r.rep || Math.round(r.o.g) !== Math.round(r.x.g)).length + A.length - used.size};
+}
+function menuRows(L, D, ml) {
+  const g = v => fx(Math.round(v)) + ' g', low = m => (mealLab(m) || '').toLowerCase(), row = (c, a, b, s) => `<div class="row md${c}"><span class="l">${a}${s ? `<span class="hint dt">${s}</span>` : ''}</span><b class="num">${b}</b></div>`;
+  if (!D) return L.filter(x => x.meal === ml).map(x => row('', esc(x.n), g(x.g))).join('');
+  return D.R.filter(r => r.x.meal === ml).map(({x, o, mov, rep}) => { const d = o ? Math.round(x.g) - Math.round(o.g) : 0, c = d > 0 ? ' mup' : d < 0 ? ' mdn' : '', n = d ? `<s>${fx(Math.round(o.g))}</s> → ${g(x.g)}` : g(x.g);
+      return !o ? row(' mnew', esc(x.n), g(x.g), 'nouveau') : rep ? row(' mnew', esc(x.n), g(x.g), `à la place de ${esc(o.n)}, ${g(o.g)}`) : mov ? row(' mnew' + c, esc(x.n), n, `avant : ${esc(low(o.meal))}`) : row(c, esc(x.n), n); }).join('')
+    + D.R.filter(r => r.mov && r.o.meal === ml).map(r => row(' mout', `<s>${esc(r.o.n)}</s>`, `au ${esc(low(r.x.meal))}`)).join('') + D.gone.filter(o => o.meal === ml).map(o => row(' mout', `<s>${esc(o.n)}</s>`, 'retiré', g(o.g))).join('');
+}
+function menuCmp(id, ref, L, D) {   // en haut de la page : comparé à quel menu, et ce que ça change en tout
+  const O = [...(planItems().length ? [['', 'Menu de base']] : []), ...myMenus().filter(m => m.kind !== 'day').map(m => [m.id, m.name.split(' · ')[0]])].filter(([v]) => v !== (id || '')), a = menuTot(ref ? menuById(ref)?.items || [] : planItems()), b = menuTot(L);
+  const T = [['kcal', 'kcal', ''], ['p', 'protéines', ' g'], ['c', 'glucides', ' g'], ['f', 'lipides', ' g']].map(([q, n, u]) => { const d = Math.round(b[q]) - Math.round(a[q]); return `<div><b>${fx(b[q])}${u}</b><span>${n}</span><em class="${d > 0 ? 'mup' : d < 0 ? 'mdn' : ''}">${d ? (d > 0 ? '+ ' : '− ') + fx(Math.abs(d)) : '='}</em></div>`; }).join('');
+  return `<div class="card mdcard" style="margin-top:14px"><label class="mdsel"><span>${D.n ? `${D.n} changement${D.n > 1 ? 's' : ''} depuis` : 'Aucun changement depuis'}</span><select data-mcmp aria-label="Comparer à un autre menu">${O.map(([v, n]) => `<option value="${esc(v)}"${v === ref ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></label><div class="stats mac">${T}</div></div>`;
+}
+document.addEventListener('change', e => { const t = e.target; if (!t.matches?.('[data-mcmp]')) return; const p = P.stack.at(-1); if (p) { p.cmp = t.value; paneRender(); } });
 function menuView(id, from) {
-  openPane({title: menuById(id)?.name || 'Menu de base', render: () => {
-    const m = id ? menuById(id) : null, L = m ? m.items || [] : planItems(), t = menuTot(L);
+  const pane = {title: menuById(id)?.name || 'Menu de base', cmp: menuPrev(id, from), render: () => {
+    const m = id ? menuById(id) : null, L = m ? m.items || [] : planItems(), t = menuTot(L), ref = pane.cmp, D = ref == null ? null : menuDiff(ref ? menuById(ref)?.items || [] : planItems(), L);
     if (id && !m) return '<p class="small muted" style="margin-top:16px">Ce bloc a été supprimé.</p>';
     const wk = m ? Object.keys(S.fset.menuWeek || {}).filter(k => S.fset.menuWeek[k] === id && addDays(k, 6) >= TODAY).map(k => 'S' + seasonWeek(k)) : [], dy = m ? Object.keys(S.fset.menuDated || {}).filter(k => S.fset.menuDated[k] === id && k >= TODAY).map(k => fmtShort(k)) : [];
-    return `${menuNeedCard(t)}<div class="card" style="margin-top:14px"><div class="stats mac"><div><b>${fx(t.kcal)}</b><span>kcal</span></div><div><b>${fx(t.p)} g</b><span>protéines</span></div><div><b>${fx(t.c)} g</b><span>glucides</span></div><div><b>${fx(t.f)} g</b><span>lipides</span></div></div>
-        <p class="small muted" style="margin:8px 0 0">${m ? (m.kind === 'day' ? 'Bloc jour' : 'Bloc semaine') : 'Les jours sans bloc'}${wk.length ? ' · calé ' + wk.join(', ') : ''}${dy.length ? ' · calé le ' + esc(dy.join(', ')) : ''}</p></div>
-      ${MEALS.map(([ml]) => { const lab = mealLab(ml), its = L.filter(x => x.meal === ml); if (!its.length) return ''; const s = menuTot(its); return `<div class="sec-label">${lab} <small>${fx(s.kcal)} kcal · P ${fx(s.p)} · G ${fx(s.c)}</small></div><div class="list">${its.map(x => `<div class="row"><span class="l">${esc(x.n)}</span><b class="num">${fx(x.g)} g</b></div>`).join('')}</div>`; }).join('')}
+    return `${D ? menuCmp(id, ref, L, D) : ''}
+      ${MEALS.map(([ml]) => { const its = L.filter(x => x.meal === ml), h = menuRows(L, D, ml); if (!h) return ''; const s = menuTot(its); return `<div class="sec-label">${mealLab(ml)} <small>${fx(s.kcal)} kcal · P ${fx(s.p)} · G ${fx(s.c)}</small></div><div class="list">${h}</div>`; }).join('')}
+      ${menuNeedCard(t)}<div class="card" style="margin-top:14px"><p class="small muted" style="margin:0">${m ? (m.kind === 'day' ? 'Bloc jour' : 'Bloc semaine') : 'Les jours sans bloc'}${wk.length ? ' · calé ' + wk.join(', ') : ''}${dy.length ? ' · calé le ' + esc(dy.join(', ')) : ''}</p></div>
       <div class="btnrow" style="margin-top:14px"><button class="btn ghost" data-medit="${id || ''}">Modifier</button><button class="btn ghost" data-mdup="${id || ''}">Dupliquer</button>${m ? `<button class="btn" data-mplace="${id}">Caler</button>` : ''}</div>
       <p class="small muted" style="margin:6px 2px 0">Dupliquer crée le menu suivant avec les mêmes aliments : tu changes seulement ce qui bouge.</p>
       ${from && from >= TODAY ? `<button class="btn ghost" style="margin-top:10px;width:100%" data-mx="${from}">Retirer du ${esc(fmtShort(from))}</button>` : ''}
-      ${m ? `<button class="btn ghost" style="margin-top:10px;width:100%;color:var(--bad);background:color-mix(in srgb,var(--bad) 10%,transparent)" data-mdelm="${id}">Supprimer ce bloc</button>` : ''}`; }});
+      ${m ? `<button class="btn ghost" style="margin-top:10px;width:100%;color:var(--bad);background:color-mix(in srgb,var(--bad) 10%,transparent)" data-mdelm="${id}">Supprimer ce bloc</button>` : ''}`; }};
+  openPane(pane);
 }
 function menuOpen(id) { MEDIT = id || null; openPane({title: id ? (menuById(id)?.name || 'Menu') : 'Menu de base', onClose: () => { MEDIT = null; renderMod(true); }, render: menuEditor}); }
 // Choosing by touch: a week takes week blocks; a day takes any block, or goes back to its week.

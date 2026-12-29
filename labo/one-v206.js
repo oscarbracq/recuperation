@@ -1,14 +1,8 @@
 /* ================= v206 : Ton cap et bilan mental retirés de l'Accueil pour de bon, gourdes au toucher, verres des compléments ================= */
 
 // 1) Les deux carrés de l'Accueil (bilan mental, Ton cap « J-92 ») sont retirés de la page, pas seulement cachés.
-//    Le bilan mental du mois s'ouvre depuis le questionnaire (carré « Santé mentale » en haut à gauche).
+//    Le bilan mental du mois s'ouvre depuis la page du « + ».
 document.querySelectorAll('.one-hmen, .one-hcap').forEach(b => b.remove());
-
-// 2) Pastille du carré « Santé mentale » : seulement si le bilan du mois n'est pas fait, et seulement quand les réglages
-//    sont chargés (avant, rien ne disait « pas fait » à tort). Recalculée à chaque ouverture du questionnaire.
-const shMen206 = () => { const b = document.querySelector('[data-sh-mental]'); if (!b) return;
-  b.classList.toggle('due', !!S.app?.updatedAt && typeof mnDone === 'function' && !mnDone()); };
-const openSheet206 = openSheet; openSheet = function () { const r = openSheet206.apply(this, arguments); shMen206(); return r; };
 
 // 3) L'eau du questionnaire : on touche, on ne glisse plus (glisser gênait le défilement de la page).
 //    Gourdes 1 et 2 (1 L) : remplies d'office ; un appui = vide, puis moitié, puis pleine.

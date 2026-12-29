@@ -49,7 +49,7 @@ function efDay(k) {
   // La version choisie (complète, allégée, flash) raccourcit la séance d'aujourd'hui.
   for (const kd of due) { let f = 1; if (k === TODAY) try { const q = planForK(k, kd); if (q) f = clamp(estMin(sessVer(q, verOf(kd))) / estMin(q), .2, 1); } catch (e) { console.error(e); } L += efUse(kd) * f; }
   let d = k; while (d >= TODAY) d = addDays(d, -7);
-  const c = clsDue(k); L += Math.max(c ? c.rpe * c.min / 4 : 0, efMid([0, 7, 14, 21].map(i => efOth(addDays(d, -i)))) - efOth(k));
+  const c = clsDue(k); L += Math.max(c ? manLoad(c) : 0, efMid([0, 7, 14, 21].map(i => efOth(addDays(d, -i)))) - efOth(k));
   return {v: toEffort(now + L), done, left: L > 1};
 }
 // Ce qui revient d'habitude ce jour de la semaine, hors séances : « Cours collectif, 2 h ».
