@@ -23,8 +23,8 @@ function btCost(r) { const q = 1 - Math.exp(-(r.gq || 0)); return {n: 50 * ((r.n
 function btRace(k, race) {
   const p = crsPlan(k), L = (S.app?.cap?.chronos || []).filter(x => x.d === k && x.crs), H = p ? p.H : 900, end = (p ? p.end : H) + 10, n = Math.max(1, L.length || (p && p.end > p.H ? 2 : 1)), d0 = +new Date(k + 'T00:00:00'), t = d0 + end * 6e4;
   const did = k < TODAY ? L.length > 0 || !!trackAct(k) || !!M(k, 'trackRpe') : k === TODAY && t <= Date.now(); if (k < TODAY && !did) return null;
-  const r = en3Ses({id: 'crs' + k + race.ev + n, min: 75 + end - H, items: [{ex: 'warmup', min: 25}, {ex: 'accel', seq: [40], sets: 3, pct: 90, rest: 180}, {ex: 'blocks', seq: [20], sets: 2, pct: 100, rest: 240}, {ex: 'blocks', seq: [+(String(race.ev).match(/\d+/) || [60])[0]], sets: n, pct: 100, rest: 1800}]}, 'track', k);
-  return r && {k, n: 'Course · ' + race.ev, r, kd: 'track', a: d0 + (H - 65) * 6e4, t: Math.min(t, did ? Date.now() : t), did};
+  const r = en3Ses({id: 'crs' + k + race.ev + n, min: 70 + end - H, items: [{ex: 'warmup', min: 25}, {ex: 'accel', seq: [40], sets: 3, pct: 90, rest: 180}, {ex: 'blocks', seq: [20], sets: 2, pct: 100, rest: 240}, {ex: 'blocks', seq: [+(String(race.ev).match(/\d+/) || [60])[0]], sets: n, pct: 100, rest: 1800}]}, 'track', k);
+  return r && {k, n: 'Course · ' + race.ev, r, kd: 'track', a: d0 + (H - 60) * 6e4, t: Math.min(t, did ? Date.now() : t), did};
 }
 // Le reste d'une journée à venir (cours à donner, vélo) : ce que ces jours de la semaine demandent d'habitude, moins ce qui est déjà fait.
 function btUsual(k, done) {

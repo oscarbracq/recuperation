@@ -375,6 +375,10 @@ function hxSrc() {
 // Le nombre de lignes de la dernière version (en haut de la liste).
 const XNEWS_N = 4;
 const XNEWS = [
+  ['Préparer ma course, en clair', 'Touche une ligne : elle t\'explique quoi faire.', 'data-xo="prp"'],
+  ['Mon rituel', '1 min 30 pour faire redescendre le stress.', 'data-qh="rit"'],
+  ['Ta liste de courses d\'avant-course', 'Tout pour la veille et le jour J.', 'data-xo="prp"'],
+  ['Ton échauffement : 45 min', 'En séance comme en compétition.', ''],
   ['Batteries plus simples', 'Ce que tu as, et ce que ta journée demande, sur la même batterie.', 'data-bq="n|auj"'],
   ['Ce qui change dans ton menu', 'Grammes et aliments en couleur, face au menu d\'avant.', ''],
   ['Une autre douleur, à toute heure', 'Ou celle du matin qui a monté.', 'data-qh="douleur"'],

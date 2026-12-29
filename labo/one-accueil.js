@@ -227,7 +227,8 @@ function wkCard() {
 // Où mène une ligne : sa séance, l'exercice, la courbe…
 function bsGo(g) {
   if (g.startsWith('cmenu:')) { cmPane(g.slice(6)); return; }
-  if (g.startsWith('prp:')) { prpPane(g.slice(4)); return; }
+  if (g.startsWith('prp:')) { prpPane(...g.slice(4).split('|')); return; }
+  if (g === 'rit') { ritPane(); return; }
   const i = g.indexOf(':'), w = i < 0 ? g : g.slice(0, i), a = i < 0 ? '' : g.slice(i + 1);
   if (w === 'plan') { const s = document.createElement('button'); s.dataset.tplanv = a; s.hidden = true; document.body.append(s); s.click(); s.remove(); }
   else if (w === 'ex') exView(a); else if (w === 'rq') rqPane(a); else if (w === 'vid') TV.open(a); else if (w === 'crs') crsPane(a);
