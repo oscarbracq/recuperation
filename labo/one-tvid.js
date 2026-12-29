@@ -218,6 +218,8 @@ textarea.field{min-height:110px;resize:vertical;line-height:1.45}
 .cbox canvas{display:block;width:100%}
 .cbox.over{max-width:440px;margin-inline:auto}
 .cpg{position:absolute;left:12px;right:12px;bottom:10px;height:4px;border-radius:2px;background:rgba(255,255,255,.2);overflow:hidden}.cpg i{display:block;height:100%;width:0;background:#fff}
+.cpk{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.cpk button{display:block;padding:0 0 10px;border:0;border-radius:16px;overflow:hidden;background:var(--card);color:inherit;font:inherit;text-align:left;cursor:pointer}.cpk i{display:block;aspect-ratio:16/10;margin:0 0 8px;background:#111 center/cover no-repeat}.cpk b,.cpk small{display:block;padding:0 12px;font-size:14.5px}.cpk small{margin-top:2px;font-size:13px;opacity:.7}
+.cwho{display:flex;align-items:center;gap:14px;margin:0 0 12px}.cwho span{flex:1;min-width:0;display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:7px;align-items:center;font-size:14.5px}.cwho i{width:10px;height:10px;border-radius:50%}.cwho small{grid-column:2;font-size:13px;opacity:.7}
 .cshs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:0 0 12px}
 .csh{display:flex;align-items:center;justify-content:center;gap:6px;font-size:14.5px;font-weight:650;min-height:42px}
 .csh>i{width:9px;height:9px;border-radius:5px;flex:none}
@@ -246,7 +248,7 @@ function vdb() { return VDB.db ||= vdbOpen(VESSAI ? 'tnr2-essai-videos' : 'tnr-v
 function vdbReal() { return VDB.real ||= vdbOpen('tnr-videos'); }
 async function vdbPut(id, val) { const d = await vdb(); return new Promise((ok, ko) => { const t = d.transaction('v', 'readwrite'); t.objectStore('v').put(val, id); t.oncomplete = ok; t.onerror = () => ko(t.error); }); }
 const vdbRead = (d, id) => new Promise(ok => { const r = d.transaction('v').objectStore('v').get(id); r.onsuccess = () => ok(r.result || null); r.onerror = () => ok(null); });
-async function vdbGet(id) { const m = await vdbRead(await vdb(), id); if (m || !VESSAI) return m; try { return await vdbRead(await vdbReal(), id); } catch (e) { return null; } }
+async function vdbGet(id) { const m = await vdbRead(await vdb(), id); if (m || !VESSAI) { const s = !m && !/^\w:/.test(id) && vids().find(v => v.id === id)?.src; return s ? vdbGet(s) : m; } try { return await vdbRead(await vdbReal(), id); } catch (e) { return null; } }
 async function vdbDel(id) { const d = await vdb(); return new Promise(ok => { const t = d.transaction('v', 'readwrite'); t.objectStore('v').delete(id); t.oncomplete = ok; t.onerror = ok; }); }
 // v241 : l'heure exacte de chaque image, écrite dans le fichier. Un téléphone ne filme pas à intervalles réguliers (de 13 à 34 ms entre deux images à « 60 par seconde ») :
 // sans elle, un contact ou une vitesse se trompe d'une image. X : {ts, mts, st, ct, el} = les tables du fichier ; rend les heures en secondes, ou null.
@@ -319,15 +321,63 @@ function anSeek(el, t) { return new Promise(ok => { let done = false; const fin 
 const bx0 = v => !!v.box;
 const anBox = p => { let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, n = 0; for (const q of p) if (q[2] > .3) { n++; x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); }
   return n < 6 ? null : {cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, h: y1 - y0, w: x1 - x0, foot: y1, n}; };
-function anaPick(C, W, H, seedBox, course) {
-  const B = C.map(L => L.map(p => ({p, b: anBox(p)})).filter(x => x.b)), n = B.length, out = Array(n).fill(null);
+/* v252 : reconnaître SA tenue. Pour chaque corps vu, la couleur du haut, du short, des jambes, des chaussures et de la tête, chacune prise sur le bonhomme
+   (la valeur du milieu de quelques points). La lumière compte moins que la teinte : un nuage ne change pas un t-shirt rouge en bleu. */
+const SIGW = [3, 2, 1.2, 1, .8];
+let SIGC = null;
+function anaSig(src, p, k = 1, ox = 0, oy = 0) {
+  const b = anBox(p); if (!b || b.h < 24) return null; SIGC ||= (() => { const c = document.createElement('canvas'); c.width = 48; c.height = 96; return c.getContext('2d', {willReadFrequently: true}); })();
+  const m = .08 * b.h, x0 = b.cx - b.w / 2 - m, y0 = b.cy - b.h / 2 - m, w = b.w + 2 * m, h = b.h + 2 * m; let I; try { SIGC.fillStyle = '#000'; SIGC.fillRect(0, 0, 48, 96); SIGC.drawImage(src, (x0 - ox) * k, (y0 - oy) * k, w * k, h * k, 0, 0, 48, 96); I = SIGC.getImageData(0, 0, 48, 96).data; } catch (e) { return null; }
+  const mix = (i, j, u) => [p[i][0] + (p[j][0] - p[i][0]) * u, p[i][1] + (p[j][1] - p[i][1]) * u, Math.min(p[i][2], p[j][2])], md = L => { L.sort((a, c) => a - c); return L[L.length >> 1]; };
+  const read = Q => { const R = [[], [], []]; for (const q of Q) { if (q[2] < .4) continue; const x = Math.floor((q[0] - x0) / w * 48), y = Math.floor((q[1] - y0) / h * 96); if (x < 0 || y < 0 || x > 47 || y > 95) continue; const o = (y * 48 + x) * 4, r = I[o], g = I[o + 1], z = I[o + 2]; R[0].push((r + g + z) / 3); R[1].push(r - g); R[2].push((r + g) / 2 - z); } return R[0].length < 2 ? null : R.map(L => Math.round(md(L))); };
+  const sh = mix(11, 12, .5), hp = mix(23, 24, .5), T = []; for (const u of [.15, .35, .55, .75]) for (const i of [11, 12]) { const j = i + 12, c = mix(i, j, u), o = [sh[0] + (hp[0] - sh[0]) * u, sh[1] + (hp[1] - sh[1]) * u]; T.push([c[0] + (o[0] - c[0]) * .5, c[1] + (o[1] - c[1]) * .5, c[2]]); }
+  return [read(T), read([.1, .22, .35].flatMap(u => [mix(23, 25, u), mix(24, 26, u)])), read([.3, .5, .7].flatMap(u => [mix(25, 27, u), mix(26, 28, u)])), read([.3, .7].flatMap(u => [mix(29, 31, u), mix(30, 32, u)])), read([[...p[7]], [...p[8]], [...p[0]]]),
+    // Puis chaque avant-bras et chaque jambe à part : pour voir si l'un d'eux est celui d'un autre.
+    ...[[13, 15], [14, 16], [25, 27], [26, 28]].map(([i, j]) => read([.35, .5, .65, .8].map(u => mix(i, j, u))))];
+}
+// L'écart entre deux tenues : 0 = la même, 1 = rien à voir. Rien de comparable : null.
+function sigD(a, b) {
+  if (!a || !b) return null; let s = 0, w = 0; SIGW.forEach((k, i) => { const p = a[i], q = b[i]; if (!p || !q) return; s += k * Math.min(1, Math.hypot(.45 * (p[0] - q[0]), 1.3 * (p[1] - q[1]), 1.1 * (p[2] - q[2])) / 85); w += k; }); return w >= 3 ? s / w : null;
+}
+function sigMid(L) { L = L.filter(Boolean); if (!L.length) return null; return SIGW.map((_, i) => { const P = L.map(s => s[i]).filter(Boolean); return P.length ? [0, 1, 2].map(j => anMed(P.map(p => p[j]))) : null; }); }
+// Quand quelqu'un passe devant lui, le bonhomme peut prendre la jambe ou le bras de l'autre : un segment d'un coup trop long, ou un pied qui saute plus vite
+// qu'un pied ne va (26 m/s). Ce membre ne compte plus ; à partir de trois, l'image entière est écartée. Seulement quand un autre corps le touche.
+function anaMix(F, B, slow, cross) {
+  const S = [[11, 13, 15], [12, 14, 16], [23, 25, 27], [24, 26, 28]], G = F.filter(f => f.p), top = (a, b) => { const L = G.map(f => anDist(f.p[a], f.p[b])).sort((x, y) => x - y); return L[Math.floor(L.length * .9)] || 1; };
+  if (G.length < 8) return; const M = S.map(s => [top(s[0], s[1]), top(s[1], s[2])]), leg = M[2][0] + M[2][1], BX = F.map(f => f.p ? anBox(f.p) : null), hit = (a, b) => a && b && Math.abs(a.cx - b.cx) < .55 * (a.w + b.w) && Math.abs(a.cy - b.cy) < .6 * (a.h + b.h);
+  // Les autres corps, image par image. Au moment du croisement, le modèle n'en voit souvent plus qu'un : on relie l'autre d'avant et l'autre d'après.
+  const O = B.map((L, i) => L.filter(x => x !== F[i].p0).map(anBox).filter(b => b && b.n > 12)), near = F.map((f, i) => { const m = BX[i]; if (!m) return false; if (cross?.(F[i].t) || O[i].some(b => hit(m, b))) return true;
+    for (let a = i - 1; a >= Math.max(0, i - 14); a--) for (const p of O[a]) for (let z = i + 1; z <= Math.min(F.length - 1, a + 20); z++) for (const q of O[z]) { if (q.h / p.h < .6 || q.h / p.h > 1.6) continue; const u = (i - a) / (z - a); if (hit(m, {cx: p.cx + (q.cx - p.cx) * u, cy: p.cy + (q.cy - p.cy) * u, w: (p.w + q.w) / 2, h: (p.h + q.h) / 2})) return true; }
+    return false; });
+  const own = k => { const L = F.map((f, i) => f.p && !near[i] ? f.g?.[5 + k] : null).filter(Boolean); return L.length > 3 ? [0, 1, 2].map(c => anMed(L.map(x => x[c]))) : null; }, C = [0, 1, 2, 3].map(own), cd = (p, q) => Math.hypot(.45 * (p[0] - q[0]), 1.3 * (p[1] - q[1]), 1.1 * (p[2] - q[2])) / 85;
+  let l = null; F.forEach((f, i) => { if (!f.p) return;
+    if (near[i]) { const p = f.p.map(q => q.slice()); const R = S.map((s, j) => { const len = (a, b) => anDist(p[a], p[b]), far = len(s[0], s[1]) > 1.3 * M[j][0] || len(s[1], s[2]) > 1.3 * M[j][1], c = C[j] && f.g?.[5 + j] ? cd(C[j], f.g[5 + j]) : .3;
+        const dt = l ? f.t - l.t : 9, hop = l && j > 1 && dt < .2 && l.p[s[2]][2] > .2 && anDist(p[s[2]], l.p[s[2]]) > Math.max(.2 * leg, 22 * dt / slow * leg / .85); return {ko: far || hop || c > .5, c}; });
+      // Une jambe est à quelqu'un d'autre : la deuxième ne compte que si sa couleur est bien la sienne.
+      if (R[2].ko && R[3].c > .25) R[3].ko = true; if (R[3].ko && R[2].c > .25) R[2].ko = true;
+      const bad = R.reduce((s, r, j) => s + (r.ko ? j > 1 ? 1.5 : 1 : 0), 0); R.forEach((r, j) => { const s = S[j]; if (r.ko) for (const q of j > 1 ? [s[1], s[2], s[2] + 2, s[2] + 4] : [s[1], s[2]]) p[q][2] = .1; });
+      f.p = bad >= 3 ? null : bad ? p : f.p; if (!f.p) f.w = null; f.x = 1; }
+    if (f.p) l = f; });
+}
+// Une vidéo au ralenti sans l'information dans le fichier : un coureur fait 3,5 à 5 pas par seconde. S'il en fait moins de 1,5, l'image est ralentie : on trouve de combien.
+function anaSlow(P) {
+  const F = P.F.filter(f => f.p); if (F.length < 8) return 1; const leg = anMed(F.map(f => Math.max(anDist(f.p[23], f.p[27]), anDist(f.p[24], f.p[28])))), hx = f => (f.p[23][0] + f.p[24][0]) / 2, dt = F.at(-1).t - F[0].t, dx = Math.abs(hx(F.at(-1)) - hx(F[0])) / leg; if (!(dt > 0) || dx < 2) return 1;
+  // Les pieds se croisent une fois par pas (l'écart, sans signe : une gauche et une droite échangées ne changent rien). Un creux ne compte qu'entre deux vrais écarts.
+  const s = F.map(f => Math.abs(f.p[27][0] - f.p[28][0]) / leg), X = []; let m = null, up = false; F.forEach((f, i) => { if (s[i] > .75) { if (m && up) X.push(m[1]); m = null; up = true; } else if (s[i] < .3 && (!m || s[i] < m[0])) m = [s[i], f.t]; });
+  const v = dx / dt, r = X.length > 1 ? (X.length - 1) / (X.at(-1) - X[0]) : 0;   // v : en longueurs de jambe par seconde (un sprint : 5 à 12)
+  if (r ? r > 2.9 && v > 3.4 : v > 4.6) return 1; const e = k => (r ? 1.2 * Math.abs(Math.log(r * k / 4.3)) : 0) + Math.abs(Math.log(v * k / 9)), k = [1, 2, 4, 8].sort((a, b) => e(a) - e(b))[0]; return k;
+}
+function anaPick(C, W, H, seedBox, course, SG, ref) {
+  const B = C.map((L, i) => L.map((p, j) => ({p, b: anBox(p), g: SG?.[i]?.[j] || null})).filter(x => x.b)), n = B.length, out = Array(n).fill(null);
   // v237 : à la course, l'athlète est celui qui traverse l'image, pas un coach ou un spectateur, même plus visible que lui.
   const mover = () => { const Tk = [];
     B.forEach((L, i) => { const free = new Set(L); for (const t of Tk) { const g = i - t.i; if (g > 10 || !free.size) continue; let p = null, pd = Math.max(.45 * t.l.h, 40) * (1 + (g - 1) * .5);
         for (const x of free) { const d = Math.hypot(x.b.cx - t.l.cx - t.vx * g, x.b.cy - t.l.cy), z = x.b.h / Math.max(1, t.l.h); if (d < pd && z > .5 && z < 2) { pd = d; p = x; } }
         if (p) { free.delete(p); t.vx = .5 * t.vx + .5 * (p.b.cx - t.l.cx) / g; t.l = p.b; t.i = i; t.L.push([i, p]); } }
       for (const x of free) Tk.push({i, l: x.b, vx: 0, L: [[i, x]]}); });
-    let best = null, bs = 1.2; for (const t of Tk) { if (t.L.length < 5) continue; const X = t.L.map(q => q[1].b.cx), h = anMed(t.L.map(q => q[1].b.h)), s = Math.abs(anMed(X.slice(-3)) - anMed(X.slice(0, 3))) / Math.max(1, h); if (s > bs) { bs = s; best = t; } }
+    // v252 : parmi ceux qui traversent, le plus près de la caméra (le plus grand, les pieds le plus bas), et celui qui porte sa tenue si on la connaît.
+    let best = null, bs = -9; for (const t of Tk) { if (t.L.length < 5) continue; const X = t.L.map(q => q[1].b.cx), h = anMed(t.L.map(q => q[1].b.h)), s = Math.abs(anMed(X.slice(-3)) - anMed(X.slice(0, 3))) / Math.max(1, h); if (s < 1.2) continue;
+      const d = ref ? sigD(ref, sigMid(t.L.map(q => q[1].g))) : null, z = 2 * h / H + .8 * anMed(t.L.map(q => q[1].b.foot)) / H + .4 * Math.min(1, s / 3) + .3 * Math.min(1, t.L.length / 20) - (d == null ? 0 : 3 * d); if (z > bs) { bs = z; best = t; } }
     // Les autres personnes vues en même temps que lui ne sont jamais reprises à sa place (avant son entrée ou après sa sortie du champ).
     if (best) { const on = new Set(best.L.map(q => q[0])); for (const t of Tk) if (t !== best && t.L.filter(q => on.has(q[0])).length >= 5) for (const [i, x] of t.L) B[i] = B[i].filter(z => z !== x); }
     return best; };
@@ -338,17 +388,20 @@ function anaPick(C, W, H, seedBox, course) {
   if (seedBox) { const ov = x => { const b = x.b; if (seedBox.px != null) return Math.max(0, 1 - Math.hypot((b.cx - seedBox.px) / Math.max(b.w, .4 * b.h), (b.cy - seedBox.py) / b.h)); const ix = Math.max(0, Math.min(b.cx + b.w / 2, seedBox.x1) - Math.max(b.cx - b.w / 2, seedBox.x0)), iy = Math.max(0, Math.min(b.cy + b.h / 2, seedBox.y1) - Math.max(b.cy - b.h / 2, seedBox.y0)); return ix * iy / Math.max(1, b.w * b.h); };
     for (let d = 0; d <= 20 && !seed; d++) for (const i of [seedBox.i - d, seedBox.i + d]) { if (i < 0 || i >= n || seed) continue; const c = B[i].map(x => [x, ov(x)]).filter(z => z[1] > .3).sort((a, b) => b[1] - a[1])[0]; if (c) { seed = c[0]; i0 = i; } } }
   if (!seed && course) { const t = mover(); if (t) { const q = t.L.reduce((a, x) => fg(x[1]) > fg(a[1]) ? x : a); i0 = q[0]; seed = q[1]; } }
-  if (!seed) { B.forEach((L, i) => L.forEach(x => { const s = fg(x); if (s > best) { best = s; i0 = i; } })); if (i0 < 0) return out; seed = B[i0].reduce((a, x) => fg(x) > fg(a) ? x : a); }
-  out[i0] = seed.p;
+  if (!seed) { B.forEach((L, i) => L.forEach(x => { const s = fg(x) - (ref ? 1.5 * (sigD(ref, x.g) ?? .3) : 0); if (s > best) { best = s; i0 = i; } })); if (i0 < 0) return out; seed = B[i0].reduce((a, x) => { const q = y => fg(y) - (ref ? 1.5 * (sigD(ref, y.g) ?? .3) : 0); return q(x) > q(a) ? x : a; }); }
+  out[i0] = seed.p; let me = [seed.g, ref].filter(Boolean), mid = sigMid(me); const gap0 = x => mid && x.g ? sigD(mid, x.g) : null;
   const run = dir => { let last = seed.b, vx = 0, vy = 0, gap = 0;
     for (let i = i0 + dir; i >= 0 && i < n; i += dir) {
+      // v252 : sorti du cadre (il touchait le bord en allant vers lui) : c'est fini, on ne prend personne d'autre à sa place.
+      if (course && gap) { const e = .02 * W, r = vx > 0 ? last.cx + last.w / 2 > W - e : vx < 0 && last.cx - last.w / 2 < e, x = last.cx + vx * (gap + 1); if (r && Math.abs(vx) > .004 * last.h || x < -.1 * W || x > 1.1 * W) break; }
       const px = last.cx + vx * (gap + 1), py = last.cy + vy * (gap + 1), lim = Math.max(.35 * last.h, 40) * (1 + gap * .5);
       let pick = null, pd = 1e9;
-      for (const x of B[i]) { const d = Math.hypot(x.b.cx - px, x.b.cy - py), sz = x.b.h / Math.max(1, last.h); if (d < lim && sz > .6 && sz < 1.6 && d < pd) { pd = d; pick = x; } }
+      for (const x of B[i]) { const d = Math.hypot(x.b.cx - px, x.b.cy - py), sz = x.b.h / Math.max(1, last.h); const c = course || B[i].length > 1 ? gap0(x) : null, q = d * (1 + 2.5 * (c ?? .15)); if (d < lim && sz > .6 && sz < 1.6 && q < pd && !(course && c > .5 && B[i].length > 1)) { pd = q; pick = x; } }
       // Personne perdue longtemps (sortie puis retour dans le champ) : on la reprend si c'est de nouveau la plus au premier plan.
-      if (!pick && gap > 8 && B[i].length) { const c = B[i].reduce((a, x) => fg(x) > fg(a) ? x : a); if (c.b.h > .7 * seed.b.h) pick = c; }
+      if (course) { if (!pick && gap > 2 && gap < 45) for (const x of B[i]) { const c = gap0(x), z = x.b.h / Math.max(1, last.h); if (c != null && c < .22 && z > .75 && z < 1.35 && Math.abs(x.b.cx - px) < 1.2 * last.h + .5 * Math.abs(vx) * gap && (!pick || c < gap0(pick))) pick = x; } }
+      else if (!pick && gap > 8 && B[i].length) { const c = B[i].reduce((a, x) => fg(x) > fg(a) ? x : a); if (c.b.h > .7 * seed.b.h) pick = c; }
       if (pick) { if (!gap) { vx = .6 * vx + .4 * (pick.b.cx - last.cx); vy = .6 * vy + .4 * (pick.b.cy - last.cy); } else { vx = (pick.b.cx - last.cx) / (gap + 1); vy = 0; }
-        last = pick.b; gap = 0; out[i] = pick.p; } else gap++; } };
+        last = pick.b; gap = 0; out[i] = pick.p; if (pick.g && me.length < 40 && B[i].length < 2) { me.push(pick.g); if (me.length % 5 === 0) mid = sigMid(me); } } else gap++; } };
   run(1); run(-1);
   return out;
 }
@@ -356,16 +409,18 @@ function anaPick(C, W, H, seedBox, course) {
    réduite à 224 points : il ne le voit pas. On repère donc d'abord ce qui bouge (3 images de suite, caméra posée), puis on ne montre au
    modèle qu'un carré autour du coureur. Renvoie t => {x, y, s} en points de la vidéo (null : personne à cet instant), ou null si la
    caméra bouge ou si la personne est déjà grande dans l'image. */
+// Ce qui bouge sur une image, comparée à celle d'avant et à celle d'après : une tache par personne.
+function mvBlobs(c, p, q, w, h) {
+  const df = (u, v, o) => Math.max(Math.abs(u[o] - v[o]), Math.abs(u[o + 1] - v[o + 1]), Math.abs(u[o + 2] - v[o + 2])), col = new Uint16Array(w), top = new Int16Array(w).fill(h), bot = new Int16Array(w).fill(-1), L = []; let tot = 0;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const o = (y * w + x) * 4; if (df(c, p, o) > 30 && df(c, q, o) > 30) { col[x]++; tot++; if (y < top[x]) top[x] = y; if (y > bot[x]) bot[x] = y; } }
+  for (let x = 0; x < w; x++) if (col[x] > 1) { let e = x, gap = 0, N = 0, y0 = h, y1 = -1; while (e < w && gap < 5) { if (col[e] > 1) { gap = 0; N += col[e]; y0 = Math.min(y0, top[e]); y1 = Math.max(y1, bot[e]); } else gap++; e++; } const x1 = e - gap; if (N >= 14 && y1 - y0 >= 6) L.push({x0: x, x1, y0, y1, N, cx: (x + x1) / 2}); x = e; }
+  return {L, shake: tot > .16 * w * h};
+}
 async function anaZoom(el, a, b, slow, W, H, pick, onp) {
   const w = 320, k = w / W, h = Math.max(8, Math.round(H * k)), cv = document.createElement('canvas'); cv.width = w; cv.height = h;
   const g = cv.getContext('2d', {willReadFrequently: true}), n = Math.min(90, Math.max(10, Math.round((b - a) / slow / .1))), st = (b - a) / n, G = [];
   for (let i = 0; i <= n; i++) { await anSeek(el, Math.min(a + i * st, (el.duration || b) - .001)); g.drawImage(el, 0, 0, w, h); G.push(g.getImageData(0, 0, w, h).data); onp?.(i / n); }
-  const df = (p, q, o) => Math.max(Math.abs(p[o] - q[o]), Math.abs(p[o + 1] - q[o + 1]), Math.abs(p[o + 2] - q[o + 2])), S = []; let shake = 0;
-  for (let i = 0; i <= n; i++) { const c = G[i], p = G[i ? i - 1 : 1], q = G[i < n ? i + 1 : n - 1], col = new Uint16Array(w), top = new Int16Array(w).fill(h), bot = new Int16Array(w).fill(-1); let tot = 0;
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const o = (y * w + x) * 4; if (df(c, p, o) > 30 && df(c, q, o) > 30) { col[x]++; tot++; if (y < top[x]) top[x] = y; if (y > bot[x]) bot[x] = y; } }
-    if (tot > .16 * w * h) shake++;
-    const L = []; for (let x = 0; x < w; x++) if (col[x] > 1) { let e = x, gap = 0, N = 0, y0 = h, y1 = -1; while (e < w && gap < 5) { if (col[e] > 1) { gap = 0; N += col[e]; y0 = Math.min(y0, top[e]); y1 = Math.max(y1, bot[e]); } else gap++; e++; } const x1 = e - gap; if (N >= 14 && y1 - y0 >= 6) L.push({x0: x, x1, y0, y1, N, cx: (x + x1) / 2}); x = e; }
-    S.push(L); }
+  const S = []; let shake = 0; for (let i = 0; i <= n; i++) { const M = mvBlobs(G[i], G[i ? i - 1 : 1], G[i < n ? i + 1 : n - 1], w, h); if (M.shake) shake++; S.push(M.L); }
   if (shake > .3 * n) return null;
   // Le coureur : la plus grande tache qui bouge (ou celle que tu as touchée), suivie vers l'avant et vers l'arrière.
   let i0 = -1, best = null; if (pick) { const j = clamp(Math.round((pick.t - a) / st), 0, n); for (let d = 0; d <= 4 && !best; d++) for (const i of [j - d, j + d]) if (!best && S[i]) { const c = S[i].slice().sort((p, q) => Math.abs(p.cx - pick.x * w) - Math.abs(q.cx - pick.x * w))[0]; if (c && Math.abs(c.cx - pick.x * w) < .15 * w) { best = c; i0 = i; } } }
@@ -379,44 +434,58 @@ async function anaZoom(el, a, b, slow, W, H, pick, onp) {
   if (hh / Math.max(W, H) > .3 || Math.max(...X) - Math.min(...X) < .8 * hh * k) return null;
   // Le centre du carré : lissé, entre deux images de repérage. Avant le premier mouvement (position « prêt ») et après le dernier, il reste en place.
   const s = Math.max(120, 2.1 * hh), P = I.map((i, q) => { const m = f => anMed([I[q - 1], i, I[q + 1]].filter(j => j != null).map(j => f(path[j]))); return {t: a + i * st, x: m(c => c.cx) / k, y: (m(c => c.y1) / k) - .5 * hh, edge: path[i].x0 <= 1 || path[i].x1 >= w - 2}; });
-  return t => { let q = null; if (t <= P[0].t) { if (P[0].edge && P[0].t - t > 1.5 * st) return null; q = P[0]; } else if (t >= P.at(-1).t) { if (P.at(-1).edge && t - P.at(-1).t > 1.5 * st) return null; q = P.at(-1); }
+  // v252 : les instants où un autre corps qui bouge le touche ou le croise (une tache voisine, ou deux taches qui n'en font plus qu'une).
+  const wd = I.map(i => path[i].x1 - path[i].x0).sort((p, q) => p - q), w9 = wd[Math.floor(wd.length * .6)], nm = anMed(I.map(i => path[i].N)), cr = path.map((c, i) => !!c && (c.x1 - c.x0 > 1.75 * w9 || S[i].some(o => o !== c && o.N > .3 * nm && o.y1 - o.y0 > .4 * hh * k && Math.max(o.x0 - c.x1, c.x0 - o.x1) < .35 * hh * k)));
+  const cross = t => { const i = (t - a) / st; return !!(cr[Math.floor(i)] || cr[Math.ceil(i)]); };
+  const at = t => { let q = null; if (t <= P[0].t) { if (P[0].edge && P[0].t - t > 1.5 * st) return null; q = P[0]; } else if (t >= P.at(-1).t) { if (P.at(-1).edge && t - P.at(-1).t > 1.5 * st) return null; q = P.at(-1); }
     else { let j = 1; while (P[j].t < t) j++; const u = P[j - 1], z = P[j], f = (t - u.t) / (z.t - u.t || 1); q = {x: u.x + (z.x - u.x) * f, y: u.y + (z.y - u.y) * f}; } return {x: q.x - s / 2, y: q.y - s / 2, s}; };
+  at.cross = cross; at.P = P; at.hh = hh; return at;
 }
 async function anaPose(id, onp) {
   const v = vids().find(x => x.id === id), blob = await vdbGet(id); if (!v || !blob) throw new Error('La vidéo n\'est pas sur cet appareil.');
   let lm = await (typeof rcPoseMany === 'function' ? rcPoseMany() : rcPoseHeavy()); if (!lm) throw new Error('Le bonhomme ne se charge pas (connexion ?).');
   const el = anVidEl(blob), url = el.src;
-  let W = 1, H = 1, T = [], C = [], step = 0, step2 = 0, a = 0, b = 0, fps = 30, exact = 0;
+  let W = 1, H = 1, T = [], C = [], SG = [], step = 0, step2 = 0, a = 0, b = 0, fps = 30, exact = 0, cross = null;
   try {
   await new Promise((ok, ko) => { el.onloadeddata = ok; el.onerror = () => ko(new Error('Vidéo illisible')); setTimeout(ok, 6000); });
   const m = v.m || {}, D = el.duration || 0, mk = m.t0 != null && m.t1 > m.t0; a = mk ? Math.max(0, m.t0 - .3) : 0; b = mk ? Math.min(D, m.t1 + .3) : D;
-  fps = +v.fps || 30; step = Math.max(1 / fps, (b - a) / 1800); step2 = Math.max(2 * step, D / 700); W = el.videoWidth || 1; H = el.videoHeight || 1;
+  if (v.clip) { a = Math.max(a, v.clip[0]); b = Math.min(b, v.clip[1]); }
+  fps = +v.fps || 30; step = Math.max(1 / fps, (b - a) / 1800); step2 = Math.max(2 * step, (v.clip ? b - a : D) / 700); W = el.videoWidth || 1; H = el.videoHeight || 1;
   // v241 : l'heure exacte de chaque image si le fichier la donne ; chaque image est lue une seule fois, au milieu de son affichage (au bord, le navigateur peut montrer la précédente).
   const X = await vidMeta(blob).then(m => m.pts).catch(() => null), SK = [];
   if (X?.length > 5 && Math.abs(X.at(-1) - D) < Math.max(.3, .1 * D)) {
-    const ds = X.slice(1).map((x, i) => x - X[i]).sort((p, q) => p - q), md = ds[ds.length >> 1] || 1 / fps, eps = Math.min(.002, .25 * md), In = X.filter(x => x >= a - 1e-4 && x <= b + 1e-4).length, e = Math.max(1, Math.ceil(In / 1800)); exact = 1; step = md * e; step2 = Math.max(2 * step, D / 700);
-    let last = -9, c = 0; X.forEach((x, i) => { const inn = x >= a - 1e-4 && x <= b + 1e-4; if (inn ? c++ % e : x - last < step2 - 1e-4) return; const nx = X[i + 1] ?? x + md; if (nx - x < 1e-4) return; last = x; T.push(x + eps); SK.push(x + .5 * Math.min(nx - x, .1)); });
+    const ds = X.slice(1).map((x, i) => x - X[i]).sort((p, q) => p - q), md = ds[ds.length >> 1] || 1 / fps, eps = Math.min(.002, .25 * md), In = X.filter(x => x >= a - 1e-4 && x <= b + 1e-4).length, e = Math.max(1, Math.ceil(In / 1800)); exact = 1; step = md * e; step2 = Math.max(2 * step, (v.clip ? b - a : D) / 700);
+    let last = -9, c = 0; X.forEach((x, i) => { const inn = x >= a - 1e-4 && x <= b + 1e-4; if (inn ? c++ % e : v.clip || x - last < step2 - 1e-4) return; const nx = X[i + 1] ?? x + md; if (nx - x < 1e-4) return; last = x; T.push(x + eps); SK.push(x + .5 * Math.min(nx - x, .1)); });
   } else {
-    for (let t = 0; t < a - 1e-6; t += step2) T.push(t);
+    for (let t = v.clip ? a : 0; t < a - 1e-6; t += step2) T.push(t);
     for (let t = a; t <= b + 1e-6; t += step) T.push(t);
-    for (let t = b + step2; t < D - 1e-3; t += step2) T.push(t);
+    for (let t = b + step2; t < (v.clip ? b : D) - 1e-3; t += step2) T.push(t);
     for (const t of T) SK.push(t + .4 / fps); T = T.map(t => t + Math.min(.002, .25 / fps));
   }
   const zoom = vKind(v) === 'run' && !bx0(v) ? await anaZoom(el, a, b, +v.slow || 1, W, H, v.pick || null, q => onp?.(q * .1)).catch(() => null) : null, zN = 640, zc = zoom ? document.createElement('canvas') : null, zg = zc ? (zc.width = zc.height = zN, zc.getContext('2d')) : null;
-  if (zoom) lm = await rcPoseHeavy() || lm; const p0 = zoom || vKind(v) === 'run' ? .1 : 0;
+  // v252 : y a-t-il quelqu'un d'autre dans le carré ? On regarde 8 images. Si oui, le modèle qui voit plusieurs corps reste : sinon il pourrait ne dessiner que l'autre.
+  cross = zoom?.cross || null;
+  if (zoom) { let two = 0; for (let q = 0; q < 8; q++) { const t = a + (b - a) * (q + .5) / 8, z = zoom(t); if (!z) continue; await anSeek(el, t); zg.fillStyle = '#000'; zg.fillRect(0, 0, zN, zN); zg.drawImage(el, z.x, z.y, z.s, z.s, 0, 0, zN, zN); ANA.ts = Math.max(performance.now(), ANA.ts + 1); try { if (lm.detectForVideo(zc, ANA.ts)?.landmarks?.length > 1) two++; } catch (e) {} } if (!two) lm = await rcPoseHeavy() || lm; }
+  const p0 = zoom || vKind(v) === 'run' ? .1 : 0;
   for (let k = 0; k < T.length; k++) { const t = T[k], z = zoom ? zoom(t) : null;
-    if (zoom && !z) { C.push([]); onp?.(p0 + (1 - p0) * k / Math.max(1, T.length - 1)); continue; }
+    if (zoom && !z) { C.push([]); SG.push([]); onp?.(p0 + (1 - p0) * k / Math.max(1, T.length - 1)); continue; }
     await anSeek(el, Math.min(SK[k], D - .001));
     ANA.ts = Math.max(performance.now(), ANA.ts + 1);
     if (z) { zg.fillStyle = '#000'; zg.fillRect(0, 0, zN, zN); zg.drawImage(el, z.x, z.y, z.s, z.s, 0, 0, zN, zN); }
     let r = null; try { r = lm.detectForVideo(z ? zc : el, ANA.ts); } catch (e) {}
     C.push((r?.landmarks || []).map((p, j) => ({p: p.map(q => [+(z ? z.x + q.x * z.s : q.x * W).toFixed(1), +(z ? z.y + q.y * z.s : q.y * H).toFixed(1), +(q.visibility ?? 1).toFixed(2)]),
       w: r.worldLandmarks?.[j]?.map(q => [+q.x.toFixed(4), +q.y.toFixed(4), +q.z.toFixed(4)]) || null})));
+    { const L = C.at(-1); SG.push(vKind(v) === 'run' || L.length > 1 ? L.map(x => z ? anaSig(zc, x.p, zN / z.s, z.x, z.y) : anaSig(el, x.p)) : []); }
     onp?.(p0 + (1 - p0) * k / Math.max(1, T.length - 1)); }
   } finally { URL.revokeObjectURL(url); el.remove(); }
   const bx = v.box, at0 = t0 => T.reduce((bi, t, k) => Math.abs(t - t0) < Math.abs(T[bi] - t0) ? k : bi, 0), sb = bx ? {i: at0(bx.t), x0: bx.x0 * W, y0: bx.y0 * H, x1: bx.x1 * W, y1: bx.y1 * H} : v.pick ? {i: at0(v.pick.t), px: v.pick.x * W, py: v.pick.y * H} : null;
-  const C2 = C.map(L => L.map(x => x.p)), S1 = anaPick(C2, W, H, sb, vKind(v) === 'run'), F = T.map((t, k) => { const j = S1[k] ? C2[k].indexOf(S1[k]) : -1; return {t, p: S1[k], w: j >= 0 ? C[k][j].w : null}; });
-  const P = {W, H, step, step2, wa: a, wb: b, fps, F, v: 3, ...(exact ? {x: 1} : {})}; await vdbPut('p:' + id, P); ANA.cache[id] = P; return P;
+  const C2 = C.map(L => L.map(x => x.p)), S1 = anaPick(C2, W, H, sb, vKind(v) === 'run', SG, v.sig || null), F = T.map((t, k) => { const j = S1[k] ? C2[k].indexOf(S1[k]) : -1; return {t, p: S1[k], w: j >= 0 ? C[k][j].w : null}; });
+  if (vKind(v) === 'run') { F.forEach((f, k) => { f.p0 = f.p; f.g = f.p ? SG[k]?.[C2[k].indexOf(f.p)] : null; }); anaMix(F, C2, +v.slow || 1, cross); }
+  // v253 : à l'entrée et à la sortie, on ne voit qu'un bout du corps et le modèle invente le reste : un tronc d'un coup bien plus petit ou plus grand ne compte pas.
+  if (vKind(v) === 'run') { const tr = f => anDist(anMid(f.p[11], f.p[12]), anMid(f.p[23], f.p[24])), th = f => Math.max(anDist(f.p[23], f.p[25]), anDist(f.p[24], f.p[26])), G = F.filter(f => f.p), a = anMed(G.map(tr)), b = anMed(G.map(th)); if (G.length > 9) for (const L of [G, G.slice().reverse()]) for (const f of L.slice(0, Math.round(G.length * .3))) { const bx = anBox(f.p), out = bx && (bx.cx - bx.w / 2 < .03 * W || bx.cx + bx.w / 2 > .97 * W); if (!out) break; if (tr(f) < .82 * a || tr(f) > 1.25 * a || th(f) < .72 * b) { f.p = null; f.w = null; } } }
+  const mix = F.filter(f => f.x).length; for (const f of F) { delete f.p0; delete f.g; }
+  const sg = sigMid(S1.map((p, k) => p ? SG[k]?.[C2[k].indexOf(p)] : null)), IN = F.filter((f, k) => S1[k]);
+  const P = {W, H, step, step2, wa: a, wb: b, fps, F, v: 3, sig: sg?.slice(0, 5) || null, mix, seg: IN.length ? [+IN[0].t.toFixed(3), +IN.at(-1).t.toFixed(3)] : null, ...(exact ? {x: 1} : {})}; await vdbPut('p:' + id, P); ANA.cache[id] = P; return P;
 }
 function anaSmooth(F) {
   const n = F.length, out = F.map(f => f.p ? f.p.map(q => q.slice()) : null);
@@ -1569,7 +1638,44 @@ function barRows(v, B) {
   return R.filter(Boolean);
 }
 Object.assign(AN_IMP, {vbar: 8, bardev: 8, barfwd: 7, bdrop: 6, bloop: 6, vloss: 6, hbar: 3});
-  return {IO, vdbGet, vdbPut, vdbDel, vidMeta, vidDayOf, vidHour, anaPose, anaCompute, anaIntent, anaTop, anaSmooth, anaFrameAt, AXE_CUE, K_AXE, AN_SIDE, AN_IMP, anImp, anCue, LIFT_EX, OLY, BAR_OLY, anSeek, anVidEl, anMed, anMean, anDist, anA3, vCam, vKind, barSettle, barTrack, barKin, barStats, barRows, barFacing, barSegs, rcDrawPose, RC_SEG, RC_COL, rcPoseLoad, spdCalc, spdGround, spdMain, spdSled, anaUsable, anaRely, anaChain, anaToes, anaSides, spdLeg, anaGo, anSides, anaCyc, cycStance, cycRead, anVA, anDg, anMid};
+  /* v253 : une longue vidéo de la séance. On cherche d'abord les moments où quelqu'un traverse vite (sa tache ne touche plus celle d'avant), puis pour
+     chacun : l'entrée, la sortie, sa taille, sa vitesse et sa tenue. « me » : le plus rapide, le plus près, avec ta tenue. */
+  async function vdScan(id, ref, slow, onp) {
+    const blob = await vdbGet(id), el = anVidEl(blob), url = el.src, out = [];
+    try {
+      await new Promise((ok, ko) => { el.onloadeddata = ok; el.onerror = () => ko(new Error('Vidéo illisible')); setTimeout(ok, 8000); });
+      const D = el.duration || 0, W = el.videoWidth, H = el.videoHeight, w = 256, h = Math.max(8, Math.round(H * w / W)), cv = document.createElement('canvas'); cv.width = w; cv.height = h; const g = cv.getContext('2d', {willReadFrequently: true}); if (!D || !W) throw new Error('Vidéo illisible');
+      const read = async (st, lo) => { const n = Math.max(4, Math.floor(D / st)), S = [], R = []; for (let i = 0; i <= n; i++) { await anSeek(el, Math.min(i * st, D - .02)); g.drawImage(el, 0, 0, w, h); R.push(g.getImageData(0, 0, w, h).data); if (R.length > 3) R.shift(); if (i === 1) S.push(mvBlobs(R[0], R[1], R[1], w, h).L); if (i > 1) S.push(mvBlobs(R[1], R[0], R[2], w, h).L); onp?.(lo * i / n); if (VDX.stop) throw new Error('cancel'); } S.push([]); return S; };
+      const st = clamp(.28 * slow, D / 2200, 3), S = await read(st, .55), tall = b => b.y1 - b.y0, hit = (b, L) => (L || []).some(o => tall(o) > .5 * tall(b) && Math.min(o.x1, b.x1) - Math.max(o.x0, b.x0) > .25 * (b.x1 - b.x0));
+      let Q = S.map((L, i) => L.filter(b => b.x1 - b.x0 < 1.6 * tall(b) && !(hit(b, S[i - 1]) && hit(b, S[i + 1])))); if (!Q.some(L => L.length)) Q = S;
+      const hs = Q.flat().map(tall).sort((a, b) => a - b), hx = hs[Math.floor(hs.length * .9)] || 0, on = Q.map(L => L.some(b => tall(b) > .5 * hx)), WN = []; for (let i = 0; i < on.length; i++) if (on[i]) { const l = WN.at(-1); if (l && i - l[1] <= 2) l[1] = i; else WN.push([i, i]); }
+      const lm = await (typeof rcPoseMany === 'function' ? rcPoseMany() : rcPoseHeavy()), zc = document.createElement('canvas'); zc.width = zc.height = 512; const zg = zc.getContext('2d');
+      for (let k = 0; k < WN.length; k++) { onp?.(.55 + .45 * k / WN.length); if (VDX.stop) throw new Error('cancel'); const [i0, i1] = WN[k], a = Math.max(0, (i0 - 1) * st - .5 * slow), b = Math.min(D, (i1 + 1) * st + .5 * slow); let bi = null, bt = 0; for (let i = i0; i <= i1; i++) for (const q of Q[i]) if (!bi || tall(q) > tall(bi)) { bi = q; bt = i * st; }
+        const one = async pk => { const z = await anaZoom(el, a, b, slow, W, H, pk).catch(() => null); if (!z) return null;
+        const P = z.P, dx = Math.abs(P.at(-1).x - P[0].x), dt = P.at(-1).t - P[0].t, sg = []; if (dx < .8 * z.hh || dt <= 0) return null; let th = null;
+        for (const u of [.3, .42, .54, .66, .78]) { const t = P[0].t + dt * u, c = z(t); if (!c) continue; await anSeek(el, t); zg.fillStyle = '#000'; zg.fillRect(0, 0, 512, 512); zg.drawImage(el, c.x, c.y, c.s, c.s, 0, 0, 512, 512); if (u > .5 && !th) th = await new Promise(ok => { const tc = document.createElement('canvas'); tc.width = tc.height = 240; tc.getContext('2d').drawImage(zc, 0, 0, 240, 240); tc.toBlob(ok, 'image/jpeg', .8); });
+          ANA.ts = Math.max(performance.now(), ANA.ts + 1); let r = null; try { r = lm.detectForVideo(zc, ANA.ts); } catch (e) {} const L = (r?.landmarks || []).map(p => p.map(q => [q.x * 512, q.y * 512, q.visibility ?? 1])).map(p => [p, anBox(p)]).filter(x => x[1] && x[1].h > 150).sort((p, q) => Math.abs(p[1].cx - 256) - Math.abs(q[1].cx - 256)); if (L.length) { const s = anaSig(zc, L[0][0]); if (s) sg.push(s.slice(0, 5)); } }
+        return {a: +Math.max(0, P[0].t - .25 * slow).toFixed(2), b: +Math.min(D, P.at(-1).t + .25 * slow).toFixed(2), h: z.hh / H, v: dx / z.hh / dt, sig: sigMid(sg), th, z, pick: pk}; };
+        const o = await one(bi ? {t: bt, x: bi.cx / w, y: (bi.y0 + bi.y1) / 2 / h} : null); if (o) { o.w = [i0, i1]; o.one = one; out.push(o); } }
+      // Sans vidéo de ta tenue : la tenue qui revient le plus chez ceux qui passent vite et près.
+      const vx = Math.max(0, ...out.map(o => o.v)), fast = out.filter(o => o.v > .5 * vx), hm = Math.max(0, ...fast.map(o => o.h)); let rf = ref; if (!rf) { let bs = -1; for (const o of fast) if (o.sig) { const s = fast.reduce((a, q) => { const d = sigD(o.sig, q.sig); return a + (d != null && d < .3 ? 1 : 0); }, 0) + o.h / (hm || 1); if (s > bs) { bs = s; rf = o.sig; } } }
+      for (const o of out) { o.d = sigD(rf, o.sig); o.me = o.v > .5 * vx && o.h > .55 * hm && (o.d == null || o.d < (ref ? .42 : .34)); }
+      // Deux personnes courent en même temps : si celui qu'on a suivi n'est pas toi, on regarde les autres du même moment.
+      for (let k = 0; k < out.length; k++) { const o = out[k]; if (o.me || !rf) continue; let n = 0; const seen = [o.z];
+        for (let i = o.w[0]; i <= o.w[1] && n < 3 && !out[k].me; i++) for (const q of S[i] || []) { const t = i * st, x = q.cx / w * W, far = z => { const c = z(t); return !c || Math.abs(c.x + c.s / 2 - x) > .55 * z.hh; }; if (tall(q) / h < .55 * hm || n >= 3 || !seen.every(far)) continue; n++; const p = await o.one({t, x: q.cx / w, y: (q.y0 + q.y1) / 2 / h}); if (!p) continue; seen.push(p.z); p.d = sigD(rf, p.sig); if (p.d != null && p.d < (ref ? .42 : .34) && p.v > .4 * vx) { p.me = true; out[k] = p; break; } } }
+      onp?.(1); return {L: out.map(({z, w, one, ...o}) => o), D, sig: rf};
+    } finally { URL.revokeObjectURL(url); el.remove(); }
+  }
+  // Ta tenue du jour : une petite vidéo de toi, de face puis de profil. Une couleur par partie du corps.
+  async function vdLook(blob) {
+    const el = anVidEl(blob), url = el.src; try { await new Promise((ok, ko) => { el.onloadeddata = ok; el.onerror = () => ko(new Error('Vidéo illisible')); setTimeout(ok, 8000); });
+      const D = Math.min(20, el.duration || 0), H = el.videoHeight, lm = await rcPoseHeavy(), sg = []; if (!lm) throw new Error('Le bonhomme ne se charge pas (connexion ?).');
+      for (let i = 0; i < 14; i++) { await anSeek(el, D * (i + .5) / 14); ANA.ts = Math.max(performance.now(), ANA.ts + 1); let r = null; try { r = lm.detectForVideo(el, ANA.ts); } catch (e) {} const p = r?.landmarks?.[0]?.map(q => [q.x * el.videoWidth, q.y * H, q.visibility ?? 1]), b = p && anBox(p); if (b && b.h > .3 * H) { const s = anaSig(el, p); if (s) sg.push(s.slice(0, 5)); } }
+      return sg.length >= 4 ? {sig: sigMid(sg), n: sg.length} : null;
+    } finally { URL.revokeObjectURL(url); el.remove(); }
+  }
+  const VDX = {stop: false};
+  return {IO, VDX, vdScan, vdLook, vdbGet, vdbPut, vdbDel, vidMeta, vidDayOf, vidHour, anaPose, anaPick, anaSig, sigD, sigMid, anaSlow, anaCompute, anaIntent, anaTop, anaSmooth, anaFrameAt, AXE_CUE, K_AXE, AN_SIDE, AN_IMP, anImp, anCue, LIFT_EX, OLY, BAR_OLY, anSeek, anVidEl, anMed, anMean, anDist, anA3, vCam, vKind, barSettle, barTrack, barKin, barStats, barRows, barFacing, barSegs, rcDrawPose, RC_SEG, RC_COL, rcPoseLoad, spdCalc, spdGround, spdMain, spdSled, anaUsable, anaRely, anaChain, anaToes, anaSides, spdLeg, anaGo, anSides, anaCyc, cycStance, cycRead, anVA, anDg, anMid};
 };
 const veLoad = async () => (VE ||= mkVE());
 
@@ -1622,9 +1728,9 @@ function liftGuess(d) {
 async function vidImport(f, kind, ph, x) {
   toast('Lecture de la vidéo…', {ms: 1400});
   let E; try { E = await veLoad(); } catch (e) { toast(e.message); return; }
-  const M = await E.vidMeta(f), ms = M.taken || f.lastModified || Date.now(), id = 'v' + uid();
+  const LK = D.app?.vLook, M = await E.vidMeta(f), ms = M.taken || f.lastModified || Date.now(), id = 'v' + uid();
   const v = {id, d: E.vidDayOf(ms), taken: ms, at: Date.now(), kind, axes: [], slow: M.slow || 1, fps: M.fps || 30, cam: 'side', m: {},
-    meta: {fps: M.fps || null, capFps: M.capFps || null, date: M.taken ? 'video' : 'fichier'}, title: (kind === 'lift' ? 'Muscu' : 'Course') + ' du ' + fmtShort(E.vidDayOf(ms)), ...(kind === 'lift' ? liftGuess(E.vidDayOf(ms)) : {phase: ph || 'auto'}), ...(x || {})};
+    meta: {fps: M.fps || null, capFps: M.capFps || null, date: M.taken ? 'video' : 'fichier'}, title: (kind === 'lift' ? 'Muscu' : 'Course') + ' du ' + fmtShort(E.vidDayOf(ms)), ...(kind === 'lift' ? liftGuess(E.vidDayOf(ms)) : {phase: ph || 'auto'}), ...(x || {})}; if (kind !== 'lift' && LK?.[v.d]) v.sig = LK[v.d];
   try { await E.vdbPut(id, f); } catch (e) { toast('Pas assez de place sur le téléphone pour garder la vidéo'); return; }
   vidThumb(f).then(async th => { if (!th) return; await E.vdbPut('t:' + id, th); VTH[id] = URL.createObjectURL(th); }).catch(() => {});
   VP.cur = v; E.IO.cur = v; VP.st = 'setup';
@@ -1651,10 +1757,10 @@ async function vidLoad(id) {
   const el = document.createElement('video'); el.playsInline = true; el.muted = true; el.preload = 'auto'; el.disablePictureInPicture = true;
   VP.url = URL.createObjectURL(blob); el.src = VP.url;
   const cv = document.createElement('canvas'); box.append(el, cv); VP.el = el; VP.box = box;
-  el.addEventListener('loadedmetadata', () => { if (vFirst()) vidRe(); vidDraw(); });
+  el.addEventListener('loadedmetadata', () => { if (VP.cur?.clip && VP.st !== 'done') el.currentTime = VP.cur.clip[0]; if (vFirst()) vidRe(); vidDraw(); });
   ['seeked', 'pause', 'ended'].forEach(e => el.addEventListener(e, () => { VP.mt = null; vidDraw(); playIc(); }));
   // Pendant la lecture : le bonhomme suit l'image vraiment affichée (mediaTime), pas l'horloge de la vidéo, un peu en avance.
-  el.addEventListener('play', () => { playIc(); const loop = (_, m) => { if (VP.el !== el || el.paused) return; VP.mt = m?.mediaTime ?? null; vidDraw(); el.requestVideoFrameCallback ? el.requestVideoFrameCallback(loop) : requestAnimationFrame(() => loop()); }; loop(); });
+  el.addEventListener('play', () => { playIc(); const loop = (_, m) => { if (VP.el !== el || el.paused) return; VP.mt = m?.mediaTime ?? null; vidDraw(); const s = vSegOf(); if (s && (VP.mt ?? el.currentTime) > s[1] + .1) { el.pause(); return; } el.requestVideoFrameCallback ? el.requestVideoFrameCallback(loop) : requestAnimationFrame(() => loop()); }; loop(); });
   new ResizeObserver(() => vidDraw()).observe(box);
   vidRe();
   if (VP.st === 'done') vidData();
@@ -1722,8 +1828,7 @@ function setupView(v) {
   return `${card('Réglages', `
     ${lift ? `<p class="lbl" style="margin-top:0">Exercice</p><div class="chips">${LIFTS.map(([k, n]) => `<button type="button" class="chip" data-act="vEx" data-arg="${k}" aria-pressed="${v.ex === k}">${n}</button>`).join('')}</div>
       <p class="lbl">Charge</p><div class="hstack"><input class="field" style="max-width:120px" inputmode="decimal" data-vkg value="${esc(v.kg ?? '')}" placeholder="kg" aria-label="Charge en kg"><span class="muted">kg sur la barre</span></div>` : `<p class="lbl" style="margin-top:0">Phase</p><div class="chips">${PHASES.concat(v.phase === 'sled' ? [['sled', 'Traîneau, retenu']] : []).map(([k, n]) => `<button type="button" class="chip" data-act="vPh" data-arg="${k}" aria-pressed="${(v.phase || 'auto') === k}">${n}</button>`).join('')}</div>`}
-    <p class="lbl">Filmé à</p><div class="chips">${CAPS.filter(c => c >= (+v.fps || 30) * .8).map(c => `<button type="button" class="chip" data-act="vCap" data-arg="${c}" aria-pressed="${cap === c}">${c} i/s</button>`).join('')}</div>
-    <p class="tiny dim" style="margin:6px 0 0">${auto ? 'Lu dans le fichier : ' + auto + ' i/s' + (v.slow > 1 ? ', ralenti × ' + v.slow : '') + '.' : 'Pas lu dans le fichier : choisis-le.'}${!lift && cap < 100 ? ' À ' + cap + ' i/s, le contact au sol est un peu moins précis.' : ''}</p>
+    <p class="lbl">Images par seconde</p>${VX.cap ? `<div class="chips">${CAPS.filter(c => c >= (+v.fps || 30) * .8).map(c => `<button type="button" class="chip" data-act="vCap" data-arg="${c}" aria-pressed="${cap === c}">${c} i/s</button>`).join('')}</div>` : `<div class="hstack"><span class="grow">${auto || v.capU || v.slowA ? cap + ' i/s' + (v.slow > 1 ? ', ralenti × ' + v.slow : '') : 'Trouvées pendant l\'analyse'}</span><button type="button" class="btn ghost sm" data-act="vCapO">Changer</button></div>`}
     ${lift ? '' : `<p class="lbl">Plots</p><div class="hstack">${v.cal ? `<span class="grow">2 plots à ${fx(v.cal.d, 1)} m</span><button type="button" class="btn ghost sm" data-act="vCal"${VP.el ? '' : ' disabled'}>Changer</button><button type="button" class="btn ghost sm" data-act="vCalX">Enlever</button>` : `<span class="grow muted">Sans plots : échelle par ta taille (± 5 %)</span><button type="button" class="btn ghost sm" data-act="vCal"${VP.el ? '' : ' disabled'}>Poser</button>`}</div>${calRow()}${pickRow(v)}`}`)}${lift ? '' : filmCard()}
     ${VP.mark ? `<div class="card acc"><p class="t" style="margin:0">Doigt au centre du disque, glisse jusqu'à son bord.</p><div class="btns"><button type="button" class="btn ghost" data-act="vMarkX">Annuler</button></div></div>`
       : `<div class="btns"><button type="button" class="btn" data-act="${lift && v.ex !== 'jump' ? 'vMark' : 'vRun'}" ${VP.el ? '' : 'disabled'}>${ic('play')}${lift && v.ex !== 'jump' ? 'Poser le disque et analyser' : 'Analyser la course'}</button></div>
@@ -1739,7 +1844,8 @@ function calRow() {
 const vUp = patch => { VP.cur = {...VP.cur, ...patch}; if (typeof VE !== 'undefined') VE.IO.cur = VP.cur; };
 ACT.vEx = el => { vUp({ex: el.dataset.arg}); hap('tick'); vidRe(); };
 ACT.vPh = el => { vUp({phase: el.dataset.arg}); hap('tick'); vidRe(); };
-ACT.vCap = el => { const c = +el.dataset.arg, f = +VP.cur.fps || 30; vUp(f >= c * .8 ? {slow: 1} : {slow: Math.max(1, Math.round(c / f))}); hap('tick'); vidRe(); };
+ACT.vCapO = () => { VX.cap = true; vidRe(); };
+ACT.vCap = el => { const c = +el.dataset.arg, f = +VP.cur.fps || 30; vUp({capU: 1, slow: f >= c * .8 ? 1 : Math.max(1, Math.round(c / f))}); hap('tick'); vidRe(); };
 const onInput = e => { if (e.target.matches?.('[data-tvnote]')) { noteSave(e.target.value); return; } if (e.target.matches?.('[data-tvpaste]')) { coachPaste(e.target); return; } if (e.target.matches?.('[data-vkg]')) vUp({kg: e.target.value.replace(',', '.')}); if (e.target.matches?.('[data-vcald]') && VP.cal) VP.cal.d = +e.target.value.replace(',', '.') || null; };
 // Les plots : 2 touchers sur la vidéo, puis la distance (le plus juste pour la vitesse et les temps de passage).
 ACT.vCal = () => { if (!VP.el) return; VP.el.pause(); VX.pick = false; pickOff(); VP.cal = {pts: [], d: VP.cur.cal?.d || VP.cur.pl || 10}; vidRe(); calOn(); };
@@ -1794,10 +1900,18 @@ ACT.vRun = async () => {
   try {
     const v = VP.cur, P = await E.anaPose(v.id, p => vProg(p * .9, 'Le bonhomme, image par image… ' + Math.round(p * 100) + ' %'));
     vProg(.93, 'Les appuis et le chrono…');
+    if (!v.meta?.capFps && !v.capU && (+v.slow || 1) === 1) { const s = E.anaSlow(P); if (s > 1) { vUp({slow: s, slowA: 1}); Object.assign(v, {slow: s, slowA: 1}); } }
+    if (P.seg) v.seg = P.seg; v.mix = P.mix || 0;
     const A = E.anaCompute({...v, phase: v.phase === 'auto' ? undefined : v.phase}, P);
     VP.P = P; await vDone({...v, an: slimAn(A)});
   } catch (e) { vFail(e); }
 };
+// v253 : une vidéo analysée sans ouvrir sa fiche (les vidéos d'une séance, l'une après l'autre).
+async function vAuto(v, onp) {
+  const E = await veLoad(), old = E.IO.cur; E.IO.cur = v;
+  try { const P = await E.anaPose(v.id, onp); if (!v.meta?.capFps && !v.capU && (+v.slow || 1) === 1) { const s = E.anaSlow(P); if (s > 1) Object.assign(v, {slow: s, slowA: 1}); } if (P.seg) v.seg = P.seg; if (P.mix) v.mix = P.mix;
+    const A = E.anaCompute({...v, phase: v.phase === 'auto' ? undefined : v.phase}, P); v = {...v, an: slimAn(A)}; await vidSave(v); return v; } finally { E.IO.cur = old; }
+}
 async function runLift(init) {
   let E; try { E = await vBegin(); } catch (e) { vFail(e); return; }
   const v = VP.cur, blob = await E.vdbGet(v.id);
@@ -1970,6 +2084,8 @@ function doneView(v) {
 }
 ACT.vTab = el => { if (VP.tab === el.dataset.arg) return; VP.tab = el.dataset.arg; hap('tick'); if (VP.tab === 'imgs') keySel(); else if (VX.angA) { VX.ang = VX.angA = false; } vidRe(); vidDraw(); if (VP.tab === 'imgs') vTop(); };
 const msTxt = x => Number.isFinite(x) ? Math.round(x * 1000) + ' ms' : '–';
+// v252 : la force au plus fort de l'appui, d'après le temps au sol et le temps en l'air (modèle de Morin, 2005). Seulement avec un contact mesuré juste.
+function forceTx(v, ok) { const S = (v.an?.steps || []).filter(x => x.ct > .06 && x.air > .03); if (!ok || S.length < 3) return ''; const q = Math.PI / 2 * (S.reduce((a, x) => a + x.air / x.ct, 0) / S.length + 1); return q > 2 && q < 6 ? `<p class="t" style="margin:12px 0 0">À chaque appui, tu pousses <b>${fx(q, 1)} fois ton poids</b>.</p>` : ''; }
 function runHero(v) {
   const C = v.an?.chrono, K = v.an?.key || {}, prec = ctMs(v), ctSure = prec <= 10, biais = v.an?.view?.q === 'biais', ctP = v.an?.fine ? prec : Math.max(Math.round((C?.ct?.sd || 0) * 1000), prec);   // mesure fine : la même précision que dans « Tout »
   if (v.an?.read < .6) return ''; // appuis mal lus : aucun chiffre à montrer
@@ -1982,7 +2098,7 @@ function runHero(v) {
     return card('', `<div class="hstack" style="align-items:flex-end"><div class="grow"><p class="small muted" style="margin:0">${top ? 'Vitesse max' : v.an?.sled ? 'Vitesse de poussée' : 'Vitesse sur le passage'}</p>
         <p class="huge" style="margin:2px 0 0">${fx((top || avg).v, 2)}<span class="mid muted"> m/s</span></p><p class="small muted" style="margin:2px 0 0">${fx((top || avg).v * 3.6, 1)} km/h${top ? (cal && top.at >= 0 ? ' · à ' + fx(top.at, 1) + ' m du 1er plot' : '') : avg ? ' · ' + fx(avg.over, 1) + ' m en ' + fx(avg.t, 2) + ' s' : ''}</p></div>
         ${last && cal ? `<div class="right"><p class="small muted" style="margin:0">${fx(last.d, 0)} m</p><p class="big" style="margin:0">${fx(last.t, 2)} s</p></div>` : ''}</div>
-      <div class="st3" style="margin-top:12px">${C.rate ? stat(fx(C.rate, 2), 'pas/s', 'fréquence') : K.fq ? stat(fx(K.fq, 2), 'pas/s', 'fréquence') : ''}${C.ct ? stat(Math.round(C.ct.m * 1000), 'ms', 'contact ± ' + ctP) : ''}${C.len ? stat(fx(C.len.m, 2), 'm', 'pas moyen') : ''}</div>
+      <div class="st3" style="margin-top:12px">${C.rate ? stat(fx(C.rate, 2), 'pas/s', 'fréquence') : K.fq ? stat(fx(K.fq, 2), 'pas/s', 'fréquence') : ''}${C.ct ? stat(Math.round(C.ct.m * 1000), 'ms', 'contact ± ' + ctP) : ''}${C.len ? stat(fx(C.len.m, 2), 'm', 'pas moyen') : ''}</div>${forceTx(v, ctSure)}
       <p class="tiny dim" style="margin:8px 0 0">vitesse et pas ${rel(spSure)}${cal ? ' (plots)' : biais ? ' (filmé de biais : la vitesse paraît plus faible qu\'elle n\'est)' : ' (échelle : ta taille, ± 5 %)'} · contact ${rel(ctSure)}${ctSure ? '' : ' (filmé à ' + Math.round(1000 / (+v.an?.prec || 33)) + ' i/s : ± ' + prec + ' ms)'}</p>`);
   }
   return card('', `<div class="st3">${stat(K.spd ? fx(K.spd, 2) : '–', 'm/s', 'vitesse')}${stat(K.fq ? fx(K.fq, 2) : '–', 'pas/s', 'fréquence')}${stat(K.ct ? Math.round(K.ct * 1000) : '–', 'ms', 'contact')}</div>
@@ -2067,7 +2183,7 @@ function cmpCard(v) {
   if (v.kind === 'lift') { const s = v.bar?.st, p = prev.bar?.st; if (s && p) { add('Vitesse', s.oly ? s.vmax : s.vbest, p.oly ? p.vmax : p.vbest, '', 2); if (+v.kg && +prev.kg) add('Charge', +v.kg, +prev.kg, ' kg', 1); } }
   // Vitesse à l'échelle de la taille : ± 5 % ; avec les plots : ± 1 %. Fréquence : une image sur toute la course. Contact : une image.
   else { const pr = ctMs, a = v.an?.key || {}, b = prev.an?.key || {}, p = Math.max(pr(v), pr(prev)), sv = vSpeed(v), fm = x => (x.an?.key?.fq || 4) ** 2 * pr(x) / 1000 / Math.max(1, vStepsOf(x).length - 1); add('Vitesse', sv, vSpeed(prev), '', 2, true, spdSure(v) && spdSure(prev), (v.an?.chrono?.cal && prev.an?.chrono?.cal ? .01 : .05) * sv); add('Fréquence', a.fq, b.fq, '', 2, true, true, fm(v) + fm(prev)); add('Contact', a.ct * 1000, b.ct * 1000, ' ms', 0, false, p <= 10, p); }
-  return L.length ? card('Par rapport à ta vidéo du ' + fmtDM(prev.d), `<table class="tbl"><tr><th></th><th class="n">avant</th><th class="n">là</th><th class="n">écart</th></tr>${L.join('')}</table>${L.some(x => x.includes('n dim')) ? '<p class="tiny dim" style="margin:8px 0 0">Écart sans couleur : plus petit que la précision de la mesure.</p>' : ''}${vRun(v) && VP.el && kitNow() && vStepsOf(v).length && vStepsOf(prev).length ? `<div class="btns"><button type="button" class="btn ghost sm" data-act="vCmpP" data-arg="${prev.id}">${vi('cmp')}Comparer les images</button></div>` : ''}`) : '';
+  return L.length ? card('Par rapport à ta vidéo du ' + fmtDM(prev.d), `<table class="tbl"><tr><th></th><th class="n">avant</th><th class="n">là</th><th class="n">écart</th></tr>${L.join('')}</table>${L.some(x => x.includes('n dim')) ? '<p class="tiny dim" style="margin:8px 0 0">Écart sans couleur : plus petit que la précision de la mesure.</p>' : ''}${vRun(v) && VP.el && kitNow() && cmpList(v).some(x => x.id === prev.id) ? `<div class="btns"><button type="button" class="btn ghost sm" data-act="vCmpP" data-arg="${prev.id}">${vi('cmp')}Comparer les images</button></div>` : ''}`) : '';
 }
 ACT.vCmpP = el => cmpOpen(el.dataset.arg);
 // Les repères de la phase filmée (skill coach-sprint, biomecanique.md) : départ, accélération ou vitesse max.
@@ -2100,7 +2216,7 @@ ACT.vDel = async el => {
   if (!el.dataset.sure) { el.dataset.sure = '1'; el.textContent = 'Toucher encore'; setTimeout(() => { if (el.isConnected) { delete el.dataset.sure; el.textContent = 'Supprimer'; } }, 4000); return; }
   const v = VP.cur; if (!v) return; const E = await veLoad(); clearTimeout(noteT);
   closePane(); await dbSet('settings/app', {...D.app, videos: (D.app.videos || []).filter(x => x.id !== v.id)});
-  for (const k of ['', 't:', 'p:', 'b:']) await E.vdbDel(k + v.id); renderMod(true); toast('Vidéo supprimée');
+  for (const k of ['', 't:', 'p:', 'b:']) await E.vdbDel(k + v.id); if (v.src && !vlist().some(x => x.src === v.src)) await E.vdbDel(v.src); renderMod(true); toast('Vidéo supprimée');
 };
 // Ce qui revient sur tes vidéos : seulement les mesures sûres des vidéos fiables, vues au moins 2 fois.
 function points(kind) {
@@ -2123,7 +2239,7 @@ function progress() {
    Les fonctions les plus utiles des meilleures applis de sprint payantes (décembre 2026), refaites ici : rien ne sort du téléphone.
    Repères des images clés : méthode ALTIS (5 images, lue sur simplifaster.com), et les mêmes repères que le reste de l'appli. */
 const VX = {zoom: false, z: 0, zr: 0, ang: false, msr: null, pick: false, k: null, sel: null, kits: new Map(), im: {}, job: 0, want: null, sk: false, first: null, angA: false};
-const vxReset = () => { msrOff(); pickOff(); VX.im = {}; VX.kits.clear(); Object.assign(VX, {zoom: false, z: 0, ang: false, msr: null, pick: false, k: null, sel: null, job: VX.job + 1, want: null, sk: false, first: null, angA: false}); };
+const vxReset = () => { msrOff(); pickOff(); VX.im = {}; VX.kits.clear(); Object.assign(VX, {cap: false, zoom: false, z: 0, ang: false, msr: null, pick: false, k: null, sel: null, job: VX.job + 1, want: null, sk: false, first: null, angA: false}); };
 const VI = {zoom: '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.500 4.500M11 8.500v5M8.500 11h5"/>', ang: '<path d="M5 19h14M5 19 15 6"/><path d="M13 19a8 8 0 0 0-3.200-6.300"/>', msr: '<circle cx="5" cy="18" r="1.800"/><circle cx="12" cy="6" r="1.800"/><circle cx="19" cy="18" r="1.800"/><path d="m6 16.300 5-8.700M13 7.600l5 8.700"/>',
   cmp: '<rect x="3.500" y="5" width="7" height="14" rx="2"/><rect x="13.500" y="5" width="7" height="14" rx="2"/>', play: '<path d="M8 5.500v13l10.500-6.500Z" fill="currentColor" stroke="none"/>', pause: '<path d="M8 5.500v13M16 5.500v13" stroke-width="3.200"/>', prev: '<path d="m14.500 6-6 6 6 6"/>', next: '<path d="m9.500 6 6 6-6 6"/>', full: '<path d="M4 9V5.500A1.500 1.500 0 0 1 5.500 4H9M15 4h3.500A1.500 1.500 0 0 1 20 5.500V9M20 15v3.500a1.500 1.500 0 0 1-1.500 1.500H15M9 20H5.500A1.500 1.500 0 0 1 4 18.500V15"/>', share: '<path d="M12 15V4m0 0L8 8m4-4 4 4M5 13v5.500A1.500 1.500 0 0 0 6.500 20h11a1.500 1.500 0 0 0 1.500-1.500V13"/>', hand: '<circle cx="12" cy="8" r="3"/><path d="M6 20c0-4 2.500-6.500 6-6.500s6 2.500 6 6.500"/>'};
 const vi = n => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${VI[n]}</svg>`;
@@ -2196,7 +2312,8 @@ function toolRow(v) {
   if (K && run) B.push(['zoom', 'De près', VX.zoom]); if (K) B.push(['ang', 'Angles', VX.ang]); B.push(['msr', 'Mesurer', !!VX.msr]); if (K && run && (n >= 2 || cmpList(v).length)) B.push(['cmp', 'Comparer', false]);
   return `<div class="vtb" style="grid-template-columns:repeat(${B.length},1fr)">${B.map(([k, l, on]) => `<button type="button" class="prs" data-act="vx_${k}" aria-pressed="${on}">${vi(k)}<span>${l}</span></button>`).join('')}</div>`;
 }
-ACT.vPlay = () => { const e = VP.el; if (!e) return; if (e.paused) { if (e.currentTime >= (e.duration || 0) - .05) e.currentTime = 0; e.play().catch(() => {}); } else e.pause(); };
+const vSegOf = () => { const s = VP.st === 'done' && vRun(VP.cur) ? VP.cur.seg || VP.P?.seg || VP.cur.clip : VP.cur?.clip || null; return s && s[1] - s[0] > .3 ? s : null; };
+ACT.vPlay = () => { const e = VP.el; if (!e) return; if (e.paused) { const s = vSegOf(); if (e.currentTime >= (s ? s[1] : e.duration || 0) - .05) e.currentTime = s ? Math.max(0, s[0] - .1) : 0; e.play().catch(() => {}); } else e.pause(); };
 const playIc = () => { const b = $('[data-act="vPlay"]'); if (b && VP.el) { b.innerHTML = vi(VP.el.paused ? 'play' : 'pause'); b.setAttribute('aria-label', VP.el.paused ? 'Lire' : 'Pause'); } };
 ACT.vx_zoom = () => { hap('tick'); zoomTo(!VX.zoom); vidRe(); };
 ACT.vx_ang = () => { hap('tick'); if (VX.ang) VX.ang = false; else angOn(); VX.angA = false; vidRe(); vidDraw(); };
@@ -2392,17 +2509,23 @@ ACT.vGD = () => cmpOpen('GD');
 /* ---------- comparer deux foulées : le même instant, à la même taille, côte à côte ou l'une sur l'autre ---------- */
 const VC = {Z: null, mode: 'side', A: null, B: null, gd: false, p: 0, n: 0, pre: 0, play: 0, job: 0, busy: Promise.resolve(), msg: '', id: ''};
 const cCol = X => VC.gd ? (X.side === 'G' ? '#64D2FF' : '#FF9F0A') : X === VC.A ? '#FF5A4E' : '#F2F2F7';
-const cName = X => VC.gd ? (X.side === 'G' ? 'gauche' : 'droite') : X === VC.A ? 'là' : fmtDM(X.v.d) === fmtDM(VC.A.v.d) ? 'l\'autre' : fmtDM(X.v.d);
-const goOk = v => v?.an?.go?.s != null && v.an.go.t != null, cmpList = v => vlist().filter(x => x.id !== v.id && vRun(x) && (vStepsOf(v).length && vStepsOf(x).length || goOk(v) && goOk(x))).sort((a, b) => (vPh(b) === vPh(v)) - (vPh(a) === vPh(v)) || (b.taken || 0) - (a.taken || 0));
+const cName = X => VC.gd ? (X.side === 'G' ? 'gauche' : 'droite') : VC.A.v.d === VC.B.v.d ? vTitle(X.v) : fmtDM(X.v.d);
+const goOk = v => v?.an?.go?.s != null && v.an.go.t != null, // v252 : on ne compare que ce qui se compare : la même partie de course, le même départ, le même nombre d'images par seconde.
+  cmpCap = (a, b) => Math.max(vCap(a), vCap(b)) / Math.min(vCap(a), vCap(b)) < 1.15, cmpBl = v => /^Blocs/.test(v.ses?.n || '') || goOk(v), cmpList = v => vlist().filter(x => x.id !== v.id && vRun(x) && x.an && !runOld(x) && vPh(x) === vPh(v) && cmpCap(x, v) && (vPh(v) !== 'depart' || cmpBl(x) === cmpBl(v)) && (vStepsOf(v).length && vStepsOf(x).length || goOk(v) && goOk(x))).sort((a, b) => (b.taken || 0) - (a.taken || 0));
 async function cmpOpen(w) {
   const v = VP.cur; if (!v || !VP.P || !kitNow()) { toast('Refais l\'analyse pour comparer'); return; } VP.el?.pause(); hap('tick');
   Object.assign(VC, {A: null, B: null, gd: false, p: 0, play: 0, msg: 'Préparation…', id: ''});
   VC.Z = openSheet({title: 'Comparer', full: true, render: cmpView, after: cmpAfter, onClose: cmpStop}); const Z = VC.Z;
   const St = keySteps(v, kitNow()), gd = St.some(x => x.s === 'G') && St.some(x => x.s === 'D');
-  if (w === 'GD') { await cmpWith('GD'); return; } if (w) { if (await cmpWith(w)) return; }
-  for (const x of cmpList(v)) { if (VC.Z !== Z) return; if (await cmpWith(x.id, true)) return; }
-  if (VC.Z !== Z) return; if (gd) await cmpWith('GD'); else { VC.msg = 'Il faut une 2e vidéo analysée sur ce téléphone, ou un appui de chaque jambe.'; cmpRe(); }
+  VC.pick = !w; if (w) { VC.pick = !(await cmpWith(w)); if (VC.pick) cmpRe(); return; }
+  // Il choisit la vidéo : la première image, son nom, sa date.
+  VC.th = {}; VC.gdOk = gd; cmpRe(); for (const x of cmpList(v)) { const t = await VE.vdbGet('t:' + x.id).catch(() => null); if (VC.Z !== Z) return; if (t) { VC.th[x.id] = URL.createObjectURL(t); cmpRe(); } }
 }
+function cmpPickView(v) {
+  const L = cmpList(v), n = `${PH_N[vPh(v)].toLowerCase()}, ${vCap(v)} images par seconde`;
+  return `${VC.gdOk ? '<button type="button" class="btn ghost" data-act="cWith" data-arg="GD" style="margin:0 0 14px">Ma gauche et ma droite</button>' : ''}<p class="lbl" style="margin:0 0 8px">Tes vidéos pareilles : ${n}</p>${L.length ? `<div class="cpk">${L.map(x => `<button type="button" class="prs" data-act="cWith" data-arg="${x.id}"><i style="${VC.th?.[x.id] ? `background-image:url(${VC.th[x.id]})` : ''}"></i><b>${esc(vTitle(x))}</b><small>${fmtDM(x.d)} · ${esc(line(x))}</small></button>`).join('')}</div>` : card('', '<p class="t" style="margin:0">Pas encore d\'autre vidéo pareille.</p>')}`;
+}
+ACT.cPick = () => { VC.play = 0; VC.pick = true; if (!VC.th) VC.th = {}; cmpRe(); (async () => { for (const x of cmpList(VP.cur)) if (!VC.th[x.id]) { const t = await VE.vdbGet('t:' + x.id).catch(() => null); if (t && VC.Z) { VC.th[x.id] = URL.createObjectURL(t); cmpRe(); } } })(); };
 const cmpRe = () => { if (VC.Z) sheetRender(VC.Z); };
 async function cmpWith(id, quiet) {
   const v = VP.cur, Z = VC.Z, E = VE; let B = null, P2 = null, blob = null; const mk = (x, P, o) => { const K = bodyKit(x, P); return K && {v: x, K, St: keySteps(x, K), a: 0, im: new Map(), ...o}; };
@@ -2428,8 +2551,8 @@ function cLeg(X, p) {
 function cWhen(p) { const j = Math.round(p) - VC.pre, on = Math.abs(p - Math.round(p)) < .06, k = Math.floor(p + 1e-6) - VC.pre; if (on) return j === -2 ? 'Prêt' : j === -1 ? 'Sortie' : j % 2 ? 'Décollage' : 'Pose'; return k < -1 ? 'La poussée' : k < 0 ? 'Le 1er pas' : k % 2 ? 'En vol' : 'Au sol'; }
 const cStepN = () => VC.n * 5;
 function cmpView() {
-  const {A, B} = VC, v = VP.cur, L = v ? cmpList(v).slice(0, 12) : [], St = A?.St || [], gd = St.some(x => x.s === 'G') && St.some(x => x.s === 'D');
-  const who = `<div class="chips hs">${gd ? `<button type="button" class="chip" data-act="cWith" data-arg="GD" aria-pressed="${VC.id === 'GD'}">Gauche et droite</button>` : ''}${L.map(x => `<button type="button" class="chip" data-act="cWith" data-arg="${x.id}" aria-pressed="${VC.id === x.id}">${fmtDM(x.d)} · ${PH_N[vPh(x)]}</button>`).join('')}</div>`;
+  const {A, B} = VC, v = VP.cur; if (VC.pick && v) return cmpPickView(v);
+  const nm = X => `<span><i style="background:${cCol(X)}"></i><b>${esc(VC.gd ? cap(cName(X)) : vTitle(X.v))}</b>${VC.gd ? '' : `<small>${fmtDM(X.v.d)}</small>`}</span>`, who = A && B ? `<div class="cwho">${nm(A)}${nm(B)}<button type="button" class="btn ghost sm" data-act="cPick">Changer</button></div>` : '';
   if (!A || !B) return card('', `<p class="t" style="margin:0">${esc(VC.msg || 'Préparation…')}</p>`);
   const sh = X => { const x = X.Q[X.a], one = X.Q.length < 2; return `<div class="csh"><i style="background:${cCol(X)}"></i>${one ? '' : `<button type="button" class="prs" data-act="cShift" data-arg="${X === A ? 'A' : 'B'},-1" aria-label="Appui d'avant" ${X.a <= 0 ? 'disabled' : ''}>${vi('prev')}</button>`}<span data-cap="${X === A ? 'A' : 'B'}">appui ${x.i + 1}</span>${one ? '' : `<button type="button" class="prs" data-act="cShift" data-arg="${X === A ? 'A' : 'B'},1" aria-label="Appui d'après" ${X.a >= X.Q.length - 1 ? 'disabled' : ''}>${vi('next')}</button>`}</div>`; };
   const seg = [...Array(VC.n).keys()].map(j => { const k = j - VC.pre; return `<i class="${k < 0 ? 'p' : k % 2 ? 'v' : 'c'}" style="left:${j / VC.n * 100}%;width:${100 / VC.n}%"></i>`; }).join('');
@@ -2447,7 +2570,7 @@ function cmpAfter(Z, sb) {
   sb.querySelector('.chips.hs [aria-pressed="true"]')?.scrollIntoView({block: 'nearest', inline: 'center'});
 }
 const cSet = p => { VC.play = 0; VC.p = clamp(p, 0, VC.n); cmpDraw(); };
-ACT.cWith = el => { if (el.dataset.arg !== VC.id) { hap('tick'); VC.play = 0; cmpWith(el.dataset.arg); } };
+ACT.cWith = async el => { hap('tick'); VC.play = 0; const id = el.dataset.arg; if (id === VC.id && VC.A) { VC.pick = false; cmpRe(); return; } if (await cmpWith(id)) { VC.pick = false; cmpRe(); cmpDraw(); } };
 ACT.cMode = el => { if (VC.mode === el.dataset.arg) return; VC.mode = el.dataset.arg; hap('tick'); cmpRe(); };
 ACT.cStep = el => { hap('tick'); const u = VC.n / cStepN(); cSet((Math.round(VC.p / u) + +el.dataset.arg) * u); };
 ACT.cShift = el => { const [w, d] = el.dataset.arg.split(','), X = VC[w]; X.a = clamp(X.a + +d, 0, X.Q.length - 1); hap('tick'); VC.play = 0; cmpSeq(); cmpRe(); cmpFill(); };
@@ -2481,10 +2604,11 @@ function cmpDraw() {
   const half = (X, i0, L, x0, flip) => { const i = cImg(X, i0); g.save(); g.beginPath(); g.roundRect(x0, 0, w1, H, 16); g.clip(); g.fillStyle = '#101216'; g.fillRect(x0, 0, w1, H); const c = cCrop(X, i ?? i0), k = w1 / c.w, mx = x => flip ? x0 + w1 - x : x0 + x;
     if (i != null) { if (flip) { g.save(); g.translate(2 * x0 + w1, 0); g.scale(-1, 1); g.drawImage(X.im.get(i), x0, 0, w1, H); g.restore(); } else g.drawImage(X.im.get(i), x0, 0, w1, H); }
     const f = z => [mx((z[0] - c.x) * k), (z[1] - c.y) * k]; cBody(g, X, i ?? i0, L, cCol(X), f, side); g.restore(); return {c, k, i: i ?? i0, f}; };
-  const a = half(A, iA, LA, 0, false);
-  if (side) half(B, iB, LB, w1 + 6, mir);
-  else { // L'autre posé sur les hanches, à la même taille de jambe.
-    const ha = a.f(A.K.hip(a.i)), hb = B.K.hip(iB), s = a.k * A.K.leg / B.K.leg * (mir ? -1 : 1), sy = a.k * A.K.leg / B.K.leg; cBody(g, B, iB, LB, cCol(B), z => [ha[0] + (z[0] - hb[0]) * s, ha[1] + (z[1] - hb[1]) * sy], false); }
+  if (side) { half(A, iA, LA, 0, false); half(B, iB, LB, w1 + 6, mir); }
+  else { // v252 : les deux bonshommes seuls, sur le même sol, hanches l'une sur l'autre, à la même taille de jambe. Sans photo derrière, l'écart se lit tout de suite.
+    g.save(); g.beginPath(); g.roundRect(0, 0, W, H, 16); g.clip(); g.fillStyle = '#101216'; g.fillRect(0, 0, W, H); const gd = H * 2.25 / 2.35; g.strokeStyle = 'rgba(255,255,255,.22)'; g.lineWidth = 2; g.beginPath(); g.moveTo(0, gd); g.lineTo(W, gd); g.stroke();
+    const put = (X, i, flip) => { const c = cCrop(X, i), k = W / c.w, hx = X.K.hip(i)[0]; return z => [W / 2 + (z[0] - hx) * k * (flip ? -1 : 1), (z[1] - c.y) * k]; };
+    cBody(g, B, iB, LB, cCol(B), put(B, iB, mir), false); cBody(g, A, iA, LA, cCol(A), put(A, iA, false), false); g.restore(); }
   g.textBaseline = 'middle'; g.textAlign = 'left'; const lab = (X, x) => { g.font = '700 13px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif'; const t = cvT(cName(X)), w = g.measureText(t).width + 26; g.fillStyle = 'rgba(12,14,18,.78)'; g.beginPath(); g.roundRect(x + 8, 8, w, 24, 12); g.fill(); g.fillStyle = cCol(X); g.beginPath(); g.arc(x + 19, 20, 4, 0, 7); g.fill(); g.fillStyle = '#fff'; g.fillText(t, x + 28, 20.5); return w; };
   const wA = lab(A, 0); if (side) lab(B, w1 + 6); else lab(B, wA + 6);
   const cur = $('[data-cfriz] [data-frizc]'); if (cur) cur.style.transform = `translateX(${(VC.p / VC.n * (cur.parentNode.clientWidth - 2)).toFixed(1)}px)`; const wh = $('[data-cwhen]'), t = cWhen(VC.p); if (wh && wh.textContent !== t) wh.textContent = t;
@@ -2511,7 +2635,7 @@ function scrubOn(el, get, set, tap, max = 1) {
 // Les anciennes analyses de course sont refaites une seule fois, au calme, sur le téléphone qui a gardé les repères du corps.
 const fresh = async () => { if (VP.rest || VP.st === 'run' || !vlist().some(runOld)) return; runRest(await veLoad()); };
 const still = () => { VC.play = 0; try { VP.el?.pause(); } catch (e) {} };
-return {still, fresh, old: v => barOld(v) || runOld(v), sure: rowSure, add: vidNew, take: vidImport, open: vidOpen, list: vlist, title: vTitle, line, points, progress, get state() { return VP; }, get engine() { return veLoad(); }};
+return {still, fresh, old: v => barOld(v) || runOld(v), sure: rowSure, add: vidNew, take: vidImport, auto: vAuto, save: vidSave, thumb: vidThumb, setThumb: (id, b) => { VTH[id] = URL.createObjectURL(b); }, rows: anRowsOf, kinds: vPh, cap: vCap, runOk, speed: vSpeed, exo: k => EXO[k] || [], open: vidOpen, list: vlist, title: vTitle, line, points, progress, get state() { return VP; }, get engine() { return veLoad(); }};
 })();
 (function calme(n) { setTimeout(() => { if (S.rd?.app && !S.live && !document.hidden && !P.stack.length) TV.fresh(); else if (n < 8) calme(n + 1); }, 15000); })(0);
 const tvCloseAll0 = closeAllPanes; closeAllPanes = function (...a) { TV.still(); return tvCloseAll0.apply(this, a); };

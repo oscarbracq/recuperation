@@ -373,8 +373,13 @@ function hxSrc() {
 
 /* ---------- ce qui est nouveau dans la bêta : une ligne par ajout, et un bouton pour y aller ---------- */
 // Le nombre de lignes de la dernière version (en haut de la liste).
-const XNEWS_N = 2;
+const XNEWS_N = 5;
 const XNEWS = [
+  ['Les vidéos de ta séance', 'Ouvre une séance de sprint : une vidéo par série.', ''],
+  ['Une longue vidéo suffit', 'L\'appli garde seulement tes passages.', ''],
+  ['Ta tenue du jour', 'Montre-toi 5 s : l\'appli te reconnaît au milieu des autres.', ''],
+  ['Le point de la séance', 'Points forts, points faibles, et ton mot : réussi ou pas.', ''],
+  ['Comparer, refait', 'Tu choisis la vidéo. Même travail, mêmes images par seconde.', ''],
   ['Ta montre dans tes séances', 'Ton cœur et tes vrais repos entre les courses.', ''],
   ['Tes filières, plus justes', 'Calculées avec les repos que ta montre a vus.', ''],
   ['Préparer ma course, en clair', 'Touche une ligne : elle t\'explique quoi faire.', 'data-xo="prp"'],
