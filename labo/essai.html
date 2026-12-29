@@ -5058,11 +5058,17 @@ function* aiParts() {
     L.push([k, t(() => recovery(k)?.score), t(() => feelScore(k).c), t(() => VAL.sleepH(k) != null ? fx(VAL.sleepH(k), 1) : ''), t(() => G(k, 'hrv')), t(() => G(k, 'rhr')), t(() => effortDay(k) != null ? fx(effortDay(k), 1) : ''),
       t(() => W(k, 'weight')), t(() => Math.round(dayTotals(k).kcal) || ''), t(() => Math.round(dayTotals(k).p) || ''), t(() => VAL.sprint(k) || ''),
       t(() => Object.entries(pains(k) || {}).filter(([, v]) => v > 0).map(([a, v]) => a + ' ' + v).join(' '))].join(';')); if (i % 12 === 0) yield; }
+  // Ses 4 batteries (labo/one-batteries.js) : ses coachs les lisent comme lui.
+  if (typeof btDay === 'function') {
+    L.push('\n## Batteries (de 0 à 100 : un calcul de l\'appli, à dix points près)\nJours passés : au réveil. Aujourd\'hui : maintenant. Jours à venir : prévu au réveil. « Demandé » = ce que la journée enlève, prévu compris.\ndate;influx nerveux;alactique;lactique;aérobie;demandé nerveux;demandé alactique;demandé lactique;demandé aérobie');
+    for (let i = -6; i <= 3; i++) { const k = addDays(TODAY, i); t(() => { const D = btDay(k); L.push([k, ...(D.have || ['', '', '', '']).map(v => v === '' ? v : Math.round(v)), ...BTN.map(([q]) => Math.round(D.need[q].d + D.need[q].p))].join(';')); }); if (i % 2 === 0) yield; }
+  }
   L.push('\n## Séances faites (60 jours)'); t(() => logs().filter(l => l.date >= addDays(TODAY, -60)).forEach(l => L.push(`${l.date} · ${l.name} · ${l.min} min · RPE ${l.rpe}${l.sprintM ? ' · ' + l.sprintM + ' m de sprint' : ''}${l.tonnage ? ' · ' + Math.round(l.tonnage) + ' kg soulevés' : ''}`)));
   L.push('\n## Programme des 14 prochains jours'); for (let i = 0; i < 14; i++) { const k = addDays(TODAY, i); L.push(k + ' : ' + (['track', 'gym'].map(kd => t(() => planForK(k, kd)?.name)).filter(Boolean).join(' + ') || 'pas de séance')); if (i % 5 === 4) yield; }
   yield; L.push('\n## Planning du jour'); t(() => dayPlan(TODAY).forEach(x => L.push(`${x.a}–${x.b} ${plName(x.n)}`)));
   L.push('\n## Menu du jour'); t(() => (menuFor(TODAY) || []).forEach(x => L.push(`${x.meal || ''} · ${x.n}${x.g ? ' ' + Math.round(x.g) + ' g' : ''}${x.kcal ? ' · ' + Math.round(x.kcal) + ' kcal' : ''}`)));
   L.push('\n## Objectifs du jour'); t(() => L.push(JSON.stringify(fuelGoal(TODAY))));
+  t(() => repDay(TODAY).T.forEach(x => L.push(`Ajouté par : ${x.lab || x.n}${x.did ? '' : ' (à venir)'}, ${x.kcal} kcal, glucides ${Math.round(x.kcal * x.mix.c / 4)} g, lipides ${Math.round(x.kcal * x.mix.f / 9)} g, protéines ${Math.round(x.kcal * x.mix.p / 4)} g`)));
   yield; if (typeof xForCoach === 'function') { L.push('\n## Tests et qualités physiques'); t(() => L.push(xForCoach())); }
   L.push('\n## Profil'); t(() => L.push(JSON.stringify(S.profile || {})));
   return L.join('\n');
@@ -18653,7 +18659,7 @@ async function osSaveApp(patch) {
 // au retour dans l'appli (et 4 s après l'ouverture), on regarde la version en ligne. Plus récente : on recharge, une seule fois
 // par version, et jamais quand une page est ouverte, qu'une séance est en cours, qu'on filme ou qu'on écrit. Jamais sous le doigt
 // non plus : l'écran déjà touché depuis l'ouverture ou depuis le retour, ce sera pour la fois d'après.
-const OS_VER = '246'; let OS_CHK = 0;
+const OS_VER = '247'; let OS_CHK = 0;
 async function osFresh() {
   if (window.TNR_LEGER) return TNR_LEGER.fresh();   // l'appli en ligne a sa propre règle (labo/leger/leger.js) ; la suite sert aux pages d'essai
   if (document.hidden || !/^\d+$/.test(OS_VER) || Date.now() - OS_CHK < 6e4) return; OS_CHK = Date.now();
