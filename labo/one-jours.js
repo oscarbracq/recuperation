@@ -49,14 +49,14 @@ function efDay(k) {
   // La version choisie (complète, allégée, flash) raccourcit la séance d'aujourd'hui.
   for (const kd of due) { let f = 1; if (k === TODAY) try { const q = planForK(k, kd); if (q) f = clamp(estMin(sessVer(q, verOf(kd))) / estMin(q), .2, 1); } catch (e) { console.error(e); } L += efUse(kd) * f; }
   let d = k; while (d >= TODAY) d = addDays(d, -7);
-  L += Math.max(0, efMid([0, 7, 14, 21].map(i => efOth(addDays(d, -i)))) - efOth(k));
+  const c = clsDue(k); L += Math.max(c ? c.rpe * c.min / 4 : 0, efMid([0, 7, 14, 21].map(i => efOth(addDays(d, -i)))) - efOth(k));
   return {v: toEffort(now + L), done, left: L > 1};
 }
 // Ce qui revient d'habitude ce jour de la semaine, hors séances : « Cours collectif, 2 h ».
 function efWho(k) {
   const n = {}; let d = k; while (d >= TODAY) d = addDays(d, -7);
   for (const i of [0, 7, 14, 21]) { const q = addDays(d, -i), g = gymAct(q), t = trackAct(q);
-    for (const [l, m] of [...(M(q, 'acts') || []).filter(a => !['gym', 'track'].includes(a.t)).map(a => [RACT_N[a.t] || a.t, a.min]), ...(G(q, 'acts') || []).filter(a => a !== g && a !== t).map(a => [ACT[a.type]?.[0] || a.name || a.type, a.min])]) if (m >= 10) (n[l] ||= []).push(+m); }
+    for (const [l, m] of [...manActs(q).filter(a => !['gym', 'track'].includes(a.t)).map(a => [RACT_N[a.t] || a.t, a.min]), ...(G(q, 'acts') || []).filter(a => a !== g && a !== t).map(a => [ACT[a.type]?.[0] || a.name || a.type, a.min])]) if (m >= 10) (n[l] ||= []).push(+m); }
   return Object.entries(n).filter(([, L]) => L.length > 1).sort((a, b) => b[1].length * efMid(b[1]) - a[1].length * efMid(a[1])).slice(0, 2).map(([l, L]) => `${l}, ${durTxt(Math.round(efMid(L)))}`).join(' · ');
 }
 // L'objectif d'effort du jour : sous les 3 ronds de Training, là où il vient faire sa séance (demande d'Oscar, 24 décembre). Avant, il était dans Recovery.
