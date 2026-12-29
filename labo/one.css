@@ -752,7 +752,9 @@ html.one .coach .chead{margin-bottom:6px}
 .supsets .setrow.sup .n{font-weight:800;color:var(--accent)}
 .suptour{font-size:.7rem;font-weight:700;color:var(--fg3);text-transform:uppercase;letter-spacing:.04em;margin:10px 2px 2px}
 .suprest{font-size:.75rem;color:var(--fg3);text-align:center;margin:6px 0 2px;padding:4px;border-radius:8px;background:var(--card2)}
-.supnote{margin:8px 2px 0}
+.supone .supex+.supex{margin-top:12px;padding-top:12px;border-top:1px solid color-mix(in srgb,var(--fg3) 18%,transparent)}.supone .supl{color:var(--accent);margin-right:7px}.supone .suplast{font-size:.76rem;color:var(--fg3)}
+.supone .supr:has(.ramprow),.supone .supsets{margin-top:14px;padding-top:12px;border-top:1px solid color-mix(in srgb,var(--fg3) 18%,transparent)}.supone h4{margin:0 0 4px;font-size:.9rem}.suprn{font-size:.8rem;margin:6px 2px 2px}.suprn b{color:var(--accent)}
+.suptools{margin-top:10px}.suptools summary{font-size:.8rem;color:var(--fg3);padding:8px 2px;cursor:pointer}.suptools .tools{flex-wrap:wrap;align-items:center}.suptools .tools>b{color:var(--accent)}
 .suplg{display:flex;flex-direction:column;gap:3px;margin:2px 2px 8px;font-size:.84rem}.suplg b{color:var(--accent);margin-right:4px}
 .wtr{grid-template-columns:80px minmax(0,1fr) minmax(48px,32%)}.wtr.c{grid-template-columns:minmax(0,1fr) minmax(48px,36%)}.wtr.ed{grid-template-columns:80px minmax(0,1fr) minmax(48px,30%) 28px}.wtr.c.ed{grid-template-columns:minmax(0,1fr) minmax(48px,34%) 28px}
 .wtr .wdo{font-size:.8rem}

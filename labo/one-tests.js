@@ -373,8 +373,11 @@ function hxSrc() {
 
 /* ---------- ce qui est nouveau dans la bêta : une ligne par ajout, et un bouton pour y aller ---------- */
 // Le nombre de lignes de la dernière version (en haut de la liste).
-const XNEWS_N = 5;
+const XNEWS_N = 3;
 const XNEWS = [
+  ['Tes assiettes, lues plus vite', 'Un premier résultat, puis il se corrige tout seul.', 'data-xo="plate"'],
+  ['Exercices enchaînés : un seul bloc', 'A1, A2, la montée en charge, puis les séries.', ''],
+  ['Un échauffement qui suit ta séance', '3 à 6 exercices, choisis pour ton premier gros mouvement.', ''],
   ['Les vidéos de ta séance', 'Ouvre une séance de sprint : une vidéo par série.', ''],
   ['Une longue vidéo suffit', 'L\'appli garde seulement tes passages.', ''],
   ['Ta tenue du jour', 'Montre-toi 5 s : l\'appli te reconnaît au milieu des autres.', ''],
