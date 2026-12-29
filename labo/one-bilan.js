@@ -44,9 +44,9 @@ const bpWk = k => fmtMemo('bs', k, {day: 'numeric', month: 'short'});
 const BPG = {
   // Ses mètres de sprint, semaine par semaine : faits puis prévus, avec sa course.
   load(C) { const r = bsTry(crsNext, null), j = r ? daysBetween(TODAY, r.d) : 99;
-    // Les mêmes semaines que « Préparer ma course » : S-1 finit la veille.
+    // Les mêmes semaines que « Préparer ma course » : la dernière finit la veille.
     if (j >= 1 && j <= 21 && C.end === TODAY) { const now = prpS(j), L = [6, 5, 4, 3, 2, 1].map(w => { const a = addDays(r.d, -7 * w); return {w, k: a, e: addDays(a, 6), v: prpVol(a, addDays(a, 6)).m}; }), at = w => L.find(x => x.w === w);
-      return ['Tes mètres de sprint par semaine', chart(L.map(x => ({k: x.k, v: x.v, lab: 'S-' + x.w, tip: `${bpWk(x.k)} – ${bpWk(x.e)}${x.w < now ? ' · prévu' : ''}`, plan: x.w < now})), {bars: true, noTrend: true, unit: 'm', color: BP_RED, colorFn: (v, p) => p?.plan ? `color-mix(in srgb,${BP_RED} 45%,transparent)` : BP_RED}),
+      return ['Tes mètres de sprint par semaine', chart(L.map(x => ({k: x.k, v: x.v, lab: bpWk(x.k), tip: `${bpWk(x.k)} – ${bpWk(x.e)}${x.w < now ? ' · prévu' : ''}`, plan: x.w < now})), {bars: true, noTrend: true, unit: 'm', color: BP_RED, colorFn: (v, p) => p?.plan ? `color-mix(in srgb,${BP_RED} 45%,transparent)` : BP_RED}),
         [...(at(now + 1) ? [['La semaine d\'avant', fx(at(now + 1).v) + ' m']] : []), ['Cette semaine', fx(at(now)?.v || 0) + ' m'], ...(at(now - 1) ? [['La suivante', fx(at(now - 1).v) + ' m']] : [])]]; }
     const L = [5, 4, 3, 2, 1, 0].map(i => ({k: addDays(C.end, -7 * i), v: i ? wkStats(addDays(C.end, -7 * i)).load : C.A.load}));
     return ['Ta charge, semaine par semaine', chart(L.map(x => ({k: x.k, v: Math.round(x.v), lab: bpWk(addDays(x.k, -6)), tip: `${bpWk(addDays(x.k, -6))} – ${bpWk(x.k)}`})), {bars: true, noTrend: true, unit: 'points', color: BP_RED, band: C.N.load ? [C.N.load * .85, C.N.load * 1.15] : null}), [['Cette semaine', fx(C.A.load)], ['Ta normale', bf(C.N.load)], ['Jours durs', `${C.A.hard}`]]]; },

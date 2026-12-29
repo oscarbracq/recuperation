@@ -4,7 +4,11 @@
    ne sont pas écrasées sans le dire), axes de travail de « Ton cap », points faibles vus en vidéo, records, douleurs.
    Chaque bloc principal revient avec UN mot (« mot », deux au plus) tiré de ses défauts. */
 const CSP = {goal: '', until: '', comp: '', weeks: 4, per: 3, notes: '', paste: '', parsed: null, err: '', over: false};
-const TRACK_WARM = {sel: ['jbm_m1', 'jbm_m2', 'jbm_m3', 'jbm_m4', 'jbm_m5', 'jbm_d1', 'jbm_d2', 'jbm_d3', 'jbm_d4', 'jbm_d5', 'jbm_p1', 'jbm_p2', 'jbm_p3'], preset: 'jbm'};
+// Son échauffement de piste entier : 45 min (Oscar, 29 décembre : « l'échauffement dure 45 minutes pour moi »). La liste courte ne sert qu'en version Flash.
+const TRACK_FLASH = {sel: ['jbm_m1', 'jbm_m2', 'jbm_m3', 'jbm_m4', 'jbm_m5', 'jbm_d1', 'jbm_d2', 'jbm_d3', 'jbm_d4', 'jbm_d5', 'jbm_p1', 'jbm_p2', 'jbm_p3'], preset: 'jbm'};
+const TRACK_WARM = jbmWarm();
+// Les séances déjà gardées avec la liste courte prennent la liste entière. Une liste qu'il a changée (preset vide) reste la sienne.
+function warmFull(o) { const s = TRACK_FLASH.sel.join(); for (const k in o) { const p = o[k]; if (p?.kind === 'track' && p.warm?.preset === 'jbm' && p.warm.sel?.join() === s) o[k] = {...p, warm: jbmWarm()}; } }
 function sprintChip() { return typeof isPC === 'function' && isPC() ? `<button type="button" class="seachip coachchip" data-coachsp aria-label="Coach sprint : créer des séances de piste"><span>Coach</span><b>Sprint</b></button>` : ''; }
 const tSesCoach0 = tSessions;
 tSessions = () => tSesCoach0().replace('<div class="sechipw">', '<div class="sechipw">' + sprintChip());

@@ -62,7 +62,6 @@ function cmLine(k, m) { const L = menuFor(k).filter(x => x.meal === m).map(cmTxt
 function cmEat(k, m) { const K = S.fset?.crsm || {}; if (!K[k] && !K[addDays(k, 1)]) return ''; const t = cmLine(k, m); return t ? t + '.' : ''; }
 
 /* ---------- la page ---------- */
-function cmDays(d) { const L = []; for (let k = addDays(TODAY, 1); k <= addDays(d, -2) && L.length < 5; k = addDays(k, 1)) if (planForK(k, 'track') && !kindSkip(k, 'track') && !crsOn(k) && !crsOn(addDays(k, 1))) L.push(k); return L; }
 function cmHtml(d) {
   const r = crsOn(d); if (!r) return '<div class="empty" style="margin-top:14px">Cette course a été retirée.</div>';
   const e = addDays(d, -1), g = crsGet(d), p = crsPlan(d), K = S.fset?.crsm?.[d], far = !K && daysBetween(TODAY, d) > 35;
@@ -73,22 +72,14 @@ function cmHtml(d) {
     return `<div class="card cmc"><div class="cmh"><span class="eyebrow">${t}<small> · ${esc(fmtShort(k))}</small></span>${M ? `<button type="button" class="cap-mod" data-medit="${M.id}">Modifier</button>` : `<button type="button" class="cap-mod" data-cmday="${k}">Choisir</button>`}</div><div class="cmt"><b class="num">${fx(T.c)} g</b><span>de glucides<br>${fx(T.c / cmKg(), 1)} g par kilo</span><i class="num">${fx(T.kcal)} kcal<br>${fx(T.p)} g de protéines</i></div>
       <ul class="crsl vl cml">${MEALS.map(([m]) => { const s = cmLine(k, m); return s ? `<li><time>${at(m)}</time><div><b>${nm(m)}</b><p>${esc(s)}</p></div></li>` : ''; }).join('')}</ul>
       ${own ? `<button type="button" class="chip cmr" data-cmrs="${M.id}">Remettre le menu conseillé</button>` : ''}</div>`; };
-  const D = cmDays(d), dt = k => new Date(k + 'T12:00').toLocaleDateString('fr-FR', {weekday: 'short', day: 'numeric'});
   return `<div class="crs cmp">${p ? '' : `<div class="card crsset"><label class="crs1"><span>Heure de ta série<small>Tes repas se placent autour</small></span><input type="time" class="mini-in" data-crsh="h" value="${esc(g.h || '')}"></label></div>`}
     ${card(e, 'La veille', 'crsV')}${card(d, 'Jour de course', 'crsJ')}
-    ${D.length ? `<div class="sec-label">Teste-les avant</div><p class="cmx">Choisis un soir de piste : ton menu de course se pose ce jour-là.</p><div class="chipsx cmd">${D.map(k => `<button type="button" class="chip" data-cmt="${k}" data-cmd="${d}" aria-pressed="${K?.t === k}">${esc(cap(dt(k)))}</button>`).join('')}</div>` : ''}
     <details class="reu-d"><summary>Pourquoi ces repas</summary><ul class="cmw"><li><b>4 à 6 g de glucides par kilo la veille</b>Tes réserves sont pleines. Plus ne sert à rien pour un 60 m : tu serais seulement plus lourd.</li><li><b>Un vrai repas 3 h 30 avant</b>Le ventre a le temps de se vider.</li><li><b>Peu de fibres et peu de gras</b>Ça quitte l'estomac plus vite.</li></ul><p class="small muted">Burke 2019, World Athletics · Thomas 2016, ACSM</p></details></div>`;
 }
 function cmPane(d) { cmSync(); openPane({title: 'Mes repas de course', full: true, crsm: d, render: () => cmHtml(P.stack.at(-1)?.crsm || d)}); }
-// Le jour de test : le menu de course prend la place du menu de ce jour-là ; un deuxième toucher remet celui d'avant.
-function cmTest(d, k) {
-  const K = {...(S.fset.crsm || {})}, o = {...(K[d] || {e: '', j: ''})}, md = {...(S.fset.menuDated || {})}, put = (x, id) => { if (id) md[x] = id; else delete md[x]; };
-  if (o.t && md[o.t] === 'crsJ') put(o.t, o.tp); if (o.t === k) { delete o.t; delete o.tp; } else { o.t = k; o.tp = md[k] || ''; md[k] = 'crsJ'; } K[d] = o; saveFset({crsm: K, menuDated: md}); crsDraw(); toast(o.t ? 'Menu de course posé' : 'Ton menu d\'avant est revenu');
-}
 document.addEventListener('click', e => {
   let b; const at = q => (b = e.target.closest?.(q));
   if (at('[data-cmenu]')) { e.preventDefault(); e.stopPropagation(); try { oneHap(6); } catch (er) {} cmPane(b.dataset.cmenu); return; }
   if (at('[data-cmday]')) { menuChoose([b.dataset.cmday], cap(fmtShort(b.dataset.cmday))); return; }
-  if (at('[data-cmt]')) { try { oneHap(8); } catch (er) {} cmTest(b.dataset.cmd, b.dataset.cmt); return; }
   if (at('[data-cmrs]')) { const id = b.dataset.cmrs, d = P.stack.at(-1)?.crsm, it = d ? cmMake(id, d) : []; if (!it.length) return; saveFset({menus: myMenus().map(m => m.id === id ? {...m, items: it, sig: cmSig(it)} : m)}); crsDraw(); toast('Menu conseillé remis'); }
 }, true);

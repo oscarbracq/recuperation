@@ -78,6 +78,7 @@ var QH_IC = {
   soir: '<path d="M19.500 14.200A7.800 7.800 0 0 1 9.800 4.500a7.800 7.800 0 1 0 9.700 9.700z"/>',
   point: '<rect x="3.500" y="5" width="17" height="15.500" rx="3"/><path d="M8 3v4M16 3v4M3.500 10h17M9 15.200l2.200 2.100 4-4.100"/>',
   tete: '<path d="M8 21v-3.200A7 7 0 1 1 18.600 12l1.400 3h-2v2.500a1.500 1.500 0 0 1-1.500 1.500H14v2"/>',
+  rit: '<path d="M12 20.500c-5-3.200-8-6-8-9.700a4.300 4.300 0 0 1 8-2.200 4.300 4.300 0 0 1 8 2.200c0 3.700-3 6.500-8 9.700z"/><path d="M7 12h2.500l1.500-2.500 2 4.500 1.300-2H17"/>',
   mal: '<circle cx="12" cy="4.800" r="2.300"/><path d="M12 8.500v6M6.500 10.500l5.500-1.500 5.500 1.500M12 14.500 9 21M12 14.500l3 6.500"/>'};
 function qhB(id, ic, nom, val, sub, on, cls) { return `<button type="button" class="qhb${on ? ' due' : ''}${cls ? ' ' + cls : ''}" data-qh="${id}"><span class="qhh"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${QH_IC[ic]}</svg><b>${nom}</b></span><strong>${val}</strong><small>${sub}</small></button>`; }
 function qhHtml() {
@@ -90,6 +91,7 @@ function qhHtml() {
     ${qhB('point', 'point', 'Point du dimanche', L ? cap(L.date === k ? 'aujourd\'hui' : fmtShort(L.date)) : 'À faire', L ? cap(pdSum(L)) : 'Réadapter tes séances', bsTry(() => pdDue(), false), 'w2')}
     ${qhB('mental', 'tete', 'Santé mentale', mr ? mr.note + ' %' : 'À remplir', mr ? `${cap(mois)} · ${mnLvl(mr.note)[0].toLowerCase()}` : '5 minutes, une fois par mois', !!S.app?.updatedAt && !mnDone())}
     ${qhB('douleur', 'mal', 'Douleur', P.length ? `${P[0][1]}/10` : 'Rien noté', P.length ? esc(cap(painTxt(P[0][0]))) + (P.length > 1 ? ` + ${P.length - 1}` : M(k, 'painAt')?.[P[0][0]] ? ' · ' + esc(tfr(M(k, 'painAt')[P[0][0]])) : '') : 'À toute heure', ask.length > 0)}
+    ${qhB('rit', 'rit', 'Mon rituel', '1 min 30', 'Quand le stress monte, et avant de courir', false, 'w2')}
   </div>`;
 }
 function qhPane() { homeReset(); openPane({title: 'Questionnaires', key: 'qh', live: true, render: qhHtml}); }
@@ -98,7 +100,7 @@ function qhMorn() { openPane({title: 'Questionnaire du matin', key: 'qhm', rende
 document.addEventListener('click', e => {
   const b = e.target.closest?.('[data-qh]'); if (!b) return; const w = b.dataset.qh; try { oneHap(6); } catch (er) { /* rien */ }
   if (w === 'matin' && M(TODAY, 'mornAt')) { qhMorn(); return; }
-  if (w === 'point') { pointOpen('', pdSide()); return; } if (w === 'mental') { mnOpen(); return; } if (w === 'douleur') { dolOpen(); return; }
+  if (w === 'rit') { ritPane(); return; } if (w === 'point') { pointOpen('', pdSide()); return; } if (w === 'mental') { mnOpen(); return; } if (w === 'douleur') { dolOpen(); return; }
   draft = {}; if (w === 'soir') { S.qmForce = 'soir'; openSheet('note', TODAY); return; }
   S.qmForce = 'matin'; S.noteEdit = true; openSheet('note', TODAY);
 });

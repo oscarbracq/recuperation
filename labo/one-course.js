@@ -2,14 +2,14 @@
    Tout est compté à l'envers depuis l'heure de la série : repas, départ, échauffement, chambre d'appel, puis la course.
    · Les courses viennent de ses jalons (Ton cap), de son grand objectif et des deux dates de sa saison : une par date.
    · Les durées viennent de ses notes de préparation (sprint, nutrition, mental) : vrai repas 3 h 30 avant, échauffement de
-     50 min fini 15 min avant la chambre d'appel, arrivée une demi-heure avant de s'échauffer.
+     45 min (le sien, à l'entraînement) fini 15 min avant la chambre d'appel, arrivée une demi-heure avant de s'échauffer.
    · Ce qu'il règle (heure, trajet, appel, finale, mot, sac) : settings/app.course["AAAA-MM-JJ"]. Le résultat va dans ses chronos.
    · Rien ne remplace une page de l'appli (Oscar, 26 décembre : « la page, j'aimerais la garder comme ça […] ça doit s'inscrire dans le
      planning ») : la journée s'écrit dans le planning, les repas dans deux menus (labo/one-crsmenu.js), le J-… en haut de l'accueil.
    · Ses courses se changent dans « Ma saison », au même endroit que ses blocs : un seul bouton, « Planification ».
    Tout est en « function » et en « var » : la première page s'affiche avant la fin du chargement de ce fichier. */
 var CRSC, CRST, CRSA, CRSE, CRSTXT, CRSQ;
-var CRS_SAC = ['Pointes, clé, pointes de 6 mm', 'Dossard et épingles', 'Maillot et short du club', 'Licence', 'Eau, 1 L', 'Compotes et galettes de riz', 'Tenue chaude', 'Quelqu\'un pour filmer ton départ'];
+var CRS_SAC = ['Pointes, clé, pointes de 6 mm', 'Dossard et épingles', 'Maillot et short du club', 'Eau, 1 L', 'Compotes et galettes de riz', 'Tenue chaude'];
 
 /* ---------- quelles courses ? ---------- */
 // Un chrono écrit dans un texte : « 7.45 », « 7"45 », « sous 7,52 ».
@@ -55,13 +55,13 @@ function crsPut(fn, keep) {
 }
 function crsSet(d, patch, keep) { crsPut(a => { a.course = {...(a.course || {}), [d]: {...(a.course?.[d] || {}), ...patch}}; }, keep); if (!keep) crsDraw(); }
 function crsDraw() { if (P.stack.length) { const y = $('#pane-scroll')?.scrollTop; paneRender(); if (y != null) $('#pane-scroll').scrollTop = y; } renderMod(true); if (typeof PLFS !== 'undefined' && PLFS.on) plfsRender(); }
-// Son mot du jour J : celui de son dernier débrief, sinon son mot de concentration.
-function crsWord(d) { const g = crsGet(d); if (g.w != null) return g.w; const m = mpGet(); return m.deb.at(-1)?.mot || m.words.conc?.[0] || ''; }
+// Son mot du jour J rassure, il ne corrige rien (Oscar, 29 décembre : « ça me met dans le doute […] un mot qui rassure, et qui mette en confiance »).
+function crsWord(d) { const g = crsGet(d); if (g.w != null) return g.w; return S.app?.mprep?.rit?.mot || 'Je suis prêt'; }
 
 /* ---------- la journée, à l'envers depuis l'heure de la série ---------- */
 function crsPlan(d) {
   const r = crsOn(d), g = crsGet(d); if (!r || !/^\d\d:\d\d$/.test(g.h || '')) return null;
-  const f = x => Math.round(x / 5) * 5, H = tmin(g.h), ap = H - g.ca, ech = f(ap - 65), arr = ech - 30, dep = f(arr - g.tr), meal = f(Math.min(H - 210, dep - 45));
+  const f = x => Math.round(x / 5) * 5, H = tmin(g.h), ap = H - g.ca, ech = f(ap - 60), arr = ech - 30, dep = f(arr - g.tr), meal = f(Math.min(H - 210, dep - 45));
   const base = tmin(basePlan(d).find(x => x.c === 'sommeil' && x.a < '06:00')?.b || '08:30'), lev = Math.max(0, f(Math.min(base, meal - 45))), two = meal > lev + 120, L = [], put = (t, n, s, o) => L.push({t, n, s, ...o});
   // ml : le repas de son menu qui se mange à ce moment-là. Le matin, le vrai repas est le déjeuner ; pour une course du soir, c'est la collation.
   const eat = (m, o) => bsTry(() => cmEat(d, m), '') || o, ml = two ? (meal >= 900 ? 'snack' : 'lunch') : 'breakfast';
@@ -71,15 +71,15 @@ function crsPlan(d) {
   put(meal, two ? 'Dernier vrai repas' : 'Déjeuner, ton vrai repas', eat(ml, two ? 'Riz blanc 250 g, poulet 120 g, compote.' : 'Pain blanc, miel, skyr 200 g, compote.'), {c: 'alim', u: 30, ml});
   put(dep, 'Tu pars', durTxt(g.tr) + ' de trajet.', {sac: 1, c: 'dep', u: g.tr, pn: 'Déplacement'});
   put(arr, 'Arrivée sur place', 'Dossard, toilettes. Faim ? Une compote.', {u: ech - arr, pn: 'Arrivée, dossard'});
-  put(ech, 'Échauffement', '50 min : footing 6, mobilité 8, gammes 12, 3 accélérations, 2 départs.', {fr: 1, u: 50});
-  put(ap, 'Chambre d\'appel', `${crsShoe(d)} aux pieds, au chaud, dans ta bulle.`, {br: 'car', im: 'depart', u: g.ca});
+  put(ech, 'Échauffement', '45 min, le même qu\'à l\'entraînement. Puis 2 départs.', {fr: 1, u: 45});
+  put(ap, 'Chambre d\'appel', `${crsShoe(d)} aux pieds, au chaud, dans ta bulle.`, {rit: 1, u: g.ca});
   put(H, 'Course · ' + r.ev, '', {go: 1, u: 15});
   let end = H;
   if (/^\d\d:\d\d$/.test(g.h2 || '') && tmin(g.h2) > H + 20) {
     const H2 = tmin(g.h2), ap2 = H2 - g.ca; end = H2;
     put(H + 10, 'Entre les deux tours', H2 - H >= 120 ? 'Eau, pain blanc et jambon, une compote. Assis, au chaud.' : 'Eau et 2 compotes. Assis, au chaud.', {tour: 1, u: 600});
     if (ap2 - 25 > H + 15) put(f(ap2 - 25), 'Rappel d\'échauffement', '20 min : mobilité, 2 accélérations, 1 départ.', {u: 20});
-    if (ap2 > H + 12) put(ap2, 'Chambre d\'appel', 'La même routine que tout à l\'heure.', {br: 'car', im: 'depart', u: g.ca});
+    if (ap2 > H + 12) put(ap2, 'Chambre d\'appel', 'La même routine que tout à l\'heure.', {rit: 1, u: g.ca});
     put(H2, 'Finale · ' + r.ev, '', {go: 1, u: 15});
   }
   L.sort((p, q) => p.t - q.t); return {L, H, end, dep, arr, meal, lev, tr: g.tr, two};
@@ -103,7 +103,7 @@ function f5(x) { return Math.round(x / 5) * 5; }
 
 /* ---------- la page de la course ---------- */
 function crsBtns(x, d) {
-  const B = []; if (x.br) B.push(`<button type="button" class="chip" data-crsbr="${x.br}">Respirer</button>`);
+  const B = []; if (x.rit) B.push('<button type="button" class="chip" data-rit>Mon rituel</button>'); if (x.br) B.push(`<button type="button" class="chip" data-crsbr="${x.br}">Respirer</button>`);
   if (x.im) B.push(`<button type="button" class="chip" data-crsim="${x.im}">${x.im === 'course' ? 'Revoir ma course' : 'Revoir mon départ'}</button>`);
   if (x.fr && fraRef(TODAY).n >= 3) B.push('<button type="button" class="chip" data-xo="frais">Fraîcheur, 3 sauts</button>');
   if (x.tour && d === TODAY) { if (!crsRes(d, 's')) B.push('<button type="button" class="chip" data-crsed="res">Noter ma série</button>'); B.push('<button type="button" class="chip" data-crsnof>Pas de finale</button>'); }
@@ -159,11 +159,11 @@ function crsHtml(d) {
   const r = crsOn(d); if (!r) return '<div class="empty" style="margin-top:14px">Cette course a été retirée.</div>';
   const g = crsGet(d), p = crsPos(d), j = daysBetween(TODAY, d), after = p ? p.over : d < TODAY, w = crsWord(d);
   const head = `<div class="crsh"><span class="eyebrow">${esc(cap(fmtDay(d)))}${j > 1 ? ` · dans ${j} jours` : j === 1 ? ' · demain' : j === 0 ? ' · aujourd\'hui' : ''}</span><h2>${esc(r.n)}</h2><p>${esc(r.ev)}${r.to ? ' · objectif ' + chr(r.to) : ''}</p><button type="button" class="cap-mod" data-crsone="${d}">Modifier</button></div>`;
-  const set = `<div class="card crsset"><label class="crs1"><span>Heure de ta série</span><input type="time" class="mini-in" data-crsh="h" value="${esc(g.h || '')}"></label>
+  const set = `<div class="card crsset"><label class="crs1"><span>Heure de ta série<small>Elle bouge ? Change-la, ta journée suit</small></span><input type="time" class="mini-in" data-crsh="h" value="${esc(g.h || '')}"></label>
     <div class="crs3"><label><span>Trajet</span><span class="crsn"><button type="button" data-crsst="tr.-5" aria-label="5 minutes de moins">−</button><b class="num">${durTxt(g.tr)}</b><button type="button" data-crsst="tr.5" aria-label="5 minutes de plus">+</button></span></label>
       <label><span>Appel avant</span><span class="crsn"><button type="button" data-crsst="ca.-5" aria-label="5 minutes de moins">−</button><b class="num">${g.ca} min</b><button type="button" data-crsst="ca.5" aria-label="5 minutes de plus">+</button></span></label></div>
     <label class="crs1"><span>Finale <small>si tu la connais</small></span><input type="time" class="mini-in" data-crsh="h2" value="${esc(g.h2 || '')}"></label>${eqpOf('carbon', d) && eqpOf('spikes', d) ? `<div class="crs1"><span>Tes pointes</span><span class="crsp">${[['', raceShoe(d)], ['spikes', shoeNm('spikes', d)]].map(([v, n]) => `<button type="button" class="chip" data-crssh="${d}|${v}" aria-pressed="${(g.sh || '') === v}">${esc(n)}</button>`).join('')}</span></div>` : ''}</div>`;
-  const late = p && d === TODAY && !p.over ? `<div class="crslate"><span>L'horaire bouge ?</span><button type="button" class="chip" data-crslate="-10">− 10 min</button><button type="button" class="chip" data-crslate="10">+ 10 min</button></div>` : '';
+  const late = p && d === TODAY && !p.over ? `<div class="crslate"><span>L'horaire bouge ?</span><button type="button" class="chip" data-crslate="-10">− 10 min</button><button type="button" class="chip" data-crslate="10">+ 10 min</button><button type="button" class="chip" data-crslate="30">+ 30 min</button></div>` : '';
   const word = `<div class="sec-label">Ton mot, à la ligne de départ</div><input class="mini-in crsword" data-crsw value="${esc(w)}" placeholder="Un ou deux mots" aria-label="Ton mot de course">`;
   const tl = p ? (after && CRSE !== 'all' ? '' : '<div class="sec-label">Ta journée</div>') + late + crsTl(d) : '';
   const none = p ? '' : `<p class="crsask">Écris l'heure de ta série : ta journée se remplit toute seule.</p>`;
@@ -199,7 +199,7 @@ function crsEdHtml(d) {
   const r = d && d !== 'new' ? crsOn(d) : null, j = r ? daysBetween(TODAY, r.d) : 0; if (d !== 'new' && !r) return '<div class="empty" style="margin-top:14px">Cette course a été retirée.</div>';
   const go = (a, t, s) => `<button type="button" class="rowbtn" ${a}="${r.d}"><span><b>${t}</b><span class="meta">${s}</span></span>${ICON.chev}</button>`;
   return `<div class="crs crse">${r ? `<div class="crsh"><h2 class="num">${j > 0 ? 'J-' + j : j ? 'Passée' : 'Jour J'}</h2><p>${esc(cap(fmtDay(r.d)))}${r.but ? ' · ton grand objectif' : ''}</p></div>` : ''}${crsFitHtml()}${crsForm(r)}
-    ${r ? `<div class="list" style="margin-top:16px">${j >= 2 ? go('data-prp', 'Préparer ma course', 'Semaine par semaine') : ''}${j >= 0 && typeof cmPane === 'function' ? go('data-cmenu', 'Mes repas de course', 'La veille et le jour même') : ''}${go('data-course', 'Ma journée de course', crsGet(r.d).h ? 'Série à ' + tfr(crsGet(r.d).h) : 'Heure de la série, sac, mot')}</div>
+    ${r ? `<div class="list" style="margin-top:16px">${j >= 2 ? go('data-prp', 'Préparer ma course', 'Ce qu\'il te reste à faire') : ''}${j >= 0 && typeof cmPane === 'function' ? go('data-cmenu', 'Mes repas de course', 'La veille et le jour même') : ''}${go('data-course', 'Ma journée de course', crsGet(r.d).h ? 'Série à ' + tfr(crsGet(r.d).h) : 'Heure de la série, sac')}</div>
       ${r.but ? '' : `<button type="button" class="linkbtn crsdel" data-crsdel="${r.d}">Retirer cette course</button>`}` : ''}</div>`;
 }
 // Une course qui change de semaine : ses blocs peuvent la suivre. Il voit le changement, puis il décide.
