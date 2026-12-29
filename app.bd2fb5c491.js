@@ -30,8 +30,9 @@ const S = { db: null, g: {}, w: {}, manual: {}, analysis: null, reports: [], pro
 function seasonWeek(k) { const s = S.profile?.seasonStart || '2026-08-31'; return Math.floor((new Date(k + 'T12:00:00') - new Date(s + 'T12:00:00')) / 6048e5) + 1; }
 const GYM_RE = /strength|fitness_equipment|hiit|cardio_training|training/;
 function actOfLog(k, kind, A) { const l = (typeof logsOn === 'function' ? logsOn(k) : []).find(x => x.kind === kind && x.start); if (!l) return null; const d = new Date(l.start), m = d.getHours() * 60 + d.getMinutes();
-return A.find(a => a.start && /^\d\d:\d\d/.test(a.start) && (() => { const s = +a.start.slice(0, 2) * 60 + +a.start.slice(3, 5); return s >= m - 45 && s <= m + 180; })()) || null; }
-function gymAct(k) { const A = (G(k, 'acts') || []).filter(a => GYM_RE.test(a.type)); return actOfLog(k, 'gym', A) || A[0]; }
+let best = null, gap = 181; for (const a of A) if (/^\d\d:\d\d/.test(a.start || '')) { const g = Math.abs(+a.start.slice(0, 2) * 60 + +a.start.slice(3, 5) - m); if (g < gap) { best = a; gap = g; } } return best; }
+function inCls(k, a) { const c = a.min >= 30 && /^\d\d:\d\d/.test(a.start || '') && !/running|cycl|bik|walk|hik|strength/.test(a.type) ? planRaw(k).find(b => b.c === 'cours') : null, t = c && tmin(a.start.slice(0, 5)); return !!c && t >= tmin(c.a) - 30 && t < tmin(c.b); }
+function gymAct(k) { const A = (G(k, 'acts') || []).filter(a => GYM_RE.test(a.type)); return actOfLog(k, 'gym', A) || A.find(a => !inCls(k, a)); }
 function trackAct(k) { const A = (G(k, 'acts') || []).filter(a => /running|track/.test(a.type)); return actOfLog(k, 'track', A) || A.find(a => /track/.test(a.type)) || A.find(a => (a.start || '') >= '16:00'); }
 const G = (k, f) => S.g[k]?.[f];
 const W = (k, f) => S.w[k]?.[f];
@@ -63,12 +64,25 @@ function avgN(f, n = 7, end = TODAY) { return mean(series(f, n, end).map(p => p.
 function sumN(f, n = 7, end = TODAY) { return series(f, n, end).reduce((s, p) => s + (p.v || 0), 0); }
 function lastKey(f) { for (let i = 0; i < 10; i++) { const k = addDays(TODAY, -i); if (VAL[f](k) != null) return k; } return null; }
 function runKm(k) { const acts = G(k, 'acts'); return acts ? acts.filter(a => /running|track/.test(a.type)).reduce((s, a) => s + (a.km || 0), 0) : (G(k, 'runKm') || 0); }
+function hrMaxOf(D) {
+const L = []; for (const x of D) { const A = Object.values(x.days || {}).flatMap(d => [...(d.acts || []), ...(d.trips || [])]).map(a => a.maxHr).filter(h => h >= 100 && h <= 230); L.push(...A); if (x.hrMax >= 100 && x.hrMax <= 230 && !(Math.max(0, ...A) >= x.hrMax)) L.push(x.hrMax); }
+L.sort((a, b) => b - a); const v = L.find((h, i) => i + 1 < L.length && h - L[i + 1] <= 5); return v >= 175 ? v : 195;
+}
 let REST = null;
 function restHr() { return REST ??= base('rhr', TODAY, 60)?.m ?? 50; }
 function trimpOf(a) {
 if (!a.avgHr || !a.min) return 0;
 const r = restHr(), x = clamp((a.avgHr - r) / (S.hrMax - r), 0, 1);
 return a.min * x * 0.64 * Math.exp(1.92 * x);
+}
+function manActs(k) {
+const L = M(k, 'acts') || [], A = L.length ? G(k, 'acts') || [] : []; if (!A.length) return L;
+const RE = {run: /running/, bike: /cycl|bik/, walk: /walk|hik/, swim: /swim/};
+return L.filter(a => !A.some(x => RE[a.t] ? x.min >= 10 && RE[a.t].test(x.type) && x !== trackAct(k) && Math.abs(x.min - a.min) <= .35 * a.min : a.t === 'class' && inCls(k, x)));
+}
+function clsDue(k) {
+if (k < TODAY || k === TODAY && M(k, 'closed') || M(k, 'noClass') || (M(k, 'acts') || []).some(a => a.t === 'class') || (G(k, 'acts') || []).some(a => inCls(k, a))) return null;
+const b = dayPlan(k).find(x => x.c === 'cours' && /circuit|renfo/i.test(x.n)); return b ? {t: 'class', min: 120, rpe: 5, a: b.a, b: b.b} : null;
 }
 function loadDay(k) {
 const acts = G(k, 'acts') || [], gA = gymAct(k), tA = trackAct(k);
@@ -78,7 +92,7 @@ let L = G(k, 'acts') ? acts.reduce((s, a) => s + ((a === gA && gR) || (a === tA 
 if (gR) L += gR * (M(k, 'gymMin') || gA?.min || 90) / 4;
 for (const x of logsOn(k)) if (x.kind === 'extra' && !x.planned) L += (x.rpe || 5) * (x.min || 0) / 4;
 if (tR) L += tR * (M(k, 'trackMin') || tA?.min || 75) / 4;
-for (const a of M(k, 'acts') || []) L += (a.rpe || 5) * (a.min || 0) / 4;
+for (const a of manActs(k)) L += (a.rpe || 5) * (a.min || 0) / 4;
 return L;
 }
 const toEffort = L => L > 0 ? clamp(21 * Math.log(1 + L / 3) / Math.log(1 + 700 / 3), 0, 21) : 0;
@@ -1504,11 +1518,16 @@ for (let i = 89; i >= 0; i--) { const k = addDays(TODAY, -i);
 L.push([k, t(() => recovery(k)?.score), t(() => feelScore(k).c), t(() => VAL.sleepH(k) != null ? fx(VAL.sleepH(k), 1) : ''), t(() => G(k, 'hrv')), t(() => G(k, 'rhr')), t(() => effortDay(k) != null ? fx(effortDay(k), 1) : ''),
 t(() => W(k, 'weight')), t(() => Math.round(dayTotals(k).kcal) || ''), t(() => Math.round(dayTotals(k).p) || ''), t(() => VAL.sprint(k) || ''),
 t(() => Object.entries(pains(k) || {}).filter(([, v]) => v > 0).map(([a, v]) => a + ' ' + v).join(' '))].join(';')); if (i % 12 === 0) yield; }
+if (typeof btDay === 'function') {
+L.push('\n## Batteries (de 0 à 100 : un calcul de l\'appli, à dix points près)\nJours passés : au réveil. Aujourd\'hui : maintenant. Jours à venir : prévu au réveil. « Demandé » = ce que la journée enlève, prévu compris.\ndate;influx nerveux;alactique;lactique;aérobie;demandé nerveux;demandé alactique;demandé lactique;demandé aérobie');
+for (let i = -6; i <= 3; i++) { const k = addDays(TODAY, i); t(() => { const D = btDay(k); L.push([k, ...(D.have || ['', '', '', '']).map(v => v === '' ? v : Math.round(v)), ...BTN.map(([q]) => Math.round(D.need[q].d + D.need[q].p))].join(';')); }); if (i % 2 === 0) yield; }
+}
 L.push('\n## Séances faites (60 jours)'); t(() => logs().filter(l => l.date >= addDays(TODAY, -60)).forEach(l => L.push(`${l.date} · ${l.name} · ${l.min} min · RPE ${l.rpe}${l.sprintM ? ' · ' + l.sprintM + ' m de sprint' : ''}${l.tonnage ? ' · ' + Math.round(l.tonnage) + ' kg soulevés' : ''}`)));
 L.push('\n## Programme des 14 prochains jours'); for (let i = 0; i < 14; i++) { const k = addDays(TODAY, i); L.push(k + ' : ' + (['track', 'gym'].map(kd => t(() => planForK(k, kd)?.name)).filter(Boolean).join(' + ') || 'pas de séance')); if (i % 5 === 4) yield; }
 yield; L.push('\n## Planning du jour'); t(() => dayPlan(TODAY).forEach(x => L.push(`${x.a}\u2013${x.b} ${plName(x.n)}`)));
 L.push('\n## Menu du jour'); t(() => (menuFor(TODAY) || []).forEach(x => L.push(`${x.meal || ''} · ${x.n}${x.g ? ' ' + Math.round(x.g) + ' g' : ''}${x.kcal ? ' · ' + Math.round(x.kcal) + ' kcal' : ''}`)));
 L.push('\n## Objectifs du jour'); t(() => L.push(JSON.stringify(fuelGoal(TODAY))));
+t(() => repDay(TODAY).T.forEach(x => L.push(`Ajouté par : ${x.lab || x.n}${x.did ? '' : ' (à venir)'}, ${x.kcal} kcal, glucides ${Math.round(x.kcal * x.mix.c / 4)} g, lipides ${Math.round(x.kcal * x.mix.f / 9)} g, protéines ${Math.round(x.kcal * x.mix.p / 4)} g`)));
 yield; if (typeof xForCoach === 'function') { L.push('\n## Tests et qualités physiques'); t(() => L.push(xForCoach())); }
 L.push('\n## Profil'); t(() => L.push(JSON.stringify(S.profile || {})));
 return L.join('\n');
@@ -2355,7 +2374,7 @@ function weekEvents() {
 const ev = [];
 for (let i = 0; i < 7; i++) { const k = addDays(TODAY, -i), w = i <= 1 ? 1 : i <= 3 ? .7 : .4;
 for (const a of G(k, 'acts') || []) { const kind = actKindOf(a.type, a.min || 0); if (kind && (a.min || 0) >= 15) ev.push({k, kind, min: a.min || 0, km: a.km, dose: (a.min || 0) * w}); }
-for (const a of M(k, 'acts') || []) { const kind = actKindOf(a.t, a.min || 0); if (kind) ev.push({k, kind, min: a.min || 0, km: a.km, dose: (a.min || 0) * w * (a.rpe || 5) / 5}); }
+for (const a of manActs(k)) { const kind = actKindOf(a.t, a.min || 0); if (kind) ev.push({k, kind, min: a.min || 0, km: a.km, dose: (a.min || 0) * w * (a.rpe || 5) / 5}); }
 for (const l of logsOn(k)) { const kind = l.kind === 'track' ? 'track' : 'gym'; if (!ev.some(e => e.k === k && e.kind === kind)) ev.push({k, kind, min: l.min || 75, dose: (l.min || 75) * w * 1.2}); }
 }
 return ev;
@@ -2844,26 +2863,27 @@ function actBody(r) {
 const a = r.a || {}, C = a.id ? GACT[a.id] : null, run = /run|walk|hik/.test(a.type || '') || r.kind === 'track', bike = /cycl|bik/.test(a.type || '');
 const ic = r.kind === 'gym' ? 'gym' : r.kind === 'track' ? 'bolt' : r.ic || ACT[a.type]?.[1] || 'load';
 const tile = (v, u, l) => v == null || v === '' || v === 0 ? '' : `<div><b>${v}${u ? `<small>${u}</small>` : ''}</b><span>${l}</span></div>`;
-const min = a.min || r.dur || r.tot?.min, km = a.km || r.tot?.km, spd = (a.min || r.tot?.min) && km ? km / ((a.min || r.tot.min) / 60) : null;
+const min = a.min || r.dur || r.tot?.min, km = a.km || r.tot?.km, spd = (a.min || r.tot?.min) && km ? km / ((a.mov || a.min || r.tot.min) / 60) : null;
 const rpe = r.rpe || M(r.k, 'actRpe')?.[a.start];
 let h = `<div class="ahead"><span class="ic">${ICON[ic] || ICON.load}</span><span><b>${esc(r.name)}</b><span>${esc(cap(fmtDay(r.k)))}${r.t ? ' · ' + esc(tfr(r.t)) : ''}</span></span></div>
     <div class="atl">${tile(min ? durTxt(Math.round(min)) : null, '', 'Durée')}${tile(km ? fx(km, 1) : null, ' km', 'Distance')}${tile(spd && r.kind !== 'track' ? (run ? paceOf(spd).replace(' /km', '') : fx(spd, 1)) : null, run ? ' /km' : ' km/h', run ? 'Allure moy.' : 'Vitesse moy.')}
-      ${tile(a.avgHr, ' bpm', 'FC moy.')}${tile(a.maxHr, ' bpm', 'FC max')}${tile(a.elev, ' m', 'Dénivelé +')}${tile(a.cad, run ? ' pas/min' : ' tr/min', 'Cadence')}${tile(a.kcal, ' kcal', 'Calories')}
+      ${tile(a.avgHr, ' bpm', 'FC moy.')}${tile(a.maxHr, ' bpm', 'FC max')}${tile(a.elev, ' m', 'Dénivelé +')}${tile(run && a.cad < 60 ? null : a.cad, run ? ' pas/min' : ' tr/min', 'Cadence')}${tile(a.kcal, ' kcal', 'Calories')}
       ${tile(rpe, '/10', 'RPE')}${tile(r.eff ? fx(r.eff, 1) : null, '/21', 'Effort')}${r.kind === 'track' && M(r.k, 'sprintM') ? tile(M(r.k, 'sprintM'), ' m', 'Sprint') : ''}</div>${bike && typeof rideLine === 'function' ? rideLine(r) : ''}${typeof btActCard === 'function' ? btActCard(r) : ''}`;
+const zRows = z => { const t = z.reduce((x, y) => x + y, 0) || 1; return HRZ.map((q, j) => [q, j]).filter(([, j]) => j > 0 || z[0] > 0).map(([q, j]) => `<div class="azone"><span>${q[0]}</span><span style="background:var(--card2);border-radius:5px"><i style="--c:${q[2]};width:${Math.max(z[j] ? 2 : 0, z[j] / t * 100)}%"></i></span><em>${hms(z[j])} · ${Math.round(z[j] / t * 100)} %</em></div>`).join(''); };
+if (a.z && a.zf && a.maxHr <= S.hrMax + 5 && !C?.hr?.some(v => v)) h += `<div class="card" style="margin-top:12px"><div class="chead"><span class="eyebrow">Temps par zone cardiaque</span><span class="small muted">zones de ta montre</span></div>${zRows([Math.max(0, Math.round((a.min || 0) * 60) - a.z.reduce((x, y) => x + y, 0)), ...a.z])}</div>`;
 if (C && C.t?.length > 2) {
-const T = C.t, n = T.length, end = T[n - 1] || 1, step = Math.max(1, Math.ceil(n / 160)), I = [...Array(n).keys()].filter(i => i % step === 0 || i === n - 1);
+const T = C.t, n = T.length, end = T[n - 1] || 1, step = Math.max(1, Math.ceil(n / 160)), I = [...Array(Math.ceil(n / step)).keys()].map(j => [...Array(Math.min(step, n - j * step)).keys()].map(i => j * step + i));
 const tip = i => hms(T[i]) + (C.dist?.[i] != null ? ' · ' + fx(C.dist[i] / 1000, 2) + ' km' : '');
-const series = (arr, f = v => v) => I.map((i, j) => ({v: arr[i] == null || arr[i] === 0 && arr !== C.alt ? null : f(arr[i]), tip: tip(i), lab: j === 0 ? '0:00' : j === I.length - 1 ? hms(end) : undefined}));
+const series = (arr, f = v => v, top) => I.map((q, j) => { const V = q.map(i => arr[i]).filter(v => v != null && (v !== 0 || arr === C.alt)); return {v: V.length ? f(top ? Math.max(...V) : arr === C.spd ? Math.round(mean(V) * 10) / 10 : Math.round(mean(V))) : null, tip: tip(q[0]), lab: j === 0 ? '0:00' : j === I.length - 1 ? hms(end) : undefined}; });
 const card = (t, sub, body) => `<div class="card" style="margin-top:12px"><div class="chead"><span class="eyebrow">${t}</span>${sub ? `<span class="small muted">${sub}</span>` : ''}</div>${body}</div>`;
 if (C.hr?.some(v => v)) {
 h += card('Fréquence cardiaque', a.avgHr ? `moy. ${a.avgHr} · max ${a.maxHr || '\u2013'} bpm` : '', chart(series(C.hr), {color: '#FF453A', unit: 'bpm'}));
 const z = HRZ.map(() => 0); let tot = 0;
 for (let i = 1; i < n; i++) { const v = C.hr[i], dt = Math.max(0, (T[i] || 0) - (T[i - 1] || 0)); if (!v || dt > 120) continue; const x = v / S.hrMax; let zi = -1; HRZ.forEach((q, j) => { if (x >= q[1]) zi = j; }); if (zi >= 0) z[zi] += dt; tot += dt; }
-const ZL = HRZ.map((q, j) => [q, j]).filter(([, j]) => j > 0 || z[0] > 0);
-if (tot > 0) h += card('Temps par zone cardiaque', `FC max ${S.hrMax} bpm`, ZL.map(([q, j]) => `<div class="azone"><span>${q[0]}</span><span style="background:var(--card2);border-radius:5px"><i style="--c:${q[2]};width:${Math.max(z[j] ? 2 : 0, z[j] / tot * 100)}%"></i></span><em>${hms(z[j])} · ${Math.round(z[j] / tot * 100)} %</em></div>`).join('')
+if (tot > 0) h += card('Temps par zone cardiaque', `FC max ${S.hrMax} bpm`, zRows(z)
 + `<p class="small muted" style="margin:8px 0 0">Zones en % de ta FC max : 50, 60, 70, 80 et 90 %. Au-dessus de 80 %, le temps compte comme activité intense dans ton effort du jour.</p>`);
 }
-if (C.spd?.some(v => v > 0)) h += card(run ? 'Vitesse et allure' : 'Vitesse', r.kind === 'track' ? 'montre : approximatif' : '', chart(series(C.spd), {color: 'var(--blue)', fmt: v => run ? `${fx(v, 1)} km/h · ${paceOf(v)}` : fx(v, 1) + ' km/h', min0: true}));
+if (C.spd?.some(v => v > 0)) h += card(run ? 'Vitesse et allure' : 'Vitesse', r.kind === 'track' ? 'montre : approximatif' : '', chart(series(C.spd, v => v, run), {color: 'var(--blue)', fmt: v => run ? `${fx(v, 1)} km/h · ${paceOf(v)}` : fx(v, 1) + ' km/h', min0: true}));
 if (C.alt?.some(v => v != null) && Math.max(...C.alt.filter(v => v != null)) - Math.min(...C.alt.filter(v => v != null)) >= 3) h += card('Altitude', a.elev ? `+${a.elev} m` : '', chart(series(C.alt), {color: 'var(--violet)', unit: 'm'}));
 if (C.cad?.some(v => v > 0)) h += card('Cadence', '', chart(series(C.cad, v => run && Math.max(...C.cad.filter(Boolean)) < 140 ? v * 2 : v), {color: 'var(--teal)', unit: run ? 'pas/min' : 'tr/min'}));
 if (C.pw?.some(v => v > 0)) h += card('Puissance', '', chart(series(C.pw), {color: '#FFD60A', unit: 'W'}));
@@ -3080,7 +3100,7 @@ return `<div class="card parts" data-part="score" role="button"><button type="bu
     <p class="small" style="margin:8px 0 0">${s.score >= 85 ? 'Excellente nuit : continue exactement comme ça.' : `Ta nuit est ${s.score >= 70 ? 'suffisante' : 'insuffisante'}. Le levier le plus simple : ${weak[0]}${weak[0] === 'la régularité' ? ', te coucher et te lever à la même heure chaque jour' : weak[0] === 'les heures' ? ', te coucher un peu plus tôt' : ', moins d\'écran et une chambre fraîche'}.`}</p></div>`;
 }
 function effParts(d) { let lo = 0, hi = 0; const src = {lo: {}, hi: {}}, add = (w, n, m) => { src[w][n] = (src[w][n] || 0) + (m || 0); }, tA = trackAct(d), tl = logsOn(d).find(l => l.kind === 'track'), nm = a => a === tA && (M(d, 'trackRpe') || tl) ? tl?.name || 'Séance de piste' : a.name || ACT[a.type]?.[0] || 'Activité';
-for (const a of G(d, 'acts') || []) { if (GYM_RE.test(a.type)) continue; const x = a.avgHr ? a.avgHr / S.hrMax : .6; if (x >= .8) { hi += a.min || 0; add('hi', nm(a), a.min); } else { lo += a.min || 0; add('lo', nm(a), a.min); } }
+for (const a of G(d, 'acts') || []) { if (GYM_RE.test(a.type)) continue; const q = actHr(a, .6), m = a.min || 0, H = Array.isArray(q) ? q.reduce((t, [x, n]) => t + (x >= .79 ? n : 0), 0) : q >= .8 ? m : 0; if (H >= 1) { hi += H; add('hi', nm(a), H); } if (m - H >= 1) { lo += m - H; add('lo', nm(a), m - H); } }
 for (const t of G(d, 'trips') || []) { lo += t.min || 0; add('lo', /cycl|bik/.test(t.type) ? 'Trajets à vélo' : 'Trajets à pied', t.min); }
 const gl = logsOn(d).find(l => l.kind === 'gym');
 const gym = M(d, 'gymRpe') ? M(d, 'gymMin') || 90 : logsOn(d).filter(l => l.kind === 'gym').reduce((s, l) => s + (l.min || 0), 0);
@@ -5276,7 +5296,7 @@ if ((a === gA && own.some(l => l.kind === 'gym')) || (a === tA && own.some(l => 
 const L = trimpOf(a) * .5, c = actCoef(a.type); if (!L) continue;
 const m = {}; for (const x in c) m[x] = L * c[x]; out.push({date: k, m});
 }
-for (const a of M(k, 'acts') || []) {
+for (const a of manActs(k)) {
 if (a.t === 'gym' || a.t === 'track') continue;
 const L = (a.rpe || 5) * (a.min || 0) / 8, c = actCoef(MAN_MUS[a.t] || a.t); const m = {}; for (const x in c) m[x] = L * c[x]; out.push({date: k, m});
 }
@@ -7214,7 +7234,7 @@ return `<div class="dhead"><span class="chiptag">${p.kind === 'gym' ? 'Musculati
       ${typeof xSesCard === 'function' ? xSesCard(p) : ''}
       ${p.tech ? `<div class="card wtxt"><span class="eyebrow">Travail technique</span><p class="small">${esc(p.tech)}</p></div>` : ''}
       ${p.items.some(x => x.seq) ? '<div class="sec-label">Séance principale</div>' : ''}
-      ${planTable(q, day)}
+      ${planTable(q, day)}${typeof btPlanCard === 'function' ? btPlanCard({...q, id: p.id + '~' + v}, day) : ''}
       ${p.cool?.sel?.length ? `<div class="card wtxt" style="margin-top:12px"><span class="eyebrow">Retour au calme · ${p.cool.min} min</span>${coolTable(p.cool)}</div>` : ''}
       ${p.kind === 'gym' ? capsLine(planCheck(q.items)) : ''}
       <div class="stack" style="margin-top:16px">${(() => {
@@ -8321,7 +8341,7 @@ openPane({title: 'Fin de séance', render: () => `
     <div class="list"><div class="row col"><label for="fin-rpe">Difficulté ressentie (RPE)<span class="hint">${auto ? `${sr.length > 1 ? `Moyenne de tes ${sr.length} séries ${fx(mAll, 1)}, tiers le plus dur ${fx(mTop, 1)}` : `Une seule série notée, ${fx(mAll, 1)}`} : RPE de séance ${auto}. Les séries dures comptent plus que la moyenne, car le RPE d'une séance noté après coup est plus haut que la moyenne de ses séries (Day et al. 2004). RIR converti : RPE = 10 \u2212 RIR. Tu peux l'ajuster.` : '1 = très facile · 10 = effort maximal'}</span></label><div class="rangeline"><input type="range" id="fin-rpe" min="1" max="10" value="${rpe}" data-finrpe><output>${rpe}</output></div></div>
     <div class="row"><label for="fin-min">Durée<span class="hint${chrono || L.garmin ? '' : ' dt'}">${chrono ? 'ton chrono, du début à la fin de la séance' : L.garmin ? 'enregistrée par ta montre' : 'estimée, modifiable'}</span></label><input inputmode="text" data-dur="1" id="fin-min" value="${durTxt(min)}" style="width:96px;text-align:right" class="mini-in"></div></div>
     ${L.kind === 'gym' ? `<div class="sec-label">Salle</div><div class="chips2b">${GYMS.map(([g, n]) => `<button type="button" class="chip" data-fingym="${g}" aria-pressed="${L.gym === g}">${esc(n)}</button>`).join('')}</div>` : ''}
-    ${typeof sp4Fin === 'function' ? sp4Fin() : ''}${finBody()}
+    ${typeof btLiveCard === 'function' ? btLiveCard(L, min) : ''}${typeof sp4Fin === 'function' ? sp4Fin() : ''}${finBody()}
     <div class="sec-label">Note</div><textarea id="fin-note" rows="3" placeholder="Sensations, douleurs, consignes du coach\u2026">${esc(L.note || '')}</textarea>
     <p class="note" style="text-align:left">En enregistrant, la séance est ajoutée à « Ma journée » dans ${modName('R')} : elle compte dans ton effort du jour et dans ta récupération.</p>
     <div style="margin-top:14px"><button class="btn" data-tsave>Enregistrer la séance</button></div>`});
@@ -8711,18 +8731,19 @@ const h = S.profile?.height || 180, age = ageOf(ws) ?? 25, lbm = fp != null ? w 
 return {ws, w, fp, lbm, h, age, bmr};
 }
 function actNet(a, w, age, bmrMin) {
-const r = a.avgHr ? (-55.0969 + .6309 * a.avgHr + .1988 * w + .2017 * age) / 4.184 : null;
-if (a.kcal > 0 && a.min && (r == null || a.kcal / a.min <= 1.35 * r)) return Math.max(0, a.kcal / 1.2 - bmrMin * a.min);
-if (r != null && a.min) return Math.max(0, r / 1.2 - bmrMin) * a.min;
-return 0;
+const r = a.avgHr ? (-55.0969 + .6309 * a.avgHr + .1988 * w + .2017 * age) / 4.184 : null; let v = 0;
+if (a.kcal > 0 && a.min && (r == null || a.kcal / a.min <= 1.35 * r)) v = Math.max(0, a.kcal / 1.2 - bmrMin * a.min);
+else if (r != null && a.min) v = Math.max(0, r / 1.2 - bmrMin) * a.min;
+const d = /running/.test(a.type || '') && a.km >= 1 ? w * (a.km + .0094 * (a.elev || 0)) : 0;
+return d ? clamp(v, .8 * d, 1.25 * d) : v;
 }
 function activeKcal(k, w, age, bmr) {
-const bm = bmr / 1440, acts = G(k, 'acts') || [], own = []; let t = 0;
-for (const kind of ['gym', 'track']) if (repDid(k, kind)) { const a = (kind === 'gym' ? gymAct : trackAct)(k); if (a) own.push(a); t += repReal(k, kind); }
+const bm = bmr / 1440, acts = G(k, 'acts') || [], own = actsOwn(k); let t = 0;
+for (const kind of ['gym', 'track']) if (repDid(k, kind)) t += repReal(k, kind);
 t += acts.reduce((s, a) => s + (own.includes(a) ? 0 : actNet(a, w, age, bm)), 0);
 const bikeShown = acts.filter(a => /cycling|biking/.test(a.type)).reduce((s, a) => s + (a.min || 0), 0), trip = (G(k, 'bikeMin') || 0) - bikeShown;
 if (trip > 0) t += 5 * w * trip / 60;
-for (const a of M(k, 'acts') || []) if (!(a.t === 'gym' && repDid(k, 'gym')) && !(a.t === 'track' && repDid(k, 'track'))) t += Math.max(0, 1 + .6 * (a.rpe || 5)) * w / 60 * (a.min || 0);
+for (const a of manActs(k)) if (!(a.t === 'gym' && repDid(k, 'gym')) && !(a.t === 'track' && repDid(k, 'track'))) t += Math.max(0, 1 + .6 * (a.rpe || 5)) * w / 60 * (a.min || 0);
 return t;
 }
 function engFit(P, D, fm) {
@@ -10044,7 +10065,8 @@ const months = (col, target) => db.collection(col).onSnapshot(snap => {
 if (snap.metadata.same) { ok(snap); return; }
 const o = {}; let synced = S.syncedAt;
 let own = null;
-snap.docs.forEach(d => { const x = d.data(); Object.assign(o, x.days || {}); if (x.hrMax) S.hrMax = x.hrMax; if (x.syncedAt && (!own || x.syncedAt > own)) own = x.syncedAt; });
+snap.docs.forEach(d => { const x = d.data(); Object.assign(o, x.days || {}); if (x.syncedAt && (!own || x.syncedAt > own)) own = x.syncedAt; });
+if (col === 'garmin') S.hrMax = hrMaxOf(snap.docs.map(d => d.data()));
 if (own && (!synced || own > synced)) synced = own;
 S[target] = o; S.syncedAt = synced; (S.sync ||= {})[col] = own; REST = null; ok(snap); drawSoon();
 }, fail);
@@ -13438,7 +13460,7 @@ async function osSaveApp(patch) {
 S.app = {...(S.app || {}), ...patch}; osApply(); render(); try { renderMod(true); } catch (e) {} if (P.stack.length) paneRender();
 await dbSet('settings/app', {...S.app, updatedAt: new Date().toISOString()});
 }
-const OS_VER = '245'; let OS_CHK = 0;
+const OS_VER = '247'; let OS_CHK = 0;
 async function osFresh() {
 if (window.TNR_LEGER) return TNR_LEGER.fresh();
 if (document.hidden || !/^\d+$/.test(OS_VER) || Date.now() - OS_CHK < 6e4) return; OS_CHK = Date.now();
@@ -18792,7 +18814,7 @@ const RPS = {m: null, L: []};
 const RPC = {p: ['Protéines', '#E0352B'], c: ['Glucides', '#2F7BF5'], f: ['Lipides', '#E8900A']};
 function repReal(k, kind) {
 const B = bodyWk(k), gym = kind === 'gym', q = gym ? 'gym' : 'track', a = (gym ? gymAct : trackAct)(k), note = M(k, q + 'Rpe') || 0; let e = 0, min = 0;
-try { for (const l of en3Log(k, kind)) { const r = en3Ses(l, kind, k); if (r) { e += r.kcal; min += +l.min || (gym ? 80 : 90); } } if (!e && (note || a?.min >= 10 || kindDone(k, kind))) { const r = en3Guess(k, kind); if (r) { e = r.kcal; min = M(k, q + 'Min') || (gym ? 85 : 90); } } } catch (x) { console.error(x); }
+try { for (const l of en3Log(k, kind)) { const r = en3Ses(l, kind, k); if (r) { e += r.kcal; min += +l.min || (gym ? 80 : 90); } } if (!e && (note || en3Seen(k, kind) || kindDone(k, kind))) { const r = en3Guess(k, kind); if (r) { e = r.kcal; min = M(k, q + 'Min') || (gym ? 85 : 90); } } } catch (x) { console.error(x); }
 const w = !gym && a?.kcal > 0 ? a.kcal / 1.25 - B.bmr / 1440 * Math.max(min || a.min || 0, a.min || 0) : 0;
 if (e) return w > e * .6 && w < e * 1.7 ? (e + w) / 2 : e; if (w > 0) return w;
 const L = logsOn(k).filter(x => x.kind === kind && x.min), kc = (m, r) => (gym ? .039 : .052) * B.w * m * (.58 + .06 * (r || 7));
@@ -18801,11 +18823,12 @@ return L.length ? L.reduce((t, x) => t + kc(x.min, x.rpe), 0) : note ? kc(M(k, q
 function repDid(k, kind) { return kindDone(k, kind) || ((kind === 'gym' ? gymAct : trackAct)(k)?.min || 0) >= 10; }
 function repKcalSes(k, kind) {
 const real = repDid(k, kind) ? repReal(k, kind) : 0, w = bodyWk(k).w, cl = v => Math.max(100, Math.min(1100, v)); if (real > 0) return Math.min(1500, real);
-try { const p = planForK(k, kind), r = en3Plan(p, kind, k); if (r) return cl(r.kcal); } catch (e) { console.error(e); }
+try { const p = en3Due(k, kind), r = en3Plan(p, kind, k); if (r) return cl(r.kcal); } catch (e) { console.error(e); }
 const L = []; for (let i = 1; i <= 90 && L.length < 8; i++) { const d = addDays(k, -i), v = repDid(d, kind) ? repReal(d, kind) : 0; if (v > 0) L.push(v); }
 return cl(L.length >= 2 ? mean(L) : (kind === 'gym' ? 3.4 : 4.7) * w);
 }
 function repMixHr(x, min) {
+if (Array.isArray(x)) { const o = {c: 0, f: 0, p: 0, by: {a: {c: 0, f: 0, p: 0}, l: {c: 0, f: 0, p: 0}, o: {c: 0, f: 0, p: 0}}}; let h = 0; for (const [q, e] of hrParts(x, min)) { const m = repMixHr(q, min); h += q * e; for (const j of 'cfp') { o[j] += e * m[j]; o.by.o[j] += e * m.by.o[j]; } o.by.l.c += e * m.by.l.c; } o.n = o.by.l.c >= .017 ? 'Aérobie et lactique' : h < .74 ? 'Aérobie facile' : 'Aérobie'; return o; }
 const T = [[.5, .44], [.656, .46], [.74, .51], [.838, .76], [.92, .9], [1, .98]], i = T.findIndex(q => x <= q[0]), a = i <= 0 ? null : T[i - 1], b = T[i < 0 ? T.length - 1 : i];
 let g = a ? a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0]) : b[1]; g = Math.max(.3, g - .08 * Math.max(0, (min || 0) / 60 - 1));
 const p = min > 90 ? .1 : .05, c = g * (1 - p), l = Math.min(c, clamp((x - .86) / .1, 0, 1) * .06 * 9.8); return {c, f: (1 - g) * (1 - p), p, by: {a: {c: 0, f: 0, p: 0}, l: {c: l, f: 0, p: 0}, o: {c: c - l, f: (1 - g) * (1 - p), p}}, n: x < .74 ? 'Aérobie facile' : x < .89 ? 'Aérobie' : 'Aérobie et lactique'};
@@ -18816,27 +18839,31 @@ if (kind === 'gym') return {c: .75, f: .2, p: .05, n: 'Force, alactique'};
 const l = logsOn(k).find(x => x.kind === 'track'), pl = (l?.plan && planById(l.plan)) || planForK(k, 'track'), x = (l?.name || '') + ' ' + (pl ? pl.name + ' ' + (pl.title || '') : ''), I = l?.items || pl?.items || [];
 const D = I.filter(it => SPRINT_CATS.includes(exOf(it.ex).cat)).flatMap(it => Array.isArray(it.reps) ? it.reps.map(r => +r.dist || 0) : it.seq || [+it.dist || 0]), far = Math.max(0, ...D);
 if (/lactique|endurance.{0,12}vitesse|endurance vitesse/i.test(x) && !/alactique/i.test(x) || far >= 100 && !/tempo/i.test(x)) return {c: .85, f: .1, p: .05, n: 'Sprint, lactique'};
-if (!l && !pl || /tempo|footing/i.test(x)) return a?.avgHr ? repMixHr(a.avgHr / S.hrMax, a.min) : repMixHr(.75, 45);
+if (!l && !pl || /tempo|footing/i.test(x)) return a?.avgHr ? repMixHr(actHr(a), a.min) : repMixHr(.75, 45);
 return {c: .65, f: .3, p: .05, n: 'Sprint, alactique'};
 }
-function repMixMore(k, E, skip) {
-const L = (G(k, 'acts') || []).filter(a => !skip.includes(a) && a.avgHr && a.min).map(a => [actNet(a, E.w, E.age, E.bmr / 1440), repMixHr(a.avgHr / S.hrMax, a.min)]).concat((M(k, 'acts') || []).map(a => [(1 + .6 * (a.rpe || 5)) * E.w / 60 * (a.min || 0), repMixHr(.5 + .045 * (a.rpe || 5), a.min)])).filter(x => x[0] > 0), t = L.reduce((a, x) => a + x[0], 0);
+function repMixMore(k, E, skip, nc) {
+const L = (G(k, 'acts') || []).filter(a => !skip.includes(a) && a.avgHr && a.min).map(a => [actNet(a, E.w, E.age, E.bmr / 1440), repMixHr(actHr(a), a.min)]).concat(manActs(k).filter(a => !nc || a.t !== 'class').map(a => [(1 + .6 * (a.rpe || 5)) * E.w / 60 * (a.min || 0), repMixHr(.5 + .045 * (a.rpe || 5), a.min)])).filter(x => x[0] > 0), t = L.reduce((a, x) => a + x[0], 0);
 if (!t) return repMixHr(.7, 30); const m = q => L.reduce((a, x) => a + x[0] * x[1][q], 0) / t; const z = L.reduce((a, x) => a + x[0] * x[1].by.l.c, 0) / t; return {c: m('c'), f: m('f'), p: m('p'), by: {a: {c: 0, f: 0, p: 0}, l: {c: z, f: 0, p: 0}, o: {c: m('c') - z, f: m('f'), p: m('p')}}, n: L.sort((a, b) => b[0] - a[0])[0][1].n};
 }
 function repCost(T) { return T.reduce((o, x) => ({kcal: o.kcal + x.kcal, p: o.p + x.kcal * x.mix.p / 4, c: o.c + x.kcal * x.mix.c / 4, f: o.f + x.kcal * x.mix.f / 9}), {kcal: 0, p: 0, c: 0, f: 0}); }
 function repTrain(k) {
-const E = energyWeek(k), T = []; let seen = 0;
+const E = energyWeek(k), T = [], race = typeof crsOn === 'function' && crsOn(k); let seen = 0;
 for (const [kind, c, n] of [['gym', 'muscu', 'muscu'], ['track', 'athle', 'piste']]) {
-const did = repDid(k, kind), b = dayPlan(k).find(x => x.c === c), pl = planForK(k, kind), before = pl && !did && logs().some(l => l.plan && l.plan === pl.id && l.date < k && l.date >= addDays(k, -6));
-if (did ? false : k < TODAY || !b && !pl || before) continue;
+const did = repDid(k, kind), rx = kind === 'track' && race && !en3Log(k, 'track').length ? btRace(k, race) : null;
+if (rx) { const m = t => { const d = new Date(t); return d.getHours() * 60 + d.getMinutes(); }; if (did) seen += repReal(k, kind); T.push({n: 'course', d: 'ta', at: tstr(m(rx.a)), a: m(rx.a), b: m(rx.t), kcal: rx.r.kcal, did: rx.did, mix: en3Mix(rx.r)}); continue; }
+const b = dayPlan(k).find(x => x.c === c), pl = planForK(k, kind), before = pl && !did && logs().some(l => l.plan && l.plan === pl.id && l.date < k && l.date >= addDays(k, -6));
+if (did ? false : k < TODAY || !b && !pl || before || kindSkip(k, kind) || k === TODAY && M(k, 'closed')) continue;
 const a = did && (kind === 'gym' ? gymAct : trackAct)(k), at = a?.start && /^\d\d:\d\d/.test(a.start) ? a.start.slice(0, 5) : b?.a, t0 = at ? tmin(at) : null;
 if (did) seen += repReal(k, kind);
-T.push({n, d: 'ta', at, a: t0, b: t0 == null ? null : a?.min && at === a.start?.slice(0, 5) ? t0 + a.min : b ? tmin(b.b) : t0 + 90, kcal: repKcalSes(k, kind), did, mix: repMix(k, kind, a || null)});
+T.push({n, d: 'ta', at, a: t0, b: t0 == null ? null : a?.min && at === a.start?.slice(0, 5) ? t0 + Math.max(a.el || a.min, +en3Log(k, kind)[0]?.min || 0) : b ? tmin(b.b) : t0 + 90, kcal: repKcalSes(k, kind), did, mix: repMix(k, kind, a || null)});
 }
-const more = Math.min(2500, activeKcal(k, E.w, E.age, E.bmr) - seen - E.aR);
-if (k <= TODAY && more >= 60) {
-const g = repDid(k, 'gym') && gymAct(k), r = repDid(k, 'track') && trackAct(k), A = (G(k, 'acts') || []).filter(a => a !== g && a !== r && a.min && /^\d\d:\d\d/.test(a.start || '')).sort((x, y) => y.min - x.min)[0], t0 = A ? tmin(A.start.slice(0, 5)) : null;
-T.push({n: 'activité', d: 'ton', at: A?.start.slice(0, 5), a: t0, b: A ? t0 + A.min : null, kcal: more, did: true, lab: A && ACT[A.type]?.[0] ? ACT[A.type][0].toLowerCase() : null, mix: repMixMore(k, E, [g, r])});
+const cb = dayPlan(k).find(x => x.c === 'cours'), man = manActs(k), cn = man.find(a => a.t === 'class'), cp = cn ? null : clsDue(k), ca = cn || cp, ck = ca ? (1 + .6 * (ca.rpe || 5)) * E.w / 60 * (ca.min || 0) : 0;
+const more = Math.min(2500, (k <= TODAY ? activeKcal(k, E.w, E.age, E.bmr) : 0) + (cp ? ck : 0) - seen - E.aR), cv = more >= 60 ? Math.min(ck, more) : 0, rest = more - cv;
+if (cv) T.push({n: 'cours', d: 'ton', at: cb?.a, a: cb ? tmin(cb.a) : null, b: cb ? tmin(cb.b) : null, kcal: rest >= 60 ? cv : more, did: !cp || k === TODAY && new Date().getHours() * 60 + new Date().getMinutes() >= tmin(cb.b), lab: 'cours collectif', mix: repMixHr(.5 + .045 * (ca.rpe || 5), ca.min)});
+if (rest >= 60) {
+const own = actsOwn(k), A = (G(k, 'acts') || []).filter(a => !own.includes(a) && a.min && /^\d\d:\d\d/.test(a.start || '')).sort((x, y) => y.min - x.min)[0], t0 = A ? tmin(A.start.slice(0, 5)) : null, bk = !A && G(k, 'bikeMin') >= 5 && !man.some(a => a.t !== 'class');
+T.push({n: 'activité', d: 'ton', at: A?.start.slice(0, 5), a: t0, b: A ? t0 + (A.el || A.min) : null, kcal: rest, did: true, lab: bk ? 'trajets à vélo' : A && ACT[A.type]?.[0] ? ACT[A.type][0].toLowerCase() : null, mix: repMixMore(k, E, own, !!cv)});
 }
 return T;
 }
@@ -18883,8 +18910,10 @@ return `<div class="card rpby"><div class="chead"><b class="num">${fx(t.kcal)} k
 }
 function repOutPane(k) {
 openPane({title: 'Carburant de tes séances', render: () => {
-const T = repDay(k).T, card = (h, L) => `<div class="sec-label">${esc(h)}</div>${repBy(L)}`;
-return (T.length > 1 ? card('Ajouté à ton objectif', T) : '') + T.map(x => card(cap(x.lab || x.n) + (x.did ? '' : ' prévue') + (x.at ? ' · ' + tfr(x.at) : ''), [x])).join(''); }});
+const T = repDay(k).T, own = actsOwn(k);
+const wt = L => { const x = L.length === 1 && L[0].did ? L[0] : null, v = !x ? 0 : x.n === 'activité' ? (G(k, 'acts') || []).reduce((s, a) => s + (own.includes(a) ? 0 : +a.kcal || 0), 0) : +{muscu: gymAct, piste: trackAct}[x.n]?.(k)?.kcal || 0; return x && v >= x.kcal + 60 ? `<p class="rpw">Ta montre dit ${fx(v)} kcal : repos compris, et souvent trop.</p>` : ''; };
+const card = (h, L) => `<div class="sec-label">${esc(h)}</div>${repBy(L)}${wt(L)}`;
+return (T.length > 1 ? card('Ajouté à ton objectif', T) : '') + T.map(x => card(cap(x.lab || x.n) + (x.did ? '' : x.d === 'ton' ? ' prévu' : ' prévue') + (x.at ? ' · ' + tfr(x.at) : ''), [x])).join(''); }});
 }
 document.addEventListener('click', e => { const b = e.target.closest?.('[data-rpout]'); if (b) repOutPane(b.dataset.rpout); });
 const repSum = L => L.reduce((t, x) => ({kcal: t.kcal + +x.kcal, p: t.p + +x.p, c: t.c + +x.c, f: t.f + +x.f}), {kcal: 0, p: 0, c: 0, f: 0});
@@ -19322,13 +19351,13 @@ const now = loadDay(k), done = toEffort(now); if (k < TODAY || M(k, 'closed')) r
 const due = jrDue(k).filter(kd => !repDid(k, kd) && !kindSkip(k, kd)); let L = 0;
 for (const kd of due) { let f = 1; if (k === TODAY) try { const q = planForK(k, kd); if (q) f = clamp(estMin(sessVer(q, verOf(kd))) / estMin(q), .2, 1); } catch (e) { console.error(e); } L += efUse(kd) * f; }
 let d = k; while (d >= TODAY) d = addDays(d, -7);
-L += Math.max(0, efMid([0, 7, 14, 21].map(i => efOth(addDays(d, -i)))) - efOth(k));
+const c = clsDue(k); L += Math.max(c ? c.rpe * c.min / 4 : 0, efMid([0, 7, 14, 21].map(i => efOth(addDays(d, -i)))) - efOth(k));
 return {v: toEffort(now + L), done, left: L > 1};
 }
 function efWho(k) {
 const n = {}; let d = k; while (d >= TODAY) d = addDays(d, -7);
 for (const i of [0, 7, 14, 21]) { const q = addDays(d, -i), g = gymAct(q), t = trackAct(q);
-for (const [l, m] of [...(M(q, 'acts') || []).filter(a => !['gym', 'track'].includes(a.t)).map(a => [RACT_N[a.t] || a.t, a.min]), ...(G(q, 'acts') || []).filter(a => a !== g && a !== t).map(a => [ACT[a.type]?.[0] || a.name || a.type, a.min])]) if (m >= 10) (n[l] ||= []).push(+m); }
+for (const [l, m] of [...manActs(q).filter(a => !['gym', 'track'].includes(a.t)).map(a => [RACT_N[a.t] || a.t, a.min]), ...(G(q, 'acts') || []).filter(a => a !== g && a !== t).map(a => [ACT[a.type]?.[0] || a.name || a.type, a.min])]) if (m >= 10) (n[l] ||= []).push(+m); }
 return Object.entries(n).filter(([, L]) => L.length > 1).sort((a, b) => b[1].length * efMid(b[1]) - a[1].length * efMid(a[1])).slice(0, 2).map(([l, L]) => `${l}, ${durTxt(Math.round(efMid(L)))}`).join(' · ');
 }
 function efGoal(D) {
@@ -19731,8 +19760,12 @@ return (t.r ? `<div class="rowbtn xr nx"><span class="xm"><b>${esc(t.n)}</b><spa
       <tr><td>Saut</td><td>filmé à 120 images/s ou plus, 2 essais proches ; ou My Jump, tapis, plateforme</td></tr><tr><td>Rebond</td><td>filmé à 240 images/s, ou une machine</td></tr>
       <tr><td>Sprint</td><td>officiel, cellules, cellule photo ou vidéo rapide ; jamais à la main</td></tr><tr><td>Max</td><td>1 à 5 répétitions</td></tr><tr><td>Tous</td><td>moins de 6 mois, valeur possible</td></tr></table></div>`});
 }
-const XNEWS_N = 6;
+const XNEWS_N = 4;
 const XNEWS = [
+['Tes 4 batteries', 'Influx nerveux, alactique, lactique, aérobie : ce que ta journée demande, et ce que tu as.', 'data-metric="effort"'],
+['Ce que coûte une séance', 'Avant de la faire, et juste après : la même échelle que tes batteries.', ''],
+['Petite séance le matin', 'Le soir, ta batterie nerveuse est presque pleine.', 'data-bq="n|auj"'],
+['Repas pas noté', 'Tes batteries suivent ton menu, puis tes repas habituels.', ''],
 ['Le + ouvre tes questionnaires', 'Matin, soir, point du dimanche, santé mentale et douleur.', 'data-hday'],
 ['Douleur à toute heure', 'Plus de 3/10 : l\'appli te propose d\'adapter tes séances.', 'data-qh="douleur"'],
 ['Une chaussure par bloc', 'Tu la choisis sur le bloc, ses kilomètres se comptent.', ''],
@@ -19745,7 +19778,6 @@ const XNEWS = [
 ['Préparer ta course', 'Semaine par semaine, jusqu\'au jour J.', 'data-xo="prp"'],
 ['Équipement', 'Tes chaussures et tes vélos. L\'usure se compte toute seule.', 'data-eqpall'],
 ['Filmer, bloc par bloc', 'Où poser ton téléphone. Filme ou importe pendant la séance.', 'data-xadd="run"'],
-['Tes 4 batteries', 'Influx nerveux, alactique, lactique, aérobie : ce que ta journée demande, et ce que tu as.', 'data-metric="effort"'],
 ['Ton objectif avance', 'Tes séances ajoutent des calories. Ce que tu as mangé ne bouge plus.', ''],
 ['Des mots clairs en sprint', 'Compris tout de suite. Touche un mot pour mettre le tien.', ''],
 ['Un bloc retiré par erreur', 'Un bouton le remet dans ta séance.', ''],
@@ -20499,11 +20531,19 @@ B.mx = Math.max(B.mx, B.m * B.sh + B.la); return t;
 var EN3M = {quads: 4, glutes: 2, hams: 1.8, adduct: 2.4, calves: .8, soleus: .9, foot: .2, pero: .3, tib: .35, psoas: 1, gmed: .8, piri: .1, erect: 1.5, ql: .2, abs: .5, obl: .9, transv: .4, lats: 1, rhomb: .3, traps: .8, shoul: 1.1, rotat: .6, serr: .4, pecs: 1.1, tri: 1.1, bi: .9, forearm: 1};
 function en3Share(ex) { const c = musCoef(ex) || {}; let m = 0; for (const k in c) m += (EN3M[k] || 0) * Math.min(1, c[k]); return m ? Math.min(1, m / 11.7) : .3; }
 var EN3SLED = r => Math.max(.45, Math.min(1, (88 - r * 100) / 86.7));
+var EN3RPE = [.8, .8, .8, .8, .88, .94, .97, .98, .99, 1, 1];
+function en3Rpe(r, d, tech) { const i = clamp(Math.round(r), 0, 10), a = EN3RPE[i], b = SPR.rpe[Math.max(3, i)]; return a + (b - a) * clamp((d - 60) / 40, tech ? .5 : 0, 1); }
+var EN3PUSH = /^(sledpush|sledpull|sleddrag|heavysledpush|g_sl_tr|g_st_tr(?!_co))/;
+function en3Push(s) { const n = +s.reps || 1; return n <= 4 ? n * 10 : n; }
 function en3Line(it) {
 if (it.min && !Array.isArray(it.sets) && !(+it.dist > 0)) return {ex: it.ex, min: +it.min};
-const o = {...it, pct: +(it.pct ?? it.p?.pct) || 0, start: it.start || it.p?.start || '', res: it.res || it.p?.res || '', kg: it.kg ?? it.p?.kg, run: +(it.run ?? it.p?.run) || 0, runp: +(it.runp ?? it.p?.runp) || 70};
+const o = {...it, pct: +(it.pct ?? it.p?.pct) || 0, start: it.start || it.p?.start || '', res: it.res || it.p?.res || '', kg: it.kg ?? it.p?.kg, rpct: +(it.rpct ?? it.p?.rpct) || 0, run: +(it.run ?? it.p?.run) || 0, runp: +(it.runp ?? it.p?.runp) || 70};
 if (exOf(it.ex).t === 'track' || it.dist || it.seq) { if (!Array.isArray(it.reps)) { const L = Array.isArray(it.seq) && it.seq.length ? it.seq : [+it.dist || 0], n = it.seq?.length ? Math.max(1, +it.blocks || +it.sets || 1) : (+it.reps || 1) * Math.max(1, +it.sets || 1); o.reps = Array.from({length: Math.min(60, n)}, () => L.map((d, i) => ({dist: +d || 0, rb: it.seq?.length > 1 && i === L.length - 1 ? +it.brest || 0 : 0}))).flat(); } o.sets = null; }
-else if (!Array.isArray(it.sets)) o.sets = Array.from({length: Math.min(20, +it.sets || 1)}, (x, i) => ({reps: parseFloat(Array.isArray(it.reps) ? it.reps[i] ?? it.reps[0] : it.reps) || 1, pct: +it.pct || 0, rir: it.rir, rpe: Array.isArray(it.rpe) ? it.rpe[i] : it.rpe, kg: it.kg}));
+else if (!Array.isArray(it.sets)) {
+o.sets = Array.from({length: Math.min(20, +it.sets || 1)}, (x, i) => ({reps: parseFloat(Array.isArray(it.reps) ? it.reps[i] ?? it.reps[0] : it.reps) || 1, pct: +it.pct || 0, rir: it.rir, rpe: Array.isArray(it.rpe) ? it.rpe[i] : it.rpe, kg: it.kg}));
+const rm = rmOf(it.ex)?.kg, kg = +it.kg || (rm && +it.pct ? rm * it.pct / 100 : 0); if (it.ramp === undefined && kg && it.u !== 's' && !EN3PUSH.test(it.ex)) o.ramp = rampSets(it.ex, kg, o.sets[0].reps).map(([a, b]) => ({kg: a, reps: b}));
+}
+if (o.ramp?.length && Array.isArray(o.sets) && o.sets.length) { o.up = o.ramp.length; const w0 = o.sets[0]; o.sets = [...o.ramp.map(r => ({kg: +r.kg || 0, reps: +r.reps || 1, up: +w0.kg > 0 ? +r.kg / +w0.kg : +it.kg > 0 ? +r.kg / +it.kg : 0})), ...o.sets]; if (Array.isArray(o.rests)) o.rests = [...Array(o.up).fill(75), ...o.rests]; }
 return o;
 }
 function en3Vo2(k) { return clamp(+VAL.gvo2(k) || +VAL.vo2(k) || 52, 44, 60); }
@@ -20525,10 +20565,11 @@ if (!W) { minute('warm', warm); used += warm; }
 const def = it => it.reps ? r => r.rb || +it.rest || clamp((+r.dist || 30) * ((it.pct || 95) >= 88 ? 5 : 2.5), 60, 480) : () => +it.rest || (it.hv ? 165 : 80);
 let work = 0, rest = 0, fix = 0;
 for (const it of L) {
-if (it.min) continue; it.sh = track || it.reps ? 1 : en3Share(it.ex);
+if (it.min) continue; it.sh = Array.isArray(it.reps) ? 1 : en3Share(it.ex);
 if (it.sets && !it.reps?.length) { const rm = rmOf(it.ex)?.kg, X = EXP[it.ex] || {}, e = exOf(it.ex); it.X = X; it.sec = it.ct === 'iso' || it.u === 's' || (!it.u && e.u === 's');
-it.I = it.sets.map(s => { const n = it.sec ? 3 : +s.reps || 1, r = s.rpe !== undefined && s.rpe !== '' && s.rpe != null ? +s.rpe : s.rir !== undefined && s.rir !== '' && s.rir != null ? 10 - +s.rir : null; return s.pct ? Math.min(1.05, s.pct / 100) : +s.kg > 0 && rm && e.u === 'kg' ? Math.min(1.05, +s.kg / rm) : r != null && !it.sec ? pctFor(n, r) : X.I0 ?? (e.u === 'kg' && !it.sec && !X.plio ? pctFor(n, +it.tg?.rpe || 7.5) : .5); });
-it.hv = !X.plio && !it.sec && it.sh > .3 && Math.max(...it.I) >= .78 || X.plio; it.reps = null; const D = def(it)(); for (const s of it.sets) { work += it.sec ? +s.reps || 0 : (+s.reps || 1) * 2.4; rest += s.side ? D / 2 : D; } }
+const inten = (s, j) => { const n = it.sec ? 3 : +s.reps || 1, r = s.rpe !== undefined && s.rpe !== '' && s.rpe != null ? +s.rpe : s.rir !== undefined && s.rir !== '' && s.rir != null ? 10 - +s.rir : null; return s.pct ? Math.min(1.05, s.pct / 100) : +s.kg > 0 && rm && e.u === 'kg' ? Math.min(1.05, +s.kg / rm) : r != null && !it.sec ? pctFor(n, r) : X.I0 ?? (e.u === 'kg' && !it.sec && !X.plio ? pctFor(n, effGoal(it.tg || it, j - (it.up || 0)) ?? 7.5) : .5); };
+it.I = it.sets.map((s, j) => s.up === undefined ? inten(s, j) : +s.kg > 0 && rm && e.u === 'kg' ? Math.min(1.05, +s.kg / rm) : inten(it.sets[it.up], it.up) * (s.up || .5));
+it.hv = !X.plio && !it.sec && it.sh > .3 && Math.max(...it.I) >= .78 || X.plio; it.reps = null; const D = def(it)(); for (const s of it.sets) { work += it.sec ? +s.reps || 0 : (+s.reps || 1) * 2.4; if (s.up !== undefined) fix += 75; else rest += s.side ? D / 2 : D; } }
 else if (it.reps) for (const r of it.reps) { work += (+r.dist || 0) / 6.5; const q = def(it)(r); if (+it.rest) fix += q; else rest += q; }
 }
 const room = T - Math.max(W, warm) - work - fix, z = rest ? clamp(room / rest, .45, 1.6) : 1;
@@ -20543,10 +20584,10 @@ for (const r of it.reps) {
 const d = +r.dist || 0; if (!d) continue; let t;
 if (drill) { en3Go(B, 11, d / 2, .5, .15); t = d / 2; }
 else {
-const p = clamp((it.pct || 0) / 100 || (r.rpe ? SPR.rpe[Math.round(+r.rpe)] : 0) || (RUN_FS[e.cat] || [1, .85])[1], .4, 1.05), t0 = (fly ? d / M0Of().vmax : M0Of().t(d)) / Math.min(1, p), tt = +r.t > 0 && +r.t > t0 * p * .85 && +r.t < t0 * 3 ? +r.t : t0, k0 = sled ? EN3SLED(load) : band ? .78 : hill ? clamp(.95 - d * .002, .75, .9) : 1;
+const p = clamp((it.pct || 0) / 100 || (r.rpe ? en3Rpe(+r.rpe, d, e.cat === 'Technique') : 0) || (RUN_FS[e.cat] || [1, .85])[1], .4, 1.05), t0 = (fly ? d / M0Of().vmax : M0Of().t(d)) / Math.min(1, p), tt = +r.t > 0 && +r.t > t0 * p * .85 && +r.t < t0 * 3 ? +r.t : t0, hold = clamp(1 - (it.rpct || 45) / 200, .55, .95), k0 = sled ? EN3SLED(load) : band ? hold : hill ? clamp(.95 - d * .002, .75, .9) : 1;
 const tau = fly ? 1.5 : 1.2, vf = fly ? (d / tt) / .96 : d / Math.max(.6, tt - tau * (1 - Math.exp(-tt / tau))) * (+r.t > 0 ? 1 : k0), wi = clamp((p - .5) / .4, .1, 1);
-t = en3Run(B, d + (fly ? it.run || 20 : 0), vf, tau, hill ? .07 : 0, sled ? load * 9.81 * .38 : band ? 1.2 : 0, wi);
-const pr = sled || band ? ((it.pct || 95) >= 88 ? 1 : p) : hill ? p : tt !== t0 ? (fly ? d / M0Of().vmax : M0Of().t(d)) / tt : it.pct || r.rpe || !/^(Accélération|Vitesse max)$/.test(e.cat) ? p : 1;
+t = en3Run(B, d + (fly ? it.run || 20 : 0), vf, tau, hill ? .07 : 0, sled ? load * 9.81 * .38 : band ? Math.max(.1, .88 - .867 * hold) * 9.81 * .38 : 0, wi);
+const up = hill && +r.t > 0 ? Math.min(...it.reps.filter(q => +q.dist === d && +q.t > 0).map(q => +q.t)) / +r.t : 1, pr = sled || band ? (it.pct ? (it.pct >= 88 ? 1 : p) : r.rpe ? p : 1) : hill ? p * up : tt !== t0 ? (fly ? d / M0Of().vmax : M0Of().t(d)) / tt : it.pct || r.rpe || !/^(Accélération|Vitesse max)$/.test(e.cat) ? p : 1;
 R.m += d; R.n++; R.nl += nrvRun(d, pr, fly) * (hill ? .7 : 1);
 }
 const rs = def(it)(r) * (+it.rest ? 1 : z); en3Go(B, 1.5, rs, .5); used += t + rs;
@@ -20554,16 +20595,16 @@ const rs = def(it)(r) * (+it.rest ? 1 : z); en3Go(B, 1.5, rs, .5); used += t + r
 B.g1 = track ? 1 : 0;
 } else if (it.sets) {
 if (last !== it.ex) en3Mus(B, it.sh); last = it.ex; const D = def(it)() * (+it.rest ? 1 : z), un = UNI.includes(it.ex) && !it.sets.some(s => s.side), X = it.X, leg = glyLeg(it.ex), sug = Math.max(leg, it.sh), N = nrvOf(it.ex);
-if (e.u === 'm' || /^sled(push|pull)/.test(it.ex)) { for (const s of it.sets) { const kg = +s.kg || 0; if (B.sh !== 1) en3Mus(B, 1); B.g1 = 1; const t = en3Run(B, +s.reps || 10, clamp(5 - 3 * kg / w, 1.5, 5), .8, 0, kg / w * 9.81 * .35, 1); B.g1 = track ? 1 : 0; R.n++; R.nl += (+s.reps || 10) / 450; en3Go(B, calm, D, .5); used += t + D; } continue; }
+if (e.u === 'm' || EN3PUSH.test(it.ex)) { for (const s of it.sets) { const kg = +s.kg || 0, m = en3Push(s); if (B.sh !== 1) en3Mus(B, 1); B.g1 = 1; const t = en3Run(B, m, clamp(5 - 3 * kg / w, 1.5, 5), .8, 0, kg / w * 9.81 * .35, 1); B.g1 = track ? 1 : 0; R.n++; R.nl += m / 450; en3Go(B, calm, D, .5); used += t + D; } continue; }
 it.sets.forEach((s, i) => {
-const n = +s.reps || 1, h = s.side ? .5 : 1, I = it.I[i]; if (s.side) { B.sh = Math.max(.04, it.sh * .5); }
+const n = +s.reps || 1, h = s.side ? .5 : 1, I = it.I[i], swg = N[2] && +s.kg > 0 ? Math.min(.5, .6 * s.kg / w) : 0; if (s.side) { B.sh = Math.max(.04, it.sh * .5); }
 let t;
-if (X.plio) { const c = it.sec ? n * (X.aps || 2.5) : n * (X.apr || 1), small = !!X.aps; en3Go(B, small ? 14 : 20, c * (small ? .45 : 1), .1, 1); t = c * (small ? .45 : 1); if (!small) { en3Go(B, calm, c * 2.5, .5); t += c * 2.5; } R.ju += c * h; R.ns += c * h * N[1] / 50; B.gq += c * h * (small ? .0002 : .0008); }
+if (X.plio) { const c = it.sec ? n * (X.aps || 2.5) : n * (X.apr || 1), small = !!X.aps; en3Go(B, small ? 14 : 20, c * (small ? .45 : 1), .1, 1); t = c * (small ? .45 : 1); if (!small) { en3Go(B, calm, c * 2.5, .5); t += c * 2.5; } const mt = s.up === undefined ? 1 : .5 * (s.up || .5); R.ju += c * h * mt; R.ns += c * h * mt * N[1] / 50; B.gq += c * h * (small ? .0002 : .0008); }
 else if (it.sec) { B.oc = B.sh * .6; en3Go(B, 20 * I * it.sh * h, n, .25, clamp((I - .5) / .4, .1, 1)); B.gq += GLY.r * I * n / 3 * h * sug; if (N[0] === 'L' && I >= .75) R.nl += n / 3 * h * .5 * nrvF(I) * N[1] / 50; t = n; }
 else { t = n * 2.4 * (un ? 2 : 1); B.oc = B.sh; en3Go(B, 94 * I * it.sh * h * n / t, t, .2, clamp((I - .45) / .4, .1, 1)); R.set += h; B.gq += GLY.r * I * n * h * sug; if (I >= .78 && it.sh > .25) R.hv += n * h;
 const e0 = s.rpe !== undefined && s.rpe !== '' && s.rpe != null ? +s.rpe >= 10 : s.rir !== undefined && s.rir !== '' && s.rir != null && +s.rir <= 0;
-if (N[0] === 'L') R.nl += n * h * Math.max(nrvF(I), e0 ? .35 : 0) * (e0 ? 1.3 : 1) * N[1] / 50; else if (N[0]) R.ns += n * h * N[1] * (N[0] === 'O' ? clamp(1 + (I - .8) * 1.5, .7, 1.2) : 1) / 50; }
-const q = it.rests?.[i], rs = s.side ? D / 2 : q >= 0 && q !== null && q !== '' ? Math.min(600, +q) : D; B.oc = 1; en3Go(B, calm, rs, .5); used += t + rs;
+if (N[0] === 'L') R.nl += n * h * Math.max(nrvF(I), e0 ? .35 : 0) * (e0 ? 1.3 : 1) * N[1] / 50; else if (N[0]) R.ns += n * h * (swg || N[1]) * (N[0] === 'O' ? clamp(1 + (I - .8) * 1.5, .7, 1.2) : 1) * (s.up !== undefined && I < .5 ? I : 1) / 50; }
+const q = it.rests?.[i], rs = s.up !== undefined ? 75 : s.side ? D / 2 : q >= 0 && q !== null && q !== '' ? Math.min(600, +q) : D; B.oc = 1; en3Go(B, calm, rs, .5); used += t + rs;
 });
 }
 }
@@ -20574,14 +20615,20 @@ function nrvRun(d, p, fly) { return (fly ? 2 * d : Math.min(d, 30) + 1.5 * clamp
 function nrvF(I) { return Math.pow(clamp((I - .6) / .2, 0, 1), 1.6) + 3 * Math.max(0, I - .8); }
 var NRVC = {};
 function nrvOf(ex) {
-if (NRVC[ex]) return NRVC[ex]; const e = exOf(ex), X = EXP[ex] || {}, n = fnorm(e.n), c = e.cat, sh = en3Share(ex); let r;
-const saut = /\bsaut|\bbond|saute\b|jump|\bhop|foulees bondissantes|drop\b/.test(n), ball = /medecine ball|medicine ball|\bmb\b|slam|lancer/.test(n);
-if (c === 'Mobilité' || c === 'Cardio' || c === 'Tronc') r = ['', 0];
-else if (ball) r = ['B', .3];
-else if (X.plio || c === 'Pliométrie' || saut) r = ['J', X.aps || /pogo|cheville|petits? (saut|rebond)|corde|ligne/.test(n) ? .18 : X.Ic >= .6 ? 1 : X.Ic >= .45 ? .8 : X.Ic ? .7 : /contrebas|depth|drop|bond|haie|triple|charge/.test(n) ? 1 : .75];
-else if (/swing/.test(n)) r = ['B', .3];
-else if (c === 'Haltérophilie' || /\bepaule (jete|debout|suspendu|a la|aux|kettlebell)|\barrache|\bclean\b|\bsnatch\b|\bjerk\b|high pull/.test(n)) r = ['O', /pousse|push|jete|jerk/.test(n) && !/epaule/.test(n) ? .45 : .65];
-else if (c === 'Prévention' && !/nordic|copenha/.test(n)) r = ['', 0];
+if (NRVC[ex]) return NRVC[ex]; const e = exOf(ex), X = EXP[ex] || {}, n = fnorm(e.n), raw = String(e.n || '').toLowerCase(), c = e.cat, sh = en3Share(ex), leg = glyLeg(ex) > .06; let r;
+const saut = /\bsaut|\bbond|saute\b|jump|\bhop|foulees bondissantes|drop\b/.test(n), ball = /medecine ball|medicine ball|medecine-ball|wall ?ball|\bmb\b|slam|lancer/.test(n) || /^mb/.test(ex), pump = /pompe|push.?up/.test(n) || /^(plyopush|db_drop_push)$/.test(ex);
+const lift = /épaulé|arraché|\bclean\b|\bsnatch\b|\bjerk\b|\bjeté|high pull|\bhaussé\b/.test(raw) || c === 'Haltérophilie', bas = /souleve de terre|souleve roumain|\bstiff\b|jambes raides|raide jambes|\bdip\b|\bsquat\b(?!.*(jete|jerk))/.test(n) || /prise arrache/.test(n) && !/tirage d.epaule/.test(n);
+const all = /épaulé|arraché|jeté|développé poussé|push press/.test(raw) && !/hauss|delivery|musclé/.test(raw), kb = /kettlebell/i.test(e.eq || '') || /kettlebell/.test(n), db = /halt[eè]re/i.test(e.eq || '') || /haltere/.test(n);
+if (e.t === 'test') r = /5rm/.test(ex) ? ['L', 1] : /sprint|hfv/.test(ex) ? ['J', 3.3] : /pogo/.test(ex) ? ['J', .18] : /cmj|abk|rsi|rj|dj|sj|fv|jump|broad/.test(ex) ? ['J', .8] : ['', 0];
+else if (c === 'Mobilité' || c === 'Cardio' || c === 'Tronc' || e.u === 's' && c === 'Pliométrie' && !leg || ex === 'db_kneeling_arm_drill') r = ['', 0];
+else if (/swing/.test(n) && !/sledgehammer/.test(n)) r = ['B', .3, 1];
+else if (pump && c !== 'Prévention') r = c === 'Pliométrie' || /explosi|saute/.test(n) ? ['J', .35] : ['L', Math.min(1, sh / .7) * .5];
+else if (ball) r = ['B', leg && (sh >= .5 || /arriere/.test(n)) && !/wall/.test(n) ? .3 : .15];
+else if ((c === 'Pliométrie' || saut) && !X.plio && !leg) r = ['B', .15];
+else if (X.plio || c === 'Pliométrie' || saut) r = ['J', X.aps || /pogo|cheville|petits? (saut|rebond)|corde|ligne/.test(n) ? .18 : X.Ic >= .6 ? 1 : X.Ic >= .45 ? .8 : X.Ic ? .7 : /contrebas|depth|drop|bond|haie|triple|charge/.test(n) || /squat saute/.test(n) && /barre|haltere|kettlebell|leste/.test(n) ? 1 : .75];
+else if (/explosive a la landmine/.test(n)) r = ['B', .3];
+else if (lift && !bas) r = ['O', (/pousse|push|jete|jerk/.test(n) && !/épaulé/.test(raw) ? .45 : .65) * (all ? 1 : clamp(sh / .55, .3, 1)) * (kb ? .35 : db ? .6 : 1)];
+else if (c === 'Prévention' && !/nordic|copenha|squat sur box/.test(n)) r = ['', 0];
 else r = ['L', Math.min(1, sh / .7) * (glyLeg(ex) > .05 ? 1 : .5)];
 return NRVC[ex] = r;
 }
@@ -20593,33 +20640,74 @@ return {kind, al: B.al, lc: B.lc, ae: B.ae + B.re, x: B.x / EN3.A, lx: B.lx, mv:
 }
 var EN3TEAM = /soccer|football|basketball|tennis|padel|rugby|hockey|volleyball|handball|badminton|squash/;
 function en3Act(kcal, min, x, k, team) {
-const w = bodyWk(k).w || 75, J = kcal * 4184 / w, m = repMixHr(x, min), hot = clamp((x - .86) / .1, 0, 1) * .06, c = kcal * m.c / 4, la = Math.min(c / w, J * hot * GLY.la), z = c / w - la, y = z * .75 * clamp(((x - .37) / .64 - .45) / .9, 0, .5);
-return {kind: 'act', al: 0, lc: J * hot, ae: J, x: 0, lx: J * hot * .8, mv: J / (en3Vo2(k) / 60 * 20.9) / 60, lac: 1.2 + hot * 60, la1: hot * 60, act: min, kcal, c, f: kcal * m.f / 9, p: kcal * m.p / 4, cl: la * w, qa: 0, gq: J * hot * GLY.a, gf: y, go: z - y, m: 0, n: 0, hv: 0, ju: 0, set: 0, nl: team ? min / 120 : 0, ns: 0};
+const w = bodyWk(k).w || 75, o = {kind: 'act', al: 0, lc: 0, ae: 0, x: 0, lx: 0, mv: 0, lac: 1.2, la1: 0, act: min, kcal, c: 0, f: 0, p: 0, cl: 0, qa: 0, gq: 0, gf: 0, go: 0, m: 0, n: 0, hv: 0, ju: 0, set: 0, nl: team ? min / 120 : 0, ns: 0}, P = hrParts(x, min), T = P.reduce((s, q) => s + q[2], 0) || 1;
+for (const [h, e, mn] of P) {
+const kc = kcal * e, J = kc * 4184 / w, m = repMixHr(h, min), hot = clamp((h - .86) / .1, 0, 1) * .06, c = kc * m.c / 4, la = Math.min(c / w, J * hot * GLY.la), z = c / w - la, y = z * .75 * clamp(((h - .37) / .64 - .45) / .9, 0, .5);
+o.lc += J * hot; o.ae += J; o.lx += J * hot * .8; o.lac = Math.max(o.lac, 1.2 + hot * 60 * Math.min(1, mn)); o.la1 += hot * 60 * mn / T; o.c += c; o.f += kc * m.f / 9; o.p += kc * m.p / 4; o.cl += la * w; o.gq += J * hot * GLY.a; o.gf += y; o.go += z - y;
+}
+o.mv = o.ae / (en3Vo2(k) / 60 * 20.9) / 60; return o;
+}
+function actHr(a, d) {
+const H = S.hrMax, one = a.avgHr ? Math.min(a.avgHr / H, .97) : d, z = a.z, s = z ? z.reduce((t, x) => t + x, 0) : 0;
+if (!a.avgHr || !a.min || s < 120 || a.maxHr > H + 5) return one;
+const f = a.zf?.length === 5 ? a.zf : [.5, .6, .7, .8, .9].map(q => q * H), top = Math.max(f[4] + 4, Math.min(a.maxHr || H, H)), out = Math.max(0, a.min * 60 - s), B = z.map((x, i) => [f[i], i < 4 ? f[i + 1] : top, x]).concat([[Math.min(restHr() + 10, f[0] - 10), f[0], out]]).filter(q => q[2] > 0), T = s + out;
+const at = q => B.map(([lo, hi]) => clamp((lo + hi) / 2 + q, lo, hi)); let l = -60, h = 60; for (let i = 0; i < 16; i++) { const q = (l + h) / 2, m = at(q).reduce((t, v, j) => t + v * B[j][2], 0) / T; if (m < a.avgHr) l = q; else h = q; }
+return at((l + h) / 2).map((v, j) => [v / H, B[j][2] / T * a.min]).sort((p, q) => p[0] - q[0]);
+}
+function hrParts(x, min) {
+if (!Array.isArray(x)) return [[x, 1, min || 0]]; const u = x.map(([h, m]) => m * clamp((h - .37) / .64, .08, 1.1)), t = u.reduce((a, b) => a + b, 0) || 1; return x.map(([h, m], i) => [h, u[i] / t, m]);
 }
 function en3Log(k, kind) { return logsOn(k).filter(l => l.items?.length && (kind === 'gym' ? l.kind === 'gym' : l.kind === 'track')); }
 function en3Guess(k, kind) {
-const min = M(k, kind === 'gym' ? 'gymMin' : 'trackMin') || (kind === 'gym' ? 85 : 90), pl = planForK(k, kind); if (pl?.items?.length) return en3Ses({...pl, id: 'p' + pl.id, min}, kind, k);
+const wa = (kind === 'gym' ? gymAct : trackAct)(k), min = M(k, kind === 'gym' ? 'gymMin' : 'trackMin') || ((wa?.mov || wa?.z) && wa.min >= 30 ? wa.min : kind === 'gym' ? 85 : 90), pl = planForK(k, kind); if (pl?.items?.length) return en3Ses({...pl, id: 'p' + pl.id, min}, kind, k);
 const L = []; for (const l of logs()) if (l.kind === kind && l.items?.length && l.date < k && l.date >= addDays(k, -90)) L.push(l); if (!L.length) return null;
 const V = L.sort((a, b) => a.date < b.date ? 1 : -1).slice(0, 6).map(l => [en3Ses(l, kind, l.date), l.min || min]).filter(x => x[0]), o = {kind}; if (!V.length) return null;
 for (const q in V[0][0]) if (typeof V[0][0][q] === 'number') o[q] = mean(V.map(([r, m]) => q === 'lac' ? r[q] : r[q] * min / m)); return o;
 }
-function en3Day(k) {
-const P = [], E = bodyWk(k), gA = gymAct(k), tA = trackAct(k), at = (h, d) => { const [a, b] = h.split(':').map(Number), x = new Date(k + 'T00:00:00'); x.setHours(a, b + (d || 0), 0, 0); return +x; };
+function en3At(k, h, d) { const [a, b] = h.split(':').map(Number), x = new Date(k + 'T00:00:00'); x.setHours(a, b + (d || 0), 0, 0); return +x; }
+function en3End(k, kind, l) {
+const B = dayPlan(k).find(b => b.c === (kind === 'gym' ? 'muscu' : 'athle')), a = (kind === 'gym' ? gymAct : trackAct)(k), a0 = /^\d\d:\d\d/.test(a?.start || '') ? en3At(k, a.start.slice(0, 5)) : 0, nt = l?.min || M(k, kind + 'Min'), m = (nt || 80) * 6e4;
+if (!l?.start) return a0 ? a0 + ((a.mov || a.z) && !nt ? (a.el || a.min) * 6e4 : Math.max(m, a.min * 6e4)) : en3At(k, B?.b || (kind === 'gym' ? '12:00' : '20:30'));
+const s = +new Date(l.start), u = l.updatedAt ? +new Date(l.updatedAt) - s : m;
+if (a0 && s - a0 > 18e5) return a0 + m;
+return !a0 && u < m / 2 ? (B ? Math.min(s, en3At(k, B.b)) : s) : s + m;
+}
+function actsOwn(k) {
+const own = [], A = G(k, 'acts') || []; if (!A.length) return own;
 for (const kind of ['gym', 'track']) {
-const L = en3Log(k, kind), end = l => l?.start ? +new Date(l.start) + (l.min || 80) * 6e4 : at(dayPlan(k).find(b => b.c === (kind === 'gym' ? 'muscu' : 'athle'))?.b || (kind === 'gym' ? '12:00' : '20:30'));
-if (L.length) for (const l of L) { const r = en3Ses(l, kind, k); if (r) P.push({r, t: end(l), n: l.name, l}); }
-else if (M(k, kind + 'Rpe') || kindDone(k, kind)) { const r = en3Guess(k, kind); if (r) P.push({r, t: end(null), n: kind === 'gym' ? 'Musculation' : 'Sprint', pl: planForK(k, kind)}); }
+if (!repDid(k, kind)) continue; const a = (kind === 'gym' ? gymAct : trackAct)(k); if (a) own.push(a);
+for (const l of en3Log(k, kind)) { const e = en3End(k, kind, l), s = e - (l.min || 80) * 6e4; for (const x of A) if (!own.includes(x) && (kind === 'gym' ? GYM_RE : /running|track/).test(x.type) && /^\d\d:\d\d/.test(x.start || '')) { const t = en3At(k, x.start.slice(0, 5)); if (t >= s - 6e5 && t < e) own.push(x); } }
+}
+return own;
+}
+function en3Seen(k, kind) {
+const a = (kind === 'gym' ? gymAct : trackAct)(k); if (!(a?.min >= 10)) return false; if (kind === 'gym' || /track/.test(a.type)) return true;
+const b = dayPlan(k).find(x => x.c === 'athle'); return !!(b || planForK(k, kind)) && Math.abs(tmin(a.start || '0:00') - (b ? tmin(b.a) : 1095)) <= 120;
+}
+function en3Day(k) {
+const P = [], E = bodyWk(k), at = (h, d) => en3At(k, h, d), own = actsOwn(k);
+for (const kind of ['gym', 'track']) {
+const L = en3Log(k, kind);
+if (L.length) for (const l of L) { const r = en3Ses(l, kind, k); if (r) P.push({r, t: en3End(k, kind, l), n: l.name, l}); }
+else if (M(k, kind + 'Rpe') || kindDone(k, kind) || en3Seen(k, kind)) { const r = en3Guess(k, kind); if (r) P.push({r, t: en3End(k, kind), n: kind === 'gym' ? 'Musculation' : 'Sprint', pl: planForK(k, kind)}); }
 }
 for (const l of logsOn(k)) if (l.kind === 'extra' && l.items?.length && !l.planned) { const r = en3Ses(l, 'gym', k); if (r) P.push({r, t: l.start ? +new Date(l.start) + (l.min || 30) * 6e4 : at('18:00'), n: l.name, l}); }
-for (const a of G(k, 'acts') || []) { if (a === gA && P.some(x => x.r.kind === 'gym') || a === tA && P.some(x => x.r.kind === 'track') || !a.min) continue; const v = actNet(a, E.w, E.age, E.bmr / 1440); if (v > 0) P.push({a, r: en3Act(v, a.min, (a.avgHr || S.hrMax * .62) / S.hrMax, k, EN3TEAM.test(a.type)), t: /^\d\d:\d\d/.test(a.start || '') ? at(a.start.slice(0, 5), a.min) : at('18:00'), n: ACT[a.type]?.[0] || a.name}); }
-const bk = (G(k, 'acts') || []).filter(a => /cycling|biking/.test(a.type)).reduce((s, a) => s + (a.min || 0), 0), tr = (G(k, 'bikeMin') || 0) - bk; if (tr >= 5) P.push({r: en3Act(5 * E.w * tr / 60, tr, .62, k), t: at('13:00'), n: 'Trajets à vélo'});
-for (const a of M(k, 'acts') || []) if (!['gym', 'track'].includes(a.t) && a.min) P.push({r: en3Act((1 + .6 * (a.rpe || 5)) * E.w / 60 * a.min, a.min, .5 + .045 * (a.rpe || 5), k, a.t === 'team'), t: at('18:00'), n: RACT_N[a.t] || a.t});
+for (const a of G(k, 'acts') || []) { if (own.includes(a) && P.some(x => x.r.kind === (GYM_RE.test(a.type) ? 'gym' : 'track')) || !a.min) continue; const v = actNet(a, E.w, E.age, E.bmr / 1440); if (v > 0) P.push({a, r: en3Act(v, a.min, actHr(a, .62), k, EN3TEAM.test(a.type)), t: /^\d\d:\d\d/.test(a.start || '') ? at(a.start.slice(0, 5), a.el || a.min) : at('18:00'), n: ACT[a.type]?.[0] || a.name}); }
+const vel = a => /cycl|bik/.test(a.type || ''), T = (G(k, 'trips') || []).filter(a => vel(a) && a.min), bk = (G(k, 'acts') || []).filter(vel).reduce((s, a) => s + (a.min || 0), 0), tr = (G(k, 'bikeMin') || 0) - bk - T.reduce((s, a) => s + a.min, 0);
+for (const a of T) P.push({a, trip: true, r: en3Act(5 * E.w * a.min / 60, a.min, actHr(a, .62), k), t: /^\d\d:\d\d/.test(a.start || '') ? at(a.start.slice(0, 5), a.min) : at('13:00'), n: 'Trajets à vélo'});
+if (tr >= 5) P.push({trip: true, r: en3Act(5 * E.w * tr / 60, tr, .62, k), t: at('13:00'), n: 'Trajets à vélo'});
+const crs = dayPlan(k).find(b => b.c === 'cours');
+for (const a of manActs(k)) if (!['gym', 'track'].includes(a.t) && a.min) P.push({r: en3Act((1 + .6 * (a.rpe || 5)) * E.w / 60 * a.min, a.min, .5 + .045 * (a.rpe || 5), k, a.t === 'team'), t: at(a.t === 'class' && crs ? crs.b : '18:00'), n: RACT_N[a.t] || a.t});
 if (!P.length) return null;
 const s = q => P.reduce((t, x) => t + (x.r[q] || 0), 0), f = (x, x0) => 21 * (1 - Math.exp(-x / x0));
 return {P, raw: [s('x'), s('lx'), s('mv')], v: [f(s('x'), 6), f(s('lx'), 1700), f(s('mv'), 38)], m: s('m'), n: s('n'), hv: s('hv'), ju: s('ju'), set: s('set'), lac: Math.max(...P.map(x => x.r.lac)), act: s('act'), kcal: s('kcal'), c: s('c'), f: s('f'), p: s('p')};
 }
 var GLY = {a: 2.3e-4, la: 5.772e-4, r: .0065, w0: .03, w1: .32, mx: .09, h: 4}, GLYL = ['quads', 'glutes', 'hams', 'adduct', 'calves', 'soleus'], GLYT = {breakfast: '07:30', lunch: '12:30', snack: '16:30', dinner: '20:30'};
 function glyLeg(ex) { const c = musCoef(ex) || {}; let a = 0, b = 0; for (const k of GLYL) { a += EN3M[k] * Math.min(1, c[k] || 0); b += EN3M[k]; } return a / b; }
+function en3Due(k, kd) {
+if (repDid(k, kd) || kindSkip(k, kd) || k === TODAY && M(k, 'closed')) return null; const p = planForK(k, kd); if (!p || k !== TODAY) return p;
+try { const v = verOf(kd); return {...sessVer(p, v), id: p.id + '~' + v}; } catch (e) { return p; }
+}
 function en3Plan(p, kind, k) {
 if (!p?.items?.length) return null; const L = logs().filter(l => l.kind === kind && l.min && l.items?.length && l.date < k).slice(0, 8).map(l => +l.min).sort((a, b) => a - b), m = L.length >= 3 ? L[L.length >> 1] : kind === 'track' ? 85 : 80;
 return en3Ses({...p, id: 'p' + p.id, min: Math.max(estMin(p), kind === 'track' ? m : 0)}, kind, k);
@@ -20629,7 +20717,7 @@ const t = r.c * 4 + r.f * 9 + r.p * 4 || 1, m = {c: r.c * 4 / t, f: r.f * 9 / t,
 return {...m, by: {a: {c: c * q, f: m.f * q, p: m.p * q}, l: {c: l, f: 0, p: 0}, o: {c: c * (1 - q), f: m.f * (1 - q), p: m.p * (1 - q)}}};
 }
 function en3KindMix(k, kind) {
-const L = en3Log(k, kind), pl = L.length ? null : planForK(k, kind), R = L.length ? L.map(l => en3Ses(l, kind, k)) : pl?.items?.length ? [en3Plan(pl, kind, k)] : repDid(k, kind) ? [en3Guess(k, kind)] : [], V = R.filter(Boolean); if (!V.length) return null;
+const L = en3Log(k, kind), pl = L.length ? null : en3Due(k, kind), R = L.length ? L.map(l => en3Ses(l, kind, k)) : pl?.items?.length ? [en3Plan(pl, kind, k)] : repDid(k, kind) ? [en3Guess(k, kind)] : [], V = R.filter(Boolean); if (!V.length) return null;
 const s = q => V.reduce((t, r) => t + (r[q] || 0), 0), m = en3Mix({c: s('c'), f: s('f'), p: s('p'), cl: s('cl'), qa: V.reduce((t, r) => t + (r.qa || 0) * r.kcal, 0) / (s('kcal') || 1)}), hot = s('lx') / 1700 > s('x') / 6; return {...m, n: kind === 'gym' ? (hot ? 'Force, lactique' : 'Force, alactique') : hot ? 'Sprint, lactique' : 'Sprint, alactique'};
 }
 var BTN = [['n', 'Influx nerveux', 'var(--fg)'], ['a', 'Alactique', 'var(--f1)'], ['l', 'Lactique', 'var(--f2)'], ['o', 'Aérobie', 'var(--f3)']];
@@ -20644,7 +20732,7 @@ return r && {k, n: 'Course · ' + race.ev, r, kd: 'track', a: d0 + (H - 65) * 6e
 }
 function btUsual(k, done) {
 let d = k; while (d >= TODAY) d = addDays(d, -7);
-const V = [0, 7, 14, 21].map(i => { const o = {al: 0, gq: 0, gf: 0, go: 0, nl: 0, ns: 0, la1: 0, kcal: 0, act: 0}; for (const x of en3Day(addDays(d, -i))?.P || []) if (x.r.kind === 'act') for (const q in o) o[q] += x.r[q] || 0; return o; }).sort((p, q) => p.go - q.go), v = V[1];
+const V = [0, 7, 14, 21].map(i => { const o = {al: 0, gq: 0, gf: 0, go: 0, nl: 0, ns: 0, la1: 0, kcal: 0, act: 0}; for (const x of en3Day(addDays(d, -i))?.P || []) if (x.r.kind === 'act') for (const q in o) o[q] += x.r[q] || 0; return o; }).sort((p, q) => p.go - q.go), v = {}; for (const q in V[0]) v[q] = (V[1][q] + V[2][q]) / 2;
 const f = v.go > 0 ? Math.max(0, 1 - done / v.go) : 0; if (v.go * f < .08) return null;
 const r = {kind: 'act', m: 0, hv: 0, ju: 0, lac: 0}; for (const q in v) r[q] = v[q] * f; return r;
 }
@@ -20653,12 +20741,15 @@ const now = Date.now(), d0 = +new Date(k + 'T00:00:00'), at = a => d0 + tmin(a) 
 if (k <= TODAY) for (const x of en3Day(k)?.P || []) if (!(race && x.r.kind === 'track' && !x.l)) L.push({...x, k, t: Math.min(x.t || at('13:00'), now), did: true});
 if (race) { const x = !L.some(y => y.r.kind === 'track') && btRace(k, race); if (x) L.push(x); }
 else if (k >= TODAY && !(M(k, 'closed') && k === TODAY)) for (const kd of ['gym', 'track']) {
-let p = repDid(k, kd) || kindSkip(k, kd) ? null : planForK(k, kd); if (!p || logs().some(l => l.plan === p.id && l.date < k && l.date >= addDays(k, -6))) continue;
-if (k === TODAY) try { const v = verOf(kd); p = {...sessVer(p, v), id: p.id + '~' + v}; } catch (e) { console.error(e); }
+const p = en3Due(k, kd), p0 = p && planForK(k, kd); if (!p || logs().some(l => l.plan === p0.id && l.date < k && l.date >= addDays(k, -6))) continue;
 const r = en3Plan(p, kd, k), b = dayPlan(k).find(x => x.c === (kd === 'gym' ? 'muscu' : 'athle')), t = at(b?.b || (kd === 'gym' ? '12:00' : '20:30'));
 if (r) L.push({k, n: p.name, r, kd, a: at(b?.a || (kd === 'gym' ? '10:00' : '18:00')), t: t > now ? t : now + 36e5, pl: p, did: false});
 }
-if (k >= TODAY && !race && !(M(k, 'closed') && k === TODAY)) { const r = btUsual(k, L.reduce((s, x) => s + (x.did && x.r.kind === 'act' ? x.r.go : 0), 0)), c = dayPlan(k).find(x => x.c === 'cours'); if (r) L.push({k, n: efWho(k) || 'Le reste de ta journée', r, kd: 'act', a: at(c?.a || '17:00'), t: Math.max(at(c?.b || '19:00'), now + 6e5), did: false}); }
+if (k >= TODAY && !race && !(M(k, 'closed') && k === TODAY)) {
+const c = clsDue(k), cr = c && en3Act((1 + .6 * c.rpe) * bodyWk(k).w / 60 * c.min, c.min, .5 + .045 * c.rpe, k), done = L.reduce((s, x) => s + (x.did && x.r.kind === 'act' ? x.r.go : 0), 0), r = btUsual(k, done + (cr ? cr.go : 0));
+if (cr) L.push({k, n: 'Cours collectif', r: cr, kd: 'act', a: at(c.a), t: at(c.b), did: at(c.b) <= now});
+if (r) L.push({k, n: !cr && efWho(k) || 'Le reste de ta journée', r, kd: 'act', a: at('17:00'), t: Math.max(at('19:00'), now + 6e5), did: false});
+}
 for (const x of L) x.c = btCost(x.r); return L.sort((x, y) => x.t - y.t);
 }
 function btUse() { const L = []; for (let i = 0; i < 28; i++) { const h = VAL.sleepH(addDays(TODAY, -i)); if (h != null) L.push(h); } return L.length >= 5 ? mean(L) : 7.7; }
@@ -20669,24 +20760,30 @@ const u = h ?? btUse(), b0 = hm2min(bedGoal(d)) ?? 1395; return {k, a: t0 + b0 *
 }
 function btNaps(k) {
 const at = a => +new Date(k + 'T00:00:00') + tmin(a) * 6e4, no = new Set(M(k, 'planSkip') || []), N = (M(k, 'recov') || []).filter(x => /sieste/i.test(x.t || '') && /^\d\d:\d\d/.test(x.at || '')).map(x => { const m = clamp(+x.min || 20, 10, 120); return {a: at(x.at) - m * 6e4, b: at(x.at), m}; });
-return N.length ? N : dayPlan(k).filter(x => x.c === 'sommeil' && tmin(x.a) >= 600 && tmin(x.a) < 1200 && !no.has(planDoneId(x))).map(x => ({a: at(x.a), b: at(x.b), m: clamp(tmin(x.b) - tmin(x.a), 10, 120)}));
+const V = (G(k, 'naps') || []).filter(x => x.m >= 5 && /^\d\d:\d\d/.test(x.a || '')).map(x => ({a: at(x.a), b: at(x.a) + x.m * 6e4, m: clamp(x.m, 5, 180)})), L = [...V, ...N.filter(n => !V.some(v => n.a < v.b + 27e5 && v.a < n.b + 27e5))];
+return L.length ? L : dayPlan(k).filter(x => x.c === 'sommeil' && tmin(x.a) >= 600 && tmin(x.a) < 1200 && !no.has(planDoneId(x))).map(x => ({a: at(x.a), b: at(x.b), m: clamp(tmin(x.b) - tmin(x.a), 10, 120)}));
+}
+function btHabit() {
+const s = {}; let n = 0; for (let i = 1; i <= 28; i++) { const k = addDays(TODAY, -i); if (dayTotals(k).kcal < 1200) continue; n++; for (const x of fday(k).items || []) s[x.meal] = (s[x.meal] || 0) + (+x.c || 0); }
+if (n < 3) return null; for (const m in s) s[m] /= n; return s;
 }
 function btEats(k) {
-const w = bodyWk(k > TODAY ? TODAY : k).w || 75, c = {}; let s = 0; for (const i of (k > TODAY ? menuFor(k) : fday(k).items) || []) { c[i.meal] = (c[i.meal] || 0) + (+i.c || 0); s += +i.c || 0; }
-if (s < 80) for (const m in GLYT) c[m] = w;
+const w = bodyWk(k > TODAY ? TODAY : k).w || 75, sum = L => { const o = {}; for (const i of L || []) o[i.meal] = (o[i.meal] || 0) + (+i.c || 0); return o; }, c = k > TODAY ? {} : sum(fday(k).items);
+if (k >= TODAY || dayTotals(k).kcal < 1200) { const p = k >= TODAY ? sum(menuFor(k)) : {}, ok = Object.values(p).reduce((a, b) => a + b, 0) >= 80, H = ok ? p : btHabit(); for (const m in GLYT) if (!c[m]) c[m] = H ? H[m] || 0 : w; }
 return Object.keys(c).map(m => ({id: 'm|' + m + '|' + k, a: +new Date(k + 'T00:00:00') + tmin(mealBlk(m, k)?.a || GLYT[m] || '12:30') * 6e4, g: c[m] / w}));
 }
+var BTREC = [['Bain froid', /bain (froid|glac)|eau froide|cryo/i, 1.15, 2], ['Chaud et froid', /contraste/i, 1.15, 0], ['Compression', /compression/i, 1.1, 0], ['Rouleau', /rouleau/i, 1.1, 0], ['Sauna ou bain chaud', /sauna|hammam|bain chaud/i, 1.1, 0]];
 function btRun(tn, back, more) {
-const H = 36e5, t0 = tn - back * 24 * H, n0 = back * 48, end = n0 + Math.max(0, Math.round(more * 2)), ses = [], eat = [], nap = [], ngt = [], cold = [], pf = {}, use = btUse(), ref = clamp(use, 7, 9);
+const H = 36e5, t0 = tn - back * 24 * H, n0 = back * 48, end = n0 + Math.max(0, Math.round(more * 2)), ses = [], eat = [], nap = [], ngt = [], rec = [], pf = {}, use = btUse(), ref = clamp(use, 7, 9);
 for (let k = key(new Date(t0 - 24 * H)), z = key(new Date(tn + (more + 14) * H)); k <= z; k = addDays(k, 1)) {
 for (const x of btSes(k)) if (x.t > t0) ses.push(x);
 ngt.push(btNight(k)); nap.push(...btNaps(k)); eat.push(...btEats(k));
-for (const x of k <= TODAY && M(k, 'recov') || []) if (/bain (froid|glac)|eau froide|cryo/i.test(x.t || '')) cold.push(+new Date(k + 'T00:00:00') + tmin(x.at || '20:00') * 6e4);
+for (const x of k <= TODAY && M(k, 'recov') || []) { const i = BTREC.findIndex(q => q[1].test(x.t || '')), at = +new Date(k + 'T00:00:00') + tmin(/^\d\d:\d\d/.test(x.at || '') ? x.at : '20:00') * 6e4; if (i >= 0) rec.push({i, a: at + BTREC[i][3] * H, b: at + 24 * H, f: BTREC[i][2]}); }
 const T = k <= TODAY ? dayTotals(k) : null; pf[k] = T && T.kcal >= 1200 ? clamp(.85 + .15 * (T.p / (bodyWk(k).w || 75) - .8) / .8, .85, 1) : 1;
 }
 ses.sort((x, y) => x.t - y.t);
-const s = {a: 0, b: 0, d: 0, e: 0, u: .05, v: .05, f: 1.1, ac: 0}, J = [], V = [];
-const lv = () => [100 - Math.min(100, s.a + s.b + s.d), 100 - Math.min(100, s.e), 100 * (1 - Math.min(1, s.u)) * (1 - s.ac), 100 * (BTG.s * (1 - Math.min(1, s.v)) + s.f) / (BTG.s + BTG.f)];
+const s = {a: 0, b: 0, c: 0, d: 0, e: 0, u: .05, v: .05, f: 1.1, ac: 0}, J = [], V = [];
+const lv = () => [100 - Math.min(100, s.a + s.b + s.c + s.d), 100 - Math.min(100, s.e), 100 * (1 - Math.min(1, s.u)) * (1 - s.ac), 100 * (BTG.s * (1 - Math.min(1, s.v)) + s.f) / (BTG.s + BTG.f)];
 let cur = lv(), i = 0;
 const op = (t, W, f) => { f(); const n = lv(), d = n.map((x, q) => x - cur[q]); cur = n; if (t <= tn && t > tn - 24 * H + 1 && d.some(x => Math.abs(x) > 1e-9)) { const T = W.reduce((q, x) => q + x[1], 0) || 1; for (const [c, w] of W) if (w > 0) J.push([t, c, d.map(x => x * w / T)]); } };
 for (let j = 0; j <= end; j++) {
@@ -20694,20 +20791,22 @@ const t = t0 + j * H / 2;
 if (j) {
 const p = t - H / 2, k = key(new Date(p + 1)), over = x => Math.max(0, Math.min(t, x.b) - Math.max(p, x.a)) / H, nt = ngt.find(x => x.a < t && x.b > p), on = nt ? over(nt) : 0, sn = nap.filter(x => x.a < t && x.b > p), os = Math.min(.5 - on, sn.reduce((q, x) => q + over(x), 0)), aw = .5 - on - os, last = ngt.filter(x => x.b <= t).at(-1);
 const lk = last?.ok ? clamp((ref - last.h - nap.reduce((q, x) => q + (x.b <= t && x.a > last.b ? x.m / 60 : 0), 0) - .5) / 3.5, 0, 1) : 0;
-const de = nt ? Math.min(1, nt.h * H / (nt.b - nt.a)) : 0, rn = on * (de / 20 + (1 - de) / 40), rs = os / 20, rt = aw / 40, cz = cold.some(c => t > c + 2 * H && t <= c + 24 * H) ? 1.15 : 1, R = (rn + rs + rt) * (pf[k] ?? 1);
-op(t, [['nuit', rn], ['sieste', rs], ['temps', rt], ['froid', (rn + rs + rt) * (cz - 1)]], () => { s.a *= Math.exp(-R * cz); s.b *= Math.exp(-1.5 * R * cz); });
-op(t, [['temps', 1]], () => { s.e *= Math.exp(-1 / 72); s.ac *= .17; });
+const de = nt ? Math.min(1, nt.h * H / (nt.b - nt.a)) : 0, rn = on * (de / 20 + (1 - de) / 40), rs = os / 20, rt = aw / 40, tq = rec.reduce((m, x) => t > x.a && t <= x.b && x.f > (m?.f || 1) ? x : m, null), cz = tq?.f || 1, R = (rn + rs + rt) * (pf[k] ?? 1);
+op(t, [['nuit', rn], ['sieste', rs], ['temps', rt], ['r|' + tq?.i, (rn + rs + rt) * (cz - 1)]], () => { s.a *= Math.exp(-R * cz); s.b *= Math.exp(-1.5 * R * cz); });
+op(t, [['nuit', on], ['sieste', os], ['temps', aw]], () => { s.c *= Math.exp(-1 / 6); });
+op(t, [['temps', 1]], () => { s.e *= Math.exp(-1 / 72); }); if (s.ac > 0) op(t, [['acide', 1]], () => { s.ac = s.ac < .002 ? 0 : s.ac * .17; });
 if (on > 0 && s.d > 0) op(t, [['nuit', 1]], () => { s.d *= Math.max(0, 1 - on / Math.max(on, (nt.b - Math.max(p, nt.a)) / H)); });
 if (aw > 0 && lk > 0) op(t, [['court', 1]], () => { s.d += 2 * lk * aw; });
-for (const x of sn) if (x.b <= t) op(t, [['sieste', 1]], () => { const g = 5 * Math.min(1, x.m / 45), d = Math.min(s.d, g), f = s.a + s.b; s.d -= d; if (f > 0) { const m = Math.max(0, 1 - (g - d) / f); s.a *= m; s.b *= m; } });
-const E = eat.filter(x => x.g > .02 && p >= x.a - 1 && p < x.a + GLY.h * H - 1), r = E.reduce((q, x) => q + x.g / GLY.h, 0), fill = q => Math.max(q * Math.exp(-.5 * (GLY.w0 + GLY.w1 * r)), q - GLY.mx / 2), sl = 1 - .35 * lk;
-op(t, [['temps', GLY.w0], ...E.map(x => [x.id, GLY.w1 * x.g / GLY.h])], () => { s.u -= (s.u - fill(s.u)) * sl; s.v -= (s.v - fill(s.v)) * sl; });
+for (const x of sn) if (x.b <= t) op(t, [['sieste', 1]], () => { const g = 5 * Math.min(1, x.m / 45), d = Math.min(s.d, g), f = s.a + s.b + s.c; s.d -= d; if (f > 0) { const m = Math.max(0, 1 - (g - d) / f); s.a *= m; s.b *= m; s.c *= m; } });
+const w1 = GLY.w1 * (ses.some(x => x.t <= p + 1 && x.t > p - 2 * H && x.c.l + x.c.o >= 12) ? 1.5 : 1);
+const E = eat.filter(x => x.g > .02 && p >= x.a - 1 && p < x.a + GLY.h * H - 1), r = E.reduce((q, x) => q + x.g / GLY.h, 0), fill = q => Math.max(q * Math.exp(-.5 * (GLY.w0 + w1 * r)), q - GLY.mx / 2), sl = 1 - .35 * lk;
+op(t, [['temps', GLY.w0], ...E.map(x => [x.id, w1 * x.g / GLY.h])], () => { s.u -= (s.u - fill(s.u)) * sl; s.v -= (s.v - fill(s.v)) * sl; });
 if (r >= .05) op(t, E.map(x => [x.id, x.g]), () => { s.f = Math.min(BTG.f, s.f + .19 * r * .5); }); else op(t, [['jeun', 1]], () => { s.f = Math.max(0, s.f - .053 * .5); });
 }
-for (; i < ses.length && ses[i].t <= t; i++) { const x = ses[i], r = x.r; op(t, [['s|' + i, 1]], () => {
-s.a += 50 * (r.nl || 0); s.b += 50 * (r.ns || 0); const f = s.a + s.b; if (f > 130) { s.a *= 130 / f; s.b *= 130 / f; }
+for (; i < ses.length && ses[i].t <= t; i++) { const x = ses[i], r = x.r, sum = ses.reduce((q, y, j) => q + (j <= i && y.t > x.t - 24 * H ? y.c.n : 0), 0), ph = clamp((50 - sum) / 25, 0, .85); op(t, [[x.trip ? 'velo' : 's|' + i, 1]], () => {
+s.a += 50 * (r.nl || 0) * (1 - ph); s.b += 50 * (r.ns || 0) * (1 - ph); s.c += x.c.n * ph; const f = s.a + s.b + s.c; if (f > 130) for (const q of 'abc') s[q] *= 130 / f;
 s.e += .06 * x.c.a; s.u += x.c.l / 100; const q = 1 - Math.exp(-(r.gq || 0)), z = (r.go || 0) + (r.gf || 0), fo = Math.min(s.f, .25 * z); s.f -= fo; s.v += (.7 * BTG.s * q + (r.go || 0) - fo) / BTG.s;
-if (s.v > 1) { s.u += (s.v - 1) * BTG.s / BTG.r; s.v = 1; } s.u = Math.min(1, s.u); s.ac = Math.min(.5, Math.max(s.ac, (r.la1 || 0) / 20)); }); }
+if (s.v > 1) { s.u += (s.v - 1) * BTG.s / BTG.r; s.v = 1; } s.u = Math.min(1, s.u); }); if (r.la1 > 0) op(t, [['acide', 1]], () => { s.ac = Math.min(.5, Math.max(s.ac, r.la1 / 20)); }); }
 V.push([t, ...cur]);
 }
 return {V, J, ses, n0, ngt, nap, eat, ref, tn, now: V[n0].slice(1), old: V[Math.max(0, n0 - 48)].slice(1), at: t => V[clamp(Math.floor((t - t0) / H * 2 + 1e-6), 0, V.length - 1)].slice(1)};
@@ -20745,27 +20844,29 @@ return `<article class="card bqm"><span class="eyebrow">Tes batteries${k === TOD
 } catch (e) { console.error(e); return ''; }
 }
 function btRef() {
-const T = (n, min, ...items) => [n, btCost(en3Ses({id: 'ref' + n, min, items}, 'track', TODAY))], Y = (n, min, ex, sets, reps, pct, rest) => [n, btCost(en3Ses({id: 'ref' + n, min, items: [{ex, sets, reps, pct, rest}]}, 'gym', TODAY))], w = bodyWk(TODAY).w || 75;
+const T = (n, min, ...items) => [n, btCost(en3Ses({id: 'ref' + n, min, items}, 'track', TODAY))], Y = (n, min, ex, sets, reps, pct, rest) => [n, btCost(en3Ses({id: 'ref' + n, min, items: [{ex, sets, reps, pct, rest, ramp: []}]}, 'gym', TODAY))], w = bodyWk(TODAY).w || 75;
 return [T('15 × 30 m à fond', 110, {ex: 'accel', seq: [30], sets: 15, pct: 100, rest: 300}), T('5 × 60 m à fond', 90, {ex: 'accel', seq: [60], sets: 5, pct: 100, rest: 480}), T('6 × 120 m à 90 %', 90, {ex: 'speedend', seq: [120], sets: 6, pct: 90, rest: 480}),
 Y('10 × 5 squats à 80 %', 60, 'squat', 10, 5, 80, 180), Y('10 × 5 squats sautés', 45, 'jsquat', 10, 5, 0, 180), Y('5 × 3 épaulés à 80 %', 35, 'pclean', 5, 3, 80, 180), ['Vélo tranquille, 1 h', btCost(en3Act(6 * w, 60, .68, TODAY))], ['Footing, 30 min', btCost(en3Act(4.8 * w, 30, .76, TODAY))]];
 }
 var BTX = {
 n: {d: 'Ton cerveau, tes nerfs et tes fibres rapides, prêts à tout donner d\'un coup. Basse, tu es moins rapide et moins explosif.',
 z: [['85 % et plus', 'sprint à fond, records'], ['60 à 85 %', 'force, technique, sprint court'], ['Sous 60 %', 'rien à fond']],
-r: [['Une nuit de 8 h', 'un tiers de la fatigue part'], ['16 h éveillé', 'un tiers aussi'], ['Sieste de 45 min', '+ 5 points'], ['Nuit de 4 h', '\u2212 25 à 30 points le soir'], ['1,6 g de protéines par kilo', '15 % plus vite qu\'à 0,8 g'], ['Bain froid', '15 % plus vite pendant 24 h'], ['Massage', 'moins de courbatures, pas plus rapide']],
-s: [['Ce qui la vide', '15 × 30 m, 10 × 5 squats ou 10 × 5 sauts : 48 à 72 h pour revenir (Thomas 2018)'], ['Lourd ou léger', 'le lourd fatigue plus (Brandon 2015, Raastad 2000) ; l\'échec ajoute 24 à 48 h (Morán-Navarro 2017)'], ['Volumes de sprint', 'les repères des meilleurs entraîneurs (Haugen 2019)'], ['Sommeil', '69 études : force, vitesse et explosivité baissent après 6 h ou moins (Craven 2022)'], ['Sieste', 'méta-analyse de 2023 (Mesas)'], ['Bain froid et protéines', 'méta-analyses (Moore 2023, Davies 2018)'], ['Cerveau ou muscle ?', 'le cerveau revient en 24 à 48 h, le muscle en 72 h : cette batterie compte les deux'], ['Notre choix', 'une séance maximale = 50 points']]},
+r: [['Une nuit de 8 h', 'un tiers de la fatigue part'], ['16 h éveillé', 'un tiers aussi'], ['Sieste de 45 min', '+ 5 points'], ['1,6 g de protéines par kilo', '15 % plus vite qu\'à 0,8 g'], ['Bain froid, ou chaud et froid', '15 % plus vite pendant 24 h'], ['Compression, rouleau, sauna', '10 % plus vite pendant 24 h'], ['Massage, étirements', 'rien sur la vitesse'], ['Café', 'il réveille, il ne recharge pas']],
+v: [['Une nuit de 4 h', '\u2212 25 à 30'], ['Petite séance le matin', 'presque effacée le soir']],
+s: [['Ce qui la vide', '15 × 30 m, 10 × 5 squats ou 10 × 5 sauts : 48 à 72 h pour revenir (Thomas 2018)'], ['Lourd ou léger', 'le lourd fatigue plus (Brandon 2015, Raastad 2000) ; l\'échec ajoute 24 à 48 h (Morán-Navarro 2017)'], ['Volumes de sprint', 'les repères des meilleurs entraîneurs (Haugen 2019)'], ['Muscu le matin, sprint le soir', '4 études, 74 joueurs : aussi rapides ou plus rapides 5 à 6 h après (Cook 2014, Russell 2016, Nutt 2022, Knight 2026)'], ['Sommeil', '69 études : force, vitesse et explosivité baissent après 6 h ou moins (Craven 2022)'], ['Sieste', 'méta-analyse de 2023 (Mesas)'], ['Protéines', 'méta-analyse (Davies 2018)'], ['Froid, chaud et froid', 'méta-analyses (Moore 2023, Bieuzen 2013)'], ['Compression, rouleau, sauna', '27 études (Li 2025), 21 études (Wiewelhove 2019), 2 petites études (Ahokas 2023, Bandiera 2026)'], ['Massage, étirements', '29 et 15 études : aucun effet sur la vitesse (Davis 2020, Zhang 2025)'], ['Café', '45 études : il cache la fatigue d\'une nuit courte (Irwin 2020)'], ['Cerveau ou muscle ?', 'le cerveau revient en 24 à 48 h, le muscle en 48 à 72 h : cette batterie compte les deux'], ['Notre choix', 'une séance maximale = 50 points']]},
 a: {d: 'La phosphocréatine : l\'énergie des premières secondes à fond. Ta séance la vide plusieurs fois, tes repos la remplissent.',
 z: [['50 sur 100', 'la réserve vidée 5 fois dans la journée']],
-r: [['1 min de repos', 'la moitié'], ['3 min', 'presque tout, après 30 m'], ['6 min', '85 %, après 30 s à fond'], ['Le lendemain', 'il manque 5 % au plus']],
-s: [['Recharge', 'la moitié en 57 secondes, 85 % en 6 min (Bogdanis 1995)'], ['10 sprints de 6 s', 'le premier en prend plus de la moitié (Gaitanos 1993)'], ['Ce qui traîne', 'un peu d\'énergie perdue un à trois jours après des sprints répétés (Stathis 1999, Zhao 2000)'], ['Notre choix', '1 point = un dixième de la réserve']]},
+r: [['1 min de repos', 'la moitié'], ['3 min', 'presque tout, après 30 m'], ['6 min', '85 %, après 30 s à fond'], ['Le lendemain', 'il manque 5 % au plus'], ['Créatine, 3 à 5 g par jour', 'la réserve est plus grande']],
+s: [['Recharge', 'la moitié en 57 secondes, 85 % en 6 min (Bogdanis 1995)'], ['10 sprints de 6 s', 'le premier en prend plus de la moitié (Gaitanos 1993)'], ['Ce qui traîne', 'un peu d\'énergie perdue un à trois jours après des sprints répétés (Stathis 1999, Zhao 2000)'], ['Créatine', 'plus de réserve et plus de puissance (Kreider 2017 ; Gu 2026, 39 essais)'], ['Notre choix', '1 point = un dixième de la réserve']]},
 l: {d: 'Le sucre de tes fibres rapides, brûlé sans oxygène. C\'est lui qui porte tes 100, 120 et 150 m.',
 z: [['70 % et plus', 'séance lactique'], ['45 à 70 %', 'séance courte'], ['Sous 45 %', 'les sprints répétés baissent']],
-r: [['100 g de glucides', '+ 10 à 20 points en 4 h'], ['Tes repas habituels', 'pleine en 24 h'], ['Sans manger', '3 à 4 jours'], ['Nuit trop courte', 'jusqu\'à un tiers plus lent'], ['L\'acidité', 'partie en 1 h']],
-s: [['Fibres rapides', 'elles prennent le plus de sucre en sprint et en muscu (Greenhaff 1994, Koopman 2006)'], ['Musculation', '20 études réunies (Hamidvand 2025)'], ['Recharge', 'glucides : 1 g par kilo et par heure au plus (Burke 2017, Craven 2021)'], ['Quand elle est basse', 'les sprints répétés ralentissent (Vigh-Larsen 2021)'], ['Précision', 'à une dizaine de points près']]},
+r: [['100 g de glucides', '+ 10 à 20 points en 4 h'], ['Manger dans les 2 h après la séance', 'le sucre rentre plus vite'], ['Tes repas habituels', 'pleine en 24 h'], ['Sans manger', '3 à 4 jours'], ['Nuit trop courte', 'jusqu\'à un tiers plus lent'], ['L\'acidité', 'partie en 1 h']],
+s: [['Fibres rapides', 'elles prennent le plus de sucre en sprint et en muscu (Greenhaff 1994, Koopman 2006)'], ['Musculation', '20 études réunies (Hamidvand 2025)'], ['Recharge', 'glucides : 1 g par kilo et par heure au plus (Burke 2017, Craven 2021)'], ['Manger vite', 'attendre 2 h : 45 % de sucre en moins dans le muscle (Ivy 1988, 12 cyclistes)'], ['Quand elle est basse', 'les sprints répétés ralentissent (Vigh-Larsen 2021)'], ['Précision', 'à une dizaine de points près']]},
 o: {d: 'Le sucre de tes fibres lentes et de ton foie, brûlé avec l\'oxygène. Le gras aide aussi, presque sans limite.',
 z: [['65 % et plus', 'tout est possible'], ['35 à 65 %', 'mange avant une longue sortie'], ['Sous 35 %', 'le mur approche']],
-r: [['Un repas de 100 g de glucides', '+ 10 points en 4 h'], ['La nuit, à jeun', '\u2212 10 à 15 points : le foie nourrit ton cerveau'], ['Fruits ou miel avec tes féculents', 'le foie se remplit 2 fois plus vite'], ['Le gras', 'il ne manque jamais']],
-s: [['Fibres lentes', 'elles se vident les premières à allure facile (Vøllestad et Blom 1985)'], ['Le foie', '100 g de sucre ; un repas en remet 28 g (Gonzalez 2016, Taylor 1996)'], ['La nuit', 'il se vide régulièrement (Rothman 1991)'], ['Sucre ou gras', 'selon l\'allure et la durée (van Loon 2001, Rothschild 2022 : 434 études)'], ['Précision', 'à une dizaine de points près']]}
+r: [['Un repas de 100 g de glucides', '+ 10 points en 4 h'], ['Manger dans les 2 h après la séance', 'le sucre rentre plus vite'], ['Fruits ou miel avec tes féculents', 'le foie se remplit 2 fois plus vite'], ['Le gras', 'il ne manque jamais']],
+v: [['La nuit, à jeun', '\u2212 10 à 15']],
+s: [['Fibres lentes', 'elles se vident les premières à allure facile (Vøllestad et Blom 1985)'], ['Le foie', '100 g de sucre ; un repas en remet 28 g (Gonzalez 2016, Taylor 1996)'], ['La nuit', 'il se vide régulièrement et nourrit ton cerveau (Rothman 1991)'], ['Manger vite', 'attendre 2 h : 45 % de sucre en moins dans le muscle (Ivy 1988, 12 cyclistes)'], ['Sucre ou gras', 'selon l\'allure et la durée (van Loon 2001, Rothschild 2022 : 434 études)'], ['Précision', 'à une dizaine de points près']]}
 };
 var BTC = null;
 function btCurve(q, X, a, b, tn) {
@@ -20789,13 +20890,13 @@ go(e); addEventListener('pointermove', go); addEventListener('pointerup', end); 
 });
 function btWhy(c, X) {
 if (c === 'nuit') { const n = X.ngt.filter(x => x.b <= X.tn + 1 && x.b > X.tn - 864e5).at(-1); return 'Ta nuit' + (n?.ok ? ', ' + hmH(n.h) : ''); }
-if (c === 'temps') return 'Le temps'; if (c === 'sieste') return 'Ta sieste'; if (c === 'froid') return 'Bain froid'; if (c === 'court') return 'Nuit trop courte'; if (c === 'jeun') return 'À jeun';
+if (c === 'temps') return 'Le temps'; if (c === 'sieste') return 'Ta sieste'; if (c === 'velo') return 'Trajets à vélo'; if (c.startsWith('r|')) return BTREC[+c.slice(2)]?.[0] || 'Récup'; if (c === 'court') return 'Nuit trop courte'; if (c === 'jeun') return 'À jeun'; if (c === 'acide') return 'L\'acidité';
 const [t, m, k] = c.split('|'); return t === 'm' ? mealLab(m, k) + (k === key(new Date(X.tn)) ? '' : ' de la veille') : X.ses[+m]?.n || 'Séance';
 }
 function btLedger(q, X) {
 const i = BTI[q], M = new Map(); for (const [t, c, d] of X.J) if (Math.abs(d[i]) > 1e-9) { const x = M.get(c) || {c, t, v: 0}; x.v += d[i]; M.set(c, x); }
 const L = [...M.values()], a = Math.round(X.old[i]), b = Math.round(X.now[i]); L.forEach(x => { x.r = Math.round(x.v); });
-let e = b - a - L.reduce((s, x) => s + x.r, 0); while (e && L.length) { const x = L.reduce((m, y) => (y.v - y.r) * Math.sign(e) > (m.v - m.r) * Math.sign(e) ? y : m); x.r += Math.sign(e); e -= Math.sign(e); }
+const P = L.filter(x => !/^(s\||velo)/.test(x.c)), Q = P.length ? P : L; let e = b - a - L.reduce((s, x) => s + x.r, 0); while (e && Q.length) { const x = Q.reduce((m, y) => (y.v - y.r) * Math.sign(e) > (m.v - m.r) * Math.sign(e) ? y : m); x.r += Math.sign(e); e -= Math.sign(e); }
 return {a, b, L: L.filter(x => x.r).sort((x, y) => x.t - y.t)};
 }
 function btRaw(q, L) {
@@ -20808,29 +20909,35 @@ return s('act') >= 5 ? [r('Temps en mouvement', durTxt(Math.round(s('act'))))] :
 function btBody(q, k) {
 const [, n, col] = BTN[BTI[q]], i = BTI[q], D = btDay(k), now = Date.now(), past = k < TODAY, x = D.need[q], t = x.d + x.p, I = BTX[q], v = D.have?.[i], row = (a, b, c) => `<div class="row${c ? ' ' + c : ''}"><span class="l">${a}</span><b class="num">${b}</b></div>`;
 const e0 = Math.min(now, +new Date(k + 'T23:59:00')), Y = past ? btSim(e0, 8, Math.min(24, (now - e0) / 36e5)) : btSim(now, 8, Math.max(48, D.X ? Math.ceil((btNight(k).b - now) / 36e5) + 24 : 48)), tn = past ? e0 : now, G24 = k <= TODAY ? btLedger(q, Y) : null;
-const goal = q === 'n' ? 85 : 95, F = k === TODAY && q !== 'a' && v < goal ? btSim(now, 8, 96).V.slice(8 * 48).find(z => z[i + 1] >= goal) : null, nx = k === TODAY && D.L.find(z => !z.did && z.kd !== 'act'), left = v != null && k === TODAY && x.p >= 1 ? Math.max(0, v - x.p) : null;
+const goal = q === 'n' ? 85 : 95, F = k === TODAY && q !== 'a' && v < goal ? btSim(now, 8, 96).V.slice(8 * 48).find(z => z[i + 1] >= goal) : null, nx = k === TODAY && D.L.find(z => !z.did && z.kd !== 'act'), left = v != null && k === TODAY && x.p >= 1 ? Y.at(Math.max(...D.L.filter(z => !z.did).map(z => z.t)) + 18e5)[i] : null;
+const Z = []; for (const z of D.L) { const g = z.trip && Z.find(y => y.trip && y.did === z.did); if (g) g.v += z.c[q]; else Z.push({n: z.n, trip: z.trip, did: z.did, v: z.c[q]}); }
+const fr = q === 'n' && k === TODAY && typeof fraWord === 'function' ? tests().find(t => t.type === 'frais' && t.date === TODAY) : null, chk = q !== 'n' || k !== TODAY || typeof fraWord !== 'function' ? '' : fr ? row('Tes 3 sauts du jour', esc(fraWord(fr))) : `<button type="button" class="row bqj" data-xo="frais"><span class="l">Vérifier avec 3 sauts</span>${jrChev(1)}</button>`;
 return `<div class="card bqh"><div class="bqh1"><b class="num">${v == null ? '\u2013' : Math.round(v)}<small> %</small></b><span>${k === TODAY ? 'maintenant' : esc((past ? 'au réveil, ' : 'au réveil, ') + jrTitle(k).toLowerCase())}</span></div>${v == null ? '' : btBat(q, v, past ? t : x.p, 'l')}<p>${I.d}</p>
-      ${k === TODAY && v != null ? row(q === 'n' ? 'Prêt pour un sprint à fond' : q === 'a' ? 'Entre deux sprints' : 'Pleine', q === 'a' ? '3 à 6 min' : v >= goal ? 'maintenant' : F ? esc(en3When(new Date(F[0]))) : 'dans plus de 4 jours') : ''}</div>
+      ${k === TODAY && v != null ? row(q === 'n' ? 'Prêt pour un sprint à fond' : q === 'a' ? 'Entre deux sprints' : 'Pleine', q === 'a' ? '3 à 6 min' : v >= goal ? 'maintenant' : F ? esc(en3When(new Date(F[0]))) : 'dans plus de 4 jours') : ''}${chk}</div>
     <div class="card"><div class="chead"><span class="eyebrow">${past ? 'Ce que tu as donné' : 'À donner'}${k === TODAY ? ' aujourd\'hui' : ''}</span><b class="num bqv">${btN(t)}<small>/100</small></b></div>${btNeed(x, col)}
-      <div class="bqrows">${D.L.filter(z => z.c[q] >= .5).map(z => row(esc(z.n) + (z.did ? '' : '<small>prévu</small>'), btN(z.c[q]))).join('')}${btRaw(q, D.L).map(([a, b]) => row(a, b, 'g')).join('')}${left != null ? row('Ce qu\'il te restera', Math.round(left) + ' %', 'g') : ''}</div></div>
+      <div class="bqrows">${Z.filter(z => z.v >= .5).map(z => row(esc(z.n) + (z.did ? '' : '<small>prévu</small>'), btN(z.v))).join('')}${btRaw(q, D.L).map(([a, b]) => row(a, b, 'g')).join('')}${left != null ? row('Ce qu\'il te restera', Math.round(left) + ' %', 'g') : ''}</div></div>
     ${v == null ? '' : `<div class="card"><span class="eyebrow">${past ? 'Autour de ce jour' : '48 h avant, 48 h après'}</span>${btCurve(q, Y, tn - 48 * 36e5, past ? Math.min(now, tn + 864e5) : Y.V.at(-1)[0], tn)}</div>`}
     ${G24 && G24.L.length ? `<div class="card"><span class="eyebrow">${past ? 'Ce jour-là' : 'Depuis 24 heures'}</span><div class="bqrows">${row(past ? 'À minuit, la veille' : 'Hier, même heure', G24.a + ' %')}${G24.L.map(z => row(esc(btWhy(z.c, Y)), (z.r > 0 ? '+ ' : '\u2212 ') + Math.abs(z.r), z.r > 0 ? 'up' : 'dn')).join('')}${row(past ? 'À minuit' : 'Maintenant', G24.b + ' %', 'tot')}</div></div>` : ''}
     <div class="card"><span class="eyebrow">Ce qui la recharge</span><div class="bqrows">${I.r.map(([a, b]) => row(a, b)).join('')}</div></div>
-    <div class="card"><span class="eyebrow">Ce qui la vide</span><div class="bqrows">${btRef().map(([a, c]) => [a, c[q]]).sort((a, b) => b[1] - a[1]).map(([a, c]) => row(a, c < .5 ? '0' : '\u2212 ' + btN(c))).join('')}</div></div>
+    <div class="card"><span class="eyebrow">Ce qui la vide</span><div class="bqrows">${btRef().map(([a, c]) => [a, c[q]]).sort((a, b) => b[1] - a[1]).map(([a, c]) => row(a, c < .5 ? '0' : '\u2212 ' + btN(c))).join('')}${(I.v || []).map(([a, b]) => row(a, b)).join('')}</div></div>
     ${q === 'a' ? '' : `<div class="card"><span class="eyebrow">Comment la lire</span><div class="bqrows">${I.z.map(([a, b], j) => row(`<i class="dot" style="background:var(--${['good', 'warn', 'bad'][j]})"></i>${a}`, b)).join('')}</div></div>`}
     <details class="card xfilm"><summary>D'où viennent ces chiffres</summary><table>${I.s.map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join('')}</table></details>`;
 }
 function btPane(q, k) { openPane({title: BTN[BTI[q]][1], key: 'bt' + q + k, bty: true, render: () => `<div class="stack bqp">${btBody(q, k)}</div>`}); }
-document.addEventListener('click', e => { const b = e.target.closest?.('[data-bq]'); if (!b) return; const [q, k] = b.dataset.bq.split('|'); btPane(q, k); });
+document.addEventListener('click', e => { const b = e.target.closest?.('[data-bq]'); if (!b) return; const [q, k] = b.dataset.bq.split('|'); btPane(q, k === 'auj' ? TODAY : k); });
+function btHr(H) {
+if (!H?.some(Boolean)) return null; const mx = S.hrMax + 5, V = H.map((h, i) => { const a = H[i - 1], b = H[i + 1]; return h >= 40 && h <= mx && !(a && b && Math.abs(h - a) > 35 && Math.abs(h - b) > 35 && (h > a) === (h > b)) ? h : null; });
+return V.filter(Boolean).length >= H.length * .6 ? V : null;
+}
 function btTrace(x) {
 const r = x.r, src = x.l || x.pl; if (!r) return null;
 if (r.kind !== 'act' && src?.items?.length) { EN3TR = {t: 0, b: []}; let L; try { x.l ? en3Ses(x.l, r.kind, x.k) : en3Plan(x.pl, r.kind, x.k); L = EN3TR.b; } finally { EN3TR = null; }
 const w = bodyWk(x.k).w || 75; let p = 0; const X = Math.max(0, r.c / w - L.reduce((s, b) => s + b[3], 0) / 17000), W = L.map(b => { p = p * .94 + b[1]; return p * Math.max(0, b[4] - b[3]); }), sw = W.reduce((a, b) => a + b, 0) || 1;
 return L.map((b, i) => { const c = Math.min(.95 * b[4], b[3] + 17000 * X * W[i] / sw); return [b[0], b[1], b[2], c / 17000, (b[4] - c) / 37000]; }); }
 if (r.kind !== 'act' || !(r.act >= 5)) return null;
-const N = Math.min(600, Math.round(r.act)), C = x.a?.id ? GACT[x.a.id] : null, z = C?.t?.at(-1) || 0, H = C?.hr?.some(Boolean) && z ? [...Array(N)].map((_, m) => { const a = m / N * z, b = (m + 1) / N * z, L = C.hr.filter((h, i) => h && C.t[i] >= a && C.t[i] < b); return L.length ? mean(L) / S.hrMax : null; }) : null, av = (x.a?.avgHr || S.hrMax * .68) / S.hrMax;
+const N = Math.min(600, Math.round(r.act)), C = x.a?.id ? GACT[x.a.id] : null, z = C?.t?.at(-1) || 0, hr = btHr(C?.hr), H = hr && z ? [...Array(N)].map((_, m) => { const a = m / N * z, b = (m + 1) / N * z, L = hr.filter((h, i) => h && C.t[i] >= a && C.t[i] < b); return L.length ? Math.min(1, mean(L) / S.hrMax) : null; }) : null, av = Math.min(.97, (x.a?.avgHr || S.hrMax * .68) / S.hrMax);
 if (H) H.forEach((h, m) => { if (h == null) H[m] = H[m - 1] ?? av; });
-const h = m => H ? H[m] : av, U = [...Array(N)].map((_, m) => clamp((h(m) - .37) / .64, .08, 1.1)), O = U.map((u, m) => H ? u * clamp((h(m) - .86) / .1, 0, 1) : u), su = U.reduce((a, b) => a + b, 0), so = O.reduce((a, b) => a + b, 0) || 1, w = bodyWk(x.k).w || 75;
+const h = m => H ? H[m] : av, U = [...Array(N)].map((_, m) => clamp((h(m) - .37) / .64, .08, 1.1)), hot = c => U.map((u, m) => u * clamp((h(m) - c) / .1, 0, 1)), O = [H && hot(.86), H && hot(.76), U].find(o => o && o.some(Boolean)), su = U.reduce((a, b) => a + b, 0), so = O.reduce((a, b) => a + b, 0) || 1, w = bodyWk(x.k).w || 75;
 let Q = U.map((u, m) => u * clamp((H ? repMixHr(h(m), 60).c : r.c * 4 / (r.kcal || 1)) + .08 * (N / 2 - m) / 60, .12, .97)); const sq = Q.reduce((a, b) => a + b, 0) || 1, F = U.map((u, m) => Math.max(0, u - Q[m])), sf = F.reduce((a, b) => a + b, 0) || 1;
 return U.map((u, m) => [0, r.lc * O[m] / so, r.ae * u / su, r.c / w * Q[m] / sq, r.f / w * F[m] / sf]);
 }
@@ -20838,24 +20945,35 @@ function btFlow(x) {
 const L = btTrace(x); if (!L || L.length < 8) return ''; const n = Math.ceil(L.length / 30), B = []; for (let i = 0; i < L.length; i += n) { const q = L.slice(i, i + n); B.push([0, 1, 2, 3, 4].map(j => q.reduce((s, y) => s + y[j], 0) / q.length)); }
 const mx = Math.max(...B.map(b => b[0] + b[1] + b[2])) || 1, W = 340, g = W / B.length, pc = b => b[3] * 17 / (b[3] * 17 + b[4] * 37 || 1), avg = q => Math.round(100 * pc([0, 0, 0, q.reduce((s, b) => s + b[3], 0), q.reduce((s, b) => s + b[4], 0)])), m = Math.max(1, Math.round(B.length / 5)), c0 = avg(B.slice(0, m)), c1 = avg(B.slice(-m)), cm = avg(B.slice(Math.floor(B.length * .35), Math.ceil(B.length * .75)));
 const bar = (b, i) => { let y = 92; return [2, 1, 0].map(j => { const h = b[j] / mx * 90; y -= h; return h > .3 ? `<rect x="${(i * g + .7).toFixed(1)}" y="${y.toFixed(1)}" width="${(g - 1.4).toFixed(1)}" height="${h.toFixed(1)}" fill="var(--f${j + 1})"/>` : ''; }).join(''); };
-const lab = `<div class="bqx"><span>0</span><span>${durTxt(Math.round(L.length / 2))}</span><span>${durTxt(L.length)}</span></div>`;
+const D = x.l?.min && L.length < x.l.min * 1.3 ? Math.round(x.l.min) : L.length, lab = `<div class="bqx"><span>0</span><span>${durTxt(Math.round(D / 2))}</span><span>${durTxt(D)}</span></div>`;
 return `<div class="bqf"><span class="eyebrow">Tes filières, au fil de la séance</span><svg viewBox="0 0 ${W} 92" preserveAspectRatio="none" aria-hidden="true">${B.map(bar).join('')}</svg>${lab}<div class="bql">${BTN.slice(1).map(([, t, c]) => `<span><i style="background:${c}"></i>${t}</span>`).join('')}</div>
     <span class="eyebrow">Ton carburant</span><svg class="c" viewBox="0 0 ${W} 40" preserveAspectRatio="none" shape-rendering="crispEdges" aria-hidden="true">${B.map((b, i) => { const h = pc(b) * 40; return `<rect x="${(i * g).toFixed(1)}" y="0" width="${(g + .4).toFixed(1)}" height="40" fill="${RPC.f[1]}"/><rect x="${(i * g).toFixed(1)}" y="${(40 - h).toFixed(1)}" width="${(g + .4).toFixed(1)}" height="${h.toFixed(1)}" fill="${RPC.c[1]}"/>`; }).join('')}</svg>
     <table class="bqt"><tr><th></th><th>Début</th><th>Milieu</th><th>Fin</th></tr>${[['Glucides', RPC.c[1], v => v], ['Lipides', RPC.f[1], v => 100 - v]].map(([t, c, f]) => `<tr><td><i style="background:${c}"></i>${t}</td>${[c0, cm, c1].map(v => `<td class="num">${f(v)} %</td>`).join('')}</tr>`).join('')}</table></div>`;
 }
-function btCostCard(x, fuel) {
-const c = btCost(x.r); return `<div class="card bqs" style="margin-top:12px"><span class="eyebrow">Ce qu'elle t'a coûté · sur 100</span>${BTN.map(([q, n, col]) => `<button type="button" class="bqr" data-bq="${q}|${x.k}" aria-label="${n} : ${btN(c[q])} sur 100"><span>${n}</span>${btNeed({d: c[q], p: 0}, col)}<b class="num">${btN(c[q])}</b></button>`).join('')}</div><div class="card bqs" style="margin-top:12px">${btFlow(x)}${fuel ? `<div class="f3s"><span class="eyebrow">Brûlé, ajouté à Nutrition</span>${en3Fuel(fuel)}</div>` : ''}</div>`;
+function btCostRows(r, k, t, plan, fix) {
+const c = btCost(r); return `<div class="card bqs" style="margin-top:12px"><span class="eyebrow">${t} · sur 100</span>${BTN.map(([q, n, col]) => `<${fix ? 'div' : `button type="button" data-bq="${q}|${k}"`} class="bqr" aria-label="${n} : ${btN(c[q])} sur 100"><span>${n}</span>${btNeed(plan ? {d: 0, p: c[q]} : {d: c[q], p: 0}, col)}<b class="num">${btN(c[q])}</b></${fix ? 'div' : 'button'}>`).join('')}</div>`;
 }
+function btPlanCard(p, k) { try { const kind = p.kind === 'track' ? 'track' : 'gym', r = en3Plan(p, kind, k); return r ? btCostRows(r, k, 'Ce qu\'elle va te coûter', true) : ''; } catch (e) { console.error(e); return ''; } }
+function btLiveCard(L, min) {
+try {
+const items = L.items.filter(it => !it.test).map(it => ({...it, pct: it.p?.pct ?? it.tg?.pct, rest: it.rest ?? it.tg?.rest, ...(it.sets ? {sets: it.sets.filter(s => s.done)} : {}), ...(it.reps ? {reps: it.reps.filter(r => r.done), ...(it.tg?.min ? {min: it.reps.filter(r => r.done).reduce((a, r) => a + (+r.min || +it.tg.min), 0)} : {})} : {}), ...(it.sets ? {ramp: rampOf(it).filter(x => x.done).map(x => ({kg: +x.kg || 0, reps: +x.reps || 0}))} : {})})).filter(it => (it.sets || it.reps || []).length);
+if (!items.length || !['gym', 'track'].includes(L.kind)) return ''; const r = en3Ses({kind: L.kind, min, items}, L.kind, L.date || TODAY); return r ? btCostRows(r, L.date || TODAY, 'Ce qu\'elle t\'a coûté', false, true) : '';
+} catch (e) { console.error(e); return ''; }
+}
+function btCostCard(x, fuel) {
+return `${btCostRows(x.r, x.k, 'Ce qu\'elle t\'a coûté')}<div class="card bqs" style="margin-top:12px">${btFlow(x)}${fuel ? `<div class="f3s"><span class="eyebrow">Brûlé, ajouté à Nutrition</span>${en3Fuel(fuel)}</div>` : ''}</div>`;
+}
+function btFuel(kcal, mix) { return repCost([{kcal: kcal >= 60 ? Math.round(kcal / 10) * 10 : kcal, mix}]); }
 function en3LogCard(l) {
 try {
 const kind = l.kind === 'track' ? 'track' : 'gym', r = en3Ses(l, kind, l.date); if (!r) return ''; const one = logsOn(l.date).filter(x => x.kind === l.kind).length < 2 && ['gym', 'track'].includes(l.kind);
-return btCostCard({r, l, k: l.date}, repCost([{kcal: one ? repKcalSes(l.date, l.kind) : r.kcal, mix: en3Mix(r)}]));
+return btCostCard({r, l, k: l.date}, btFuel(one ? repKcalSes(l.date, l.kind) : r.kcal, en3Mix(r)));
 } catch (e) { console.error(e); return ''; }
 }
 function btActCard(r) {
 try {
 const L = en3Day(r.k)?.P || [], x = L.find(q => r.log && q.l?.id === r.log.id) || L.find(q => r.a && q.a === r.a) || L.find(q => r.a?.id && q.a?.id === r.a.id) || (r.kind === 'gym' || r.kind === 'track' ? L.find(q => q.r.kind === r.kind) : null) || L.find(q => !q.a && !q.l && q.n === r.name);
-if (!x) return ''; const o = {...x, k: r.k}, kd = x.r.kind; return btCostCard(o, kd === 'act' ? {kcal: x.r.kcal, c: x.r.c, f: x.r.f, p: x.r.p} : repCost([{kcal: repKcalSes(r.k, kd), mix: en3Mix(x.r)}]));
+if (!x) return ''; const o = {...x, k: r.k}, kd = x.r.kind; return btCostCard(o, btFuel(kd === 'act' ? x.r.kcal : repKcalSes(r.k, kd), en3Mix(x.r)));
 } catch (e) { console.error(e); return ''; }
 }
 function en3Fuel(o) {
@@ -21972,7 +22090,7 @@ apply();
 })();
 (() => {
 const W = window, memo = (n, copy) => { if (typeof W[n] === 'function') W[n] = passMemo(n, W[n], copy); };
-['recovery', 'bodyRec', 'feelScore', 'dayForm', 'formNow', 'efDay', 'en3Day', 'efUse', 'efOth', 'loadDay', 'fuelGoal', 'dayTotals', 'fday', 'waterOf', 'tdvLast', 'tdvNumFor', 'energyWeek', 'needDay', 'planForK', 'sesInfo', 'maxPain', 'wkStats', 'repDay', 'gymAct', 'trackAct', 'bedGoal', 'effortDay', 'planItems', 'homeGreeting', 'wkFriday', 'btSes', 'btDay', 'btNight', 'btUse'].forEach(n => memo(n));
+['recovery', 'bodyRec', 'feelScore', 'dayForm', 'formNow', 'efDay', 'en3Day', 'efUse', 'efOth', 'loadDay', 'fuelGoal', 'dayTotals', 'fday', 'waterOf', 'tdvLast', 'tdvNumFor', 'energyWeek', 'needDay', 'planForK', 'sesInfo', 'maxPain', 'wkStats', 'repDay', 'gymAct', 'trackAct', 'bedGoal', 'effortDay', 'planItems', 'homeGreeting', 'wkFriday', 'btSes', 'btDay', 'btNight', 'btUse', 'btHabit', 'actsOwn', 'manActs', 'clsDue'].forEach(n => memo(n));
 ['base', 'avgN', 'sumN'].forEach(n => memo(n));
 const by = (n, id) => { const f = W[n]; if (typeof f !== 'function') return; W[n] = function (...a) { if (!PASS.d) return f.apply(this, a); const k = n + '|' + id(...a); if (!PASS.m.has(k)) PASS.m.set(k, f.apply(this, a)); return PASS.m.get(k).slice(); }; };
 by('musState', end => (end ?? TODAY) + '|' + (S.msrc || 'all')); by('recSteps', k => k);
