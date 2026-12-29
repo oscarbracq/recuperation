@@ -192,10 +192,11 @@ function en3Act(kcal, min, x, k, team) {
 }
 // Le cœur d'une activité, morceau par morceau : les minutes passées dans chacune des 5 zones de la montre. La moyenne seule cache les moments durs :
 // 20 minutes à 90 % et 40 minutes à 65 % font 73 %, comme une sortie tranquille. Chaque morceau est placé dans sa zone, pour retrouver la moyenne mesurée ;
-// ce qui n'est dans aucune zone est au repos, sous la zone 1. Sans les zones, ou si le capteur s'est trompé (plus haut que son maximum) : la moyenne seule.
+// ce qui n'est dans aucune zone est au repos, sous la zone 1. Un pic plus haut que son maximum : le capteur s'est trompé quelques minutes, son temps
+// en zone 5 compte en zone 4, le reste de l'activité est juste. Sans les zones : la moyenne seule.
 function actHr(a, d) {
-  const H = S.hrMax, one = a.avgHr ? Math.min(a.avgHr / H, .97) : d, z = a.z, s = z ? z.reduce((t, x) => t + x, 0) : 0;
-  if (!a.avgHr || !a.min || s < 120 || a.maxHr > H + 5) return one;
+  const H = S.hrMax, one = a.avgHr ? Math.min(a.avgHr / H, .97) : d, z = a.z?.length === 5 && a.maxHr > H + 5 ? [a.z[0], a.z[1], a.z[2], a.z[3] + a.z[4], 0] : a.z, s = z ? z.reduce((t, x) => t + x, 0) : 0;
+  if (!a.avgHr || !a.min || s < 120) return one;
   const f = a.zf?.length === 5 ? a.zf : [.5, .6, .7, .8, .9].map(q => q * H), top = Math.max(f[4] + 4, Math.min(a.maxHr || H, H)), out = Math.max(0, a.min * 60 - s), B = z.map((x, i) => [f[i], i < 4 ? f[i + 1] : top, x]).concat([[Math.min(restHr() + 10, f[0] - 10), f[0], out]]).filter(q => q[2] > 0), T = s + out;
   const at = q => B.map(([lo, hi]) => clamp((lo + hi) / 2 + q, lo, hi)); let l = -60, h = 60; for (let i = 0; i < 16; i++) { const q = (l + h) / 2, m = at(q).reduce((t, v, j) => t + v * B[j][2], 0) / T; if (m < a.avgHr) l = q; else h = q; }
   return at((l + h) / 2).map((v, j) => [v / H, B[j][2] / T * a.min]).sort((p, q) => p[0] - q[0]);

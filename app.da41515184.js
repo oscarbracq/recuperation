@@ -1518,11 +1518,16 @@ for (let i = 89; i >= 0; i--) { const k = addDays(TODAY, -i);
 L.push([k, t(() => recovery(k)?.score), t(() => feelScore(k).c), t(() => VAL.sleepH(k) != null ? fx(VAL.sleepH(k), 1) : ''), t(() => G(k, 'hrv')), t(() => G(k, 'rhr')), t(() => effortDay(k) != null ? fx(effortDay(k), 1) : ''),
 t(() => W(k, 'weight')), t(() => Math.round(dayTotals(k).kcal) || ''), t(() => Math.round(dayTotals(k).p) || ''), t(() => VAL.sprint(k) || ''),
 t(() => Object.entries(pains(k) || {}).filter(([, v]) => v > 0).map(([a, v]) => a + ' ' + v).join(' '))].join(';')); if (i % 12 === 0) yield; }
+if (typeof btDay === 'function') {
+L.push('\n## Batteries (de 0 à 100 : un calcul de l\'appli, à dix points près)\nJours passés : au réveil. Aujourd\'hui : maintenant. Jours à venir : prévu au réveil. « Demandé » = ce que la journée enlève, prévu compris.\ndate;influx nerveux;alactique;lactique;aérobie;demandé nerveux;demandé alactique;demandé lactique;demandé aérobie');
+for (let i = -6; i <= 3; i++) { const k = addDays(TODAY, i); t(() => { const D = btDay(k); L.push([k, ...(D.have || ['', '', '', '']).map(v => v === '' ? v : Math.round(v)), ...BTN.map(([q]) => Math.round(D.need[q].d + D.need[q].p))].join(';')); }); if (i % 2 === 0) yield; }
+}
 L.push('\n## Séances faites (60 jours)'); t(() => logs().filter(l => l.date >= addDays(TODAY, -60)).forEach(l => L.push(`${l.date} · ${l.name} · ${l.min} min · RPE ${l.rpe}${l.sprintM ? ' · ' + l.sprintM + ' m de sprint' : ''}${l.tonnage ? ' · ' + Math.round(l.tonnage) + ' kg soulevés' : ''}`)));
 L.push('\n## Programme des 14 prochains jours'); for (let i = 0; i < 14; i++) { const k = addDays(TODAY, i); L.push(k + ' : ' + (['track', 'gym'].map(kd => t(() => planForK(k, kd)?.name)).filter(Boolean).join(' + ') || 'pas de séance')); if (i % 5 === 4) yield; }
 yield; L.push('\n## Planning du jour'); t(() => dayPlan(TODAY).forEach(x => L.push(`${x.a}\u2013${x.b} ${plName(x.n)}`)));
 L.push('\n## Menu du jour'); t(() => (menuFor(TODAY) || []).forEach(x => L.push(`${x.meal || ''} · ${x.n}${x.g ? ' ' + Math.round(x.g) + ' g' : ''}${x.kcal ? ' · ' + Math.round(x.kcal) + ' kcal' : ''}`)));
 L.push('\n## Objectifs du jour'); t(() => L.push(JSON.stringify(fuelGoal(TODAY))));
+t(() => repDay(TODAY).T.forEach(x => L.push(`Ajouté par : ${x.lab || x.n}${x.did ? '' : ' (à venir)'}, ${x.kcal} kcal, glucides ${Math.round(x.kcal * x.mix.c / 4)} g, lipides ${Math.round(x.kcal * x.mix.f / 9)} g, protéines ${Math.round(x.kcal * x.mix.p / 4)} g`)));
 yield; if (typeof xForCoach === 'function') { L.push('\n## Tests et qualités physiques'); t(() => L.push(xForCoach())); }
 L.push('\n## Profil'); t(() => L.push(JSON.stringify(S.profile || {})));
 return L.join('\n');
@@ -2859,11 +2864,11 @@ const a = r.a || {}, C = a.id ? GACT[a.id] : null, run = /run|walk|hik/.test(a.t
 const ic = r.kind === 'gym' ? 'gym' : r.kind === 'track' ? 'bolt' : r.ic || ACT[a.type]?.[1] || 'load';
 const tile = (v, u, l) => v == null || v === '' || v === 0 ? '' : `<div><b>${v}${u ? `<small>${u}</small>` : ''}</b><span>${l}</span></div>`;
 const min = a.min || r.dur || r.tot?.min, km = a.km || r.tot?.km, spd = (a.min || r.tot?.min) && km ? km / ((a.mov || a.min || r.tot.min) / 60) : null;
-const rpe = r.rpe || M(r.k, 'actRpe')?.[a.start];
+const rpe = r.rpe || M(r.k, 'actRpe')?.[a.start], bt = typeof btActOf === 'function' ? btActOf(r) : null, kc = bt ? bt.fuel.kcal : a.kcal;
 let h = `<div class="ahead"><span class="ic">${ICON[ic] || ICON.load}</span><span><b>${esc(r.name)}</b><span>${esc(cap(fmtDay(r.k)))}${r.t ? ' · ' + esc(tfr(r.t)) : ''}</span></span></div>
     <div class="atl">${tile(min ? durTxt(Math.round(min)) : null, '', 'Durée')}${tile(km ? fx(km, 1) : null, ' km', 'Distance')}${tile(spd && r.kind !== 'track' ? (run ? paceOf(spd).replace(' /km', '') : fx(spd, 1)) : null, run ? ' /km' : ' km/h', run ? 'Allure moy.' : 'Vitesse moy.')}
-      ${tile(a.avgHr, ' bpm', 'FC moy.')}${tile(a.maxHr, ' bpm', 'FC max')}${tile(a.elev, ' m', 'Dénivelé +')}${tile(run && a.cad < 60 ? null : a.cad, run ? ' pas/min' : ' tr/min', 'Cadence')}${tile(a.kcal, ' kcal', 'Calories')}
-      ${tile(rpe, '/10', 'RPE')}${tile(r.eff ? fx(r.eff, 1) : null, '/21', 'Effort')}${r.kind === 'track' && M(r.k, 'sprintM') ? tile(M(r.k, 'sprintM'), ' m', 'Sprint') : ''}</div>${bike && typeof rideLine === 'function' ? rideLine(r) : ''}${typeof btActCard === 'function' ? btActCard(r) : ''}`;
+      ${tile(a.avgHr, ' bpm', 'FC moy.')}${tile(a.maxHr, ' bpm', 'FC max')}${tile(a.elev, ' m', 'Dénivelé +')}${tile(run && a.cad < 60 || r.kind === 'track' ? null : a.cad, run ? ' pas/min' : ' tr/min', 'Cadence')}${tile(kc >= 1 ? fx(kc) : null, ' kcal', 'Calories')}
+      ${tile(rpe, '/10', 'RPE')}${tile(r.eff ? fx(r.eff, 1) : null, '/21', 'Effort')}${r.kind === 'track' && M(r.k, 'sprintM') ? tile(M(r.k, 'sprintM'), ' m', 'Sprint') : ''}</div>${bike && typeof rideLine === 'function' ? rideLine(r) : ''}${bt ? btActCard(r, bt) : ''}`;
 const zRows = z => { const t = z.reduce((x, y) => x + y, 0) || 1; return HRZ.map((q, j) => [q, j]).filter(([, j]) => j > 0 || z[0] > 0).map(([q, j]) => `<div class="azone"><span>${q[0]}</span><span style="background:var(--card2);border-radius:5px"><i style="--c:${q[2]};width:${Math.max(z[j] ? 2 : 0, z[j] / t * 100)}%"></i></span><em>${hms(z[j])} · ${Math.round(z[j] / t * 100)} %</em></div>`).join(''); };
 if (a.z && a.zf && a.maxHr <= S.hrMax + 5 && !C?.hr?.some(v => v)) h += `<div class="card" style="margin-top:12px"><div class="chead"><span class="eyebrow">Temps par zone cardiaque</span><span class="small muted">zones de ta montre</span></div>${zRows([Math.max(0, Math.round((a.min || 0) * 60) - a.z.reduce((x, y) => x + y, 0)), ...a.z])}</div>`;
 if (C && C.t?.length > 2) {
@@ -2880,9 +2885,10 @@ if (tot > 0) h += card('Temps par zone cardiaque', `FC max ${S.hrMax} bpm`, zRow
 }
 if (C.spd?.some(v => v > 0)) h += card(run ? 'Vitesse et allure' : 'Vitesse', r.kind === 'track' ? 'montre : approximatif' : '', chart(series(C.spd, v => v, run), {color: 'var(--blue)', fmt: v => run ? `${fx(v, 1)} km/h · ${paceOf(v)}` : fx(v, 1) + ' km/h', min0: true}));
 if (C.alt?.some(v => v != null) && Math.max(...C.alt.filter(v => v != null)) - Math.min(...C.alt.filter(v => v != null)) >= 3) h += card('Altitude', a.elev ? `+${a.elev} m` : '', chart(series(C.alt), {color: 'var(--violet)', unit: 'm'}));
-if (C.cad?.some(v => v > 0)) h += card('Cadence', '', chart(series(C.cad, v => run && Math.max(...C.cad.filter(Boolean)) < 140 ? v * 2 : v), {color: 'var(--teal)', unit: run ? 'pas/min' : 'tr/min'}));
-if (C.pw?.some(v => v > 0)) h += card('Puissance', '', chart(series(C.pw), {color: '#FFD60A', unit: 'W'}));
-if (C.laps?.length > 1) h += card('Tours', C.laps.length + ' tours', `<table class="alaps"><tr><th>#</th><th>Dist.</th><th>Temps</th><th>${run ? 'Allure' : 'Vitesse'}</th><th>FC</th></tr>${C.laps.map((l, i) => `<tr><td>${i + 1}</td><td>${l.km != null ? fx(l.km, 2) + ' km' : '\u2013'}</td><td>${hms(l.s)}</td><td>${l.spd ? (run ? paceOf(l.spd) : fx(l.spd, 1) + ' km/h') : '\u2013'}</td><td>${l.hr || '\u2013'}</td></tr>`).join('')}</table>`);
+if (r.kind !== 'track' && C.cad?.some(v => v > 0)) h += card('Cadence', '', chart(series(C.cad, v => run && Math.max(...C.cad.filter(Boolean)) < 140 ? v * 2 : v), {color: 'var(--teal)', unit: run ? 'pas/min' : 'tr/min', min0: true}));
+if (C.pw?.some(v => v > 0)) h += card('Puissance', '', chart(series(C.pw), {color: '#FFD60A', unit: 'W', min0: true}));
+const own = r.kind !== 'track' || C.laps?.slice(0, -1).some(l => ![1, 1.609].some(d => Math.abs((l.km || 0) - d) < .02));
+if (C.laps?.length > 1 && own) h += card('Tours', C.laps.length + ' tours', `<table class="alaps"><tr><th>#</th><th>Dist.</th><th>Temps</th><th>${run ? 'Allure' : 'Vitesse'}</th><th>FC</th></tr>${C.laps.map((l, i) => `<tr><td>${i + 1}</td><td>${l.km != null ? fx(l.km, 2) + ' km' : '\u2013'}</td><td>${hms(l.s)}</td><td>${l.spd ? (run ? paceOf(l.spd) : fx(l.spd, 1) + ' km/h') : '\u2013'}</td><td>${l.hr || '\u2013'}</td></tr>`).join('')}</table>`);
 } else if (a.id) {
 h += `<div class="card" style="margin-top:12px"><p class="small" style="margin:0">${GACT[a.id] === undefined ? 'Chargement des courbes\u2026' : 'Les courbes de cette activité ne sont pas encore arrivées. Elles viennent avec la prochaine synchro Garmin.'}</p></div>`;
 } else if (!r.tot) {
@@ -13455,7 +13461,7 @@ async function osSaveApp(patch) {
 S.app = {...(S.app || {}), ...patch}; osApply(); render(); try { renderMod(true); } catch (e) {} if (P.stack.length) paneRender();
 await dbSet('settings/app', {...S.app, updatedAt: new Date().toISOString()});
 }
-const OS_VER = '246'; let OS_CHK = 0;
+const OS_VER = '248'; let OS_CHK = 0;
 async function osFresh() {
 if (window.TNR_LEGER) return TNR_LEGER.fresh();
 if (document.hidden || !/^\d+$/.test(OS_VER) || Date.now() - OS_CHK < 6e4) return; OS_CHK = Date.now();
@@ -20643,8 +20649,8 @@ o.lc += J * hot; o.ae += J; o.lx += J * hot * .8; o.lac = Math.max(o.lac, 1.2 + 
 o.mv = o.ae / (en3Vo2(k) / 60 * 20.9) / 60; return o;
 }
 function actHr(a, d) {
-const H = S.hrMax, one = a.avgHr ? Math.min(a.avgHr / H, .97) : d, z = a.z, s = z ? z.reduce((t, x) => t + x, 0) : 0;
-if (!a.avgHr || !a.min || s < 120 || a.maxHr > H + 5) return one;
+const H = S.hrMax, one = a.avgHr ? Math.min(a.avgHr / H, .97) : d, z = a.z?.length === 5 && a.maxHr > H + 5 ? [a.z[0], a.z[1], a.z[2], a.z[3] + a.z[4], 0] : a.z, s = z ? z.reduce((t, x) => t + x, 0) : 0;
+if (!a.avgHr || !a.min || s < 120) return one;
 const f = a.zf?.length === 5 ? a.zf : [.5, .6, .7, .8, .9].map(q => q * H), top = Math.max(f[4] + 4, Math.min(a.maxHr || H, H)), out = Math.max(0, a.min * 60 - s), B = z.map((x, i) => [f[i], i < 4 ? f[i + 1] : top, x]).concat([[Math.min(restHr() + 10, f[0] - 10), f[0], out]]).filter(q => q[2] > 0), T = s + out;
 const at = q => B.map(([lo, hi]) => clamp((lo + hi) / 2 + q, lo, hi)); let l = -60, h = 60; for (let i = 0; i < 16; i++) { const q = (l + h) / 2, m = at(q).reduce((t, v, j) => t + v * B[j][2], 0) / T; if (m < a.avgHr) l = q; else h = q; }
 return at((l + h) / 2).map((v, j) => [v / H, B[j][2] / T * a.min]).sort((p, q) => p[0] - q[0]);
@@ -20955,8 +20961,8 @@ const items = L.items.filter(it => !it.test).map(it => ({...it, pct: it.p?.pct ?
 if (!items.length || !['gym', 'track'].includes(L.kind)) return ''; const r = en3Ses({kind: L.kind, min, items}, L.kind, L.date || TODAY); return r ? btCostRows(r, L.date || TODAY, 'Ce qu\'elle t\'a coûté', false, true) : '';
 } catch (e) { console.error(e); return ''; }
 }
-function btCostCard(x, fuel) {
-return `${btCostRows(x.r, x.k, 'Ce qu\'elle t\'a coûté')}<div class="card bqs" style="margin-top:12px">${btFlow(x)}${fuel ? `<div class="f3s"><span class="eyebrow">Brûlé, ajouté à Nutrition</span>${en3Fuel(fuel)}</div>` : ''}</div>`;
+function btCostCard(x, fuel, add = true) {
+return `${btCostRows(x.r, x.k, 'Ce qu\'elle t\'a coûté')}<div class="card bqs" style="margin-top:12px">${btFlow(x)}${fuel ? `<div class="f3s"><span class="eyebrow">${add ? 'Brûlé, ajouté à Nutrition' : 'Brûlé'}</span>${en3Fuel(fuel)}</div>` : ''}</div>`;
 }
 function btFuel(kcal, mix) { return repCost([{kcal: kcal >= 60 ? Math.round(kcal / 10) * 10 : kcal, mix}]); }
 function en3LogCard(l) {
@@ -20965,12 +20971,17 @@ const kind = l.kind === 'track' ? 'track' : 'gym', r = en3Ses(l, kind, l.date); 
 return btCostCard({r, l, k: l.date}, btFuel(one ? repKcalSes(l.date, l.kind) : r.kcal, en3Mix(r)));
 } catch (e) { console.error(e); return ''; }
 }
-function btActCard(r) {
+function btActOf(r) {
 try {
-const L = en3Day(r.k)?.P || [], x = L.find(q => r.log && q.l?.id === r.log.id) || L.find(q => r.a && q.a === r.a) || L.find(q => r.a?.id && q.a?.id === r.a.id) || (r.kind === 'gym' || r.kind === 'track' ? L.find(q => q.r.kind === r.kind) : null) || L.find(q => !q.a && !q.l && q.n === r.name);
-if (!x) return ''; const o = {...x, k: r.k}, kd = x.r.kind; return btCostCard(o, btFuel(kd === 'act' ? x.r.kcal : repKcalSes(r.k, kd), en3Mix(x.r)));
-} catch (e) { console.error(e); return ''; }
+const k = r.k, L = en3Day(k)?.P || [], x = L.find(q => r.log && q.l?.id === r.log.id) || L.find(q => r.a && q.a === r.a) || L.find(q => r.a?.id && q.a?.id === r.a.id) || (r.kind === 'gym' || r.kind === 'track' ? L.find(q => q.r.kind === r.kind) : null) || L.find(q => !q.a && !q.l && q.n === r.name);
+if (!x) return null;
+const ses = q => q.r.kind !== 'act' ? q.r.kind : q.a && [['gym', gymAct], ['track', trackAct]].find(([n, f]) => repDid(k, n) && f(k) === q.a)?.[0], kd = ses(x);
+if (kd) return {x: {...x, k}, fuel: btFuel(repKcalSes(k, kd), kd === x.r.kind ? en3Mix(x.r) : repMix(k, kd, x.a)), add: true};
+const sum = L.reduce((s, q) => s + (ses(q) ? 0 : q.r.kcal), 0), N = repDay(k).T.reduce((s, q) => s + (['activité', 'cours'].includes(q.n) ? q.kcal : 0), 0);
+return {x: {...x, k}, fuel: btFuel(x.r.kcal, en3Mix(x.r)), add: N >= sum * .85};
+} catch (e) { console.error(e); return null; }
 }
+function btActCard(r, o = btActOf(r)) { try { return o ? btCostCard(o.x, o.fuel, o.add) : ''; } catch (e) { console.error(e); return ''; } }
 function en3Fuel(o) {
 const L = [['Glucides', o.c, 4, RPC.c[1]], ['Lipides', o.f, 9, RPC.f[1]], ['Protéines', o.p, 4, RPC.p[1]]], t = L.reduce((a, x) => a + x[1] * x[2], 0) || 1;
 return `<div class="f3b" aria-hidden="true">${L.map(([, g, q, col]) => `<i style="flex:${(g * q / t).toFixed(3)};background:${col}"></i>`).join('')}</div><div class="f3l">${L.map(([n, g, , col]) => `<span><i style="background:${col}"></i>${n}<b class="num">${fx(g)} g</b></span>`).join('')}</div>`;
