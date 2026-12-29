@@ -9537,7 +9537,7 @@ const gymItem = (it, g) => { const v = gymVarOf(g, it.ex); if (!v) return it; co
 function sesOf(p, v, g) {
   if (!p?.items) return p;
   const q = sessVer(p, v), gym = p.kind !== 'gym' ? null : q.home ? 'maison' : g !== undefined ? g : gymPlanOf(p.id);
-  return {...q, gym, src: p.src || p, items: q.items.map(it => planFix(gym && !q.home ? gymItem(it, gym) : it))};
+  const o = {...q, gym, src: p.src || p, items: q.items.map(it => planFix(gym && !q.home ? gymItem(it, gym) : it))}; if (p.kind === 'gym') o.warm = warmFor(o, gym); return o;
 }
 // La version choisie pour la séance du jour ; une séance d'un autre jour se regarde complète.
 const verDay = p => p && planForK(TODAY, p.kind)?.id === p.id && !kindDone(TODAY, p.kind) ? verOf(p.kind) : 'full';
@@ -9743,7 +9743,7 @@ function sessionAuto(ed) {
   return {name, desc};
 }
 /* ---------- warm-up (cardio, joint mobility, activation) proposed from the session; cool-down from the recovery library ---------- */
-const WARM_G = [['cardio', 'Cardio', 'monter la température et le cœur'], ['mob', 'Mobilité articulaire', 'lubrifier les articulations dans tous les angles'], ['act', 'Activation', 'réveiller les muscles de la séance'], ['prog', 'Courses progressives', 'monter en vitesse jusqu\'au sprint']];
+const WARM_G = [['cardio', 'Cardio', 'monter la température et le cœur'], ['mob', 'Mobilité articulaire', 'lubrifier les articulations dans tous les angles'], ['act', 'Activation', 'réveiller les muscles de la séance'], ['spe', 'Le geste', 'préparer la vitesse et la technique du jour'], ['prog', 'Courses progressives', 'monter en vitesse jusqu\'au sprint']];
 // [id, name, group, dose, muscles, minutes, for track only]
 const WARM = [
   ['w_row', 'Rameur', 'cardio', '5 min', {}, 5, 'gym'], ['w_bike', 'Vélo', 'cardio', '5 min', {}, 5, 'gym'], ['w_ski', 'SkiErg', 'cardio', '4 min', {}, 4, 'gym'], ['w_ab', 'Assault bike', 'cardio', '4 min', {}, 4, 'gym'],
@@ -9776,6 +9776,10 @@ const WARM = [
   ['a_wall', 'Wall drill', 'act', '3 × 10 s', {psoas: 1, glutes: .75, calves: .5}, 2, true], ['a_toes', 'Marche sur pointes', 'act', '20 m', {calves: 1}, 1], ['a_slrdl', 'Soulevé de terre sur une jambe au poids du corps', 'act', '6 par côté', {hams: 1, glutes: 1}, 1],
   ['a_bmarch', 'Pont fessier en marche', 'act', '10', {glutes: 1, hams: .75, abs: .5}, 1], ['a_gob', 'Goblet squat léger', 'act', '8', {quads: 1, glutes: .75}, 1, 'gym'], ['a_air', 'Avion sur une jambe (hip airplane)', 'act', '4 par côté', {glutes: 1, adduct: .5}, 1],
   ['a_hollow', 'Hollow hold', 'act', '20 s', {abs: 1}, 1],
+  // Le geste de la séance, en salle : ce que la montée en charge ne prépare pas (vitesse, technique).
+  ['s_box', 'Saut sur box basse, de plus en plus vite', 'spe', '2 × 3', {quads: .5, glutes: .5, calves: .75}, 2, 'gym'], ['s_cmj', 'Sauts verticaux, réception douce', 'spe', '2 × 3', {quads: .5, glutes: .5, calves: .75}, 1, 'gym'],
+  ['s_swing', 'Swing au kettlebell léger', 'spe', '2 × 6', {hams: .75, glutes: .75, erect: .75}, 2, 'gym'], ['s_clean', 'Barre à vide : tirage haut, épaulé debout, front squat', 'spe', '2 × 3 de chaque', {glutes: .5, traps: .5}, 3, 'gym'],
+  ['s_snatch', 'Barre à vide : tirage haut, arraché debout, squat bras tendus', 'spe', '2 × 3 de chaque', {glutes: .5, shoul: .75}, 3, 'gym'], ['s_push', 'Pompes explosives, mains surélevées', 'spe', '2 × 4', {pecs: .75, tri: .5}, 1, 'gym'],
   // "Sprint Warmup" by JB Morin (youtu.be/mcV4l_T9n44): 30 min, in three blocks of 10 as his video describes them.
   // Oscar's own exercises (his "Mon échauffement" sheet and his first warm-up), usable one by one.
   ['o_fbl', 'Foulée bondissante légère', 'cardio', '1 000 m · sur piste, avec chaussures', {calves: .75, glutes: .5, hams: .5}, 5, true], ['o_c5', 'Cardio léger', 'cardio', '5 min', {calves: .5}, 5],
@@ -9851,7 +9855,42 @@ function warmSuggest(ed) {
   }
   return out;
 }
-const warmDefault = ed => { const s = warmSuggest(ed); return [s.cardio[0][0], ...s.mob.slice(0, 3).map(x => x[0]), ...s.act.slice(0, 3).map(x => x[0]), ...(s.prog || []).slice(0, 1).map(x => x[0])]; };
+/* v253 : l'échauffement de salle, choisi par ce que la séance demande vraiment. Ordre des préparateurs lus (Dave Tate, Torokhtiy, BarBend, RAMP de
+   Jeffreys) : chauffer, ouvrir l'articulation du 1er exercice, gainer et réveiller, puis le geste rapide. La montée en charge fait le reste : pas de
+   barre à vide en double, pas d'étirement tenu. 3 à 6 exercices ; seul le premier gros mouvement décide, pas les exercices de fin de séance. */
+const wFam = it => {
+  const e = exOf(it.ex), c = musCoef(it.ex), v = k => c[k] || 0; if (e.t !== 'gym' || it.ex === 'warmup') return null;
+  if (e.cat === 'Haltérophilie') return /snatch|arrach/i.test(it.ex + ' ' + e.n) ? 'snatch' : 'clean';
+  if (e.cat === 'Pliométrie') return v('pecs') >= .5 && v('quads') < .5 ? 'haut' : 'saut';
+  if (['Prévention', 'Tronc', 'Mobilité', 'Cardio'].includes(e.cat) || /mollet|calf/i.test(e.n)) return 'petit';
+  const low = Math.max(v('quads'), v('glutes'), v('hams')), up = Math.max(v('pecs'), v('lats'), v('shoul'), v('rhomb'));
+  if (up > low || e.cat === 'Haut du corps') return Math.max(v('lats'), v('rhomb')) > Math.max(v('pecs'), v('tri')) ? 'tire' : 'pousse';
+  return v('quads') >= Math.max(v('hams'), .5) ? 'genou' : 'hanche';
+};
+function gymWarm(p, gym) {
+  const I = (p.items || []).map(it => ({it, f: wFam(it)})).filter(x => x.f), M = I.filter(x => x.f !== 'petit'), has = x => !gym || GYM_EQ[gym]?.includes(x), pick = (...L) => L.find(([q]) => !q || has(q))[1];
+  if (!I.length) return null;
+  const a = M[0]?.f, F = M.map(x => x.f), ol = F.slice(0, 2).find(x => x === 'clean' || x === 'snatch'), low = F.some(x => ['genou', 'hanche', 'saut', 'clean', 'snatch'].includes(x)), up = F.some(x => ['pousse', 'tire', 'haut'].includes(x)), k = F.slice(0, 2).includes('genou') ? 'genou' : a;
+  const it = (M.find(x => !['saut', 'haut'].includes(x.f)) || {}).it || {}, reps = +it.reps || 0, heavy = +it.pct >= 80 || (reps > 0 && reps <= 5 && unitOf(it) === 'reps'), fast = F.slice(0, 3).some(x => ['saut', 'haut', 'clean', 'snatch'].includes(x)), easy = !heavy && !fast || p.ver === 'light' && !fast;
+  const Z = typeof mobState === 'function' ? mobState()?.Z || [] : [], mob = q => { const z = Z.find(x => x.k === q); return z ? Math.min(z.pG ?? 100, z.pD ?? 100) : null; }, stiff = q => mob(q) != null && mob(q) < 85;
+  const legs = ['airbike', 'w_ab'], bike = ['bike', 'w_bike'], row = ['rower', 'w_row'], ski = ['skierg', 'w_ski'], none = [null, 'w_shadow'];
+  let S;
+  if (!M.length) S = [pick(bike, legs, row, none), 'm_cc', 'a_bird'];
+  else if (ol) S = [pick(row, legs, bike, none), 'm_ank', stiff('thor') ? 'm_book' : 'm_lrot', 'm_wri', 'a_bug', ol === 'snatch' ? 's_snatch' : 's_clean'];
+  else if (low) {
+    const knee = k === 'genou' || k === 'saut';
+    S = [knee ? pick(bike, legs, row, none) : pick(row, legs, bike, none), ...(knee ? ['m_ank'] : []), up ? 'm_lrot' : knee && !(stiff('cuisse') && !stiff('roti') && !stiff('rote')) ? 'm_9090' : 'm_hfr', 'a_bug', ...(easy ? [] : [knee ? 'a_sl_bridge' : 'a_slrdl']), ...(up && !easy ? [has('band') ? 'a_pull' : 'm_wall'] : [])];
+    if (heavy || fast) S.push(knee || fast ? (has('box') || has('step') ? 's_box' : 's_cmj') : has('kb') ? 's_swing' : 's_cmj');
+  } else S = [pick(ski, row, legs, none), 'm_book', ...(has('band') ? ['m_band', a === 'tire' ? 'a_er' : 'a_pull'] : ['m_wall']), ...(F.includes('tire') && has('pullup') && !easy ? ['a_scap'] : []), ...(F.includes('pousse') && (heavy || fast) ? ['s_push'] : [])];
+  // Douleur : une étape qui charge la zone s'en va ; pas de saut d'éveil dès 2/10 sur une jambe ou le dos.
+  const P = typeof painNow === 'function' ? painNow() : [], LEG = ['hams', 'quads', 'glutes', 'adduct', 'calves', 'soleus', 'tib', 'foot', 'erect', 'pero', 'psoas'];
+  S = S.filter(id => { const w = WX[id]; return !w || w.g === 'cardio' || !P.some(n => n.v >= 3 && w.g !== 'mob' && n.ks.some(m => (w.mus[m] || 0) >= .75) || n.v >= 2 && ['s_box', 's_cmj', 's_swing'].includes(id) && n.ks.some(m => LEG.includes(m))); });
+  if (p.ver === 'flash') { const g = {}; S = S.filter(id => { const q = WX[id].g; return !g[q] && (g[q] = 1); }); }
+  return {sel: S, preset: 'auto'};
+}
+// Un échauffement écrit par une demande à Claude, ou jamais touché, est refait à chaque lecture. Celui qu'Oscar change dans l'éditeur (me) ou qu'un coach impose (coach) reste.
+const warmFor = (p, gym) => p.kind === 'gym' && p.warm && !['me', 'coach'].includes(p.warm.preset) && p.items?.length ? gymWarm(p, gym) || p.warm : p.warm;
+const warmDefault = ed => { const gw = ed.kind !== 'track' && gymWarm(ed, ed.gym || gymPlanOf(ed.id)); if (gw) return gw.sel; const s = warmSuggest(ed); return [s.cardio[0][0], ...s.mob.slice(0, 3).map(x => x[0]), ...s.act.slice(0, 3).map(x => x[0]), ...(s.prog || []).slice(0, 1).map(x => x[0])]; };
 const warmMin = w => (w?.sel || []).reduce((a, id) => a + (WX[id]?.min || 0), 0);
 function coolSuggest(ed) {
   const m = sessionMus(ed), sc = r => r.mus.reduce((a, k) => a + (m[k] || 0), 0);
@@ -9919,10 +9958,10 @@ document.addEventListener('click', e => {
   if ((b = at('[data-edwp]'))) { const pr = WARM_PRESETS.find(x => x[0] === b.dataset.edwp); ED.warm = {sel: pr[2] ? pr[2].slice() : warmDefault(ED), preset: pr[0]}; paneRender(); return; }
   if (at('[data-edwarmx]')) { delete ED.warm; paneRender(); return; }
   if ((b = at('[data-edwadd]'))) { warmPick(b.dataset.edwadd); return; }
-  if ((b = at('[data-edwpick]'))) { ED.warm.sel = [...(ED.warm.sel || []), b.dataset.edwpick]; ED.warm.preset = null; closePane(); return; }
+  if ((b = at('[data-edwpick]'))) { ED.warm.sel = [...(ED.warm.sel || []), b.dataset.edwpick]; ED.warm.preset = ED.kind === 'gym' ? 'me' : null; closePane(); return; }
   if (at('[data-edcadd]')) { coolPick(); return; }
   if ((b = at('[data-edcpick]'))) { ED.cool.sel = [...(ED.cool.sel || []), b.dataset.edcpick]; closePane(); return; }
-  if ((b = at('[data-edws]'))) { const id = b.dataset.edws, L = ED.warm.sel; ED.warm.sel = L.includes(id) ? L.filter(x => x !== id) : [...L, id]; ED.warm.preset = null; paneRender(); return; }
+  if ((b = at('[data-edws]'))) { const id = b.dataset.edws, L = ED.warm.sel; ED.warm.sel = L.includes(id) ? L.filter(x => x !== id) : [...L, id]; ED.warm.preset = ED.kind === 'gym' ? 'me' : null; paneRender(); return; }
   if (at('[data-edcool]')) { ED.cool = {min: 10, sel: coolDefault(ED)}; paneRender(); return; }
   if (at('[data-edcoolx]')) { delete ED.cool; paneRender(); return; }
   if ((b = at('[data-edcm]'))) { ED.cool.min = +b.dataset.edcm; paneRender(); return; }
@@ -9963,7 +10002,7 @@ function edKeep(fn, y = edScroll(), toLast = false) { fn();
   hold(); }
 function editPlan(id, date, dup = false) {
   const p = id ? planById(id) : null, mine = p && !BUILTIN.includes(p) && !TDV_PLANS.includes(p) && !dup;
-  ED = p ? structuredClone(p) : {kind: S.tkind === 'track' ? 'track' : 'gym', name: '', desc: '', items: [], seqAuto: true};
+  ED = p ? {...structuredClone(p), ...(p.kind === 'gym' && p.warm ? {warm: structuredClone(warmFor(p, gymPlanOf(p.id)))} : {})} : {kind: S.tkind === 'track' ? 'track' : 'gym', name: '', desc: '', items: [], seqAuto: true};
   if (!p && ED.kind === 'track') ED.warm = jbmWarm();
   ED.gym = p ? gymPlanOf(p.id) : perGym(date || TODAY);   // une nouvelle séance se fait dans la salle de la période
   if (ED.kind === 'class') ED.kind = 'gym';
@@ -9988,7 +10027,7 @@ function whenRow() {
     <div class="pldays">${[0, 1, 2, 3, 4, 5, 6].map(i => { const k = addDays(wk, i), b = edPlanned(k); return `<button type="button" data-eddate="${k}" aria-pressed="${ED.date === k}"><span>${DOW[i]}</span><b>${+k.slice(8)}</b>${b ? '<i class="pdot"></i>' : ''}</button>`; }).join('')}</div>
     <span class="hint">${ED.date ? 'Le ' + esc(fmtDay(ED.date)) + (dayPlan(ED.date).find(x => x.c === (ED.kind === 'track' ? 'athle' : 'muscu')) ? ', sur ton créneau du planning' : '') : 'Sans date : touche un jour. Le point = une séance déjà programmée ce jour-là.'}</span></div>`;
 }
-const WARM_ADD = {cardio: '+ Ajouter du cardio', mob: '+ Ajouter de la mobilité', act: '+ Ajouter une activation', prog: '+ Ajouter une course progressive'};
+const WARM_ADD = {cardio: '+ Ajouter du cardio', mob: '+ Ajouter de la mobilité', act: '+ Ajouter une activation', spe: '+ Ajouter un geste', prog: '+ Ajouter une course progressive'};
 const JBM_WARM = [...Array.from({length: 13}, (_, i) => 'jbm_m' + (i + 1)), ...Array.from({length: 12}, (_, i) => 'jbm_d' + (i + 1)), 'jbm_p1', 'jbm_p2', 'jbm_p3', 'jbm_p4', 'jbm_p5'];
 const jbmWarm = () => ({sel: JBM_WARM.slice(), preset: 'jbm'});
 // His favourite warm-up, as on his sheet: cardio, joint mobility, activation, running drills, accelerations.
@@ -10001,7 +10040,7 @@ function warmBox() {
   return `<div class="exbox wbox"><h3>Échauffement<small>${warmMin(ED.warm)} min</small></h3>
     <div class="chips2b" style="margin-top:8px"${ED.kind === 'track' ? '' : ' hidden'}>${WARM_PRESETS.filter(([id]) => ED.kind === 'track' || id === 'auto').map(([id, n]) => `<button type="button" class="chip" data-edwp="${id}" aria-pressed="${ED.warm.preset === id}">${n}</button>`).join('')}</div>
     ${ED.warm.preset === 'jbm' ? '<p class="hint" style="margin:6px 2px 0">L\'échauffement de JB Morin, ajouté d\'office à chaque séance de sprint : mobilité, gammes, puis 5 accélérations progressives de 50 à 95 %. 5 min libres ensuite pour te préparer à ta façon. Pour les gestes : <a href="https://youtu.be/mcV4l_T9n44" target="_blank" rel="noopener">la vidéo</a>.</p>' : ''}
-    ${WARM_G.filter(([g]) => g !== 'prog' || ED.kind === 'track' || sel.some(id => WX[id]?.g === 'prog')).map(([g, lab, why]) => { const L = sel.map(id => WX[id]).filter(x => x && x.g === g);
+    ${WARM_G.filter(([g]) => g === 'spe' ? ED.kind !== 'track' : g !== 'prog' || ED.kind === 'track' || sel.some(id => WX[id]?.g === 'prog')).map(([g, lab, why]) => { const L = sel.map(id => WX[id]).filter(x => x && x.g === g);
       return `<div class="sec-label" style="margin:12px 0 4px">${lab}<small style="text-transform:none;letter-spacing:0;font-weight:500"> · ${why}</small></div>
       ${L.length ? `<div class="wtab">${L.map(x => `<div class="wtr c ed"><span class="wex">${esc(x.n)}</span><span class="wdo">${esc(x.dose)}</span><button type="button" class="wx" data-edws="${x.id}" aria-label="Retirer ${esc(x.n)}">×</button></div>`).join('')}</div>` : ''}
       <button type="button" class="addln" data-edwadd="${g}">${WARM_ADD[g]}</button>`; }).join('')}
@@ -10659,8 +10698,19 @@ function liveList(lt) {
     const blk = h => head + rm + (g.includes(lt) ? LT_BOX : '') + `<div class="lvblk" data-lvg="${g.join(',')}">${h}${typeof GRIP_BTN === 'string' && !g.every(k => L.items[k].fin) ? GRIP_BTN : ''}</div>`;
     if (g.length < 2) return blk(liveBox(it0, i0));
     if (g.every(k => L.items[k].fin)) return blk(g.map(k => exFinBox(L.items[k], k)).join(''));
-    return blk(`<div class="supg"><div class="sec-label suph">Enchaînés · ${g.map(k => LB[k]).join(' + ')}</div>${g.map(k => liveBox(L.items[k], k, true)).join('')}${liveSupSets(g, LB)}<button type="button" class="exfin${liveFull(g) ? ' go' : ''}" data-tlfin="${g.join(',')}">Terminer les exercices enchaînés</button></div>`);
+    return blk(`<div class="supg"><div class="sec-label suph">Enchaînés · ${g.map(k => LB[k]).join(' + ')}</div>${liveSup(g, LB)}<button type="button" class="exfin${liveFull(g) ? ' go' : ''}" data-tlfin="${g.join(',')}">Terminer les exercices enchaînés</button></div>`);
   }).join('') + liveRms(z, 1e9) + (lt === 'end' ? LT_BOX : '');
+}
+// v253 : UN seul bloc. A1 et sa consigne, A2 et la sienne, la montée en charge, puis les séries dans l'ordre. Les réglages sont rangés à la fin.
+function liveSup(g, LB) {
+  const L = S.live, IT = g.map(k => [k, L.items[k]]), R = IT.filter(([, it]) => rampOf(it).length);
+  const head = IT.map(([k, it]) => { const e = exOf(it.ex), tg = it.tg || {}, last = lastText(it.ex), sg = it.sets.every(x => x.done) ? null : liveSug(it), gy = L.gym || gymPlanOf(L.plan), cn = !it.cn ? exHistory(it.ex)[0]?.it.cn : '';
+    return `<div class="supex"><h3><span class="exn"><b class="supl">${LB[k]}</b>${esc(e.n)}${famOf(it.ex) ? `<button type="button" class="varbtn" data-tlvar="${k}">Variante ▾</button>` : ''}</span><small>${itemText(tg.ex ? {...tg, ex: it.ex, u: it.u, note: ''} : {ex: it.ex, sets: it.sets.length, reps: '', min: 0})}</small></h3>
+    ${typeof liveNote === 'function' ? liveNote(it, k) : ''}<div class="exmeta"><button type="button" class="lcons" data-tex="${it.ex}">Consigne ›</button>${last ? `<span class="suplast">${esc(last)}</span>` : ''}</div>${sg ? `<div class="lxref"><p class="lxs${sg.big ? ' big' : ''}"><b>Proposé : ${kgT(sg.kg)}</b>${sg.why ? ' · ' + esc(sg.why) : ''}</p></div>` : ''}${cn ? `<div class="hint">Note du coach, la dernière fois : ${esc(cn)}</div>` : ''}${painBox(it, k)}${gearBox(it, k, gy)}
+    ${it.cn != null ? `<textarea class="cnote" rows="2" data-lcn="${k}" placeholder="Note du coach pour cet exercice…">${esc(it.cn)}</textarea>` : ''}</div>`; }).join('');
+  const ramp = `<div class="supr">${R.length ? '<h4>Montée en charge</h4>' : ''}${IT.map(([k, it]) => `<div class="sets supramp">${R.length > 1 && rampOf(it).length ? `<div class="suprn"><b>${LB[k]}</b> ${esc(exOf(it.ex).n)}</div>` : ''}${rampBox(it, k)}</div>`).join('')}</div>`;
+  const tools = `<details class="suptools"><summary>Modifier</summary>${IT.map(([k, it]) => `<div class="tools"><b>${LB[k]}</b><button data-tlset="${k}">+ Série</button>${it.sets.length > 1 ? `<button data-tlsetrm="${k}">− Série</button>` : ''}${it.cn == null ? `<button data-tlnote="${k}">+ Note</button>` : ''}<button data-tlct="${k}">${cap(ctName(it.ct))} ⇄</button><button class="rm" data-tlrm="${k}">Retirer</button></div>`).join('')}</details>`;
+  return `<div class="exbox supone">${head}${ramp}${liveSupSets(g, LB)}${tools}</div>`;
 }
 function liveSupSets(g, LB) {
   const L = S.live, em = effMode(S.live.items[g[0]]), n = Math.max(...g.map(k => L.items[k].sets.length)), lk = g[g.length - 1], last = L.items[lk];
@@ -10674,7 +10724,7 @@ function liveSupSets(g, LB) {
       // The rest after each round, kept on the last exercise of the group: it can change from one round to the next.
       + (j < n - 1 ? restRow(last, lk, j, true) : '');
   }
-  return `<div class="exbox supsets"><h3>Les séries, dans l'ordre<small>${g.map(k => LB[k]).join(', ')} puis récup</small></h3><div class="sets"><div class="suplg">${g.map(k => `<span><b>${LB[k]}</b> ${esc(exOf(L.items[k].ex).n)}</span>`).join('')}</div><div class="setrow e6 sup hd"><span>Exo</span><span class="prevh" title="Ce que tu as fait la dernière fois">${(() => { const D = [...new Set(g.map(k => exHistory(L.items[k].ex)[0]?.date).filter(Boolean))]; return D.length === 1 ? agoCol(D[0]) : 'Avant'; })()}</span><span>kg</span><span>${{s: 'Sec.', m: 'Mèt.', reps: 'Rép.'}[unitOf(L.items[g[0]])]}</span><span>${em.toUpperCase()}</span><span></span></div>${rows}</div></div>`;
+  return `<div class="supsets"><h3>Les séries, dans l'ordre<small>${g.map(k => LB[k]).join(', ')} puis récup</small></h3><div class="sets"><div class="suplg">${g.map(k => `<span><b>${LB[k]}</b> ${esc(exOf(L.items[k].ex).n)}</span>`).join('')}</div><div class="setrow e6 sup hd"><span>Exo</span><span class="prevh" title="Ce que tu as fait la dernière fois">${(() => { const D = [...new Set(g.map(k => exHistory(L.items[k].ex)[0]?.date).filter(Boolean))]; return D.length === 1 ? agoCol(D[0]) : 'Avant'; })()}</span><span>kg</span><span>${{s: 'Sec.', m: 'Mèt.', reps: 'Rép.'}[unitOf(L.items[g[0]])]}</span><span>${em.toUpperCase()}</span><span></span></div>${rows}</div></div>`;
 }
 // Les séries de montée, dans leur propre boîte : une charge écrite sur la 1re série les refait tout de suite, sans quitter la case.
 const rampBox = (it, i, pc) => `<div class="rampbox" data-rampbox="${i}"${pc ? ' data-pc' : ''}>${rampRows(it, i, pc)}</div>`;
@@ -10689,7 +10739,7 @@ function serHead(it, j) {
   if (!serOf(it) || it.reps[j - 1]?.blk === it.reps[j].blk) return ''; const b = +(it.tg?.brest) || 0;
   return `${j && b ? `<div class="serp">Pause ${b % 60 ? restTxt(b) : b / 60 + ' min'}</div>` : ''}<div class="serh">Série ${it.reps[j].blk}</div>`;
 }
-function liveBox(it, i, sup) {
+function liveBox(it, i) {
   const e = exOf(it.ex), tg = it.tg || {}, last = lastText(it.ex), sg = it.sets && !it.sets.every(x => x.done) ? liveSug(it) : null;
   if (it.test) return `<div class="exbox"><h3>${esc(e.n)}<small>${tg.reps || 3} essais</small></h3><div class="tools" style="border:0;padding-top:4px"><button class="btn" data-ltest="${e.test}">Faire le test</button><button class="rm" data-tlrm="${i}" data-xtrm="${it.ex}">Une autre fois</button></div></div>`;
   const ok = (a, done) => `<button class="ok" data-tok="${a}" aria-label="Valider" aria-pressed="${done}">${TICK}</button>`;
@@ -10715,7 +10765,7 @@ function liveBox(it, i, sup) {
   }
   const lastCn = !it.cn ? exHistory(it.ex)[0]?.it.cn : '';
   const runBox = it.reps && e.u === 'm';
-  if (it.fin && !sup) return exFinBox(it, i);
+  if (it.fin) return exFinBox(it, i);
   // A rest shown in the header only where the rows don't show it (runs have their own box).
   const rs = it.rest ?? tg.rest, gy = S.live?.gym || gymPlanOf(S.live?.plan);
   return `<div class="exbox"><h3><span class="exn">${esc(e.n)}${famOf(it.ex) ? `<button type="button" class="varbtn" data-tlvar="${i}">Variante ▾</button>` : ''}</span><small>${runBox ? '' : itemText(tg.ex ? {...tg, ex: it.ex, u: it.u, note: ''} : {ex: it.ex, sets: it.sets?.length, reps: '', min: 0})}</small></h3>
@@ -10725,10 +10775,10 @@ function liveBox(it, i, sup) {
     ${painBox(it, i)}${gearBox(it, i, gy)}
     ${it.sets ? `<div class="ctline"><span>Contraction</span><button type="button" class="hdtog" data-tlct="${i}">${cap(ctName(it.ct))} ⇄</button></div>` : ''}
     ${runBox ? liveRunBox(it, i) : ''}
-    ${sup ? (it.sets ? `<div class="sets supramp">${rampBox(it, i)}</div>` : '') + '<p class="hint supnote">Les séries sont plus bas, dans l\'ordre où tu les enchaînes.</p>' : `<div class="sets">${rows}</div>${runBox ? '<p class="hint runh">En gris : ce que tu vises. Seul ce que tu écris est compté.</p>' : ''}`}
+    <div class="sets">${rows}</div>${runBox ? '<p class="hint runh">En gris : ce que tu vises. Seul ce que tu écris est compté.</p>' : ''}
     ${it.cn != null ? `<textarea class="cnote" rows="2" data-lcn="${i}" placeholder="Note du coach pour cet exercice…">${esc(it.cn)}</textarea>` : ''}
     <div class="tools"><button data-tlset="${i}">+ Série</button>${(it.sets || it.reps || []).length > 1 ? `<button data-tlsetrm="${i}">− Série</button>` : ''}${it.cn == null ? `<button data-tlnote="${i}">+ Note</button>` : ''}<button class="rm" data-tlrm="${i}">Retirer</button></div>
-    ${sup ? '' : `<button type="button" class="exfin${liveFull([i]) ? ' go' : ''}" data-tlfin="${i}">Terminer l'exercice</button>`}</div>`;
+    <button type="button" class="exfin${liveFull([i]) ? ' go' : ''}" data-tlfin="${i}">Terminer l'exercice</button></div>`;
 }
 let RT = {t: null, end: 0};
 // En secondes (gainage de 40 s…) : RPE par défaut ; en répétitions : RIR par défaut. Le choix ⇄ est gardé pour chaque sorte.

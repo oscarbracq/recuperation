@@ -282,7 +282,7 @@ function pdOne(s) {
   if (s.skip === true) return p ? {...x, skip: true, name: p.name} : {no: `${lb} : aucune séance à enlever.`};
   const items = pdItems(I, kd, p?.items || [], unk, k); if (unk.size) x.warn.push(`Inconnu de l'appli, retiré : ${[...unk].join(', ')}`);
   if (!items.length && (I.length || !p)) return {no: `${lb} : aucun exercice lisible, pas touchée.`};
-  const it = items.length ? items : p.items, name = String(s.name || p?.name || (kd === 'gym' ? 'Séance' : 'Piste')).slice(0, 60), warm = s.warm?.sel?.length ? s.warm : p?.warm || (kd === 'track' ? TRACK_WARM : null), vers = pdVers(s, p, it, unk, k), cue = kd === 'track' ? it.find(z => z.mot)?.mot || p?.cue || '' : p?.cue;
+  const it = items.length ? items : p.items, name = String(s.name || p?.name || (kd === 'gym' ? 'Séance' : 'Piste')).slice(0, 60), warm = s.warm?.sel?.length ? s.warm : p?.warm || (kd === 'track' ? TRACK_WARM : kd === 'gym' ? {sel: warmDefault({kind: 'gym', gym: s.gym, items: it}), preset: 'auto'} : null), vers = pdVers(s, p, it, unk, k), cue = kd === 'track' ? it.find(z => z.mot)?.mot || p?.cue || '' : p?.cue;
   const set = {name, title: String(s.title || p?.title || '').slice(0, 90), desc: String(s.desc || p?.desc || '').slice(0, 600), items: it, warm, cool: s.cool || p?.cool, vers, ...(kd === 'track' ? {cue: String(cue).slice(0, 60), axe: s.axe || p?.axe, seqAuto: true} : {})};
   x.q = {...(p || {coach: true}), kind: kd}; for (const f of ['vers', 'ver', 'ban']) delete x.q[f];
   for (const [f, v] of Object.entries(set)) if (v != null && (v !== '' || p?.[f] != null)) x.q[f] = v;
