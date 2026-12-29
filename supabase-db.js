@@ -267,8 +267,10 @@ async function recupGetDb() {
   // The Claude app connector (function `tnr`) reads this summary, written by the app whenever it changes.
   window.RECUP_AI_SAVE = async text => { const at = new Date().toISOString(); const {error} = await SB.from('docs').upsert({collection: 'ai', id: 'contexte', data: {text, at}, updated_at: at}); if (error) throw error; };
   // Pull to refresh: the sync function asks Garmin and Withings right away (a few seconds).
-  window.RECUP_SYNC = async () => {
+  window.RECUP_SYNC = async light => {
     const {data: {session: s}} = await SB.auth.getSession();
+    // light: the watch only, the last two days (after a session, or when the app comes back).
+    if (light) { const r = await fetch(RECUP_SUPABASE.url + '/functions/v1/sync?days=2&only=garmin', {method: 'POST', headers: {Authorization: 'Bearer ' + s.access_token, apikey: RECUP_SUPABASE.key}}); return r.ok; }
     // Once: 60 days, to bring back the Body Scan segments of the past weeks.
     let once = false; try { once = !localStorage.getItem('seg60'); } catch { /* storage blocked */ }
     const r = await fetch(RECUP_SUPABASE.url + '/functions/v1/sync?days=' + (once ? 60 : 8), {method: 'POST', headers: {Authorization: 'Bearer ' + s.access_token, apikey: RECUP_SUPABASE.key}});

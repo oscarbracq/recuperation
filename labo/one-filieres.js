@@ -73,9 +73,10 @@ function en3Vo2(k) { return clamp(+VAL.gvo2(k) || +VAL.vo2(k) || 52, 44, 60); }
 var EN3C = {};
 function en3Ses(l, kind, k) {
   if (!l || !l.items || !EN3) return null; kind = kind || (l.kind === 'track' ? 'track' : 'gym');
-  const w = bodyWk(k || TODAY).w || 75, ck = (l.id || '') + '|' + (l.updatedAt || l.updated || '') + '|' + (l.min || '') + '|' + l.items.length + '|' + w.toFixed(1) + '|' + (S.tset?.rm ? 1 : 0);
+  const w = bodyWk(k || TODAY).w || 75, ck = (l.id || '') + '|' + (l.updatedAt || l.updated || '') + '|' + (l.min || '') + '|' + l.items.length + '|' + w.toFixed(1) + '|' + (S.tset?.rm ? 1 : 0) + '|' + (l.w ? (l.w.min || 0) + '-' + (l.w.rest || 0) : '');
   if (l.id && EN3C[ck] && !EN3TR) return EN3C[ck];
-  const L = l.items.map(en3Line), B = en3New(en3Vo2(k || TODAY)), T = (+l.min || (kind === 'track' ? 90 : 80)) * 60, R = {m: 0, n: 0, hv: 0, ju: 0, set: 0, nl: 0, ns: 0}, track = kind === 'track';
+  const L = l.items.map(en3Line), B = en3New(en3Vo2(k || TODAY)), T = (l.w?.min >= Math.max(20, (+l.min || 0) * .7) && l.w.min <= 240 ? l.w.min : +l.min || (kind === 'track' ? 90 : 80)) * 60, R = {m: 0, n: 0, hv: 0, ju: 0, set: 0, nl: 0, ns: 0}, track = kind === 'track';
+  if (l.w?.rest) for (const i of L) if (Array.isArray(i.reps) && !i.min) i.rest = l.w.rest;   // v251 : ses vrais repos, vus par la montre
   const W = L.filter(i => i.min).reduce((s, i) => s + i.min * 60, 0), M0 = track ? sprModel() : null, calm = track ? 1.5 : 2.3; let used = 0; B.g1 = track ? 1 : 0;   // entre les séries, debout à charger la barre : 2,3 W/kg (mesures de 2003 à 2026)
   const warm = W || Math.min(track ? 1500 : 600, T * .28), minute = (ex, s) => {
     if (ex === 'warmup' || ex === 'tempo') en3Go(B, 7.3, s, 1);

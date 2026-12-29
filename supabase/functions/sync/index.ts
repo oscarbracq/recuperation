@@ -1,6 +1,6 @@
 // Récupération — instant sync. Fetches the last days of raw Garmin and Withings data and merges them
 // into public.docs (garmin/YYYY-MM, withings/YYYY-MM), then stamps status/sync with the check time,
-// even when nothing was new. Called by the phone app (Oscar's session) or the cloud routine (ingest token).
+// even when nothing was new. Called by the phone app (Oscar's session), the cloud routine (ingest token) or the database's own clock (sync-cron.sql).
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
 const OWNER = 'oscarbracq@yahoo.com';
@@ -356,9 +356,11 @@ async function linkWithings(code: string, redirect: string) {
 
 Deno.serve(async req => {
   if (req.method === 'OPTIONS') return new Response('ok', {headers: CORS});
-  const token = req.headers.get('x-recup-token');
+  const token = req.headers.get('x-recup-token'), cron = req.headers.get('x-notify-key');
   let allowed = false;
   if (token) allowed = (await sha256(token)) === TOKEN_SHA256;
+  // The database's own clock (supabase/sync-cron.sql), with the key the `notify` function keeps in the private table.
+  else if (cron) { const k = (await getPrivate('push'))?.cronKey; allowed = !!k && cron === k; }
   else {
     const jwt = (req.headers.get('Authorization') || '').replace(/^Bearer /, '');
     const {data} = await db.auth.getUser(jwt);
@@ -367,7 +369,7 @@ Deno.serve(async req => {
   if (!allowed) return json({error: 'non autorisé'}, 401);
   const body = await req.json().catch(() => ({}));
   if (body.withingsCode) {
-    if (token) return json({error: 'non autorisé'}, 401);
+    if (token || cron) return json({error: 'non autorisé'}, 401);
     try { return json(await linkWithings(String(body.withingsCode), String(body.redirect || ''))); } catch (e) { return json({error: String((e as Error).message || e)}, 400); }
   }
 
@@ -377,9 +379,11 @@ Deno.serve(async req => {
   const status = (await getDoc('status', 'sync')) || {};
   const out: Record<string, unknown> = {};
   const now = new Date().toISOString();
-  const [g, w] = await Promise.allSettled([syncGarmin(nDays, debug), syncWithings(nDays)]);
+  // only=garmin: the frequent call. Withings hands out a new pass at every call, so two calls at once could lose it: it stays out.
+  const light = url.searchParams.get('only') === 'garmin';
+  const [g, w] = await Promise.allSettled([syncGarmin(nDays, debug), light ? null : syncWithings(nDays)]);
   if (g.status === 'fulfilled') { out.garmin = g.value; status.garmin = now; } else out.garmin = {error: String(g.reason?.message || g.reason)};
-  if (w.status === 'fulfilled') { out.withings = w.value; status.withings = now; } else out.withings = {error: String(w.reason?.message || w.reason)};
+  if (light) { /* Withings not asked */ } else if (w.status === 'fulfilled') { out.withings = w.value; status.withings = now; } else out.withings = {error: String(w.reason?.message || w.reason)};
   if (g.status === 'fulfilled' && g.value.keyExpires) status.garminKeyExpires = g.value.keyExpires;
   await putDoc('status', 'sync', status);
   await garminWarning(g);
