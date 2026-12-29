@@ -6516,11 +6516,11 @@ function actBody(r) {
   const ic = r.kind === 'gym' ? 'gym' : r.kind === 'track' ? 'bolt' : r.ic || ACT[a.type]?.[1] || 'load';
   const tile = (v, u, l) => v == null || v === '' || v === 0 ? '' : `<div><b>${v}${u ? `<small>${u}</small>` : ''}</b><span>${l}</span></div>`;
   const min = a.min || r.dur || r.tot?.min, km = a.km || r.tot?.km, spd = (a.min || r.tot?.min) && km ? km / ((a.mov || a.min || r.tot.min) / 60) : null;
-  const rpe = r.rpe || M(r.k, 'actRpe')?.[a.start];
+  const rpe = r.rpe || M(r.k, 'actRpe')?.[a.start], bt = typeof btActOf === 'function' ? btActOf(r) : null, kc = bt ? bt.fuel.kcal : a.kcal;
   let h = `<div class="ahead"><span class="ic">${ICON[ic] || ICON.load}</span><span><b>${esc(r.name)}</b><span>${esc(cap(fmtDay(r.k)))}${r.t ? ' · ' + esc(tfr(r.t)) : ''}</span></span></div>
     <div class="atl">${tile(min ? durTxt(Math.round(min)) : null, '', 'Durée')}${tile(km ? fx(km, 1) : null, ' km', 'Distance')}${tile(spd && r.kind !== 'track' ? (run ? paceOf(spd).replace(' /km', '') : fx(spd, 1)) : null, run ? ' /km' : ' km/h', run ? 'Allure moy.' : 'Vitesse moy.')}
-      ${tile(a.avgHr, ' bpm', 'FC moy.')}${tile(a.maxHr, ' bpm', 'FC max')}${tile(a.elev, ' m', 'Dénivelé +')}${tile(run && a.cad < 60 ? null : a.cad, run ? ' pas/min' : ' tr/min', 'Cadence')}${tile(a.kcal, ' kcal', 'Calories')}
-      ${tile(rpe, '/10', 'RPE')}${tile(r.eff ? fx(r.eff, 1) : null, '/21', 'Effort')}${r.kind === 'track' && M(r.k, 'sprintM') ? tile(M(r.k, 'sprintM'), ' m', 'Sprint') : ''}</div>${bike && typeof rideLine === 'function' ? rideLine(r) : ''}${typeof btActCard === 'function' ? btActCard(r) : ''}`;
+      ${tile(a.avgHr, ' bpm', 'FC moy.')}${tile(a.maxHr, ' bpm', 'FC max')}${tile(a.elev, ' m', 'Dénivelé +')}${tile(run && a.cad < 60 || r.kind === 'track' ? null : a.cad, run ? ' pas/min' : ' tr/min', 'Cadence')}${tile(kc >= 1 ? fx(kc) : null, ' kcal', 'Calories')}
+      ${tile(rpe, '/10', 'RPE')}${tile(r.eff ? fx(r.eff, 1) : null, '/21', 'Effort')}${r.kind === 'track' && M(r.k, 'sprintM') ? tile(M(r.k, 'sprintM'), ' m', 'Sprint') : ''}</div>${bike && typeof rideLine === 'function' ? rideLine(r) : ''}${bt ? btActCard(r, bt) : ''}`;
   const zRows = z => { const t = z.reduce((x, y) => x + y, 0) || 1; return HRZ.map((q, j) => [q, j]).filter(([, j]) => j > 0 || z[0] > 0).map(([q, j]) => `<div class="azone"><span>${q[0]}</span><span style="background:var(--card2);border-radius:5px"><i style="--c:${q[2]};width:${Math.max(z[j] ? 2 : 0, z[j] / t * 100)}%"></i></span><em>${hms(z[j])} · ${Math.round(z[j] / t * 100)} %</em></div>`).join(''); };
   // Pas de courbe : le temps par zone que la montre a compté elle-même, avec ses propres limites.
   if (a.z && a.zf && a.maxHr <= S.hrMax + 5 && !C?.hr?.some(v => v)) h += `<div class="card" style="margin-top:12px"><div class="chead"><span class="eyebrow">Temps par zone cardiaque</span><span class="small muted">zones de ta montre</span></div>${zRows([Math.max(0, Math.round((a.min || 0) * 60) - a.z.reduce((x, y) => x + y, 0)), ...a.z])}</div>`;
@@ -6540,9 +6540,12 @@ function actBody(r) {
     if (C.spd?.some(v => v > 0)) h += card(run ? 'Vitesse et allure' : 'Vitesse', r.kind === 'track' ? 'montre : approximatif' : '', chart(series(C.spd, v => v, run), {color: 'var(--blue)', fmt: v => run ? `${fx(v, 1)} km/h · ${paceOf(v)}` : fx(v, 1) + ' km/h', min0: true}));
     if (C.alt?.some(v => v != null) && Math.max(...C.alt.filter(v => v != null)) - Math.min(...C.alt.filter(v => v != null)) >= 3) h += card('Altitude', a.elev ? `+${a.elev} m` : '', chart(series(C.alt), {color: 'var(--violet)', unit: 'm'}));
     // Garmin's running cadence curve counts one leg: doubled, it matches the steps per minute of the summary.
-    if (C.cad?.some(v => v > 0)) h += card('Cadence', '', chart(series(C.cad, v => run && Math.max(...C.cad.filter(Boolean)) < 140 ? v * 2 : v), {color: 'var(--teal)', unit: run ? 'pas/min' : 'tr/min'}));
-    if (C.pw?.some(v => v > 0)) h += card('Puissance', '', chart(series(C.pw), {color: '#FFD60A', unit: 'W'}));
-    if (C.laps?.length > 1) h += card('Tours', C.laps.length + ' tours', `<table class="alaps"><tr><th>#</th><th>Dist.</th><th>Temps</th><th>${run ? 'Allure' : 'Vitesse'}</th><th>FC</th></tr>${C.laps.map((l, i) => `<tr><td>${i + 1}</td><td>${l.km != null ? fx(l.km, 2) + ' km' : '–'}</td><td>${hms(l.s)}</td><td>${l.spd ? (run ? paceOf(l.spd) : fx(l.spd, 1) + ' km/h') : '–'}</td><td>${l.hr || '–'}</td></tr>`).join('')}</table>`);
+    // Sur la piste, la montre mélange la marche et des sprints de 4 secondes : ses pas par minute ne veulent rien dire.
+    if (r.kind !== 'track' && C.cad?.some(v => v > 0)) h += card('Cadence', '', chart(series(C.cad, v => run && Math.max(...C.cad.filter(Boolean)) < 140 ? v * 2 : v), {color: 'var(--teal)', unit: run ? 'pas/min' : 'tr/min', min0: true}));
+    if (C.pw?.some(v => v > 0)) h += card('Puissance', '', chart(series(C.pw), {color: '#FFD60A', unit: 'W', min0: true}));
+    // Des tours tous égaux (1 km, 1 mile) : la montre les a coupés toute seule. Sur la piste, ils tombent au milieu des séries.
+    const own = r.kind !== 'track' || C.laps?.slice(0, -1).some(l => ![1, 1.609].some(d => Math.abs((l.km || 0) - d) < .02));
+    if (C.laps?.length > 1 && own) h += card('Tours', C.laps.length + ' tours', `<table class="alaps"><tr><th>#</th><th>Dist.</th><th>Temps</th><th>${run ? 'Allure' : 'Vitesse'}</th><th>FC</th></tr>${C.laps.map((l, i) => `<tr><td>${i + 1}</td><td>${l.km != null ? fx(l.km, 2) + ' km' : '–'}</td><td>${hms(l.s)}</td><td>${l.spd ? (run ? paceOf(l.spd) : fx(l.spd, 1) + ' km/h') : '–'}</td><td>${l.hr || '–'}</td></tr>`).join('')}</table>`);
   } else if (a.id) {
     h += `<div class="card" style="margin-top:12px"><p class="small" style="margin:0">${GACT[a.id] === undefined ? 'Chargement des courbes…' : 'Les courbes de cette activité ne sont pas encore arrivées. Elles viennent avec la prochaine synchro Garmin.'}</p></div>`;
   } else if (!r.tot) {
@@ -18659,7 +18662,7 @@ async function osSaveApp(patch) {
 // au retour dans l'appli (et 4 s après l'ouverture), on regarde la version en ligne. Plus récente : on recharge, une seule fois
 // par version, et jamais quand une page est ouverte, qu'une séance est en cours, qu'on filme ou qu'on écrit. Jamais sous le doigt
 // non plus : l'écran déjà touché depuis l'ouverture ou depuis le retour, ce sera pour la fois d'après.
-const OS_VER = '247'; let OS_CHK = 0;
+const OS_VER = '248'; let OS_CHK = 0;
 async function osFresh() {
   if (window.TNR_LEGER) return TNR_LEGER.fresh();   // l'appli en ligne a sa propre règle (labo/leger/leger.js) ; la suite sert aux pages d'essai
   if (document.hidden || !/^\d+$/.test(OS_VER) || Date.now() - OS_CHK < 6e4) return; OS_CHK = Date.now();
@@ -27209,10 +27212,11 @@ function en3Act(kcal, min, x, k, team) {
 }
 // Le cœur d'une activité, morceau par morceau : les minutes passées dans chacune des 5 zones de la montre. La moyenne seule cache les moments durs :
 // 20 minutes à 90 % et 40 minutes à 65 % font 73 %, comme une sortie tranquille. Chaque morceau est placé dans sa zone, pour retrouver la moyenne mesurée ;
-// ce qui n'est dans aucune zone est au repos, sous la zone 1. Sans les zones, ou si le capteur s'est trompé (plus haut que son maximum) : la moyenne seule.
+// ce qui n'est dans aucune zone est au repos, sous la zone 1. Un pic plus haut que son maximum : le capteur s'est trompé quelques minutes, son temps
+// en zone 5 compte en zone 4, le reste de l'activité est juste. Sans les zones : la moyenne seule.
 function actHr(a, d) {
-  const H = S.hrMax, one = a.avgHr ? Math.min(a.avgHr / H, .97) : d, z = a.z, s = z ? z.reduce((t, x) => t + x, 0) : 0;
-  if (!a.avgHr || !a.min || s < 120 || a.maxHr > H + 5) return one;
+  const H = S.hrMax, one = a.avgHr ? Math.min(a.avgHr / H, .97) : d, z = a.z?.length === 5 && a.maxHr > H + 5 ? [a.z[0], a.z[1], a.z[2], a.z[3] + a.z[4], 0] : a.z, s = z ? z.reduce((t, x) => t + x, 0) : 0;
+  if (!a.avgHr || !a.min || s < 120) return one;
   const f = a.zf?.length === 5 ? a.zf : [.5, .6, .7, .8, .9].map(q => q * H), top = Math.max(f[4] + 4, Math.min(a.maxHr || H, H)), out = Math.max(0, a.min * 60 - s), B = z.map((x, i) => [f[i], i < 4 ? f[i + 1] : top, x]).concat([[Math.min(restHr() + 10, f[0] - 10), f[0], out]]).filter(q => q[2] > 0), T = s + out;
   const at = q => B.map(([lo, hi]) => clamp((lo + hi) / 2 + q, lo, hi)); let l = -60, h = 60; for (let i = 0; i < 16; i++) { const q = (l + h) / 2, m = at(q).reduce((t, v, j) => t + v * B[j][2], 0) / T; if (m < a.avgHr) l = q; else h = q; }
   return at((l + h) / 2).map((v, j) => [v / H, B[j][2] / T * a.min]).sort((p, q) => p[0] - q[0]);
@@ -27607,8 +27611,8 @@ function btLiveCard(L, min) {
     if (!items.length || !['gym', 'track'].includes(L.kind)) return ''; const r = en3Ses({kind: L.kind, min, items}, L.kind, L.date || TODAY); return r ? btCostRows(r, L.date || TODAY, 'Ce qu\'elle t\'a coûté', false, true) : '';
   } catch (e) { console.error(e); return ''; }
 }
-function btCostCard(x, fuel) {
-  return `${btCostRows(x.r, x.k, 'Ce qu\'elle t\'a coûté')}<div class="card bqs" style="margin-top:12px">${btFlow(x)}${fuel ? `<div class="f3s"><span class="eyebrow">Brûlé, ajouté à Nutrition</span>${en3Fuel(fuel)}</div>` : ''}</div>`;
+function btCostCard(x, fuel, add = true) {
+  return `${btCostRows(x.r, x.k, 'Ce qu\'elle t\'a coûté')}<div class="card bqs" style="margin-top:12px">${btFlow(x)}${fuel ? `<div class="f3s"><span class="eyebrow">${add ? 'Brûlé, ajouté à Nutrition' : 'Brûlé'}</span>${en3Fuel(fuel)}</div>` : ''}</div>`;
 }
 // Les mêmes grammes que dans Nutrition, qui arrondit chaque séance à 10 kcal.
 function btFuel(kcal, mix) { return repCost([{kcal: kcal >= 60 ? Math.round(kcal / 10) * 10 : kcal, mix}]); }
@@ -27619,13 +27623,20 @@ function en3LogCard(l) {
     return btCostCard({r, l, k: l.date}, btFuel(one ? repKcalSes(l.date, l.kind) : r.kcal, en3Mix(r)));
   } catch (e) { console.error(e); return ''; }
 }
-// Dans la page d'une activité : la séance du carnet si elle existe, sinon la montre.
-function btActCard(r) {
+// Dans la page d'une activité : la séance du carnet si elle existe, sinon la montre. Ses calories sont celles de Nutrition, pas celles de la montre
+// (repos compris, et souvent trop). add = faux quand elle fait partie de son activité habituelle, déjà comptée dans son jour normal : brûlée, pas ajoutée.
+function btActOf(r) {
   try {
-    const L = en3Day(r.k)?.P || [], x = L.find(q => r.log && q.l?.id === r.log.id) || L.find(q => r.a && q.a === r.a) || L.find(q => r.a?.id && q.a?.id === r.a.id) || (r.kind === 'gym' || r.kind === 'track' ? L.find(q => q.r.kind === r.kind) : null) || L.find(q => !q.a && !q.l && q.n === r.name);
-    if (!x) return ''; const o = {...x, k: r.k}, kd = x.r.kind; return btCostCard(o, btFuel(kd === 'act' ? x.r.kcal : repKcalSes(r.k, kd), en3Mix(x.r)));
-  } catch (e) { console.error(e); return ''; }
+    const k = r.k, L = en3Day(k)?.P || [], x = L.find(q => r.log && q.l?.id === r.log.id) || L.find(q => r.a && q.a === r.a) || L.find(q => r.a?.id && q.a?.id === r.a.id) || (r.kind === 'gym' || r.kind === 'track' ? L.find(q => q.r.kind === r.kind) : null) || L.find(q => !q.a && !q.l && q.n === r.name);
+    if (!x) return null;
+    // Sa muscu ou sa piste sans carnet, que seule la montre a vue : pour Nutrition, c'est quand même sa séance.
+    const ses = q => q.r.kind !== 'act' ? q.r.kind : q.a && [['gym', gymAct], ['track', trackAct]].find(([n, f]) => repDid(k, n) && f(k) === q.a)?.[0], kd = ses(x);
+    if (kd) return {x: {...x, k}, fuel: btFuel(repKcalSes(k, kd), kd === x.r.kind ? en3Mix(x.r) : repMix(k, kd, x.a)), add: true};
+    const sum = L.reduce((s, q) => s + (ses(q) ? 0 : q.r.kcal), 0), N = repDay(k).T.reduce((s, q) => s + (['activité', 'cours'].includes(q.n) ? q.kcal : 0), 0);
+    return {x: {...x, k}, fuel: btFuel(x.r.kcal, en3Mix(x.r)), add: N >= sum * .85};
+  } catch (e) { console.error(e); return null; }
 }
+function btActCard(r, o = btActOf(r)) { try { return o ? btCostCard(o.x, o.fuel, o.add) : ''; } catch (e) { console.error(e); return ''; } }
 /* ---------- La page de l'effort : un jour, une semaine, un mois, une année ---------- */
 // Une barre de carburant : glucides, lipides, protéines, en grammes et aux couleurs de Nutrition.
 function en3Fuel(o) {
@@ -41704,6 +41715,7 @@ const I18N_EN = {
   "Milieu": "Middle",
   "Ce qu'elle t'a coûté · sur 100": "What it cost you · out of 100",
   "Brûlé, ajouté à Nutrition": "Burned, added to Nutrition",
+  "Brûlé": "Burned",
   "Ce que tu as donné, par jour · sur 100": "What you gave, per day · out of 100",
   "ta batterie au réveil": "your battery on waking",
   "Tes 4 batteries": "Your 4 batteries",

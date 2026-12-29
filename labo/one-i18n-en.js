@@ -12944,6 +12944,7 @@ const I18N_EN = {
   "Milieu": "Middle",
   "Ce qu'elle t'a coûté · sur 100": "What it cost you · out of 100",
   "Brûlé, ajouté à Nutrition": "Burned, added to Nutrition",
+  "Brûlé": "Burned",
   "Ce que tu as donné, par jour · sur 100": "What you gave, per day · out of 100",
   "ta batterie au réveil": "your battery on waking",
   "Tes 4 batteries": "Your 4 batteries",

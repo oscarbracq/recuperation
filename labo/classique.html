@@ -4708,11 +4708,11 @@ function actBody(r) {
   const ic = r.kind === 'gym' ? 'gym' : r.kind === 'track' ? 'bolt' : r.ic || ACT[a.type]?.[1] || 'load';
   const tile = (v, u, l) => v == null || v === '' || v === 0 ? '' : `<div><b>${v}${u ? `<small>${u}</small>` : ''}</b><span>${l}</span></div>`;
   const min = a.min || r.dur || r.tot?.min, km = a.km || r.tot?.km, spd = (a.min || r.tot?.min) && km ? km / ((a.mov || a.min || r.tot.min) / 60) : null;
-  const rpe = r.rpe || M(r.k, 'actRpe')?.[a.start];
+  const rpe = r.rpe || M(r.k, 'actRpe')?.[a.start], bt = typeof btActOf === 'function' ? btActOf(r) : null, kc = bt ? bt.fuel.kcal : a.kcal;
   let h = `<div class="ahead"><span class="ic">${ICON[ic] || ICON.load}</span><span><b>${esc(r.name)}</b><span>${esc(cap(fmtDay(r.k)))}${r.t ? ' · ' + esc(tfr(r.t)) : ''}</span></span></div>
     <div class="atl">${tile(min ? durTxt(Math.round(min)) : null, '', 'Durée')}${tile(km ? fx(km, 1) : null, ' km', 'Distance')}${tile(spd && r.kind !== 'track' ? (run ? paceOf(spd).replace(' /km', '') : fx(spd, 1)) : null, run ? ' /km' : ' km/h', run ? 'Allure moy.' : 'Vitesse moy.')}
-      ${tile(a.avgHr, ' bpm', 'FC moy.')}${tile(a.maxHr, ' bpm', 'FC max')}${tile(a.elev, ' m', 'Dénivelé +')}${tile(run && a.cad < 60 ? null : a.cad, run ? ' pas/min' : ' tr/min', 'Cadence')}${tile(a.kcal, ' kcal', 'Calories')}
-      ${tile(rpe, '/10', 'RPE')}${tile(r.eff ? fx(r.eff, 1) : null, '/21', 'Effort')}${r.kind === 'track' && M(r.k, 'sprintM') ? tile(M(r.k, 'sprintM'), ' m', 'Sprint') : ''}</div>${bike && typeof rideLine === 'function' ? rideLine(r) : ''}${typeof btActCard === 'function' ? btActCard(r) : ''}`;
+      ${tile(a.avgHr, ' bpm', 'FC moy.')}${tile(a.maxHr, ' bpm', 'FC max')}${tile(a.elev, ' m', 'Dénivelé +')}${tile(run && a.cad < 60 || r.kind === 'track' ? null : a.cad, run ? ' pas/min' : ' tr/min', 'Cadence')}${tile(kc >= 1 ? fx(kc) : null, ' kcal', 'Calories')}
+      ${tile(rpe, '/10', 'RPE')}${tile(r.eff ? fx(r.eff, 1) : null, '/21', 'Effort')}${r.kind === 'track' && M(r.k, 'sprintM') ? tile(M(r.k, 'sprintM'), ' m', 'Sprint') : ''}</div>${bike && typeof rideLine === 'function' ? rideLine(r) : ''}${bt ? btActCard(r, bt) : ''}`;
   const zRows = z => { const t = z.reduce((x, y) => x + y, 0) || 1; return HRZ.map((q, j) => [q, j]).filter(([, j]) => j > 0 || z[0] > 0).map(([q, j]) => `<div class="azone"><span>${q[0]}</span><span style="background:var(--card2);border-radius:5px"><i style="--c:${q[2]};width:${Math.max(z[j] ? 2 : 0, z[j] / t * 100)}%"></i></span><em>${hms(z[j])} · ${Math.round(z[j] / t * 100)} %</em></div>`).join(''); };
   // Pas de courbe : le temps par zone que la montre a compté elle-même, avec ses propres limites.
   if (a.z && a.zf && a.maxHr <= S.hrMax + 5 && !C?.hr?.some(v => v)) h += `<div class="card" style="margin-top:12px"><div class="chead"><span class="eyebrow">Temps par zone cardiaque</span><span class="small muted">zones de ta montre</span></div>${zRows([Math.max(0, Math.round((a.min || 0) * 60) - a.z.reduce((x, y) => x + y, 0)), ...a.z])}</div>`;
@@ -4732,9 +4732,12 @@ function actBody(r) {
     if (C.spd?.some(v => v > 0)) h += card(run ? 'Vitesse et allure' : 'Vitesse', r.kind === 'track' ? 'montre : approximatif' : '', chart(series(C.spd, v => v, run), {color: 'var(--blue)', fmt: v => run ? `${fx(v, 1)} km/h · ${paceOf(v)}` : fx(v, 1) + ' km/h', min0: true}));
     if (C.alt?.some(v => v != null) && Math.max(...C.alt.filter(v => v != null)) - Math.min(...C.alt.filter(v => v != null)) >= 3) h += card('Altitude', a.elev ? `+${a.elev} m` : '', chart(series(C.alt), {color: 'var(--violet)', unit: 'm'}));
     // Garmin's running cadence curve counts one leg: doubled, it matches the steps per minute of the summary.
-    if (C.cad?.some(v => v > 0)) h += card('Cadence', '', chart(series(C.cad, v => run && Math.max(...C.cad.filter(Boolean)) < 140 ? v * 2 : v), {color: 'var(--teal)', unit: run ? 'pas/min' : 'tr/min'}));
-    if (C.pw?.some(v => v > 0)) h += card('Puissance', '', chart(series(C.pw), {color: '#FFD60A', unit: 'W'}));
-    if (C.laps?.length > 1) h += card('Tours', C.laps.length + ' tours', `<table class="alaps"><tr><th>#</th><th>Dist.</th><th>Temps</th><th>${run ? 'Allure' : 'Vitesse'}</th><th>FC</th></tr>${C.laps.map((l, i) => `<tr><td>${i + 1}</td><td>${l.km != null ? fx(l.km, 2) + ' km' : '–'}</td><td>${hms(l.s)}</td><td>${l.spd ? (run ? paceOf(l.spd) : fx(l.spd, 1) + ' km/h') : '–'}</td><td>${l.hr || '–'}</td></tr>`).join('')}</table>`);
+    // Sur la piste, la montre mélange la marche et des sprints de 4 secondes : ses pas par minute ne veulent rien dire.
+    if (r.kind !== 'track' && C.cad?.some(v => v > 0)) h += card('Cadence', '', chart(series(C.cad, v => run && Math.max(...C.cad.filter(Boolean)) < 140 ? v * 2 : v), {color: 'var(--teal)', unit: run ? 'pas/min' : 'tr/min', min0: true}));
+    if (C.pw?.some(v => v > 0)) h += card('Puissance', '', chart(series(C.pw), {color: '#FFD60A', unit: 'W', min0: true}));
+    // Des tours tous égaux (1 km, 1 mile) : la montre les a coupés toute seule. Sur la piste, ils tombent au milieu des séries.
+    const own = r.kind !== 'track' || C.laps?.slice(0, -1).some(l => ![1, 1.609].some(d => Math.abs((l.km || 0) - d) < .02));
+    if (C.laps?.length > 1 && own) h += card('Tours', C.laps.length + ' tours', `<table class="alaps"><tr><th>#</th><th>Dist.</th><th>Temps</th><th>${run ? 'Allure' : 'Vitesse'}</th><th>FC</th></tr>${C.laps.map((l, i) => `<tr><td>${i + 1}</td><td>${l.km != null ? fx(l.km, 2) + ' km' : '–'}</td><td>${hms(l.s)}</td><td>${l.spd ? (run ? paceOf(l.spd) : fx(l.spd, 1) + ' km/h') : '–'}</td><td>${l.hr || '–'}</td></tr>`).join('')}</table>`);
   } else if (a.id) {
     h += `<div class="card" style="margin-top:12px"><p class="small" style="margin:0">${GACT[a.id] === undefined ? 'Chargement des courbes…' : 'Les courbes de cette activité ne sont pas encore arrivées. Elles viennent avec la prochaine synchro Garmin.'}</p></div>`;
   } else if (!r.tot) {
