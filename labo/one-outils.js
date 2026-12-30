@@ -144,7 +144,7 @@ function eqAng(B) {
    En l'air, l'accéléromètre lit presque zéro : la durée de ce creux est le temps de vol, d'où la hauteur (g·t²/8).
    À 60 mesures par seconde, un saut est juste à 1 ou 2 cm près : assez pour se comparer à soi-même (moyenne de 3 sauts),
    pas pour un record. C'est pour cela que ce chiffre n'entre jamais dans la toile. */
-const FRA = {phase: 'idle', J: [], B: [], st: 'sol'};
+const FRA = {phase: 'idle', J: [], B: [], end: 0};
 const fraRef = (d, h0) => { const L = tests().filter(t => t.type === 'frais' && t.date < d && t.date >= addDays(d, -42)).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 8); return L.length >= 3 ? {m: oMean(L.map(t => +t.h)), n: L.length} : {m: null, n: L.length}; };
 const fraD = t => { const r = fraRef(t.date); return r.m ? (t.h - r.m) / r.m * 100 : null; };
 function fraWord(t) { const d = fraD(t); return d == null ? `Repère ${fraRef(t.date).n + 1}/3` : d >= 4 ? 'Très frais' : d > -4 ? 'Frais' : d > -8 ? 'Un peu fatigué' : 'Fatigué'; }
@@ -154,35 +154,42 @@ function fraHtml() {
   if (FRA.phase === 'idle') { const H = tests().filter(t => t.type === 'frais').sort((a, b) => b.date.localeCompare(a.date));
     return `<div class="card otcard"><svg viewBox="0 0 160 110" class="otfig big" role="img" aria-label="Un saut, téléphone contre la poitrine"><path d="M40 104h80" class="g"/><circle cx="80" cy="12" r="8"/><path d="M80 21v32M80 53l-6 20 2 18M80 53l6 20-2 18M76 91l-5 3M84 91l5 3M80 28 67 37l11 4M80 28l13 9-11 4"/><rect x="75.500" y="30" width="9" height="15" rx="2.500" class="ph"/><path d="M52 98V70M47 75l5-5 5 5M108 98V70M103 75l5-5 5 5" class="a"/></svg><b class="ott">3 sauts, à fond</b><ol class="otl"><li>Téléphone serré à deux mains contre la poitrine.</li><li>3 sauts le plus haut possible, 10 s entre chaque.</li><li>Jambes tendues à l'atterrissage.</li></ol></div>
       ${oGo('frago', 'Commencer', FRA.cant)}
+      <div class="list" style="margin-top:12px"><button type="button" class="rowbtn" data-vatest="cmj"><span><b>Mesurer ma vraie détente</b><span class="meta">Avec une vidéo au ralenti, le plus précis.</span></span>${ICON.chev}</button></div>
       ${H.length ? `<div class="sec-label">Mes matins</div><div class="card">${xCurve([...H].reverse().slice(-14).map(h => ({d: h.date, v: +h.h, ok: true})), v => fx(v, 1) + ' cm') || ''}<div class="list" style="margin-top:6px">${H.slice(0, 6).map(h => `<div class="row xhist"><span class="l">${esc(cap(fmtShort(h.date)))}</span><span class="small">${fx(h.h, 1)} cm</span><b class="num">${esc(fraWord(h))}</b>${oX(h)}</div>`).join('')}</div></div>` : ''}`; }
   if (FRA.phase === 'done') { const t = {type: 'frais', date: TODAY, h: +oMean(FRA.J.map(j => j.h)).toFixed(1)}, d = OT.demo ? -2.1 : fraD(t), W = OT.demo ? 'Frais' : fraWord(t);
     return `<div class="card otcard">${oDemoTag()}<b class="xbigv" style="font-size:2.200rem">${esc(W)}</b><p class="otsay">${esc(OT.demo ? 'Tu peux pousser aujourd\'hui.' : fraTxt(t))}</p><div class="stats"><div><b>${fx(t.h, 1)}</b><span>cm, moyenne</span></div><div><b>${d == null ? '–' : (d > 0 ? '+' : '−') + fx(Math.abs(d), 1) + ' %'}</b><span>face à ta normale</span></div></div><div class="otbars">${FRA.J.map(j => `<span><i style="height:${Math.round(j.h / Math.max(...FRA.J.map(x => x.h)) * 58)}px"></i>${fx(j.h, 1)}</span>`).join('')}</div></div>
       <button type="button" class="btn" data-frasave ${OT.demo ? 'disabled' : ''}>Enregistrer</button><button type="button" class="btn ghost" style="margin-top:8px" data-frago="${OT.demo ? 'demo' : 'go'}">Refaire</button>`; }
-  return `<div class="card otcard run">${oDemoTag()}<p class="otside" id="fram">${FRA.phase === 'wait' ? 'Ne bouge plus' : 'Saute !'}</p>${oRing('frar', FRA.J.length ? fx(FRA.J.at(-1).h, 1) : '–', FRA.J.length ? 'cm' : 'prêt', FRA.J.length / 3)}<div class="otdots">${[0, 1, 2].map(i => `<i class="${i < FRA.J.length ? 'on' : ''}"></i>`).join('')}</div></div><button type="button" class="btn ghost" data-frastop>Arrêter</button>`;
+  return `<div class="card otcard run">${oDemoTag()}<p class="otside" id="fram">${FRA.phase === 'wait' ? 'Ne bouge plus' : 'Saute !'}</p>${oRing('frar', FRA.J.length ? fx(FRA.J.at(-1).h, 1) : '–', FRA.J.length ? 'cm' : 'prêt', FRA.J.length / 3)}<div class="otdots">${[0, 1, 2].map(i => `<i class="${i < FRA.J.length ? 'on' : ''}"></i>`).join('')}</div></div>${FRA.J.length === 2 ? '<button type="button" class="btn" data-frakeep style="margin-bottom:8px">Garder ces 2 sauts</button>' : ''}<button type="button" class="btn ghost" data-frastop>Arrêter</button>`;
 }
 // Le geste d'un saut vu par le capteur (en g), pour la démonstration et les contrôles : élan, poussée, vol, choc.
 function fraFake(t, T, tf) { const e = [[0, 1], [.28, .55], [.45, 1.1], [.62, 2.1], [.8, 2.25], [.88, 1.5], [.905, .5], [.93, .06], [.905 + tf - .012, .06], [.905 + tf, .5], [.905 + tf + .03, 3.6], [.905 + tf + .12, 1.7], [.905 + tf + .4, 1]], u = t - T; if (u <= 0 || u >= e.at(-1)[0]) return 1; const i = e.findIndex(p => p[0] > u), [a, x] = e[i - 1], [b, y] = e[i]; return x + (y - x) * (u - a) / (b - a); }
 async function fraStart(demo) {
-  OT.demo = demo; rcAudio(); Object.assign(FRA, {phase: 'wait', J: [], B: [], st: 'sol', cant: false, until: performance.now() + (demo ? 900 : 4500), ready: 0}); paneRender(); $('#pane-scroll').scrollTop = 0; oSay('Ne bouge plus.'); oWake(true);
+  OT.demo = demo; rcAudio(); Object.assign(FRA, {phase: 'wait', J: [], B: [], end: 0, cant: false, until: performance.now() + (demo ? 900 : 4500), ready: 0}); paneRender(); $('#pane-scroll').scrollTop = 0; oSay('Ne bouge plus.'); oWake(true);
   const TF = [.585, .592, .58], T0 = [2, 5, 8]; const sig = demo ? t => { const i = T0.findIndex(x => t >= x && t < x + 2.600), a = (i < 0 ? 1 : fraFake(t, T0[i], TF[i])) + (Math.random() - .5) * .03; return [0, 9.81 * a, 0]; } : null;
   const r = await moStart(fraFeed, sig); if (r !== 'ok' && r !== 'off') { FRA.phase = 'idle'; FRA.cant = true; oWake(false); moFail(r); paneRender(); }
 }
 function fraFeed(t, x, y, z) {
   const a = Math.hypot(x, y, z) / 9.81, B = FRA.B; B.push({t, a}); if (B.length > 400) B.splice(0, 200);
-  if (FRA.phase === 'wait') { if (performance.now() >= FRA.until) { FRA.phase = 'run'; FRA.st = 'sol'; paneRender(); oBeep(880, .12); oSay('Saute quand tu veux.'); } return; }
-  if (FRA.phase !== 'run' || t < FRA.ready) return;
-  const h = fraJump(FRA, t, a); if (h == null) return;
-  FRA.J.push({h, tf: FRA.tf}); FRA.ready = t + 1500; oBeep(1180, .16); oVib(40);
+  if (FRA.phase === 'wait' && performance.now() >= FRA.until) { FRA.phase = 'run'; FRA.end = 0; paneRender(); oBeep(880, .12); oSay('Saute quand tu veux.'); return; }
+  if ((FRA.phase !== 'run' && FRA.phase !== 'wait') || t < FRA.ready) return;
+  const h = fraJump(FRA, t, a); if (h == null) return; FRA.phase = 'run';   // un saut parti pendant « Ne bouge plus » compte aussi
+  FRA.J.push({h, tf: FRA.tf}); FRA.ready = t + 400; oBeep(1180, .16); oVib(40);
   if (FRA.J.length < 3) { paneRender(); oSay(`${fx(h)}. ${FRA.J.length === 1 ? 'Encore.' : 'Le dernier.'}`); return; }
   FRA.phase = 'done'; moStop(); oWake(false); paneRender(); oSay('Terminé.');
 }
-// Un pas du calcul : au sol, on attend le vide (moins de 0,5 g pendant 50 ms, juste après une poussée) ; en l'air, le choc.
+// Au choc, on relit la seconde d'avant (v261). Le saut est un creux entre une poussée et un choc. Avant, une seule mesure bruitée dans le creux, un téléphone un peu
+// lâche, ou l'élan juste avant (lui aussi un petit creux) pouvaient faire manquer le saut.
+const FRL = .72;
 function fraJump(o, t, a) {
-  const B = o.B, n = B.length, cross = i => { const p = B[i - 1], q = B[i]; return p.t + (.5 - p.a) / (q.a - p.a) * (q.t - p.t); };
-  if (o.st === 'sol') { if (n > 24 && [1, 2, 3].every(k => B[n - k].a < .45)) { let i = n - 3; while (i > 1 && B[i - 1].a < .5) i--; if (Math.max(...B.slice(Math.max(0, i - 26), i).map(b => b.a)) > 1.35) { o.st = 'air'; o.t1 = cross(i); } } return null; }
-  if (t - o.t1 > 1000) { o.st = 'sol'; return null; }
-  if (a > 1.3) { let i = n - 1; while (i > 1 && B[i - 1].a > .5) i--; const tf = (cross(i) - o.t1) / 1000; o.st = 'sol'; if (tf < .25 || tf > .85) return null; o.tf = tf; return +(9.81 * tf * tf / 8 * 100).toFixed(1); }
-  return null;
+  const B = o.B, n = B.length; if (n < 30 || a < 1.3) return null;
+  const m = i => { const p = B[i - 1]?.a ?? B[i].a, q = B[i].a, r = B[i + 1]?.a ?? q; return Math.max(Math.min(p, q), Math.min(Math.max(p, q), r)); };
+  let e = n - 1; while (e > 1 && m(e - 1) > FRL && t - B[e - 1].t < 120) e--; if (m(e - 1) > FRL) return null;
+  let i = e - 1; while (i > 2 && m(i - 1) <= FRL) i--;
+  // Un passage de 2 mesures au plus au-dessus de la limite, en plein vol, ne coupe pas le vol.
+  for (let k = 0; k < 3; k++) { let j = i - 1; while (j > 2 && i - j <= 2 && m(j) > FRL) j--; if (m(j) <= FRL && Math.max(...B.slice(j + 1, i).map(b => b.a)) < 1.2) { i = j; while (i > 2 && m(i - 1) <= FRL) i--; } else break; }
+  if (B[i].t <= (o.end || 0)) return null; const cross = (p, q) => q.a === p.a ? q.t : p.t + clamp((.5 - p.a) / (q.a - p.a), 0, 1) * (q.t - p.t), t1 = cross(B[i - 1], B[i]), tf = (cross(B[e - 1], B[e]) - t1) / 1000;
+  if (tf < .25 || tf > .85 || oMean(B.slice(i + 1, e - 1).map(b => b.a)) > .56 || Math.max(...B.filter(b => b.t < t1 && b.t > t1 - 260).map(b => b.a)) < 1.35) return null;
+  o.end = t; o.tf = tf; return +(9.81 * tf * tf / 8 * 100).toFixed(1);
 }
 
 /* ================= MÉTRONOME : un bip par appui =================
@@ -325,6 +332,7 @@ document.addEventListener('click', async e => {
   if (at('[data-eqstop]')) { moStop(); oHush(); oWake(false); EQ.phase = 'idle'; paneRender(); return; }
   if (at('[data-eqsave]')) { if (await oSaveT({type: 'equi', G: EQ.res.G, D: EQ.res.D, eyes: EQ.eyes})) { EQ.phase = 'idle'; paneRender(); } return; }
   if ((b = at('[data-frago]'))) { fraStart(b.dataset.frago === 'demo'); return; }
+  if (at('[data-frakeep]')) { FRA.phase = 'done'; moStop(); oWake(false); paneRender(); return; }
   if (at('[data-frastop]')) { moStop(); oHush(); oWake(false); FRA.phase = 'idle'; paneRender(); return; }
   if (at('[data-frasave]')) { if (await oSaveT({type: 'frais', h: +oMean(FRA.J.map(j => j.h)).toFixed(1), L: FRA.J.map(j => j.h)})) { FRA.phase = 'idle'; paneRender(); } return; }
   if ((b = at('[data-mtr]'))) { const m = mtrBase().f; MTR.f = +Math.max(2, Math.min(Math.max(m * 1.1, 4.8), MTR.f + b.dataset.mtr * .05)).toFixed(2); paneRender(); return; }

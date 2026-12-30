@@ -373,8 +373,11 @@ function hxSrc() {
 
 /* ---------- ce qui est nouveau dans la bêta : une ligne par ajout, et un bouton pour y aller ---------- */
 // Le nombre de lignes de la dernière version (en haut de la liste).
-const XNEWS_N = 4;
+const XNEWS_N = 3;
 const XNEWS = [
+  ['Tes sauts, à l\'image près', 'L\'appli trouve le saut dans ta vidéo, tu valides chaque image.', 'data-vatest="cmj"'],
+  ['Une loupe pour poser les plots', 'Reste appuyé et vise : le centre est vide.', 'data-xvid'],
+  ['Ton contour en orange', 'Touche-toi sur la vidéo : tu vois qui est suivi.', 'data-xvid'],
   ['Une séance faite, tout sur une page', 'Tes séries, ton cœur et tes filières, sans autre bouton.', ''],
   ['Tes assiettes, lues plus vite', 'Un premier résultat, puis il se corrige tout seul.', 'data-xo="plate"'],
   ['Exercices enchaînés : un seul bloc', 'A1, A2, la montée en charge, puis les séries.', ''],

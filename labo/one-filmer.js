@@ -134,7 +134,7 @@ async function vidShareCheck() {
   // Les blocs de la séance du jour où elle a été filmée ; sans séance, les trois parties d'une course.
   const dk = new Date(f.lastModified).toLocaleDateString('fr-CA'); FLM.L = flmDay(dk); const any = !FLM.L.length; if (any) FLM.L = flmAny(); const g = flmBest(FLM.L, dk);
   openPane({title: 'Ta vidéo', onClose: () => { if (!FLM.go) flmFree(); }, render: () => `<video class="flmv" src="${FLM.u}#t=0.1" muted playsinline preload="metadata"></video><div class="sec-label">C'est quoi ?</div>
-    <div class="flmq">${FLM.L.map((x, i) => `<button type="button" class="card${x === g ? ' on' : ''}" data-flmis="${i}">${esc(x.lb)}</button>`).join('')}<button type="button" class="card" data-flmis="lift">Musculation</button></div>`});
+    <div class="flmq">${FLM.L.map((x, i) => `<button type="button" class="card${x === g ? ' on' : ''}" data-flmis="${i}">${esc(x.lb)}</button>`).join('')}<button type="button" class="card" data-flmis="lift">Musculation</button><button type="button" class="card" data-flmis="saut">Test de saut</button></div>`});
 }
 // La vidéo ne reste dans la réserve de partage que le temps de la ranger.
 async function flmFree() { if (FLM.u) URL.revokeObjectURL(FLM.u); FLM.u = null; FLM.f = null; try { await (await caches.open('jump-share')).delete('./video-share'); } catch (e) {} }
@@ -146,6 +146,7 @@ document.addEventListener('click', async e => {
   if ((b = at('[data-flblk]'))) { e.preventDefault(); e.stopPropagation(); const [id, k, lb] = b.dataset.flblk.split('|'), l = id && (S.live?.id === id ? S.live : S.logs[id]), p = !l && planForK(k, 'track'); flmPane('run', l ? flmBlocks(l.items, id) : p ? flmBlocks(sesOf(p, verOf('track')).items) : null, lb); return; }
   if ((b = at('[data-flmis]')) && FLM.f) {
     const f = FLM.f, k = b.dataset.flmis, s = k === 'lift' ? null : FLM.L[+k]; FLM.go = true; FLM.f = null; closePane();
+    if (k === 'saut') { sjShare({file: f, free: flmFree}); return; }
     try { await TV.take(f, s ? 'run' : 'lift', s ? s.ph : null, s ? flmTie(s) : null); } finally { flmFree(); }
   }
 });

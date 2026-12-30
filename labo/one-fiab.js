@@ -23,6 +23,7 @@ function xfJump(j, A = jumps()) {
   }
   if (top && +j.h > top) return xfNo('valeur impossible, image mal repérée');
   if (m === 'rsi' && +j.rsi > 5) return xfNo('indice impossible, à revoir');
+  if (m === 'd' && j.src === 'video') return xfNo(j.est ? 'estimée sans repères' : 'mesurée sur une vidéo, à confirmer au mètre');
   if (m === 'd' || m === 'box') return m === 'd' && +j.d > 400 && t === 'broad' ? xfNo('distance impossible') : xfYes('au mètre');
   if (j.src === 'capteur') return xfNo('mesure de fraîcheur, pas un test');
   if (j.src === 'myjump' || j.how === 'app') return xfYes('My Jump');
