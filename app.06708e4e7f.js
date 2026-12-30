@@ -2969,14 +2969,15 @@ const asBars = false;
 return {P, pts, zone, html: chart(pts, {color: m.c, band: zone, bars: asBars, dec: m.dec || 0, unit: m.fmt ? '' : m.unit, fmt: m.fmt,
 colorFn: m.id === 'sleepH' ? (v => v < 8 ? 'var(--warn)' : 'var(--violet)') : m.colorFn, min0: m.min0, target: m.target, ...rawOpts(m, pts, P)})};
 }
+const ptV = (m, p) => m.trend && 'raw' in p ? p.raw : p.v;
 function detailBody(id) {
 const m = METRICS().find(x => x.id === id); if (!m) return '';
 const v = mValue(m), shown = m.fmt ? m.fmt(v) : fx(v, m.dec || 0);
 const z = m.zone, {P, pts, zone, html} = metricChart(m), day = S.gran === 'day';
 const vals = pts.map(p => p.v).filter(x => x != null);
 const f = x => x == null ? '\u2013' : m.fmt ? m.fmt(x) : fx(x, m.dec || 0);
-const tot = vals.length ? (m.weekly ? vals.reduce((a, b) => a + b, 0) : mean(vals)) : null;
-const prevPts = agg(m, S.gran, S.off + 1).pts.map(p => p.v).filter(x => x != null);
+const nights = pts.map(p => ptV(m, p)).filter(x => x != null), tot = nights.length ? (m.weekly ? nights.reduce((a, b) => a + b, 0) : mean(nights)) : null;
+const prevPts = agg(m, S.gran, S.off + 1).pts.map(p => ptV(m, p)).filter(x => x != null);
 const prev = prevPts.length ? (m.weekly ? prevPts.reduce((a, b) => a + b, 0) : mean(prevPts)) : null;
 const inZone = zone && vals.length ? Math.round(vals.filter(x => x >= zone[0] && x <= zone[1]).length / vals.length * 100) : null;
 const stat = (val, lab) => `<div><b>${val}</b><span>${lab}</span></div>`;
@@ -3254,7 +3255,7 @@ const ORDER = ['hrv', 'rhr', 'sleepH', 'recovery', 'feel', 'effort', 'sprint', '
 const ms = METRICS().filter(m => m.sec !== 'comp' && !(m.id === 'sprint' && !sumN('sprint', 90))).sort((a, b) => (ORDER.indexOf(a.id) + 1 || 99) - (ORDER.indexOf(b.id) + 1 || 99)).map(m => ({...m, src: SRC[m.id]}));
 const P = periodOf(S.gran, S.off), day = S.gran === 'day', ti = ms.findIndex(m => m.id === 'effort') + 1;
 const card = m => {
-const {pts, html} = metricChart(m), vals = pts.map(p => p.v).filter(x => x != null);
+const {pts, html} = metricChart(m), vals = pts.map(p => ptV(m, p)).filter(x => x != null);
 const v = vals.length ? (m.weekly ? vals.reduce((a, b) => a + b, 0) : mean(vals)) : null;
 const big = day || v == null ? '' : (m.fmt ? m.fmt(v) : fx(v, m.dec || 0) + ' ' + m.unit);
 return `<div class="card"><div class="chead" style="margin-bottom:6px"><span class="eyebrow" style="color:${m.c}">${m.lab.replace(' 7 j', '')}${day ? '' : m.weekly ? ' · total' : ' · moyenne'}</span><b class="num">${big}</b></div><p class="small muted" style="margin-bottom:${day ? 8 : 30}px">${esc(m.src || '')}</p>${html}<button class="more" data-metric="${m.id}">Détail ${ICON.chev}</button></div>`;
@@ -6956,7 +6957,7 @@ function tProgress() {
 const L = logs(), gran = S.tgran || 'week', view = S.tview || 'all';
 const seg = `<div class="seg" role="group" aria-label="Période">${[['day', 'Jour'], ['week', 'Semaine'], ['month', 'Mois'], ['year', 'Année']].map(([v, l]) => `<button type="button" data-tgran="${v}" aria-pressed="${gran === v}">${l}</button>`).join('')}</div>`;
 if (!L.length) return `<header class="top"><div class="sub">Intensité et volume</div><h1>Tendance</h1></header><div class="card empty"><b>Ta tendance apparaîtra ici</b>Termine ta première séance : intensité, volume et charge par muscle se calculent tout seuls.</div>`;
-const B = bucketStats(tBuckets(gran)), last = B.at(-1), prev = B.at(-2);
+const bk = tBuckets(gran), B = bucketStats(bk), last = B.at(-1), p0 = bk.at(-2), z0 = p0 && last.b > TODAY ? addDays(p0.a, daysBetween(last.a, TODAY)) : '', prev = z0 && z0 < p0.b ? bucketStats([{...p0, b: z0}])[0] : B.at(-2);
 const V = {all: ['vol', 'int', 'unités de charge', 1, 'Muscu et sprint ensemble, avec ta charge par muscle.'], gym: ['ton', 'gI', 't', 1000, 'Tonnage, et intensité = charge moyenne en % de ton max.'], track: ['m', 'sI', 'm', 1, 'Mètres de sprint, et intensité = % moyen de ta vitesse.']}[view];
 const kv = (lab, a, b, n, u) => `<div><b>${a == null ? '\u2013' : fx(a, n) + (u ? ' ' + u : '')}</b><span>${lab}${a != null && b ? ' · ' + sgn(pct(a, b)) : ''}</span></div>`;
 const bests = {};
@@ -13265,7 +13266,7 @@ src: 'Haugen 2019 (temps de passage) · Rabita 2015 et Morin 2012 (F0 des sprint
 {id: 'spr10', n: '10 m départ debout', u: 's', a: 2.05, b: 1.70, w: .4, go: 'data-thfvstart', gn: 'Test profil force-vitesse en sprint', jt: 'spr10', f: 't'},
 {id: 'spr30', n: '30 m départ debout', u: 's', a: 4.65, b: 3.80, w: .3, go: 'data-thfvstart', gn: 'Test profil force-vitesse en sprint', jt: 'spr30', f: 't'},
 {id: 'f0', n: 'F0, force horizontale', u: 'N/kg', a: 6, b: 10, w: .3, go: 'data-thfvstart', gn: 'Test profil force-vitesse en sprint'}]},
-{k: 'vmax', n: 'Vitesse max', s: 'Vmax du profil en sprint', why: 'Ta vitesse de pointe, atteinte vers 50 à 70 m. Le profil force-vitesse en sprint la mesure ; sans lui, elle est estimée depuis ton 100 m (pointe \u2248 1,18 × ta vitesse moyenne).',
+{k: 'vmax', n: 'Vitesse max', s: 'Vmax du profil en sprint', why: 'Ta vitesse de pointe, atteinte vers 50 à 70 m. Le profil force-vitesse en sprint la mesure ; sans lui, elle est estimée depuis tes records, comme tes temps visés.',
 src: 'Morin 2012 · Rabita 2015 · Haugen 2019 (Vmax des finalistes mondiaux \u2248 11,5 à 12,3 m/s)', T: [
 {id: 'vmax', n: 'Vmax', u: 'm/s', a: 8.5, b: 11.8, w: 1, go: 'data-thfvstart', gn: 'Test profil force-vitesse en sprint'}]},
 {k: 'send', n: 'Endurance de vitesse', s: 'Ton 100 m comparé à ton 60 m', why: 'Garder ta vitesse jusqu\'au bout. Le rapport entre ton 100 m et ton 60 m montre ce que tu perds sur les 40 derniers mètres : 1,53 chez un sprinteur international, 1,66 chez un débutant. Il se met à jour avec tes courses.',
@@ -13275,6 +13276,7 @@ src: 'Calcul sur les barèmes FFA et les meilleures performances (rapport 100 m 
 const hxSc = (x, a, b) => Math.round(Math.max(0, Math.min(100, (x - a) / (b - a) * 100)));
 const hxNum = s => parseFloat(String(s || '').replace(/''|"|\u2033|\u2019/g, '.').replace(',', '.')) || null;
 const hxBack = D => addDays(D, -HX_WIN);
+const hxVm = (sp, t100) => hxNum(sp.pb60) && typeof sprModel === 'function' ? sprModel().vmax : 101.5 / (t100 - 1.35);
 const hxIn = (o, D) => o.date <= D && o.date >= hxBack(D);
 const hxJ = (type, D) => { const A = jumps(); return A.filter(j => j.type === type && !(+j.add > 0) && hxIn(j, D) && xfJump(j, A).ok).sort((a, b) => jVal(b) - jVal(a))[0] || null; };
 function hxRm(id, D) {
@@ -13305,7 +13307,7 @@ if (id === 'pmax') { const t = hxT('fv', D, xfFv)[0], r = t ? fvProfile(t) : nul
 if (id === 'f0') { const t = hxT('hfv', D, xfHfv)[0]; return t ? {x: +t.F0, date: t.date, txt: `${F(+t.F0, 1)} N/kg`} : null; }
 if (id === 'vmax') { const h = hxT('hfv', D, xfHfv)[0], y = hxT('fly', D, xfFly).sort((a, b) => b.v - a.v)[0], sp = S.profile?.sprinter || {}, t100 = hxNum(sp.pb100);
 const m = [h && {x: +h.vmax, date: h.date, txt: `${F(+h.vmax, 2)} m/s · 30 m filmé`}, y && {x: +y.v, date: y.date, txt: `${F(+y.v, 2)} m/s · ${F(+y.d)} m lancés`}].filter(Boolean).sort((a, b) => b.x - a.x)[0] || null;
-const e = t100 && (!sp.pb100Date || sp.pb100Date <= D) ? {x: 1.18 * 100 / t100, date: sp.pb100Date || '', txt: `\u2248 ${F(118 / t100, 2)} m/s, estimée par ton 100 m`, est: true} : null;
+const e = t100 && (!sp.pb100Date || sp.pb100Date <= D) ? {x: hxVm(sp, t100), date: sp.pb100Date || '', txt: `\u2248 ${F(hxVm(sp, t100), 2)} m/s, estimée par tes records`, est: true} : null;
 return m && (!e || m.x >= e.x * .95) ? m : e || m; }
 if (id === 'ratio') { const sp = S.profile?.sprinter || {}, a = hxNum(sp.pb60), b = hxNum(sp.pb100); return a && b && (!sp.pb100Date || sp.pb100Date <= D) ? {x: b / a, date: sp.pb100Date || '', txt: `${F(b, 2)} ÷ ${F(a, 2)} = ${F(b / a, 3)}`} : null; }
 const t = HX_Q.flatMap(q => q.T).find(x => x.id === id), j = t?.jt ? hxJ(t.jt, D) : null; if (!j) return null;
@@ -19843,7 +19845,7 @@ function xProf(id) {
 const C = {pmax: ['Puissance max', 'W/kg', 1, 'fv', t => fvProfile(t)?.Pmax, xfFv], f0: ['Force au départ', 'N/kg', 1, 'hfv', t => +t.F0, xfHfv], vmax: ['Vitesse max', 'm/s', 2, 'hfv', t => +t.vmax, xfHfv]}[id];
 openPane({title: C[0], render: () => {
 const H = tests().filter(t => t.type === C[3] || (id === 'vmax' && t.type === 'fly')).map(t => t.type === 'fly' ? {t, d: t.date, v: +t.v, f: xfFly(t), s: `${fx(+t.d)} m lancés`} : {t, d: t.date, v: C[4](t), f: C[5](t), s: C[3] === 'fv' ? 'sauts chargés' : '30 m filmé'}).filter(x => x.v > 0).sort((a, b) => b.d.localeCompare(a.d)), l = H[0], q = hxVals().flatMap(x => x.T).find(t => t.id === id), est = id === 'vmax' && q?.r?.est;
-return `<div class="card xlast">${l ? `<b class="xbigv">${fx(l.v, C[2])} ${C[1]}</b><p>${esc(cap(xAgo(l.d)))} ${xfTag(l.f)}</p>${l.f.ok ? '' : `<p class="xwhy">${esc(cap(l.f.why))}.</p>`}` : '<b class="xbigv no">Pas encore testé</b>'}${est ? `<p>Dans ta note : ${fx(q.r.x, 2)} m/s, calculé avec ton 100 m.</p>` : ''}${xCurve([...H].reverse().slice(-12).map(x => ({d: x.d, v: x.v, ok: x.f.ok})), v => fx(v, C[2])) || '<p class="xleg">La courbe apparaît à partir de 2 résultats.</p>'}</div>
+return `<div class="card xlast">${l ? `<b class="xbigv">${fx(l.v, C[2])} ${C[1]}</b><p>${esc(cap(xAgo(l.d)))} ${xfTag(l.f)}</p>${l.f.ok ? '' : `<p class="xwhy">${esc(cap(l.f.why))}.</p>`}` : '<b class="xbigv no">Pas encore testé</b>'}${est ? `<p>Dans ta note : ${fx(q.r.x, 2)} m/s, calculé avec tes records.</p>` : ''}${xCurve([...H].reverse().slice(-12).map(x => ({d: x.d, v: x.v, ok: x.f.ok})), v => fx(v, C[2])) || '<p class="xleg">La courbe apparaît à partir de 2 résultats.</p>'}</div>
       ${id === 'pmax' ? xActs([['data-tfvstart', 'vid', 'Faire le test', 'filmer ou noter les sauts']]) : xActs([id === 'vmax' && ['data-xo="cel"', 'cell', 'Cellule', 'passage lancé'], ['data-thfvstart', 'vid', 'Filmer', 'un 30 m entier']])}
       ${xInfo(id)}
       ${H.length ? `<div class="sec-label">Historique</div><div class="list">${H.slice(0, 20).map(x => `<div class="row xhist"><span class="l"><b>${fx(x.v, C[2])} ${C[1]}</b><span class="xsub">${esc(cap(fmtShort(x.d)))} · ${esc(x.s)}</span></span>${xfTag(x.f)}${oX(x.t)}</div>`).join('')}</div>` : ''}`; }});
@@ -21624,7 +21626,7 @@ for (const l of logs()) { if (l.kind !== 'track' || l.date > end || l.date < fro
 for (const it of l.items || []) { if (it.res || /hill|sled|bandres/.test(it.ex)) continue; const st = it.start === 'fly' || it.ex === 'fly' ? 'fly' : it.start === 'blocks' || it.ex === 'blocks' ? 'blocks' : 'stand';
 for (const r of it.reps || []) { const t = +r.t, d = +r.dist; if (!(t > 0) || !(d >= 10) || d > 70) continue; const k = [d, st, st === 'fly' ? +it.run || 0 : 0].join('|'), o = T[k] ||= {d, st, run: +it.run || 0, n: 0, L: []}, q = l.date >= a ? 'now' : 'old'; o.L.push({k: l.date, t}); if (q === 'now') o.n++; if (!o[q] || t < o[q].t) o[q] = {t, k: l.date}; } } }
 for (const o of Object.values(T)) { if (!o.now) continue; B.run = {d: o.d, n: bsRunN(o.d, o.st), run: o.run, L: o.L}; const g = o.old ? o.old.t - o.now.t : 0, n = bsRunN(o.d, o.st), why = `${o.n > 1 ? o.n + ' × ' : ''}${n}${o.run ? `, ${o.run} m d'élan` : ''} : ${fx(o.now.t, 2)} s${o.old ? `. Avant : ${fx(o.old.t, 2)} s, ${bsDay(o.old.k)}` : ''}.`;
-if (g >= .02) out.push({...B, w: 5 + 10 * Math.min(.2, g), up: true, v: '\u2212' + fx(g, 2), u: 's', t: `sur ${n}, ${bsDay(o.now.k)}`, ti: 'Plus rapide', why});
+if (g >= .05 - 1e-9) out.push({...B, w: 5 + 10 * Math.min(.2, g), up: true, v: '\u2212' + fx(g, 2), u: 's', t: `sur ${n}, ${bsDay(o.now.k)}`, ti: 'Plus rapide', why});
 else if (o.st === 'fly') out.push({...B, w: 3 + o.d / 100, v: fx(o.d / o.now.t * 3.6, 1), u: 'km/h', t: `sur ${n}, ${bsDay(o.now.k)}`, ti: o.old && g > -.04 ? 'Vitesse gardée' : '', why});
 else out.push({...B, w: 2.8 + o.d / 100, v: fx(o.now.t, 2), u: 's', t: `sur ${n}, ${bsDay(o.now.k)}`, ti: o.old && g > -.04 ? 'Vitesse gardée' : '', why}); }
 const V = bsTry(() => bsFilm(a, end), null); if (V) out.push(V);

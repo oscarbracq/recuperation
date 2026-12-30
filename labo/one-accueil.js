@@ -82,7 +82,8 @@ function bsVite(end) {
     for (const it of l.items || []) { if (it.res || /hill|sled|bandres/.test(it.ex)) continue; const st = it.start === 'fly' || it.ex === 'fly' ? 'fly' : it.start === 'blocks' || it.ex === 'blocks' ? 'blocks' : 'stand';
       for (const r of it.reps || []) { const t = +r.t, d = +r.dist; if (!(t > 0) || !(d >= 10) || d > 70) continue; const k = [d, st, st === 'fly' ? +it.run || 0 : 0].join('|'), o = T[k] ||= {d, st, run: +it.run || 0, n: 0, L: []}, q = l.date >= a ? 'now' : 'old'; o.L.push({k: l.date, t}); if (q === 'now') o.n++; if (!o[q] || t < o[q].t) o[q] = {t, k: l.date}; } } }
   for (const o of Object.values(T)) { if (!o.now) continue; B.run = {d: o.d, n: bsRunN(o.d, o.st), run: o.run, L: o.L}; const g = o.old ? o.old.t - o.now.t : 0, n = bsRunN(o.d, o.st), why = `${o.n > 1 ? o.n + ' × ' : ''}${n}${o.run ? `, ${o.run} m d'élan` : ''} : ${fx(o.now.t, 2)} s${o.old ? `. Avant : ${fx(o.old.t, 2)} s, ${bsDay(o.old.k)}` : ''}.`;
-    if (g >= .02) out.push({...B, w: 5 + 10 * Math.min(.2, g), up: true, v: '−' + fx(g, 2), u: 's', t: `sur ${n}, ${bsDay(o.now.k)}`, ti: 'Plus rapide', why});
+    // v256 : 0,05 s au moins, le plus petit vrai progrès (one-tests.js, XINF). À 0,02 s, c'était le hasard du chrono.
+    if (g >= .05 - 1e-9) out.push({...B, w: 5 + 10 * Math.min(.2, g), up: true, v: '−' + fx(g, 2), u: 's', t: `sur ${n}, ${bsDay(o.now.k)}`, ti: 'Plus rapide', why});
     else if (o.st === 'fly') out.push({...B, w: 3 + o.d / 100, v: fx(o.d / o.now.t * 3.6, 1), u: 'km/h', t: `sur ${n}, ${bsDay(o.now.k)}`, ti: o.old && g > -.04 ? 'Vitesse gardée' : '', why});
     else out.push({...B, w: 2.8 + o.d / 100, v: fx(o.now.t, 2), u: 's', t: `sur ${n}, ${bsDay(o.now.k)}`, ti: o.old && g > -.04 ? 'Vitesse gardée' : '', why}); }
   const V = bsTry(() => bsFilm(a, end), null); if (V) out.push(V);
