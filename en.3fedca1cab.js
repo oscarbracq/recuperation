@@ -13271,4 +13271,11 @@ const I18N_EN = {
 "Extérieur, sans matériel": "Outside, no equipment",
 "Où faire la Flash": "Where to do the Flash",
 "une série en moins": "one set fewer",
+"Une séance faite, tout sur une page": "A finished session, all on one page",
+"Tes séries, ton c\u0153ur et tes filières, sans autre bouton.": "Your sets, your heart and your energy systems, with no other button.",
+"Soulevées": "Lifted",
+"Note": "Note",
+"Effort": "Strain",
+"Tu ne sais plus ? Laisse vide : l'appli l'estime pendant l'analyse.": "Can't remember? Leave it empty: the app estimates it during the analysis.",
+"2 plots, distance estimée pendant l'analyse": "2 cones, distance estimated during the analysis",
 };

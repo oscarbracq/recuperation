@@ -18819,7 +18819,7 @@ async function osSaveApp(patch) {
 // au retour dans l'appli (et 4 s après l'ouverture), on regarde la version en ligne. Plus récente : on recharge, une seule fois
 // par version, et jamais quand une page est ouverte, qu'une séance est en cours, qu'on filme ou qu'on écrit. Jamais sous le doigt
 // non plus : l'écran déjà touché depuis l'ouverture ou depuis le retour, ce sera pour la fois d'après.
-const OS_VER = '259'; let OS_CHK = 0;
+const OS_VER = '260'; let OS_CHK = 0;
 async function osFresh() {
   if (window.TNR_LEGER) return TNR_LEGER.fresh();   // l'appli en ligne a sa propre règle (labo/leger/leger.js) ; la suite sert aux pages d'essai
   if (document.hidden || !/^\d+$/.test(OS_VER) || Date.now() - OS_CHK < 6e4) return; OS_CHK = Date.now();
@@ -22155,6 +22155,7 @@ function spdFit(ts, ss, deg = 2) {
     w = res.map(r => Math.abs(r) <= 1.5 * sc ? 1 : 1.5 * sc / Math.abs(r)); }
   return {s: t => co[0] + co[1] * (t - tm) + co[2] * (t - tm) ** 2, v: t => co[1] + 2 * co[2] * (t - tm)};
 }
+const calGap = (a, b, W, ppm) => { const d = Math.abs(b[0] - a[0]) * W / ppm; return d >= .5 && d <= 100 ? +d.toFixed(1) : null; };
 function spdCalc(v, P, A) {
   const L = anaSmooth(P.F, P.step / (+v.slow || 1)), n = L.length, slow = +v.slow || 1, dtr = P.step / slow, W = P.W, H = P.H;
   const T = P.F.map(f => f.t / slow), hipX = i => (L[i][23][0] + L[i][24][0]) / 2;
@@ -22163,7 +22164,8 @@ function spdCalc(v, P, A) {
   const tGo = A?.go?.m ?? A?.go?.h, I = [...Array(n).keys()].filter(i => inside(i) && !(tGo > T[i]) && !(P.mv > T[i])); if (I.length < 6) return {err: 'Pas assez d\'images avec tout le corps dans le cadre.'};
   const dir = Math.sign(hipX(I.at(-1)) - hipX(I[0])) || 1;
   const legPx = I.map(i => Math.max(anDist(L[i][23], L[i][27]), anDist(L[i][24], L[i][28])));
-  const cal = v.cal && v.cal.d > 0 && Math.abs(v.cal.b[0] - v.cal.a[0]) * W > 20 ? v.cal : null;
+  // v260 : distance oubliée (v.cal.est). L'écart entre les plots se lit avec ta taille ; il ne sert donc jamais d'échelle, sinon la vitesse aurait l'air mesurée alors qu'elle ne l'est pas.
+  const cal = v.cal && !v.cal.est && v.cal.d > 0 && Math.abs(v.cal.b[0] - v.cal.a[0]) * W > 20 ? v.cal : null;
   const ppm = cal ? Math.abs(v.cal.b[0] - v.cal.a[0]) * W / cal.d : spdPct(legPx, .9) / (.49 * anH());
   if (!(ppm > 0)) return {err: 'Échelle introuvable.'};
   // Le zéro : le premier plot rencontré (avec les plots), sinon la première image où tout le corps est visible.
@@ -22205,7 +22207,7 @@ function spdCalc(v, P, A) {
   const fq = dts.length ? 1 / anMean(dts) : A?.key?.fq;
   // Moins de 80 cm par pas à cette fréquence : le corps n'avance pas dans l'image (tapis, téléphone qui suit) ou vient vers le téléphone. Ni vitesse ni longueur.
   const still = !cal && v.phase !== RUN_SLED && !A?.sled && St.length >= 3 && fq >= 2.2 && Number.isFinite(avg) && avg / fq < .8; if (still) { splits.length = 0; lens.length = 0; V.length = 0; St.forEach(x => { x.len = x.v = undefined; }); }
-  return {v: 1, still: still || undefined, ar: +(W / H).toFixed(3), cal: cal ? {d: cal.d} : null, ppm: +ppm.toFixed(2), dir, prec: Math.round(dtr * 1000), fps: Math.round(1 / dtr),
+  return {v: 1, still: still || undefined, ar: +(W / H).toFixed(3), cal: cal ? {d: cal.d} : null, est: v.cal?.est ? calGap(v.cal.a, v.cal.b, W, ppm) : undefined, ppm: +ppm.toFixed(2), dir, prec: Math.round(dtr * 1000), fps: Math.round(1 / dtr),
     top: !still && top && top.v > 0 ? {v: +Math.max(top.v, avg).toFixed(2), at: +top.s.toFixed(1), t: +top.t.toFixed(3)} : null, avg: !still && Number.isFinite(avg) && avg > 0 ? {v: +avg.toFixed(2), over: +(foot2 ? foot2.d : avg * span).toFixed(1), t: +(foot2 ? foot2.t : span).toFixed(2)} : null,
     span: [+T[a].toFixed(3), +T[b].toFixed(3)], tz: +((cal ? cross(0) : null) ?? T[a]).toFixed(3), curve: V.map(x => [+x.t.toFixed(3), +x.s.toFixed(2), +x.v.toFixed(2)]), splits,
     rate: fq ? +fq.toFixed(2) : null, ct: cts.length ? {m: +anMean(cts).toFixed(3), sd: +(spdSd(cts) || 0).toFixed(3)} : null,
@@ -23053,7 +23055,7 @@ function setupView(v) {
     ${lift ? `<p class="lbl" style="margin-top:0">Exercice</p><div class="chips">${LIFTS.map(([k, n]) => `<button type="button" class="chip" data-act="vEx" data-arg="${k}" aria-pressed="${v.ex === k}">${n}</button>`).join('')}</div>
       <p class="lbl">Charge</p><div class="hstack"><input class="field" style="max-width:120px" inputmode="decimal" data-vkg value="${esc(v.kg ?? '')}" placeholder="kg" aria-label="Charge en kg"><span class="muted">kg sur la barre</span></div>` : `<p class="lbl" style="margin-top:0">Phase</p><div class="chips">${PHASES.concat(v.phase === 'sled' ? [['sled', 'Traîneau, retenu']] : []).map(([k, n]) => `<button type="button" class="chip" data-act="vPh" data-arg="${k}" aria-pressed="${(v.phase || 'auto') === k}">${n}</button>`).join('')}</div>`}
     <p class="lbl">Images par seconde</p>${VX.cap ? `<div class="chips">${CAPS.filter(c => c >= (+v.fps || 30) * .8).map(c => `<button type="button" class="chip" data-act="vCap" data-arg="${c}" aria-pressed="${cap === c}">${c} i/s</button>`).join('')}</div>` : `<div class="hstack"><span class="grow">${auto || v.capU || v.slowA ? cap + ' i/s' + (v.slow > 1 ? ', ralenti × ' + v.slow : '') : 'Trouvées pendant l\'analyse'}</span><button type="button" class="btn ghost sm" data-act="vCapO">Changer</button></div>`}
-    ${lift ? '' : `<p class="lbl">Plots</p><div class="hstack">${v.cal ? `<span class="grow">2 plots à ${fx(v.cal.d, 1)} m</span><button type="button" class="btn ghost sm" data-act="vCal"${VP.el ? '' : ' disabled'}>Changer</button><button type="button" class="btn ghost sm" data-act="vCalX">Enlever</button>` : `<span class="grow muted">Sans plots : échelle par ta taille (± 5 %)</span><button type="button" class="btn ghost sm" data-act="vCal"${VP.el ? '' : ' disabled'}>Poser</button>`}</div>${calRow()}${pickRow(v)}`}`)}${lift ? '' : filmCard()}
+    ${lift ? '' : `<p class="lbl">Plots</p><div class="hstack">${v.cal ? `<span class="grow">${v.cal.est ? (calEstD(v) ? `2 plots à environ ${fx(calEstD(v), 1)} m (estimé)` : '2 plots, distance estimée pendant l\'analyse') : `2 plots à ${fx(v.cal.d, 1)} m`}</span><button type="button" class="btn ghost sm" data-act="vCal"${VP.el ? '' : ' disabled'}>Changer</button><button type="button" class="btn ghost sm" data-act="vCalX">Enlever</button>` : `<span class="grow muted">Sans plots : échelle par ta taille (± 5 %)</span><button type="button" class="btn ghost sm" data-act="vCal"${VP.el ? '' : ' disabled'}>Poser</button>`}</div>${calRow()}${pickRow(v)}`}`)}${lift ? '' : filmCard()}
     ${VP.mark ? `<div class="card acc"><p class="t" style="margin:0">Doigt au centre du disque, glisse jusqu'à son bord.</p><div class="btns"><button type="button" class="btn ghost" data-act="vMarkX">Annuler</button></div></div>`
       : `<div class="btns"><button type="button" class="btn" data-act="${lift && v.ex !== 'jump' ? 'vMark' : 'vRun'}" ${VP.el ? '' : 'disabled'}>${ic('play')}${lift && v.ex !== 'jump' ? 'Poser le disque et analyser' : 'Analyser la course'}</button></div>
         ${lift && v.ex !== 'jump' ? '<p class="small muted center" style="margin:8px 0 0">Mets d\'abord la vidéo sur une image où le disque est net.</p>' : ''}`}`;
@@ -23062,7 +23064,7 @@ function calRow() {
   if (!VP.cal) return '';
   const n = VP.cal.pts.length;
   return `<div class="card flat" style="margin:10px 0 0"><p class="t" style="margin:0">${n === 0 ? 'Touche le 1er plot sur la vidéo.' : n === 1 ? 'Touche le 2e plot.' : 'Distance entre les plots :'}</p>
-    ${n === 2 ? `<div class="hstack" style="margin-top:8px"><input class="field" style="max-width:110px" inputmode="decimal" data-vcald value="${esc(VP.cal.d ?? 10)}" aria-label="Distance en mètres"><span class="muted grow">m</span><button type="button" class="btn sm" data-act="vCalOk">Valider</button></div>` : ''}
+    ${n === 2 ? `<div class="hstack" style="margin-top:8px"><input class="field" style="max-width:110px" inputmode="decimal" data-vcald value="${VP.cal.d ? esc(String(VP.cal.d).replace('.', ',')) : ''}" placeholder="?" aria-label="Distance en mètres"><span class="muted grow">m</span><button type="button" class="btn sm" data-act="vCalOk">Valider</button></div><p class="small muted" style="margin:8px 0 0">${VP.cal.g ? `Estimé d'après ta taille : environ ${fx(VP.cal.g, 1)} m. Corrige si tu connais la vraie distance.` : 'Tu ne sais plus ? Laisse vide : l\'appli l\'estime pendant l\'analyse.'}</p>` : ''}
     <div class="btns"><button type="button" class="btn ghost sm" data-act="vCalCancel">Annuler</button></div></div>`;
 }
 const vUp = patch => { VP.cur = {...VP.cur, ...patch}; if (typeof VE !== 'undefined') VE.IO.cur = VP.cur; };
@@ -23070,22 +23072,26 @@ ACT.vEx = el => { vUp({ex: el.dataset.arg}); hap('tick'); vidRe(); };
 ACT.vPh = el => { vUp({phase: el.dataset.arg}); hap('tick'); vidRe(); };
 ACT.vCapO = () => { VX.cap = true; vidRe(); };
 ACT.vCap = el => { const c = +el.dataset.arg, f = +VP.cur.fps || 30; vUp({capU: 1, slow: f >= c * .8 ? 1 : Math.max(1, Math.round(c / f))}); hap('tick'); vidRe(); };
-const onInput = e => { if (e.target.matches?.('[data-tvnote]')) { noteSave(e.target.value); return; } if (e.target.matches?.('[data-tvpaste]')) { coachPaste(e.target); return; } if (e.target.matches?.('[data-vkg]')) vUp({kg: e.target.value.replace(',', '.')}); if (e.target.matches?.('[data-vcald]') && VP.cal) VP.cal.d = +e.target.value.replace(',', '.') || null; };
+const onInput = e => { if (e.target.matches?.('[data-tvnote]')) { noteSave(e.target.value); return; } if (e.target.matches?.('[data-tvpaste]')) { coachPaste(e.target); return; } if (e.target.matches?.('[data-vkg]')) vUp({kg: e.target.value.replace(',', '.')}); if (e.target.matches?.('[data-vcald]') && VP.cal) { VP.cal.d = +e.target.value.replace(',', '.') || null; VP.cal.own = !!VP.cal.d; } };
 // Les plots : 2 touchers sur la vidéo, puis la distance (le plus juste pour la vitesse et les temps de passage).
-ACT.vCal = () => { if (!VP.el) return; VP.el.pause(); VX.pick = false; pickOff(); VP.cal = {pts: [], d: VP.cur.cal?.d || VP.cur.pl || 10}; vidRe(); calOn(); };
+ACT.vCal = () => { if (!VP.el) return; VP.el.pause(); VX.pick = false; pickOff(); const k = VP.cur.cal; VP.cal = {pts: [], d: (k && !k.est ? k.d : VP.cur.pl) || null}; VP.cal.own = !!VP.cal.d; vidRe(); calOn(); };
 ACT.vCalCancel = () => { VP.cal = null; calOff(); vidRe(); vidDraw(); };
 ACT.vCalX = async () => { const c = VP.cur.cal; vUp({cal: null}); vidRe(); vidDraw(); if (VP.st === 'done') await recompute(); toast('Plots enlevés', {undo: async () => { vUp({cal: c}); vidRe(); vidDraw(); if (VP.st === 'done') await recompute(); }}); };
 ACT.vCalOk = async () => {
-  const c = VP.cal; if (!c || c.pts.length < 2 || !(c.d > 0 && c.d <= 100)) { toast('Une distance entre 1 et 100 m'); return; }
-  vUp({cal: {a: c.pts[0], b: c.pts[1], d: c.d}}); VP.cal = null; calOff(); hap('ok'); vidRe(); vidDraw();
+  const c = VP.cal; if (!c || c.pts.length < 2 || c.own && !(c.d > 0 && c.d <= 100)) { toast('Une distance entre 1 et 100 m'); return; }
+  vUp({cal: {a: c.pts[0], b: c.pts[1], ...(c.own ? {d: c.d} : {d: null, est: 1})}}); VP.cal = null; calOff(); hap('ok'); vidRe(); vidDraw();
   if (VP.st === 'done') await recompute();
 };
 function calOn() {
   const box = VP.box; if (!box || box.querySelector('.vtap')) return;
   const ov = document.createElement('div'); ov.className = 'vtap'; ov.dataset.nodrag = ''; box.appendChild(ov);
   ov.addEventListener('pointerdown', e => { e.preventDefault(); const el = VP.el, b = box.getBoundingClientRect(), r = vRect(el), x = (e.clientX - b.left - r.ox) / r.w, y = (e.clientY - b.top - r.oy) / r.h;
-    if (!VP.cal || x < 0 || x > 1 || y < 0 || y > 1) return; VP.cal.pts.push([+x.toFixed(4), +y.toFixed(4)]); hap('tick'); if (VP.cal.pts.length >= 2) calOff(); vidRe(); vidDraw(); });
+    if (!VP.cal || x < 0 || x > 1 || y < 0 || y > 1) return; VP.cal.pts.push([+x.toFixed(4), +y.toFixed(4)]); hap('tick'); if (VP.cal.pts.length >= 2) { calOff(); calGuess(); } vidRe(); vidDraw(); });
 }
+// v260 : la distance entre les plots, d'après l'échelle de ta taille. Seulement si la vidéo est analysée, et si son échelle ne vient pas déjà d'une distance écrite à la main.
+const calPx = (a, b) => { const C = VP.cur?.an?.chrono, W = VP.el?.videoWidth; if (!W || !(C?.ppm > 0) || C.cal) return null; const d = Math.abs(b[0] - a[0]) * W / C.ppm; return d >= .5 && d <= 100 ? +d.toFixed(1) : null; };
+const calEstD = v => v?.cal?.est ? calPx(v.cal.a, v.cal.b) : null;
+function calGuess() { const c = VP.cal; c.g = calPx(...c.pts); if (c.g && !c.own) c.d = c.g; }
 function calOff() { VP.box?.querySelector('.vtap')?.remove(); }
 
 /* ---------- poser le disque (muscu) : doigt au centre, glisser jusqu'au bord ---------- */
@@ -23328,7 +23334,7 @@ function runHero(v) {
         <p class="huge" style="margin:2px 0 0">${fx((top || avg).v, 2)}<span class="mid muted"> m/s</span></p><p class="small muted" style="margin:2px 0 0">${fx((top || avg).v * 3.6, 1)} km/h${top ? (cal && top.at >= 0 ? ' · à ' + fx(top.at, 1) + ' m du 1er plot' : '') : avg ? ' · ' + fx(avg.over, 1) + ' m en ' + fx(avg.t, 2) + ' s' : ''}</p></div>
         ${last && cal ? `<div class="right"><p class="small muted" style="margin:0">${fx(last.d, 0)} m</p><p class="big" style="margin:0">${fx(last.t, 2)} s</p></div>` : ''}</div>
       <div class="st3" style="margin-top:12px">${C.rate ? stat(fx(C.rate, 2), 'pas/s', 'fréquence') : K.fq ? stat(fx(K.fq, 2), 'pas/s', 'fréquence') : ''}${C.ct ? stat(Math.round(C.ct.m * 1000), 'ms', 'contact ± ' + ctP) : ''}${C.len ? stat(fx(C.len.m, 2), 'm', 'pas moyen') : ''}</div>${forceTx(v, ctSure)}
-      <p class="tiny dim" style="margin:8px 0 0">vitesse et pas ${rel(spSure)}${cal ? ' (plots)' : biais ? ' (filmé de biais : la vitesse paraît plus faible qu\'elle n\'est)' : ' (échelle : ta taille, ± 5 %)'} · contact ${rel(ctSure)}${ctSure ? '' : ' (filmé à ' + Math.round(1000 / (+v.an?.prec || 33)) + ' i/s : ± ' + prec + ' ms)'}</p>`);
+      <p class="tiny dim" style="margin:8px 0 0">vitesse et pas ${rel(spSure)}${cal ? ' (plots)' : biais ? ' (filmé de biais : la vitesse paraît plus faible qu\'elle n\'est)' : ' (échelle : ta taille, ± 5 %)'}${C.est ? ` · plots à environ ${fx(C.est, 1)} m` : ''} · contact ${rel(ctSure)}${ctSure ? '' : ' (filmé à ' + Math.round(1000 / (+v.an?.prec || 33)) + ' i/s : ± ' + prec + ' ms)'}</p>`);
   }
   return card('', `<div class="st3">${stat(K.spd ? fx(K.spd, 2) : '–', 'm/s', 'vitesse')}${stat(K.fq ? fx(K.fq, 2) : '–', 'pas/s', 'fréquence')}${stat(K.ct ? Math.round(K.ct * 1000) : '–', 'ms', 'contact')}</div>
     <p class="tiny dim" style="margin:8px 0 0">contact ${rel(ctSure)}${C?.err ? ' · ' + esc(C.err) : ''}</p>`);
@@ -42938,6 +42944,8 @@ const I18N_EN = {
   "Soulevées": "Lifted",
   "Note": "Note",
   "Effort": "Strain",
+  "Tu ne sais plus ? Laisse vide : l'appli l'estime pendant l'analyse.": "Can't remember? Leave it empty: the app estimates it during the analysis.",
+  "2 plots, distance estimée pendant l'analyse": "2 cones, distance estimated during the analysis",
 };
 
 /* ================= TNR · English version =================

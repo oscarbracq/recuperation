@@ -13281,4 +13281,6 @@ const I18N_EN = {
   "Soulevées": "Lifted",
   "Note": "Note",
   "Effort": "Strain",
+  "Tu ne sais plus ? Laisse vide : l'appli l'estime pendant l'analyse.": "Can't remember? Leave it empty: the app estimates it during the analysis.",
+  "2 plots, distance estimée pendant l'analyse": "2 cones, distance estimated during the analysis",
 };
