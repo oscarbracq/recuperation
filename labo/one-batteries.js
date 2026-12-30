@@ -149,27 +149,31 @@ function en3When(d) {
   return h < 7 ? j + ' au réveil' : h >= 23 ? j + ' soir' : `${j} vers ${h} h`;
 }
 /* ================= Ce qu'il voit =================
-   Dans Training, sous l'effort sur 21 : l'influx nerveux en grand, puis les 3 filières. Pour chacun, une batterie (ce qu'il a) avec un trait blanc
-   (ce que la journée demande encore), et les deux chiffres en dessous, dans la même unité : « Dispo » et « Besoin ». En rouge : ce qui manque. */
+   Dans Training, sous l'effort sur 21 : une ligne fine pour l'influx nerveux et chaque filière (30 décembre : « des grosses batteries, ça prend
+   la place, c'est pas beau »). La même jauge que dans Nutrition : la barre = ce qu'il a, le trait blanc = ce que la journée demande encore,
+   en rouge ce qui manque. Les deux chiffres sont sur la page qui s'ouvre. */
 function btCol(q, v) { const [a, b] = q === 'n' ? [85, 60] : q === 'l' ? [70, 45] : [65, 35]; return v >= a ? 'var(--good)' : v >= b ? 'var(--warn)' : 'var(--bad)'; }
 function btN(v) { return v > 100.5 ? '100+' : fx(Math.round(v)); }
 function btNeed(x, col) { const t = Math.min(100, x.d + x.p); return `<i class="bqn" style="--mc:${col}" aria-hidden="true">${x.p > .5 ? `<u class="p" style="width:${t.toFixed(1)}%"></u>` : ''}<u style="width:${Math.min(100, x.d).toFixed(1)}%"></u></i>`; }
 // L'alactique se remplit en 3 à 6 minutes entre deux sprints : elle ne manque jamais, donc pas de rouge.
-function btBat(q, v, need) { return bat(v, btCol(q, v), q === 'a' ? Math.min(need, v ?? 100) : need); }
+function btBat(q, v, need) {
+  const x = v == null ? 0 : clamp(Math.round(v), 0, 100), n = need >= .5 ? Math.min(100, need) : 0, m = q === 'a' && v != null ? Math.min(n, x) : n;
+  return `<i class="bqb" style="--bc:${btCol(q, v ?? 0)}" aria-hidden="true"><u style="width:${x}%"></u>${v != null && m > x + 2 ? `<s style="left:${x}%;width:${(m - x).toFixed(1)}%"></s>` : ''}${m ? `<em style="left:${clamp(m, 1, 99).toFixed(1)}%"></em>` : ''}</i>`;
+}
 // Les mots : [ce qu'il a, le besoin en court, en long, sa valeur, le trait]. Une fois la séance faite, le besoin devient ce qu'il a donné.
 function btWord(k, x) {
   if (k < TODAY) return ['Au réveil', 'Donné', 'Donné ce jour-là', x.d, x.d]; if (k > TODAY) return ['Au réveil', 'Besoin', 'Besoin du jour', x.p, x.p];
-  return x.d < .5 ? ['Dispo', 'Besoin', 'Besoin du jour', x.p, x.p] : x.p < .5 ? ['Dispo', 'Donné', 'Donné aujourd\'hui', x.d, 0] : ['Dispo', 'Encore', 'Encore besoin de', x.p, x.p];
+  return x.d < .5 ? ['Dispo', 'Besoin', 'Besoin du jour', x.p, x.p] : x.p < .5 ? ['Dispo', 'Donné', 'Donné aujourd\'hui', x.d, 0] : ['Dispo', 'Encore', 'Encore besoin', x.p, x.p];
 }
-function btTwo(q, k, x, v, big) {
-  const [a, b, c, n, t] = btWord(k, x), low = q !== 'a' && v != null && t > v + 2;
-  return `${v == null ? '' : `<span class="r"><small>${a}</small><b class="num">${Math.round(v)}<small> %</small></b></span>`}<span class="r${low ? ' low' : ''}"><small>${t >= .5 ? '<em></em>' : ''}${big ? c : b}</small><b class="num">${btN(n)}<small> %</small></b></span>`;
+// Les deux chiffres, en grand : sur la page.
+function btTwo(q, k, x, v) {
+  const [a, , c, n, t] = btWord(k, x), low = q !== 'a' && v != null && t > v + 2;
+  return `${v == null ? '' : `<span class="r"><small>${a}</small><b class="num">${Math.round(v)}<small>%</small></b></span>`}<span class="r${low ? ' low' : ''}"><small>${t >= .5 ? '<em></em>' : ''}${c}</small><b class="num">${btN(n)}<small>%</small></b></span>`;
 }
 function btFour(k) {
-  const D = btDay(k); if (!D.seen) return '';
-  const one = ([q, n], i) => { const x = D.need[q], v = D.have?.[i], W = btWord(k, x), B = btBat(q, v, W[4]), T = btTwo(q, k, x, v, !i);
-    return `<button type="button" class="bq1${i ? '' : ' big'}" data-bq="${q}|${k}" aria-label="${n}.${v == null ? '' : ` ${W[0]} : ${Math.round(v)} %.`} ${W[2]} : ${btN(W[3])} %."><span class="t">${n}${i ? '' : jrChev(1)}</span>${i ? B + T : `<span class="bqw">${B}<span>${T}</span></span>`}</button>`; };
-  return `<div class="bq4">${one(BTN[0], 0)}<div class="bq3">${BTN.slice(1).map((x, i) => one(x, i + 1)).join('')}</div></div>`;
+  const D = btDay(k); if (!D.seen) return ''; const W = BTN.map(([q]) => btWord(k, D.need[q])), m = W.find(w => w[4] >= .5), h = D.have;
+  const one = ([q, n], i) => { const v = h?.[i], w = W[i]; return `<button type="button" class="bq1" data-bq="${q}|${k}" aria-label="${n}.${v == null ? '' : ` ${w[0]} : ${Math.round(v)} %.`} ${w[2]} : ${btN(w[3])} %."><span>${n}</span>${btBat(q, v, w[4])}<b class="num">${v == null ? btN(w[3]) : Math.round(v)}<small>%</small></b></button>`; };
+  return `<div class="bq4"><div class="bqhd"><span>${h ? W[0][0] : W[0][2]}</span>${m ? `<span><em></em>${m[2]}</span>` : ''}</div>${BTN.map(one).join('')}</div>`;
 }
 function en3Strip(k) { try { return btFour(k); } catch (e) { console.error(e); return ''; } }
 /* ---------- La page d'une batterie ---------- */
@@ -249,7 +253,7 @@ function btBody(q, k) {
   const Z = []; for (const z of D.L) { const g = z.trip && Z.find(y => y.trip && y.did === z.did); if (g) g.v += z.c[q]; else Z.push({n: z.n, trip: z.trip, did: z.did, v: z.c[q]}); }
   // Son test de 3 sauts : la hauteur moyenne dit le mieux si les jambes sont fatiguées (Claudino 2017, 151 articles). Il vérifie la batterie, il ne la change pas.
   const fr = q === 'n' && k === TODAY && typeof fraWord === 'function' ? tests().find(t => t.type === 'frais' && t.date === TODAY) : null, chk = q !== 'n' || k !== TODAY || typeof fraWord !== 'function' ? '' : fr ? row('Tes 3 sauts du jour', esc(fraWord(fr))) : `<button type="button" class="row bqj" data-xo="frais"><span class="l">Vérifier avec 3 sauts</span>${jrChev(1)}</button>`;
-  return `<div class="card bqh"><div class="bqw bq1 big">${btBat(q, v, btWord(k, x)[4])}<span>${btTwo(q, k, x, v, true)}</span></div>${k === TODAY ? '' : `<small class="bqd">${esc(jrTitle(k))}</small>`}<p>${I.d}</p>
+  return `<div class="card bqh"><div class="bqw"><div>${btTwo(q, k, x, v)}</div>${btBat(q, v, btWord(k, x)[4])}</div>${k === TODAY ? '' : `<small class="bqd">${esc(jrTitle(k))}</small>`}<p>${I.d}</p>
       ${k === TODAY && v != null ? row(q === 'n' ? 'Prêt pour un sprint à fond' : q === 'a' ? 'Entre deux sprints' : 'Pleine', q === 'a' ? '3 à 6 min' : v >= goal ? 'maintenant' : F ? esc(en3When(new Date(F[0]))) : 'dans plus de 4 jours') : ''}${chk}</div>
     ${t < .5 ? '' : `<div class="card"><div class="chead"><span class="eyebrow">${past ? 'Donné ce jour-là' : 'Besoin du jour'}</span><b class="num bqv">${btN(t)}<small> %</small></b></div>${btNeed(x, col)}
       <div class="bqrows">${Z.filter(z => z.v >= .5).map(z => row(esc(z.n) + (z.did ? '' : '<small>prévu</small>'), btN(z.v))).join('')}${btRaw(q, D.L).map(([a, b]) => row(a, b, 'g')).join('')}${left != null ? row('Ce qu\'il te restera', Math.round(left) + ' %', 'g') : ''}</div></div>`}

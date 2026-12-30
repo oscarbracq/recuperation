@@ -396,9 +396,3 @@ document.addEventListener('change', e => {
   if (d.rccfg) { const v = +String(t.value).replace(',', '.'); if (!isNaN(v)) rcSetCfg({[d.rccfg]: v}); return; }
   if (d.rcfile !== undefined) rcVidLoad(t.files?.[0]);
 });
-/* Une batterie, en vraie forme de batterie (29 décembre : « qu'elle soit proportionnelle quand on imagine une batterie »).
-   v = le niveau ; need = le trait blanc, ce que la journée demande encore ; en rouge, ce qui manque ; txt = le chiffre, posé dessus. */
-function bat(v, col, need, txt) {
-  const x = v == null ? 0 : clamp(Math.round(v), 0, 100), n = need >= .5 ? Math.min(100, need) : 0;
-  return `<i class="bat" style="--bc:${col}"${txt ? '' : ' aria-hidden="true"'}><span><u style="width:${x ? Math.max(5, x) : 0}%"></u>${n > x + 2 ? `<s style="left:${x}%;width:${(n - x).toFixed(1)}%"></s>` : ''}${n ? `<em style="left:${n.toFixed(1)}%"></em>` : ''}</span>${txt || ''}</i>`;
-}

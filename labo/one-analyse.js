@@ -373,18 +373,24 @@ function anaSection(v) {
     <p class="small muted" data-tip="1" style="margin:6px 4px 0">« Demander » copie la demande avec tes mesures ; « Image » enregistre 8 images clés avec le bonhomme. Envoie-les à Claude avec la vidéo, puis colle sa réponse ici.</p>
     <textarea class="mini-in" rows="3" data-anapaste placeholder="Colle ici la réponse de Claude (avec le bloc json)" style="width:100%;margin-top:8px"></textarea>`;
 }
+const capSnapV = c => [24, 25, 30, 50, 60, 120, 240, 480, 960].find(k => Math.abs(c / k - 1) < .06) || Math.round(c);
 function anaPrompt(v) {
   const A = v.an, k = vKind(v), ex = LIFT_EX.find(x => x[0] === v.ex)?.[1];
   const c = typeof capGet === 'function' ? capGet() : null, ax = c ? capAxes(c).map((a, i) => `${i + 1}. ${a.n} (id « ${a.id} », importance ${a.imp}, rapidité ${a.rap})`).join('\n') : '';
-  return `Utilise le skill « ${k === 'run' ? 'coach-sprint' : 'prepa-physique'} ». Analyse ${k === 'run' ? 'ma course' : 'mon ' + (ex || 'mouvement')} sur la vidéo jointe (« ${v.title || 'vidéo'} », ${v.d}${+v.slow > 1 ? `, ralenti ×${v.slow}` : ''}, fichier à ${v.fps || 30} images/s${k === 'lift' ? `, filmé ${v.view === 'front' ? 'de face' : 'de côté'}` : ''}).
-Extrais les images (scripts/extraire_images.py du skill coach-sprint), regarde-les, mesure, compare aux repères, trouve les causes.
+  // v256 : Claude ne reçoit jamais la vidéo brute (il n'en verrait que quelques images, et se tromperait sur les temps). L'appli mesure sur chaque image, à la cadence réelle ;
+  // lui reçoit ces mesures et une planche d'images clés, et il explique.
+  const C = A?.chrono, reel = capSnapV((+v.fps || 30) * (+v.slow || 1)), pr = Math.round(+A?.prec || +C?.prec || 1000 / reel);
+  return `Utilise le skill « ${k === 'run' ? 'coach-sprint' : 'prepa-physique'} ». Analyse ${k === 'run' ? 'ma course' : 'mon ' + (ex || 'mouvement')} (« ${v.title || 'vidéo'} », ${v.d}${k === 'lift' ? `, filmé ${v.view === 'front' ? 'de face' : 'de côté'}` : ''}).
+Je joins une planche de 8 images clés. Je ne joins pas la vidéo.
+Temps : tous sont en secondes réelles. L'appli les a mesurés image par image, à ${reel} images par seconde filmées (à ${pr} ms près)${+v.slow > 1 ? `, ralenti ×${v.slow} déjà corrigé` : ''}. Ne les recalcule pas et ne les divise pas. Si un chiffre te paraît faux, dis-le, ne l'invente pas.
+${C?.top?.v || C?.avg?.v ? `Vitesse : ${C.top?.v ? `${fx(C.top.v, 2)} m/s au plus haut` : ''}${C.top?.v && C.avg?.v ? ', ' : ''}${C.avg?.v ? `${fx(C.avg.v, 2)} m/s en moyenne` : ''} (${C.cal ? 'mesurée avec 2 plots' : 'échelle : ma taille, à 5 % près'}).\n` : ''}Regarde les images, compare les mesures aux repères, trouve les causes.
 ${A?.rows?.length ? `\nCe que l'appli a mesuré seule (MediaPipe, en 2D) :\n${A.rows.map(r => `- ${r.n} : ${r.txt} (repère : ${r.ref})`).join('\n')}\n${A.steps?.length ? 'Appuis : ' + A.steps.map(s => `#${s.n} ${s.s} ${s.ct != null ? Math.round(s.ct * 1000) + ' ms' : 'coupé'}, pied ${Math.round(s.td * 100)} % de jambe, tronc ${s.trunk}°`).join(' ; ') + '\n' : ''}${A.reps?.length ? 'Répétitions : ' + A.reps.map(r => `#${r.n} descente ${r.desc} s, montée ${r.asc} s, genou ${r.knee}°`).join(' ; ') + '\n' : ''}` : ''}${v.note ? `\nCe que je vois : ${v.note}\n` : ''}${k === 'run' && ax ? `\nMes axes de travail (Ton cap) :\n${ax}\n` : ''}
 Réponds en français simple, en 2 listes chiffrées (points forts · points faibles, rien de « moyen »), classées par ce qui se répète et ce qui coûte ou rapporte le plus de temps sur 100 m, avec la cause de chaque point à corriger, puis UNE seule intention courte à appliquer dès le prochain essai, deux exercices${k === 'run' ? ', le complément en salle' : ', ce que tu changes dans mon programme, le lien avec le sprint'}.
 Termine par un seul bloc \`\`\`json : {"tnr":"analyse","kind":"${k}",${k === 'lift' ? `"ex":"${v.ex || 'squat'}",` : ''}"forts":[{"t":"…","k":"…"}],"faibles":[{"t":"…","k":"…",${k === 'run' ? '"axe":"…",' : ''}"prio":1,"cue":"…","drill":"…"}],"cue":"…","resume":"…"}`;
 }
 // 8 images clés (poses ou bas des répétitions) avec le bonhomme, sur une planche à enregistrer.
 async function anaSheet(v) {
-  const P = ANA.cache[v.id] || await vdbGet('p:' + v.id), blob = await vdbGet(v.id); if (!blob) { toast('La vidéo n\'est pas sur cet appareil'); return; }
+  const P = ANA.cache[v.id] || await vdbGet('p:' + v.id), blob = await vdbGet(v.id) || (v.src ? await vdbGet(v.src) : null); if (!blob) { toast('La vidéo n\'est pas sur cet appareil'); return; }
   const slow = +v.slow || 1, T = (v.an?.steps?.map(s => s.t * slow) || v.an?.reps?.map(r => r.t * slow) || []).slice(0, 8);
   if (T.length < 8) { const D = P?.F?.length ? P.F.at(-1).t : 3, a = P?.F?.[0]?.t || 0; for (let i = T.length; i < 8; i++) T.push(a + (D - a) * (i + .5) / 8); T.sort((x, y) => x - y); }
   const el = document.createElement('video'); el.muted = true; el.playsInline = true; const url = URL.createObjectURL(blob); el.src = url;
