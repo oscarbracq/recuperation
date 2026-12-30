@@ -4622,7 +4622,7 @@ function vToday() {
           <button class="ringbtn main" data-metric="recovery">${ring(rec?.score, 100, ZCOL[z], 'lg')}<b class="num">${rec ? rec.score + '<small>%</small>' : '–'}</b><span>Récupération${lag(kG)}</span></button>
           <button class="ringbtn" ${feel == null && !past ? 'data-qopen="matin"' : 'data-metric="feel"'}>${ring(feel, 100, SC_C, 'sm')}<b class="num">${feel != null ? feel + '<small>%</small>' : '–'}</b><span>Ressenti${feel == null ? '' : lag(kF)}</span></button>
         </div>
-        ${F ? `<button type="button" class="fdj" data-recsc="${kF}" aria-label="Forme du jour : ${F.score} %">${bat(F.score, ZCOL[zF], 0, `<b class="num">${F.score}<small>%</small></b>`)}<span>Forme du jour</span></button>` : ''}
+        ${F ? `<button type="button" class="fdj" data-recsc="${kF}" style="--c:${ZCOL[zF]}"><span class="t"><span>Forme du jour</span><b class="num">${F.score}<small>%</small></b></span><span class="bar"><i style="width:${F.score}%"></i></span></button>` : ''}
         <div class="state"><p class="small muted" style="width:100%;text-align:center">${F && F.rec == null ? 'Sans ta montre pour l\'instant' : F && F.feel == null && !past ? 'Sans ton ressenti pour l\'instant' : ZONE_SUB[zF]}</p></div>
       </article>
       ${past ? '' : coachRecovery(rec, tgt, kG)}${!past && typeof xMatin === 'function' ? xMatin() : ''}

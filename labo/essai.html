@@ -2958,7 +2958,7 @@ html.one :is(#f-view,.gv-f-view,#t-view,.gv-t-view,#v-today,.gv-v-today)>header.
 @media (prefers-reduced-motion:reduce){.jrc.in :is(i,i svg){animation:none}}
 .gkc{display:grid;grid-template-columns:48px 1fr 48px;align-items:center;margin-top:16px;text-align:center}.gkc button{display:grid;place-items:center;width:48px;height:48px;padding:0;border:0;border-radius:50%;background:var(--card2);color:var(--fg);cursor:pointer}.gkc button:disabled{opacity:.3}.gkc svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}.gkc b{display:block;font:700 2rem/1.1 var(--display);letter-spacing:-.03em;font-variant-numeric:tabular-nums}.gkc span{font-size:.875rem;color:var(--fg2)}
 .gkr{display:grid;gap:8px;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}.gkr span{display:flex;justify-content:space-between;color:var(--fg2)}.gkr b{color:var(--fg);font-variant-numeric:tabular-nums}
-.fdj{display:flex;flex-direction:column;align-items:center;gap:10px;width:100%;margin-top:16px;padding:20px 0 0;border:0;border-top:1px solid var(--line);background:none;color:var(--fg);font:inherit;cursor:pointer;transition:transform .12s ease-out}.fdj:active{transform:scale(.98)}.fdj .bat{--bp:4px;width:184px;margin-right:7px;border-width:3px}.fdj>span{font-size:1.0625rem;font-weight:650}
+.fdj{display:block;width:100%;margin-top:14px;padding:12px 0 4px;border:0;border-top:1px solid var(--line);background:none;color:var(--fg);font:inherit;text-align:left;cursor:pointer}.fdj .t{display:flex;align-items:baseline;justify-content:space-between;font-weight:600}.fdj b{font:700 1.75rem/1.1 var(--display);letter-spacing:-.03em;color:var(--c);font-variant-numeric:tabular-nums}.fdj b small{font-size:.55em;margin-left:1px}.fdj .bar{display:block;height:8px;margin-top:8px;border-radius:4px;background:var(--card2);overflow:hidden}.fdj .bar i{display:block;height:100%;border-radius:4px;background:var(--c);transition:width .9s cubic-bezier(.32,.72,0,1)}
 .efh{gap:8px}.efh .target{width:100%;margin-top:6px}.efh .rings{width:100%;max-width:440px;margin:0 auto}.efh .efr{font-size:1rem!important;letter-spacing:0!important}.efh .main .efr{font-size:1.5rem!important}.efh .ringbtn>span small{min-height:1.35em}.pcside{display:flex;flex-direction:column;gap:12px}.pc .pcside{align-self:start}.pcside>*{margin:0!important}
 .qfeel{display:flex;align-items:center;gap:16px;width:100%;margin-top:16px;padding:14px 16px;border:0;border-radius:20px;background:var(--card);color:var(--fg);font:inherit;text-align:left;cursor:pointer}.qfeel .w{position:relative;flex:none;width:96px;height:96px}.qfeel .w svg{width:100%;height:100%;display:block}.qfeel .w b{position:absolute;inset:0;display:grid;place-content:center;grid-auto-flow:column;align-items:baseline;font:700 1.5rem/1 var(--display);letter-spacing:-.03em;font-variant-numeric:tabular-nums}.qfeel .w small{font-size:.55em;margin-left:1px}.qfeel .l{font:700 1.25rem/1.2 var(--display)}
 .rptop .nd{margin-top:6px!important;font-size:.875rem!important}.rpk .t em.g{width:3px;margin-left:-1.5px;background:var(--fg)}
@@ -3217,18 +3217,13 @@ html.one .wkb .wk-t{margin:5px 0 0;font:700 1.1875rem/1.2 var(--display);letter-
 .f3b{display:flex;gap:3px;height:12px;margin-top:12px}.f3b i{min-width:3px;border-radius:3px}.f3b i:first-child{border-radius:6px 3px 3px 6px}.f3b i:last-child{border-radius:3px 6px 6px 3px}
 .f3l{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 14px;margin-top:12px;font-size:.875rem;color:var(--fg2)}.f3l span{display:grid;grid-template-columns:auto auto;column-gap:7px;align-items:center;justify-content:start}.f3l i{width:8px;height:8px;border-radius:50%}.f3l b{grid-column:2;color:var(--fg);font-size:1.0625rem;font-weight:700}
 .f3s{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
-/* v249 · Les batteries (labo/one-react.js, labo/one-batteries.js) : une vraie forme de batterie ; le trait blanc = le besoin */
+/* Influx nerveux et filières (labo/one-batteries.js) : une ligne fine chacun ; le trait blanc = le besoin */
 @keyframes f3w{from{width:0}}
-.bat{--bl:color-mix(in srgb,var(--fg) 34%,transparent);--bp:3px;position:relative;display:block;width:calc(100% - 7px);aspect-ratio:1.75;border:2.5px solid var(--bl);border-radius:15%/26%;box-sizing:border-box}
-.bat::after{content:"";position:absolute;left:calc(100% + 5px);top:33%;width:4px;height:34%;border-radius:0 4px 4px 0;background:var(--bl)}
-.bat>span{position:absolute;inset:var(--bp);border-radius:11%/20%;overflow:hidden}.bat u{position:absolute;inset:0 auto 0 0;border-radius:3px;background:color-mix(in srgb,var(--bc) 82%,var(--card));animation:f3w .9s cubic-bezier(.32,.72,0,1)}
-.bat s{position:absolute;top:0;bottom:0;background:repeating-linear-gradient(-45deg,var(--bad) 0 4px,transparent 4px 8px)}.bat em{position:absolute;top:0;bottom:0;width:3px;margin-left:-3px;background:var(--fg);box-shadow:0 0 0 1.5px var(--card)}
-html[data-theme=light] .bat u{background:color-mix(in srgb,var(--bc) 62%,var(--card))}@media (prefers-color-scheme:light){html:not([data-theme=dark]) .bat u{background:color-mix(in srgb,var(--bc) 62%,var(--card))}}
-.bat>b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:700 2.75rem/1 var(--display);letter-spacing:-.035em;text-shadow:0 0 7px var(--card),0 0 2px var(--card)}.bat>b small{margin-left:2px;font-size:.5em;font-weight:600}
-.bq4{display:grid;gap:18px;width:100%;max-width:440px;margin:8px auto 0}.bq3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
-.bq1{display:flex;flex-direction:column;min-width:0;padding:0;border:0;background:none;color:var(--fg);font:inherit;text-align:left}button.bq1{cursor:pointer;transition:transform .12s ease-out}button.bq1:active{transform:scale(.98)}.bq1 .t{margin-bottom:7px;font-size:.875rem;font-weight:650}.bq1.big .t{display:flex;align-items:center;justify-content:space-between;margin-bottom:9px;font-size:1rem;font-weight:700}.bq1 .t svg{width:18px;height:18px;fill:none;stroke:var(--fg3);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
-.bqw{display:grid!important;grid-template-columns:128px minmax(0,1fr);gap:20px;align-items:center}.bqw>span{display:grid;gap:6px}.bq1:not(.big) .bat{margin-bottom:8px}
-.bq1 .r{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;column-gap:4px}.bq1 .r>small{display:inline-flex;align-items:center;color:var(--fg2);font-size:.8125rem;font-weight:500}.bq1.big .r>small{font-size:.9375rem}.bq1 .r em{display:inline-block;width:3px;height:.85em;margin-right:6px;border-radius:1px;background:var(--fg)}.bq1 .r b{margin-left:auto;font:700 .9375rem/1.45 var(--display);letter-spacing:-.02em}.bq1.big .r b{font-size:1.5rem;line-height:1.2}.bq1 .r b small{font:600 .75em/1 var(--font);letter-spacing:0;color:var(--fg2)}.bq1 .low b,.bq1 .low b small{color:var(--bad)}
+.bqb{position:relative;display:block;height:10px;border-radius:5px;background:var(--card2)}.bqb u{position:absolute;inset:0 auto 0 0;border-radius:5px;background:var(--bc);animation:f3w .9s cubic-bezier(.32,.72,0,1)}
+.bqb s{position:absolute;top:0;bottom:0;background:color-mix(in srgb,#FF3B30 42%,transparent)}.bqb em{position:absolute;top:-3px;bottom:-3px;width:3px;margin-left:-1.5px;border-radius:1.5px;background:var(--fg);box-shadow:0 0 0 1.5px var(--card)}
+.bq4{width:100%;max-width:440px;margin:14px auto 0;padding-top:12px;border-top:1px solid var(--line)}.bqhd{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:2px;font-size:.8125rem;color:var(--fg2)}.bqhd em,.bqw em{display:inline-block;width:3px;height:.85em;margin-right:7px;border-radius:1.5px;background:var(--fg);vertical-align:-.08em}
+.bq1{display:grid;grid-template-columns:104px minmax(0,1fr) 54px;align-items:center;gap:10px;width:100%;min-height:38px;padding:0;border:0;background:none;color:var(--fg);font:inherit;font-size:.9375rem;font-weight:500;text-align:left;cursor:pointer;transition:transform .12s ease-out}.bq1:active{transform:scale(.98)}.bq1 b{text-align:right;font:700 1.0625rem/1 var(--display);letter-spacing:-.02em}.bq1 b small,.bqw b small{margin-left:1px;font:600 .72em/1 var(--font);letter-spacing:0;color:var(--fg2)}
+.bqw .bqb{height:14px;border-radius:7px}.bqw .bqb u{border-radius:7px}.bqw>div{display:flex;justify-content:space-between;gap:16px;margin-bottom:14px}.bqw .r{display:grid;gap:3px}.bqw .r+.r{text-align:right}.bqw .r>small{font-size:.9375rem;font-weight:500;color:var(--fg2)}.bqw .r b{font:700 2rem/1.1 var(--display);letter-spacing:-.03em}.bqw .low b,.bqw .low b small{color:var(--bad)}
 .bqn{position:relative;display:block;height:7px;margin:3px 8px 5px 4px;border-radius:4px;background:var(--card2);overflow:hidden}.bqn u{position:absolute;inset:0 auto 0 0;border-radius:4px;background:var(--mc);animation:f3w .9s cubic-bezier(.32,.72,0,1)}.bqn .p{opacity:.38}
 .bqp{margin-top:12px}.bqd{display:block;margin-top:10px;color:var(--fg2);font-size:.8125rem}.bqh p{margin:12px 0 8px;font-size:.9375rem;line-height:1.4;color:var(--fg2)}
 .bqp .row{display:flex;justify-content:space-between;align-items:center;gap:14px;min-height:42px;padding:6px 0;border-top:1px solid var(--line);font-size:.9375rem;line-height:1.3}.bqp .row .l{min-width:0}.bqp .row .l small{display:block;color:var(--fg2);font-size:.78rem}.bqp .row b{font-weight:600;text-align:right;text-wrap:balance}.bqp .row.g .l,.bqp .row.g b{color:var(--fg2)}.bqp .row.up b{color:var(--good)}.bqp .row.dn b{color:var(--bad)}.bqp .row.tot b,.bqp .row.tot .l{font-weight:700}.bqp .bqj{width:100%;border-width:1px 0 0;border-style:solid;background:none;color:var(--fg);font-family:inherit;text-align:left;cursor:pointer}.bqj svg{flex:none;width:18px;height:18px;fill:none;stroke:var(--fg3);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}.bqrows{margin-top:8px}.bqrows .row:first-child{border-top:0}.bqp .dot{display:inline-block;width:9px;height:9px;margin-right:9px;border-radius:50%}.bqv{font:700 1.375rem/1.1 var(--display)}.bqv small{font:600 .8125rem/1 var(--font);color:var(--fg2)}
@@ -3243,7 +3238,7 @@ html[data-theme=light] .bat u{background:color-mix(in srgb,var(--bc) 62%,var(--c
 html[data-theme=light] .mnew .l,html[data-theme=light] .mnew:not(.mup,.mdn) b.num{color:#0062CC}@media (prefers-color-scheme:light){html:not([data-theme=dark]) .mnew .l,html:not([data-theme=dark]) .mnew:not(.mup,.mdn) b.num{color:#0062CC}}
 .rpw{margin:8px 16px 0;font-size:.8125rem;line-height:1.35;color:var(--fg2)}
 .bqk{display:flex;align-items:center;gap:7px;margin:8px 0 0;font-size:.8125rem;color:var(--fg2)}.bqk i{width:12px;height:12px;border-radius:3px;background:var(--card2)}.bqg{margin-top:16px}.bqg>b{font-size:.875rem;font-weight:600}.bqg>div{display:flex;gap:7px;margin-top:4px}.bqg .c{flex:1 1 0;min-width:0;padding:0;border:0;background:none;color:var(--fg);font:inherit;text-align:center}.bqg em{display:block;height:17px;font-style:normal;font-size:.75rem;font-weight:600}.bqg .c>span{position:relative;display:block;height:54px;border-bottom:1px solid var(--line)}.bqg u,.bqg .c i{position:absolute;left:0;right:0;bottom:0;border-radius:4px 4px 0 0}.bqg u{background:var(--card2)}.bqg .c i{left:22%;right:22%}.bqg .c small{display:block;margin-top:4px;color:var(--fg2);font-size:.6875rem;line-height:1.25}
-@media (prefers-reduced-motion:reduce){.bqn u,.bat u{animation:none}}
+@media (prefers-reduced-motion:reduce){.bqn u,.bqb u{animation:none}}
 .dhead:has(>.big.num){padding-bottom:14px}
 /* Menus du jour (veille, jour de course) dans « Mes 4 semaines » : le nom entier tient dans la case */
 html.one .mboard .bcell .mchip:is([data-mref="crsV"],[data-mref="crsJ"]){padding:4px 3px;justify-content:center;text-align:center}html.one .mboard .bcell .mchip:is([data-mref="crsV"],[data-mref="crsJ"]) span{white-space:normal;line-height:1.02;font-size:.625rem;text-overflow:clip}html.one .mboard .bcell .mchip:is([data-mref="crsV"],[data-mref="crsJ"]) .bx{display:none}
@@ -6456,7 +6451,7 @@ function vToday() {
           <button class="ringbtn main" data-metric="recovery">${ring(rec?.score, 100, ZCOL[z], 'lg')}<b class="num">${rec ? rec.score + '<small>%</small>' : '–'}</b><span>Récupération${lag(kG)}</span></button>
           <button class="ringbtn" ${feel == null && !past ? 'data-qopen="matin"' : 'data-metric="feel"'}>${ring(feel, 100, SC_C, 'sm')}<b class="num">${feel != null ? feel + '<small>%</small>' : '–'}</b><span>Ressenti${feel == null ? '' : lag(kF)}</span></button>
         </div>
-        ${F ? `<button type="button" class="fdj" data-recsc="${kF}" aria-label="Forme du jour : ${F.score} %">${bat(F.score, ZCOL[zF], 0, `<b class="num">${F.score}<small>%</small></b>`)}<span>Forme du jour</span></button>` : ''}
+        ${F ? `<button type="button" class="fdj" data-recsc="${kF}" style="--c:${ZCOL[zF]}"><span class="t"><span>Forme du jour</span><b class="num">${F.score}<small>%</small></b></span><span class="bar"><i style="width:${F.score}%"></i></span></button>` : ''}
         <div class="state"><p class="small muted" style="width:100%;text-align:center">${F && F.rec == null ? 'Sans ta montre pour l\'instant' : F && F.feel == null && !past ? 'Sans ton ressenti pour l\'instant' : ZONE_SUB[zF]}</p></div>
       </article>
       ${past ? '' : coachRecovery(rec, tgt, kG)}${!past && typeof xMatin === 'function' ? xMatin() : ''}
@@ -16331,12 +16326,6 @@ document.addEventListener('change', e => {
   if (d.rccfg) { const v = +String(t.value).replace(',', '.'); if (!isNaN(v)) rcSetCfg({[d.rccfg]: v}); return; }
   if (d.rcfile !== undefined) rcVidLoad(t.files?.[0]);
 });
-/* Une batterie, en vraie forme de batterie (29 décembre : « qu'elle soit proportionnelle quand on imagine une batterie »).
-   v = le niveau ; need = le trait blanc, ce que la journée demande encore ; en rouge, ce qui manque ; txt = le chiffre, posé dessus. */
-function bat(v, col, need, txt) {
-  const x = v == null ? 0 : clamp(Math.round(v), 0, 100), n = need >= .5 ? Math.min(100, need) : 0;
-  return `<i class="bat" style="--bc:${col}"${txt ? '' : ' aria-hidden="true"'}><span><u style="width:${x ? Math.max(5, x) : 0}%"></u>${n > x + 2 ? `<s style="left:${x}%;width:${(n - x).toFixed(1)}%"></s>` : ''}${n ? `<em style="left:${n.toFixed(1)}%"></em>` : ''}</span>${txt || ''}</i>`;
-}
 
 /* ================= Test de réaction · le bonhomme et le ralenti =================
    · Le bonhomme : MediaPipe Pose (Google, gratuit), qui tourne sur le téléphone. 33 points du corps (tête, épaules, coudes,
@@ -18799,7 +18788,7 @@ async function osSaveApp(patch) {
 // au retour dans l'appli (et 4 s après l'ouverture), on regarde la version en ligne. Plus récente : on recharge, une seule fois
 // par version, et jamais quand une page est ouverte, qu'une séance est en cours, qu'on filme ou qu'on écrit. Jamais sous le doigt
 // non plus : l'écran déjà touché depuis l'ouverture ou depuis le retour, ce sera pour la fois d'après.
-const OS_VER = '254'; let OS_CHK = 0;
+const OS_VER = '255'; let OS_CHK = 0;
 async function osFresh() {
   if (window.TNR_LEGER) return TNR_LEGER.fresh();   // l'appli en ligne a sa propre règle (labo/leger/leger.js) ; la suite sert aux pages d'essai
   if (document.hidden || !/^\d+$/.test(OS_VER) || Date.now() - OS_CHK < 6e4) return; OS_CHK = Date.now();
@@ -26385,7 +26374,7 @@ const XNEWS = [
   ['Mon rituel', '1 min 30 pour faire redescendre le stress.', 'data-qh="rit"'],
   ['Ta liste de courses d\'avant-course', 'Tout pour la veille et le jour J.', 'data-xo="prp"'],
   ['Ton échauffement : 45 min', 'En séance comme en compétition.', ''],
-  ['Batteries plus simples', 'Ce que tu as, et ce que ta journée demande, sur la même batterie.', 'data-bq="n|auj"'],
+  ['Tes 4 réserves en lignes fines', 'La barre : ce que tu as. Le trait blanc : ce que ta journée demande.', 'data-bq="n|auj"'],
   ['Ce qui change dans ton menu', 'Grammes et aliments en couleur, face au menu d\'avant.', ''],
   ['Une autre douleur, à toute heure', 'Ou celle du matin qui a monté.', 'data-qh="douleur"'],
   ['Ton objectif', 'Il se rentre dans « Préparer ma course ».', 'data-xo="prp"'],
@@ -26420,7 +26409,7 @@ const XNEWS = [
   ['Bouger une séance', 'Dans la semaine : un autre jour, une autre heure.', ''],
   ['Assiette en plus du menu', 'Ton repas préparé reste compté. Tu peux choisir l\'inverse.', ''],
   ['Point du dimanche', 'Ta semaine part chez Claude, sa réponse réadapte tes séances.', 'data-point'],
-  ['Forme du jour', 'En batterie dans Recovery : ta montre et ton ressenti, à parts égales.', ''],
+  ['Forme du jour', 'Dans Recovery : ta montre et ton ressenti, à parts égales.', ''],
   ['Questionnaire à glisser', 'Matin et soir séparés, une question par page.', 'data-qopen="matin"'],
   ['3 ronds dans Training', 'Effort d\'hier, d\'aujourd\'hui et de demain.', ''],
   ['3 ronds dans Nutrition', 'La grande marque, c\'est ton optimal. Touche pour le détail.', ''],
@@ -27738,27 +27727,31 @@ function en3When(d) {
   return h < 7 ? j + ' au réveil' : h >= 23 ? j + ' soir' : `${j} vers ${h} h`;
 }
 /* ================= Ce qu'il voit =================
-   Dans Training, sous l'effort sur 21 : l'influx nerveux en grand, puis les 3 filières. Pour chacun, une batterie (ce qu'il a) avec un trait blanc
-   (ce que la journée demande encore), et les deux chiffres en dessous, dans la même unité : « Dispo » et « Besoin ». En rouge : ce qui manque. */
+   Dans Training, sous l'effort sur 21 : une ligne fine pour l'influx nerveux et chaque filière (30 décembre : « des grosses batteries, ça prend
+   la place, c'est pas beau »). La même jauge que dans Nutrition : la barre = ce qu'il a, le trait blanc = ce que la journée demande encore,
+   en rouge ce qui manque. Les deux chiffres sont sur la page qui s'ouvre. */
 function btCol(q, v) { const [a, b] = q === 'n' ? [85, 60] : q === 'l' ? [70, 45] : [65, 35]; return v >= a ? 'var(--good)' : v >= b ? 'var(--warn)' : 'var(--bad)'; }
 function btN(v) { return v > 100.5 ? '100+' : fx(Math.round(v)); }
 function btNeed(x, col) { const t = Math.min(100, x.d + x.p); return `<i class="bqn" style="--mc:${col}" aria-hidden="true">${x.p > .5 ? `<u class="p" style="width:${t.toFixed(1)}%"></u>` : ''}<u style="width:${Math.min(100, x.d).toFixed(1)}%"></u></i>`; }
 // L'alactique se remplit en 3 à 6 minutes entre deux sprints : elle ne manque jamais, donc pas de rouge.
-function btBat(q, v, need) { return bat(v, btCol(q, v), q === 'a' ? Math.min(need, v ?? 100) : need); }
+function btBat(q, v, need) {
+  const x = v == null ? 0 : clamp(Math.round(v), 0, 100), n = need >= .5 ? Math.min(100, need) : 0, m = q === 'a' && v != null ? Math.min(n, x) : n;
+  return `<i class="bqb" style="--bc:${btCol(q, v ?? 0)}" aria-hidden="true"><u style="width:${x}%"></u>${v != null && m > x + 2 ? `<s style="left:${x}%;width:${(m - x).toFixed(1)}%"></s>` : ''}${m ? `<em style="left:${clamp(m, 1, 99).toFixed(1)}%"></em>` : ''}</i>`;
+}
 // Les mots : [ce qu'il a, le besoin en court, en long, sa valeur, le trait]. Une fois la séance faite, le besoin devient ce qu'il a donné.
 function btWord(k, x) {
   if (k < TODAY) return ['Au réveil', 'Donné', 'Donné ce jour-là', x.d, x.d]; if (k > TODAY) return ['Au réveil', 'Besoin', 'Besoin du jour', x.p, x.p];
-  return x.d < .5 ? ['Dispo', 'Besoin', 'Besoin du jour', x.p, x.p] : x.p < .5 ? ['Dispo', 'Donné', 'Donné aujourd\'hui', x.d, 0] : ['Dispo', 'Encore', 'Encore besoin de', x.p, x.p];
+  return x.d < .5 ? ['Dispo', 'Besoin', 'Besoin du jour', x.p, x.p] : x.p < .5 ? ['Dispo', 'Donné', 'Donné aujourd\'hui', x.d, 0] : ['Dispo', 'Encore', 'Encore besoin', x.p, x.p];
 }
-function btTwo(q, k, x, v, big) {
-  const [a, b, c, n, t] = btWord(k, x), low = q !== 'a' && v != null && t > v + 2;
-  return `${v == null ? '' : `<span class="r"><small>${a}</small><b class="num">${Math.round(v)}<small> %</small></b></span>`}<span class="r${low ? ' low' : ''}"><small>${t >= .5 ? '<em></em>' : ''}${big ? c : b}</small><b class="num">${btN(n)}<small> %</small></b></span>`;
+// Les deux chiffres, en grand : sur la page.
+function btTwo(q, k, x, v) {
+  const [a, , c, n, t] = btWord(k, x), low = q !== 'a' && v != null && t > v + 2;
+  return `${v == null ? '' : `<span class="r"><small>${a}</small><b class="num">${Math.round(v)}<small>%</small></b></span>`}<span class="r${low ? ' low' : ''}"><small>${t >= .5 ? '<em></em>' : ''}${c}</small><b class="num">${btN(n)}<small>%</small></b></span>`;
 }
 function btFour(k) {
-  const D = btDay(k); if (!D.seen) return '';
-  const one = ([q, n], i) => { const x = D.need[q], v = D.have?.[i], W = btWord(k, x), B = btBat(q, v, W[4]), T = btTwo(q, k, x, v, !i);
-    return `<button type="button" class="bq1${i ? '' : ' big'}" data-bq="${q}|${k}" aria-label="${n}.${v == null ? '' : ` ${W[0]} : ${Math.round(v)} %.`} ${W[2]} : ${btN(W[3])} %."><span class="t">${n}${i ? '' : jrChev(1)}</span>${i ? B + T : `<span class="bqw">${B}<span>${T}</span></span>`}</button>`; };
-  return `<div class="bq4">${one(BTN[0], 0)}<div class="bq3">${BTN.slice(1).map((x, i) => one(x, i + 1)).join('')}</div></div>`;
+  const D = btDay(k); if (!D.seen) return ''; const W = BTN.map(([q]) => btWord(k, D.need[q])), m = W.find(w => w[4] >= .5), h = D.have;
+  const one = ([q, n], i) => { const v = h?.[i], w = W[i]; return `<button type="button" class="bq1" data-bq="${q}|${k}" aria-label="${n}.${v == null ? '' : ` ${w[0]} : ${Math.round(v)} %.`} ${w[2]} : ${btN(w[3])} %."><span>${n}</span>${btBat(q, v, w[4])}<b class="num">${v == null ? btN(w[3]) : Math.round(v)}<small>%</small></b></button>`; };
+  return `<div class="bq4"><div class="bqhd"><span>${h ? W[0][0] : W[0][2]}</span>${m ? `<span><em></em>${m[2]}</span>` : ''}</div>${BTN.map(one).join('')}</div>`;
 }
 function en3Strip(k) { try { return btFour(k); } catch (e) { console.error(e); return ''; } }
 /* ---------- La page d'une batterie ---------- */
@@ -27838,7 +27831,7 @@ function btBody(q, k) {
   const Z = []; for (const z of D.L) { const g = z.trip && Z.find(y => y.trip && y.did === z.did); if (g) g.v += z.c[q]; else Z.push({n: z.n, trip: z.trip, did: z.did, v: z.c[q]}); }
   // Son test de 3 sauts : la hauteur moyenne dit le mieux si les jambes sont fatiguées (Claudino 2017, 151 articles). Il vérifie la batterie, il ne la change pas.
   const fr = q === 'n' && k === TODAY && typeof fraWord === 'function' ? tests().find(t => t.type === 'frais' && t.date === TODAY) : null, chk = q !== 'n' || k !== TODAY || typeof fraWord !== 'function' ? '' : fr ? row('Tes 3 sauts du jour', esc(fraWord(fr))) : `<button type="button" class="row bqj" data-xo="frais"><span class="l">Vérifier avec 3 sauts</span>${jrChev(1)}</button>`;
-  return `<div class="card bqh"><div class="bqw bq1 big">${btBat(q, v, btWord(k, x)[4])}<span>${btTwo(q, k, x, v, true)}</span></div>${k === TODAY ? '' : `<small class="bqd">${esc(jrTitle(k))}</small>`}<p>${I.d}</p>
+  return `<div class="card bqh"><div class="bqw"><div>${btTwo(q, k, x, v)}</div>${btBat(q, v, btWord(k, x)[4])}</div>${k === TODAY ? '' : `<small class="bqd">${esc(jrTitle(k))}</small>`}<p>${I.d}</p>
       ${k === TODAY && v != null ? row(q === 'n' ? 'Prêt pour un sprint à fond' : q === 'a' ? 'Entre deux sprints' : 'Pleine', q === 'a' ? '3 à 6 min' : v >= goal ? 'maintenant' : F ? esc(en3When(new Date(F[0]))) : 'dans plus de 4 jours') : ''}${chk}</div>
     ${t < .5 ? '' : `<div class="card"><div class="chead"><span class="eyebrow">${past ? 'Donné ce jour-là' : 'Besoin du jour'}</span><b class="num bqv">${btN(t)}<small> %</small></b></div>${btNeed(x, col)}
       <div class="bqrows">${Z.filter(z => z.v >= .5).map(z => row(esc(z.n) + (z.did ? '' : '<small>prévu</small>'), btN(z.v))).join('')}${btRaw(q, D.L).map(([a, b]) => row(a, b, 'g')).join('')}${left != null ? row('Ce qu\'il te restera', Math.round(left) + ' %', 'g') : ''}</div></div>`}
@@ -42589,6 +42582,10 @@ const I18N_EN = {
   "A1, A2, la montée en charge, puis les séries.": "A1, A2, the warm-up sets, then the sets.",
   "Un échauffement qui suit ta séance": "A warm-up that follows your session",
   "3 à 6 exercices, choisis pour ton premier gros mouvement.": "3 to 6 exercises, chosen for your first big lift.",
+  "Tes 4 réserves en lignes fines": "Your 4 reserves as thin lines",
+  "La barre : ce que tu as. Le trait blanc : ce que ta journée demande.": "The bar: what you have. The white mark: what your day asks for.",
+  "Dans Recovery : ta montre et ton ressenti, à parts égales.": "In Recovery: your watch and how you feel, in equal parts.",
+  "Encore besoin": "Still needed",
 };
 
 /* ================= TNR · English version =================

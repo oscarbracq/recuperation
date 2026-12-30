@@ -2783,7 +2783,7 @@ return `
           <button class="ringbtn main" data-metric="recovery">${ring(rec?.score, 100, ZCOL[z], 'lg')}<b class="num">${rec ? rec.score + '<small>%</small>' : '\u2013'}</b><span>Récupération${lag(kG)}</span></button>
           <button class="ringbtn" ${feel == null && !past ? 'data-qopen="matin"' : 'data-metric="feel"'}>${ring(feel, 100, SC_C, 'sm')}<b class="num">${feel != null ? feel + '<small>%</small>' : '\u2013'}</b><span>Ressenti${feel == null ? '' : lag(kF)}</span></button>
         </div>
-        ${F ? `<button type="button" class="fdj" data-recsc="${kF}" aria-label="Forme du jour : ${F.score} %">${bat(F.score, ZCOL[zF], 0, `<b class="num">${F.score}<small>%</small></b>`)}<span>Forme du jour</span></button>` : ''}
+        ${F ? `<button type="button" class="fdj" data-recsc="${kF}" style="--c:${ZCOL[zF]}"><span class="t"><span>Forme du jour</span><b class="num">${F.score}<small>%</small></b></span><span class="bar"><i style="width:${F.score}%"></i></span></button>` : ''}
         <div class="state"><p class="small muted" style="width:100%;text-align:center">${F && F.rec == null ? 'Sans ta montre pour l\'instant' : F && F.feel == null && !past ? 'Sans ton ressenti pour l\'instant' : ZONE_SUB[zF]}</p></div>
       </article>
       ${past ? '' : coachRecovery(rec, tgt, kG)}${!past && typeof xMatin === 'function' ? xMatin() : ''}
@@ -11478,10 +11478,6 @@ const t = e.target, d = t.dataset || {};
 if (d.rccfg) { const v = +String(t.value).replace(',', '.'); if (!isNaN(v)) rcSetCfg({[d.rccfg]: v}); return; }
 if (d.rcfile !== undefined) rcVidLoad(t.files?.[0]);
 });
-function bat(v, col, need, txt) {
-const x = v == null ? 0 : clamp(Math.round(v), 0, 100), n = need >= .5 ? Math.min(100, need) : 0;
-return `<i class="bat" style="--bc:${col}"${txt ? '' : ' aria-hidden="true"'}><span><u style="width:${x ? Math.max(5, x) : 0}%"></u>${n > x + 2 ? `<s style="left:${x}%;width:${(n - x).toFixed(1)}%"></s>` : ''}${n ? `<em style="left:${n.toFixed(1)}%"></em>` : ''}</span>${txt || ''}</i>`;
-}
 const RCP = {lm: null, loading: null, hv: null, hvLoading: null, err: '', ts: 0, hts: 0, live: false, lastLive: 0, off: null, oe: null, n: 0, t0: 0};
 const MP_V = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14', MP_M = 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/';
 let MP_MOD = null, MP_FS = null;
@@ -13549,7 +13545,7 @@ async function osSaveApp(patch) {
 S.app = {...(S.app || {}), ...patch}; osApply(); render(); try { renderMod(true); } catch (e) {} if (P.stack.length) paneRender();
 await dbSet('settings/app', {...S.app, updatedAt: new Date().toISOString()});
 }
-const OS_VER = '253'; let OS_CHK = 0;
+const OS_VER = '255'; let OS_CHK = 0;
 async function osFresh() {
 if (window.TNR_LEGER) return TNR_LEGER.fresh();
 if (document.hidden || !/^\d+$/.test(OS_VER) || Date.now() - OS_CHK < 6e4) return; OS_CHK = Date.now();
@@ -19138,7 +19134,7 @@ if ((b = at('[data-rpall]'))) { const d = structuredClone(fday(S.fday)); d.items
 });
 const ASI = {key: null, dim: {}, cal: [], ok: false, sub: null, B: {}, run: new Map(), pix: new Map(), cam: null, kt: 0};
 const ASI_M = ['gemini-helium', 'gemini-4-hydrogen', 'gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite'];
-const ASI_F = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.6-flash', 'gemini-3.8-flash'], ASI_P = ['gemini-3.8-flash', 'gemini-4-hydrogen', 'gemini-helium', 'gemini-3.6-flash'];
+const ASI_F = ['gemini-3.5-flash-lite:LOW', 'gemini-3.1-flash-lite:LOW', 'gemini-3.6-flash:LOW'], ASI_P = ['gemini-3.5-flash-lite:HIGH', 'gemini-3.1-flash-lite:HIGH', 'gemini-3.6-flash:LOW', 'gemini-helium:LOW', 'gemini-3.8-flash:LOW'];
 const ASI_API = 'https://generativelanguage.googleapis.com/v1beta/models/', ASI_KEYS = 'https://aistudio.google.com/apikey';
 const ASI_X = [[.5, 'Moitié'], [1, 'Tout'], [1.5, '× 1,5'], [2, '× 2'], [3, '× 3']];
 const ASI_D = [['main', 'Largeur de ta main', 'Aux articulations, sans le pouce', 'Main'], ['majeur', 'Longueur du majeur', 'Du bout au creux entre les doigts', 'Majeur'], ['assiette', 'Ton assiette', 'Le diamètre, bord compris', 'Assiette'], ['bol', 'Ton bol', 'Le diamètre en haut', 'Bol']];
@@ -19154,7 +19150,7 @@ Travaille dans cet ordre.
 2. LE POIDS TOTAL, dans "total" : surface couverte par la nourriture × hauteur moyenne × densité.
 3. CHAQUE ALIMENT, une ligne par ingrédient, jamais « plat complet ». Un plat mélangé se découpe : pâtes, sauce, viande, fromage. Dans "dim", écris longueur × largeur × épaisseur en cm, puis déduis le poids tel qu'il est servi : cuit si c'est cuit, sans os. Pense à ce qui est caché dessous et à la profondeur d'une assiette creuse ou d'un bol. Dans "aire", écris la part du récipient que cet aliment couvre, vu d'au-dessus, en % de toute sa surface, bord compris : mesure-la sur l'image, sans la déduire du poids (0 si l'aliment est caché, étalé sur un autre ou posé à côté). Dans "fam", sa famille.
 Densités en g par ml, aliment servi : riz cuit 0,75 ; pâtes cuites 0,55 ; semoule 0,65 ; purée 0,9 ; yaourt, skyr, compote 1,03 ; légumes cuits en morceaux 0,65 ; légumes en sauce 0,9 ; haricots verts 0,5 ; légumes secs cuits 0,8 ; frites 0,4 ; salade verte 0,1 ; viande, poisson, jambon, fromage 1,05 ; pain blanc 0,25 ; pain de seigle compact 0,8 ; bord de pizza 0,35, fond garni 0,85 ; noix 0,45 ; sauce 1.
-Pièces du commerce, entières : cordon bleu 100 à 125 g ; steak haché 100 à 125 ; escalope panée 120 à 150 ; nugget 20 ; saucisse 60 à 100 ; \u0153uf 55 sans coquille ; tranche de jambon 40 ; tranche de pain de mie 25 à 30 ; biscuit à la cuillère 8 ; yaourt 125. S'il en manque un morceau, compte seulement ce qui reste dans l'assiette. Un produit pané ou farci (cordon bleu, nugget, quiche, burger) est UN aliment, avec ses valeurs à lui : ne le découpe pas et n'ajoute pas d'huile.
+Pièces du commerce, ENTIÈRES : cordon bleu 110 g (ovale de 12 × 8 cm) ; steak haché 100 à 125 g (rond de 11 cm) ; escalope panée 130 g (15 × 10 cm) ; nugget 20 ; saucisse 60 à 100 ; \u0153uf 55 ; tranche de jambon 40 ; tranche de pain de mie 25 à 30 ; biscuit à la cuillère 8 (9 × 3 cm) ; yaourt 125. Avant de prendre un de ces poids, regarde le contour : un bord droit ou net, un ovale ou un rond incomplet, l'intérieur visible = le morceau est COUPÉ. Compte alors la part qui reste (la moitié = la moitié du poids) et écris-le dans dim. Un produit pané ou farci (cordon bleu, nugget, quiche, burger) est UN aliment, avec ses valeurs à lui : ne le découpe pas et n'ajoute pas d'huile.
 4. CE QUI NE SE VOIT PAS : huile, beurre, vinaigrette, crème, sucre. Une ligne à part avec "cache": true, seulement si c'est vraisemblable (aspect brillant, cuisson à la poêle, salade assaisonnée). Poêle : 5 à 10 g par personne. Vinaigrette : 10 à 15 g. Friture : 10 à 15 % du poids.
 5. LA VÉRIFICATION. La somme des aliments doit retomber sur "total". Puis reprends chaque aliment : surface couverte en cm² × épaisseur × densité doit redonner son poids à 15 % près. Sinon, cherche ce qui est faux (l'échelle, l'épaisseur ou la densité) et corrige.
 
@@ -19234,22 +19230,23 @@ if (r.status === 401) throw asiErr('neuf', d);
 if (r.status === 403 && /VERIFICATION_REQUIRED/i.test(x)) throw asiErr('verif', d);
 if (r.status === 403 && /free.?tier|been denied access/i.test(x)) throw asiErr('compte', d);
 if (r.status === 429) { const day = /PerDay/i.test(x), q = asiQuota(); q[m] = day ? asiReset() : Date.now() + Math.min(9e4, 1e3 * (+(x.match(/"retryDelay":"(\d+)/) || [])[1] || 45)); asiQuota(q); throw asiErr(day ? 'jour' : 'vite', d); }
+if (r.status === 503 && !t) { await new Promise(z => setTimeout(z, 1200)); if (sig?.aborted) throw asiErr('stop'); continue; }
 if (r.status === 400 && !t) { b = {...b, generationConfig: {...b.generationConfig, thinkingConfig: undefined}}; continue; }
-ASI_LAG[m] = Date.now(); throw asiErr(r.status === 403 ? 'refus' : r.status >= 500 ? 'panne' : 'autre', d);
+if (r.status !== 503) ASI_LAG[m] = Date.now(); throw asiErr(r.status === 403 ? 'refus' : r.status >= 500 ? 'panne' : 'autre', d);
 }
 }
 const ASI_STOP = ['cle', 'neuf', 'verif', 'compte', 'net', 'stop'], asiWorst = E => E.find(e => ASI_STOP.includes(e.k)) || ['jour', 'vite', 'long', 'panne'].map(k => E.find(e => e.k === k)).find(Boolean) || E[0] || asiErr('panne');
 function asiLane(L, body, sig, o) {
-const late = m => Date.now() - (ASI_LAG[m] || 0) < 12e5, q = [...L].sort((a, b) => late(a) - late(b)), E = [];
+const late = m => Date.now() - (ASI_LAG[m] || 0) < 12e5, nm = x => x.split(':')[0], q = [...L].sort((a, b) => late(nm(a)) - late(nm(b))), E = [];
 return new Promise((res, rej) => {
 let live = 0, over = false, T = 0; const end = (f, v) => { if (over) return; over = true; clearTimeout(T); f(v); };
 const go = () => {
 clearTimeout(T); if (over) return; let m; while ((m = q.shift()) && o.use.has(m)); if (!m) { if (!live) end(rej, asiWorst(E)); return; }
 o.use.add(m); live++; T = setTimeout(go, o.next);
-asiOne(m, body, sig, o.key || ASI.key, o.ms, o.lvl).then(v => end(res, v), e => { live--; E.push(e); if (ASI_STOP.includes(e.k)) end(rej, e); else go(); });
+asiOne(nm(m), body, sig, o.key || ASI.key, o.ms, m.split(':')[1]).then(v => end(res, v), e => { live--; E.push(e); if (ASI_STOP.includes(e.k)) end(rej, e); else go(); });
 }; go(); });
 }
-const asiAsk = (body, sig, key) => asiLane(ASI_F, body, sig, {key, use: new Set(), next: 8e3, ms: 25e3, lvl: 'LOW'});
+const asiAsk = (body, sig, key) => asiLane(ASI_F, body, sig, {key, use: new Set(), next: 8e3, ms: 25e3});
 function asiClean(j, p) {
 const num = (v, a, b) => Math.min(b, Math.max(a, +v || 0)), txt = (v, n) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, n), M = asiMine(), out = (p?.out || []).map(fnorm), keep = new Map((p?.items || []).filter(x => x.ed).map(x => [fnorm(x.n), x])), items = [];
 for (const x of (Array.isArray(j?.items) ? j.items : []).slice(0, 25)) {
@@ -19318,13 +19315,13 @@ return r;
 }
 async function asiTeam(p, shots, sig, first) {
 const body = asiBody(p, shots), use = new Set(), c = new AbortController(), stop = () => c.abort(), late = (q, ms) => Promise.race([q, new Promise(r => setTimeout(r, ms, null))]); sig.addEventListener('abort', stop);
-const lane = (L, next, ms, lvl) => asiLane(L, body, c.signal, {use, next, ms, lvl}).then(o => asiClean(o, p)).catch(err => ({err})), ok = r => r?.items?.length > 0;
+const lane = (L, next, ms) => asiLane(L, body, c.signal, {use, next, ms}).then(o => asiClean(o, p)).catch(err => ({err})), ok = r => r?.items?.length > 0;
 try {
-let end = false; const P1 = lane(ASI_P, 16e3, 45e3, 'LOW'), F1 = lane(ASI_F, 9e3, 25e3, 'LOW'); F1.then(r => { if (ok(r) && !end) first?.(structuredClone(r)); });
-let a = await late(P1, 45e3), b = await late(F1, ok(a) ? 4e3 : 15e3); end = true;
+let end = false; const P1 = lane(ASI_P, 11e3, 28e3), F1 = lane(ASI_F, 7e3, 25e3); F1.then(r => { if (ok(r) && !end) first?.(structuredClone(r)); });
+let a = await late(P1, 32e3), b = await late(F1, ok(a) ? 3e3 : 8e3); end = true;
 if (!ok(a) && !ok(b)) { const none = [a, b].find(r => r && !r.err); if (none) return none; throw asiWorst([a, b].filter(Boolean).map(r => r.err)) || asiErr('long'); }
 if (!ok(a) || !ok(b)) return ok(a) ? a : b;
-if (Math.abs(Math.log((asiKc(a) + 1) / (asiKc(b) + 1))) > .35) { const z = await late(lane(ASI_P, 9e3, 20e3, 'LOW'), 20e3); if (ok(z)) return [a, b, z].sort((x, y) => asiKc(x) - asiKc(y))[1]; const f = Math.exp(asiCl(Math.log((asiKc(b) + 1) / (asiKc(a) + 1)) / 3, .3)); for (const x of a.items) if (!x.ed) { x.lo = Math.round(Math.min(x.lo, x.g * f)); x.hi = Math.round(Math.max(x.hi, x.g * f)); x.g = Math.max(1, Math.round(x.g * f)); } return {...a, two: 1}; }
+if (Math.abs(Math.log((asiKc(a) + 1) / (asiKc(b) + 1))) > .35) { const z = await late(lane(ASI_P, 7e3, 12e3), 12e3); if (ok(z)) return [a, b, z].sort((x, y) => asiKc(x) - asiKc(y))[1]; const f = Math.exp(asiCl(Math.log((asiKc(b) + 1) / (asiKc(a) + 1)) / 3, .3)); for (const x of a.items) if (!x.ed) { x.lo = Math.round(Math.min(x.lo, x.g * f)); x.hi = Math.round(Math.max(x.hi, x.g * f)); x.g = Math.max(1, Math.round(x.g * f)); } return {...a, two: 1}; }
 return asiMix(a, b);
 } finally { sig.removeEventListener('abort', stop); stop(); }
 }
@@ -19970,7 +19967,7 @@ const XNEWS = [
 ['Mon rituel', '1 min 30 pour faire redescendre le stress.', 'data-qh="rit"'],
 ['Ta liste de courses d\'avant-course', 'Tout pour la veille et le jour J.', 'data-xo="prp"'],
 ['Ton échauffement : 45 min', 'En séance comme en compétition.', ''],
-['Batteries plus simples', 'Ce que tu as, et ce que ta journée demande, sur la même batterie.', 'data-bq="n|auj"'],
+['Tes 4 réserves en lignes fines', 'La barre : ce que tu as. Le trait blanc : ce que ta journée demande.', 'data-bq="n|auj"'],
 ['Ce qui change dans ton menu', 'Grammes et aliments en couleur, face au menu d\'avant.', ''],
 ['Une autre douleur, à toute heure', 'Ou celle du matin qui a monté.', 'data-qh="douleur"'],
 ['Ton objectif', 'Il se rentre dans « Préparer ma course ».', 'data-xo="prp"'],
@@ -20005,7 +20002,7 @@ const XNEWS = [
 ['Bouger une séance', 'Dans la semaine : un autre jour, une autre heure.', ''],
 ['Assiette en plus du menu', 'Ton repas préparé reste compté. Tu peux choisir l\'inverse.', ''],
 ['Point du dimanche', 'Ta semaine part chez Claude, sa réponse réadapte tes séances.', 'data-point'],
-['Forme du jour', 'En batterie dans Recovery : ta montre et ton ressenti, à parts égales.', ''],
+['Forme du jour', 'Dans Recovery : ta montre et ton ressenti, à parts égales.', ''],
 ['Questionnaire à glisser', 'Matin et soir séparés, une question par page.', 'data-qopen="matin"'],
 ['3 ronds dans Training', 'Effort d\'hier, d\'aujourd\'hui et de demain.', ''],
 ['3 ronds dans Nutrition', 'La grande marque, c\'est ton optimal. Touche pour le détail.', ''],
@@ -21033,20 +21030,22 @@ return h < 7 ? j + ' au réveil' : h >= 23 ? j + ' soir' : `${j} vers ${h} h`;
 function btCol(q, v) { const [a, b] = q === 'n' ? [85, 60] : q === 'l' ? [70, 45] : [65, 35]; return v >= a ? 'var(--good)' : v >= b ? 'var(--warn)' : 'var(--bad)'; }
 function btN(v) { return v > 100.5 ? '100+' : fx(Math.round(v)); }
 function btNeed(x, col) { const t = Math.min(100, x.d + x.p); return `<i class="bqn" style="--mc:${col}" aria-hidden="true">${x.p > .5 ? `<u class="p" style="width:${t.toFixed(1)}%"></u>` : ''}<u style="width:${Math.min(100, x.d).toFixed(1)}%"></u></i>`; }
-function btBat(q, v, need) { return bat(v, btCol(q, v), q === 'a' ? Math.min(need, v ?? 100) : need); }
+function btBat(q, v, need) {
+const x = v == null ? 0 : clamp(Math.round(v), 0, 100), n = need >= .5 ? Math.min(100, need) : 0, m = q === 'a' && v != null ? Math.min(n, x) : n;
+return `<i class="bqb" style="--bc:${btCol(q, v ?? 0)}" aria-hidden="true"><u style="width:${x}%"></u>${v != null && m > x + 2 ? `<s style="left:${x}%;width:${(m - x).toFixed(1)}%"></s>` : ''}${m ? `<em style="left:${clamp(m, 1, 99).toFixed(1)}%"></em>` : ''}</i>`;
+}
 function btWord(k, x) {
 if (k < TODAY) return ['Au réveil', 'Donné', 'Donné ce jour-là', x.d, x.d]; if (k > TODAY) return ['Au réveil', 'Besoin', 'Besoin du jour', x.p, x.p];
-return x.d < .5 ? ['Dispo', 'Besoin', 'Besoin du jour', x.p, x.p] : x.p < .5 ? ['Dispo', 'Donné', 'Donné aujourd\'hui', x.d, 0] : ['Dispo', 'Encore', 'Encore besoin de', x.p, x.p];
+return x.d < .5 ? ['Dispo', 'Besoin', 'Besoin du jour', x.p, x.p] : x.p < .5 ? ['Dispo', 'Donné', 'Donné aujourd\'hui', x.d, 0] : ['Dispo', 'Encore', 'Encore besoin', x.p, x.p];
 }
-function btTwo(q, k, x, v, big) {
-const [a, b, c, n, t] = btWord(k, x), low = q !== 'a' && v != null && t > v + 2;
-return `${v == null ? '' : `<span class="r"><small>${a}</small><b class="num">${Math.round(v)}<small> %</small></b></span>`}<span class="r${low ? ' low' : ''}"><small>${t >= .5 ? '<em></em>' : ''}${big ? c : b}</small><b class="num">${btN(n)}<small> %</small></b></span>`;
+function btTwo(q, k, x, v) {
+const [a, , c, n, t] = btWord(k, x), low = q !== 'a' && v != null && t > v + 2;
+return `${v == null ? '' : `<span class="r"><small>${a}</small><b class="num">${Math.round(v)}<small>%</small></b></span>`}<span class="r${low ? ' low' : ''}"><small>${t >= .5 ? '<em></em>' : ''}${c}</small><b class="num">${btN(n)}<small>%</small></b></span>`;
 }
 function btFour(k) {
-const D = btDay(k); if (!D.seen) return '';
-const one = ([q, n], i) => { const x = D.need[q], v = D.have?.[i], W = btWord(k, x), B = btBat(q, v, W[4]), T = btTwo(q, k, x, v, !i);
-return `<button type="button" class="bq1${i ? '' : ' big'}" data-bq="${q}|${k}" aria-label="${n}.${v == null ? '' : ` ${W[0]} : ${Math.round(v)} %.`} ${W[2]} : ${btN(W[3])} %."><span class="t">${n}${i ? '' : jrChev(1)}</span>${i ? B + T : `<span class="bqw">${B}<span>${T}</span></span>`}</button>`; };
-return `<div class="bq4">${one(BTN[0], 0)}<div class="bq3">${BTN.slice(1).map((x, i) => one(x, i + 1)).join('')}</div></div>`;
+const D = btDay(k); if (!D.seen) return ''; const W = BTN.map(([q]) => btWord(k, D.need[q])), m = W.find(w => w[4] >= .5), h = D.have;
+const one = ([q, n], i) => { const v = h?.[i], w = W[i]; return `<button type="button" class="bq1" data-bq="${q}|${k}" aria-label="${n}.${v == null ? '' : ` ${w[0]} : ${Math.round(v)} %.`} ${w[2]} : ${btN(w[3])} %."><span>${n}</span>${btBat(q, v, w[4])}<b class="num">${v == null ? btN(w[3]) : Math.round(v)}<small>%</small></b></button>`; };
+return `<div class="bq4"><div class="bqhd"><span>${h ? W[0][0] : W[0][2]}</span>${m ? `<span><em></em>${m[2]}</span>` : ''}</div>${BTN.map(one).join('')}</div>`;
 }
 function en3Strip(k) { try { return btFour(k); } catch (e) { console.error(e); return ''; } }
 function btRef() {
@@ -21118,7 +21117,7 @@ const e0 = Math.min(now, +new Date(k + 'T23:59:00')), Y = past ? btSim(e0, 8, Ma
 const goal = q === 'n' ? 85 : 95, F = k === TODAY && q !== 'a' && v < goal ? btSim(now, 8, 96).V.slice(8 * 48).find(z => z[i + 1] >= goal) : null, nx = k === TODAY && D.L.find(z => !z.did && z.kd !== 'act'), left = v != null && k === TODAY && x.p >= 1 ? Y.at(Math.max(...D.L.filter(z => !z.did).map(z => z.t)) + 18e5)[i] : null;
 const Z = []; for (const z of D.L) { const g = z.trip && Z.find(y => y.trip && y.did === z.did); if (g) g.v += z.c[q]; else Z.push({n: z.n, trip: z.trip, did: z.did, v: z.c[q]}); }
 const fr = q === 'n' && k === TODAY && typeof fraWord === 'function' ? tests().find(t => t.type === 'frais' && t.date === TODAY) : null, chk = q !== 'n' || k !== TODAY || typeof fraWord !== 'function' ? '' : fr ? row('Tes 3 sauts du jour', esc(fraWord(fr))) : `<button type="button" class="row bqj" data-xo="frais"><span class="l">Vérifier avec 3 sauts</span>${jrChev(1)}</button>`;
-return `<div class="card bqh"><div class="bqw bq1 big">${btBat(q, v, btWord(k, x)[4])}<span>${btTwo(q, k, x, v, true)}</span></div>${k === TODAY ? '' : `<small class="bqd">${esc(jrTitle(k))}</small>`}<p>${I.d}</p>
+return `<div class="card bqh"><div class="bqw"><div>${btTwo(q, k, x, v)}</div>${btBat(q, v, btWord(k, x)[4])}</div>${k === TODAY ? '' : `<small class="bqd">${esc(jrTitle(k))}</small>`}<p>${I.d}</p>
       ${k === TODAY && v != null ? row(q === 'n' ? 'Prêt pour un sprint à fond' : q === 'a' ? 'Entre deux sprints' : 'Pleine', q === 'a' ? '3 à 6 min' : v >= goal ? 'maintenant' : F ? esc(en3When(new Date(F[0]))) : 'dans plus de 4 jours') : ''}${chk}</div>
     ${t < .5 ? '' : `<div class="card"><div class="chead"><span class="eyebrow">${past ? 'Donné ce jour-là' : 'Besoin du jour'}</span><b class="num bqv">${btN(t)}<small> %</small></b></div>${btNeed(x, col)}
       <div class="bqrows">${Z.filter(z => z.v >= .5).map(z => row(esc(z.n) + (z.did ? '' : '<small>prévu</small>'), btN(z.v))).join('')}${btRaw(q, D.L).map(([a, b]) => row(a, b, 'g')).join('')}${left != null ? row('Ce qu\'il te restera', Math.round(left) + ' %', 'g') : ''}</div></div>`}

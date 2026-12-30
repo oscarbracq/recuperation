@@ -13259,4 +13259,8 @@ const I18N_EN = {
   "A1, A2, la montée en charge, puis les séries.": "A1, A2, the warm-up sets, then the sets.",
   "Un échauffement qui suit ta séance": "A warm-up that follows your session",
   "3 à 6 exercices, choisis pour ton premier gros mouvement.": "3 to 6 exercises, chosen for your first big lift.",
+  "Tes 4 réserves en lignes fines": "Your 4 reserves as thin lines",
+  "La barre : ce que tu as. Le trait blanc : ce que ta journée demande.": "The bar: what you have. The white mark: what your day asks for.",
+  "Dans Recovery : ta montre et ton ressenti, à parts égales.": "In Recovery: your watch and how you feel, in equal parts.",
+  "Encore besoin": "Still needed",
 };
