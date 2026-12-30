@@ -31,7 +31,7 @@ const HX_Q = [
     {id: 'spr10', n: '10 m départ debout', u: 's', a: 2.05, b: 1.70, w: .4, go: 'data-thfvstart', gn: 'Test profil force-vitesse en sprint', jt: 'spr10', f: 't'},
     {id: 'spr30', n: '30 m départ debout', u: 's', a: 4.65, b: 3.80, w: .3, go: 'data-thfvstart', gn: 'Test profil force-vitesse en sprint', jt: 'spr30', f: 't'},
     {id: 'f0', n: 'F0, force horizontale', u: 'N/kg', a: 6, b: 10, w: .3, go: 'data-thfvstart', gn: 'Test profil force-vitesse en sprint'}]},
-  {k: 'vmax', n: 'Vitesse max', s: 'Vmax du profil en sprint', why: 'Ta vitesse de pointe, atteinte vers 50 à 70 m. Le profil force-vitesse en sprint la mesure ; sans lui, elle est estimée depuis ton 100 m (pointe ≈ 1,18 × ta vitesse moyenne).',
+  {k: 'vmax', n: 'Vitesse max', s: 'Vmax du profil en sprint', why: 'Ta vitesse de pointe, atteinte vers 50 à 70 m. Le profil force-vitesse en sprint la mesure ; sans lui, elle est estimée depuis tes records, comme tes temps visés.',
     src: 'Morin 2012 · Rabita 2015 · Haugen 2019 (Vmax des finalistes mondiaux ≈ 11,5 à 12,3 m/s)', T: [
     {id: 'vmax', n: 'Vmax', u: 'm/s', a: 8.5, b: 11.8, w: 1, go: 'data-thfvstart', gn: 'Test profil force-vitesse en sprint'}]},
   {k: 'send', n: 'Endurance de vitesse', s: 'Ton 100 m comparé à ton 60 m', why: 'Garder ta vitesse jusqu\'au bout. Le rapport entre ton 100 m et ton 60 m montre ce que tu perds sur les 40 derniers mètres : 1,53 chez un sprinteur international, 1,66 chez un débutant. Il se met à jour avec tes courses.',
@@ -41,6 +41,7 @@ const HX_Q = [
 const hxSc = (x, a, b) => Math.round(Math.max(0, Math.min(100, (x - a) / (b - a) * 100)));
 const hxNum = s => parseFloat(String(s || '').replace(/''|"|″|’/g, '.').replace(',', '.')) || null;
 const hxBack = D => addDays(D, -HX_WIN);
+const hxVm = (sp, t100) => hxNum(sp.pb60) && typeof sprModel === 'function' ? sprModel().vmax : 101.5 / (t100 - 1.35);
 // Seuls les résultats sûrs comptent (labo/one-fiab.js) ; les autres sont montrés « à confirmer », avec leur raison.
 const hxIn = (o, D) => o.date <= D && o.date >= hxBack(D);
 // Le meilleur saut ou sprint sûr des 6 mois avant la date D.
@@ -76,9 +77,10 @@ function hxRaw(id, D) {
   if (id === 'f0') { const t = hxT('hfv', D, xfHfv)[0]; return t ? {x: +t.F0, date: t.date, txt: `${F(+t.F0, 1)} N/kg`} : null; }
   // La vitesse max : la plus haute mesurée (30 m filmé ou passage lancé à la cellule photo). Un test nettement moins rapide que
   // ce que dit ton 100 m officiel n'était pas à fond : on garde alors l'estimation du 100 m, marquée « estimée ».
+  // v256 : la même vitesse que les temps visés (sprModel). Avant, 1,18 × la vitesse moyenne du 100 m : c'est le rapport des meilleurs du monde, 3 % trop haut pour un sprinteur régional.
   if (id === 'vmax') { const h = hxT('hfv', D, xfHfv)[0], y = hxT('fly', D, xfFly).sort((a, b) => b.v - a.v)[0], sp = S.profile?.sprinter || {}, t100 = hxNum(sp.pb100);
     const m = [h && {x: +h.vmax, date: h.date, txt: `${F(+h.vmax, 2)} m/s · 30 m filmé`}, y && {x: +y.v, date: y.date, txt: `${F(+y.v, 2)} m/s · ${F(+y.d)} m lancés`}].filter(Boolean).sort((a, b) => b.x - a.x)[0] || null;
-    const e = t100 && (!sp.pb100Date || sp.pb100Date <= D) ? {x: 1.18 * 100 / t100, date: sp.pb100Date || '', txt: `≈ ${F(118 / t100, 2)} m/s, estimée par ton 100 m`, est: true} : null;
+    const e = t100 && (!sp.pb100Date || sp.pb100Date <= D) ? {x: hxVm(sp, t100), date: sp.pb100Date || '', txt: `≈ ${F(hxVm(sp, t100), 2)} m/s, estimée par tes records`, est: true} : null;
     return m && (!e || m.x >= e.x * .95) ? m : e || m; }
   if (id === 'ratio') { const sp = S.profile?.sprinter || {}, a = hxNum(sp.pb60), b = hxNum(sp.pb100); return a && b && (!sp.pb100Date || sp.pb100Date <= D) ? {x: b / a, date: sp.pb100Date || '', txt: `${F(b, 2)} ÷ ${F(a, 2)} = ${F(b / a, 3)}`} : null; }
   const t = HX_Q.flatMap(q => q.T).find(x => x.id === id), j = t?.jt ? hxJ(t.jt, D) : null; if (!j) return null;

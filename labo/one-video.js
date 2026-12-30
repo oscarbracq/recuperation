@@ -49,40 +49,23 @@ function vidPane(ax, kind, toProfile) {
   setTimeout(vidThumbs, 60);
   if (toProfile) setTimeout(() => document.getElementById('anaprof')?.scrollIntoView({behavior: 'smooth', block: 'start'}), 300);
 }
-/* La fiche de la vidéo lue dans le fichier lui-même (MP4 / MOV) : date de prise de vue (mvhd), images par seconde
-   (mdhd + stts de la piste vidéo), et le ralenti d'Android (clé com.android.capture.fps). Rien n'est envoyé. */
-async function vidMeta(f) {
-  const out = {}, N = f.size, s4 = (d, p) => String.fromCharCode(d.getUint8(p), d.getUint8(p + 1), d.getUint8(p + 2), d.getUint8(p + 3));
-  const kids = (d, a, b, cb) => { let p = a; while (p + 8 <= b) { let sz = d.getUint32(p), hs = 8; const ty = s4(d, p + 4); if (sz === 1) { sz = Number(d.getBigUint64(p + 8)); hs = 16; } else if (sz === 0) sz = b - p; if (sz < 8 || p + sz > b) break; cb(ty, p + hs, p + sz, p); p += sz; } };
+/* v255 : un ralenti coupé puis enregistré dans la Galerie Samsung perd « com.android.capture.fps » : le fichier dit 30 images par seconde. La retouche reste notée
+   tout à la fin : l'extrait gardé (TRIM) et la vitesse de chaque morceau (la plus haute = vitesse réelle, 1 = au ralenti). Rend {slow, clip} ou null. */
+async function vidSef(f) {
   try {
-    let o = 0, moov = null;
-    while (o + 8 <= N) { const d = new DataView(await f.slice(o, o + 16).arrayBuffer()); let sz = d.getUint32(0), hs = 8; const ty = s4(d, 4);
-      if (sz === 1) { sz = Number(d.getBigUint64(8)); hs = 16; } else if (sz === 0) sz = N - o;
-      if (ty === 'moov') { if (sz < 64e6) moov = new DataView(await f.slice(o + hs, o + sz).arrayBuffer()); break; }
-      if (sz < 8) break; o += sz; }
-    if (!moov) return out;
-    const keys = [];
-    const meta = (a, b) => { const st = ['hdlr', 'keys', 'ilst'].includes(s4(moov, a + 4)) ? a : a + 4;
-      kids(moov, st, b, (t2, c, e) => {
-        if (t2 === 'keys') { const k = moov.getUint32(c + 4); let q = c + 8; for (let i = 0; i < k && q + 8 <= e; i++) { const sz = moov.getUint32(q); let nm = ''; for (let j = q + 8; j < q + sz; j++) nm += String.fromCharCode(moov.getUint8(j)); keys.push(nm); q += sz; } }
-        else if (t2 === 'ilst') kids(moov, c, e, (t3, c3, e3, p3) => { const name = keys[moov.getUint32(p3 + 4) - 1];
-          if (name === 'com.android.capture.fps') kids(moov, c3, e3, (t4, c4) => { if (t4 === 'data') { const typ = moov.getUint32(c4) & 0xffffff, val = typ === 23 ? moov.getFloat32(c4 + 8) : typ === 24 ? moov.getFloat64(c4 + 8) : NaN; if (val > 0) out.capFps = Math.round(val); } }); }); }); };
-    kids(moov, 0, moov.byteLength, (ty, a, b) => {
-      if (ty === 'mvhd') { const v = moov.getUint8(a), ct = v ? Number(moov.getBigUint64(a + 4)) : moov.getUint32(a + 4), ms = (ct - 2082844800) * 1000; if (ct && ms > Date.UTC(2005, 0, 1) && ms < Date.now() + 864e5) out.taken = ms; }
-      if (ty === 'trak') { let vide = false, ts = 0, du = 0, n = 0;
-        const walk = (a2, b2) => kids(moov, a2, b2, (t2, c, e) => {
-          if (['mdia', 'minf', 'stbl'].includes(t2)) walk(c, e);
-          else if (t2 === 'hdlr') vide = s4(moov, c + 8) === 'vide';
-          else if (t2 === 'mdhd') { const v = moov.getUint8(c); ts = moov.getUint32(c + (v ? 20 : 12)); du = v ? Number(moov.getBigUint64(c + 24)) : moov.getUint32(c + 16); }
-          else if (t2 === 'stts') { const k = moov.getUint32(c + 4); for (let i = 0; i < k; i++) n += moov.getUint32(c + 8 + i * 8); } });
-        walk(a, b); if (vide && ts && du && n) out.fps = Math.round(n / (du / ts)); }
-      if (ty === 'meta') meta(a, b);
-      if (ty === 'udta') kids(moov, a, b, (t2, c, e) => { if (t2 === 'meta') meta(c, e); });
-    });
-  } catch (e) {}
-  out.slow = out.capFps && out.fps && out.capFps > out.fps * 1.5 ? Math.round(out.capFps / out.fps) : 1;
-  return out;
+    const n = f.size, s = new TextDecoder('latin1').decode(await f.slice(Math.max(0, n - 4e5)).arrayBuffer()); if (!s.endsWith('SEFT')) return null;
+    const i = s.lastIndexOf('VideoEditor_Re_Edit_Data{'); if (i < 0) return null; const j = i + 24; let k = j, p = 0, q = false;
+    for (; k < s.length; k++) { const c = s[k]; if (q) { if (c === '\\') k++; else if (c === '"') q = false; continue; } if (c === '"') q = true; else if (c === '{') p++; else if (c === '}' && !--p) break; }
+    const E = (JSON.parse(s.slice(j, k + 1)).ITEMS || []).map(x => x.EDIT_INFO).filter(x => x?.ITEM_TYPE === 'VIDEO'); if (E.length !== 1) return null;
+    const R = E[0].SPEED_INFO?.REGION_INFO, a = +E[0].TRIM?.CONTENT_START_TIME || 0, z = +E[0].TRIM?.CONTENT_END_TIME || 1e12; if (!R?.length) return null;
+    const top = Math.max(...R.map(r => +r.SPEED || 1)), IN = R.map(r => ({v: +r.SPEED || 1, a: Math.max(a, +r.START_TIME), b: Math.min(z, +r.END_TIME)})).filter(r => r.b - r.a > 40); if (!(top > 1) || !IN.length) return null;
+    let t = 0, m = null; for (const r of IN) { const d = (r.b - r.a) / r.v / 1000; r.t0 = t; r.t1 = t += d; if (!m || d > m.t1 - m.t0) m = r; }
+    // Des morceaux au ralenti et d'autres à vitesse réelle : on ne garde que le plus long, tout le reste fausserait les temps.
+    return {slow: Math.round(top / m.v), ...(IN.some(r => r.v !== m.v) ? {clip: [+(m.t0 + .05).toFixed(2), +(m.t1 - .05).toFixed(2)]} : {})};
+  } catch (e) { return null; }
 }
+// La fiche de la vidéo (date, cadence réelle, ralenti) : lue par le moteur vidéo, un seul lecteur pour toute l'appli (one-tvid.js).
+const vidMeta = async f => (await TV.engine).vidMeta(f);
 const vidDayOf = ms => { const d = new Date(ms); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 const vidHour = ms => { const d = new Date(ms); return `${d.getHours()} h ${String(d.getMinutes()).padStart(2, '0')}`; };
 const vidTitle = (kind, ms) => `${kind === 'lift' ? 'Muscu' : 'Course'} du ${fmtShort(vidDayOf(ms))} ${new Date(ms).getFullYear()} · ${vidHour(ms)}`;

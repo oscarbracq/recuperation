@@ -1,4 +1,7 @@
 const I18N_EN = {
+"\u2248 {} m/s, estimée par tes records": "\u2248 {} m/s, estimated from your personal bests",
+"Dans ta note : {} m/s, calculé avec tes records.": "In your score: {} m/s, worked out from your personal bests.",
+"Ta vitesse de pointe, atteinte vers 50 à 70 m. Le profil force-vitesse en sprint la mesure ; sans lui, elle est estimée depuis tes records, comme tes temps visés.": "Your top speed, reached at around 50 to 70 m. The sprint force-velocity profile measures it; without it, it is estimated from your personal bests, like your target times.",
 "Relevé de buste 3 4": "3/4 Sit-Up",
 "Étirement 90 ischios": "90/90 Hamstring",
 "Crunch abdos à la machine": "Ab Crunch Machine",
@@ -13258,4 +13261,14 @@ const I18N_EN = {
 "La barre : ce que tu as. Le trait blanc : ce que ta journée demande.": "The bar: what you have. The white mark: what your day asks for.",
 "Dans Recovery : ta montre et ton ressenti, à parts égales.": "In Recovery: your watch and how you feel, in equal parts.",
 "Encore besoin": "Still needed",
+"Le bouton copie tes mesures et enregistre 8 images clés. Envoie les deux à Claude, puis colle sa réponse ici.": "The button copies your measurements and saves 8 key images. Send both to Claude, then paste the answer here.",
+"Demande copiée : colle-la dans Claude avec l'image": "Request copied: paste it into Claude with the image",
+"L'image n'a pas pu être faite": "The image could not be made",
+"Extérieur": "Outside",
+"en superset avec celui du dessus": "superset with the one above",
+"ton matériel": "your equipment",
+"sans matériel": "no equipment",
+"Extérieur, sans matériel": "Outside, no equipment",
+"Où faire la Flash": "Where to do the Flash",
+"une série en moins": "one set fewer",
 };

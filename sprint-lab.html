@@ -4729,14 +4729,16 @@ function metricChart(m) {
   return {P, pts, zone, html: chart(pts, {color: m.c, band: zone, bars: asBars, dec: m.dec || 0, unit: m.fmt ? '' : m.unit, fmt: m.fmt,
     colorFn: m.id === 'sleepH' ? (v => v < 8 ? 'var(--warn)' : 'var(--violet)') : m.colorFn, min0: m.min0, target: m.target, ...rawOpts(m, pts, P)})};
 }
+// v256 : pour la VFC et la FC au repos, chaque point est déjà une moyenne de 7 jours. Le chiffre du haut est la moyenne des vraies nuits, pas une moyenne de moyennes.
+const ptV = (m, p) => m.trend && 'raw' in p ? p.raw : p.v;
 function detailBody(id) {
   const m = METRICS().find(x => x.id === id); if (!m) return '';
   const v = mValue(m), shown = m.fmt ? m.fmt(v) : fx(v, m.dec || 0);
   const z = m.zone, {P, pts, zone, html} = metricChart(m), day = S.gran === 'day';
   const vals = pts.map(p => p.v).filter(x => x != null);
   const f = x => x == null ? '–' : m.fmt ? m.fmt(x) : fx(x, m.dec || 0);
-  const tot = vals.length ? (m.weekly ? vals.reduce((a, b) => a + b, 0) : mean(vals)) : null;
-  const prevPts = agg(m, S.gran, S.off + 1).pts.map(p => p.v).filter(x => x != null);
+  const nights = pts.map(p => ptV(m, p)).filter(x => x != null), tot = nights.length ? (m.weekly ? nights.reduce((a, b) => a + b, 0) : mean(nights)) : null;
+  const prevPts = agg(m, S.gran, S.off + 1).pts.map(p => ptV(m, p)).filter(x => x != null);
   const prev = prevPts.length ? (m.weekly ? prevPts.reduce((a, b) => a + b, 0) : mean(prevPts)) : null;
   const inZone = zone && vals.length ? Math.round(vals.filter(x => x >= zone[0] && x <= zone[1]).length / vals.length * 100) : null;
   const stat = (val, lab) => `<div><b>${val}</b><span>${lab}</span></div>`;
@@ -5034,7 +5036,7 @@ function vTrends() {
   const ms = METRICS().filter(m => m.sec !== 'comp' && !(m.id === 'sprint' && !sumN('sprint', 90))).sort((a, b) => (ORDER.indexOf(a.id) + 1 || 99) - (ORDER.indexOf(b.id) + 1 || 99)).map(m => ({...m, src: SRC[m.id]}));
   const P = periodOf(S.gran, S.off), day = S.gran === 'day', ti = ms.findIndex(m => m.id === 'effort') + 1;
   const card = m => {
-    const {pts, html} = metricChart(m), vals = pts.map(p => p.v).filter(x => x != null);
+    const {pts, html} = metricChart(m), vals = pts.map(p => ptV(m, p)).filter(x => x != null);
     const v = vals.length ? (m.weekly ? vals.reduce((a, b) => a + b, 0) : mean(vals)) : null;
     const big = day || v == null ? '' : (m.fmt ? m.fmt(v) : fx(v, m.dec || 0) + ' ' + m.unit);
     return `<div class="card"><div class="chead" style="margin-bottom:6px"><span class="eyebrow" style="color:${m.c}">${m.lab.replace(' 7 j', '')}${day ? '' : m.weekly ? ' · total' : ' · moyenne'}</span><b class="num">${big}</b></div><p class="small muted" style="margin-bottom:${day ? 8 : 30}px">${esc(m.src || '')}</p>${html}<button class="more" data-metric="${m.id}">Détail ${ICON.chev}</button></div>`;
@@ -9247,7 +9249,8 @@ function tProgress() {
   const L = logs(), gran = S.tgran || 'week', view = S.tview || 'all';
   const seg = `<div class="seg" role="group" aria-label="Période">${[['day', 'Jour'], ['week', 'Semaine'], ['month', 'Mois'], ['year', 'Année']].map(([v, l]) => `<button type="button" data-tgran="${v}" aria-pressed="${gran === v}">${l}</button>`).join('')}</div>`;
   if (!L.length) return `<header class="top"><div class="sub">Intensité et volume</div><h1>Tendance</h1></header><div class="card empty"><b>Ta tendance apparaîtra ici</b>Termine ta première séance : intensité, volume et charge par muscle se calculent tout seuls.</div>`;
-  const B = bucketStats(tBuckets(gran)), last = B.at(-1), prev = B.at(-2);
+  // v256 : la semaine en cours se compare aux mêmes jours de la semaine d'avant (lundi à mercredi contre lundi à mercredi), pas à une semaine entière.
+  const bk = tBuckets(gran), B = bucketStats(bk), last = B.at(-1), p0 = bk.at(-2), z0 = p0 && last.b > TODAY ? addDays(p0.a, daysBetween(last.a, TODAY)) : '', prev = z0 && z0 < p0.b ? bucketStats([{...p0, b: z0}])[0] : B.at(-2);
   const V = {all: ['vol', 'int', 'unités de charge', 1, 'Muscu et sprint ensemble, avec ta charge par muscle.'], gym: ['ton', 'gI', 't', 1000, 'Tonnage, et intensité = charge moyenne en % de ton max.'], track: ['m', 'sI', 'm', 1, 'Mètres de sprint, et intensité = % moyen de ta vitesse.']}[view];
   const kv = (lab, a, b, n, u) => `<div><b>${a == null ? '–' : fx(a, n) + (u ? ' ' + u : '')}</b><span>${lab}${a != null && b ? ' · ' + sgn(pct(a, b)) : ''}</span></div>`;
   const bests = {};
