@@ -190,6 +190,7 @@ svg.chev{width:14px;height:14px;flex:none;color:var(--fg3)}
 .frow{display:flex;align-items:stretch}.frow .rowbtn{flex:1;min-width:0}.fstar{flex:none;width:46px;display:grid;place-items:center;color:var(--fg2)}.fstar[aria-pressed="true"]{color:#FFD60A}
 .fqh{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}.fqfav{width:auto;display:inline-flex;gap:6px;align-items:center;padding:6px 10px;border-radius:999px;background:var(--card2);font-size:.8125rem;font-weight:600;white-space:nowrap}
 .sver{margin:12px 0 0}.sver button{display:flex;flex-direction:column;align-items:center;gap:1px;line-height:1.2;white-space:nowrap;padding:7px 4px}.sver button>span{display:inline-flex;align-items:center;gap:5px}.sver small{font-size:.6875rem;font-weight:500;opacity:.75}
+.exl small.exsw.ssw{color:var(--fg2)}.flwh{margin:8px 0 0}.flwh button{display:flex;flex-direction:column;align-items:center;gap:1px;line-height:1.2;padding:7px 4px}.flwh small{font-size:.6875rem;font-weight:500;opacity:.75}
 .sver .rdot{width:6px;height:6px;border-radius:50%;background:var(--accent);display:inline-block}.sverw{margin:6px 2px 0}.sverb{margin:6px 2px 0;color:var(--warn,#c77700)}
 .dhead{text-align:center;padding:18px 0 6px}
 .dhead .big{font:700 2.75rem/1 var(--display);letter-spacing:-.03em;margin-top:4px}

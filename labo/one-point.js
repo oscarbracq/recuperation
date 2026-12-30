@@ -236,8 +236,8 @@ function pdItems(R, kd, old, unk, k) {
 }
 // Allégée et Flash écrites à la main : elles suivent si les exercices n'ont pas changé, sinon l'appli les recalcule.
 function pdVers(s, p, items, unk, k) {
-  const g = v => Array.isArray(s.vers?.[v]?.items) ? {items: pdItems(s.vers[v].items, p?.kind || s.kind, [], unk, k), ...(s.vers[v].warm?.sel?.length ? {warm: s.vers[v].warm} : {})} : null, L = g('light'), F = g('flash');
-  if (L || F) return {...(L ? {light: L} : {}), ...(F ? {flash: F} : {})};
+  const g = v => Array.isArray(s.vers?.[v]?.items) ? {items: pdItems(s.vers[v].items, p?.kind || s.kind, [], unk, k), ...(s.vers[v].warm?.sel?.length ? {warm: s.vers[v].warm} : {})} : null, L = g('light'), F = g('flash'), X = g('flashx');
+  if (L || F || X) return {...(L ? {light: L} : {}), ...(F ? {flash: F} : {}), ...(X ? {flashx: X} : {})};
   if (!p?.vers || p.items.map(x => x.ex).join() !== items.map(x => x.ex).join()) return null;
   const P0 = Object.fromEntries(p.items.map(x => [x.ex, x])), P1 = Object.fromEntries(items.map(x => [x.ex, x]));
   return Object.fromEntries(Object.entries(p.vers).map(([v, x]) => [v, Array.isArray(x?.items) ? {...x, items: x.items.map(it => { const a = P0[it.ex], b = P1[it.ex]; return a && b && it.pct && a.pct && b.pct ? {...it, pct: Math.max(10, Math.round(it.pct + b.pct - a.pct))} : it; })} : x]));

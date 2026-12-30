@@ -5467,7 +5467,7 @@ const setSec = (it, reps) => unitOf(it) === 's' ? Math.max(20, Math.min(180, (+r
 const logSig = passMemo('logSig', () => { let n = 0, t = ''; for (const id in S.logs) { const l = S.logs[id]; n += l.deleted ? 1e4 : 1; if (l.updatedAt > t) t = l.updatedAt; } return TODAY + n + t; });
 const EST = new WeakMap();
 function estGym(p0) {
-const g = p0.home ? 'maison' : p0.gym || gymPlanOf(p0.id) || '', id = g + logSig(), c = EST.get(p0); if (c && c.id === id && c.t === S.tset) return c.v;
+const g = p0.out ? 'dehors' : p0.home ? 'maison' : p0.gym || gymPlanOf(p0.id) || '', id = g + logSig(), c = EST.get(p0); if (c && c.id === id && c.t === S.tset) return c.v;
 const r = atGym(g, () => estCalc(p0.src ? p0 : sesOf(p0, 'full'))); EST.set(p0, {id, t: S.tset, v: r}); return r;
 }
 function estCalc(p) {
@@ -5496,12 +5496,23 @@ else c.it.reps = c.B;
 }
 function sessVer(p, v) {
 if (!p) return p;
+const v0 = v, out = v === 'flashx' && p.kind === 'gym'; if (v === 'flashx') v = 'flash';
 if (!v || v === 'full') return {...p, ban: [], ver: 'full'};
-const own = p.vers?.[v]?.items ? {...p, ...p.vers[v]} : null;
+const ow = p.vers?.[out ? 'flashx' : v], own = ow?.items ? {...p, ...ow} : null, all = p.items;
 if (own) p = own;
 const isTrack = it => exOf(it.ex).t === 'track', mi = p.items.findIndex(x => exOf(x.ex).t !== 'test'), lim = v === 'flash' ? 2 : 3, ban = [];
 let L = p.items.map((it, i) => ({...it, _i: i})).filter(it => exOf(it.ex).t !== 'test' || v !== 'flash');
+const seen = new Set(p.items.map(it => it.ex));
 L = L.flatMap(it => {
+if (exOf(it.ex).t === 'gym' && it.ex !== 'warmup' && typeof painDose === 'function') {
+const d = painDose(it, v); if (!d) return [it];
+const why = d.pn.l + ' ' + d.pn.v + '/10';
+if (d.go === 'cut') { ban.push({ex: it.ex, k: d.k, less: d.less, why}); return [flLoad(it, d.k, d.less)]; }
+if (out) return [it];
+const sub = d.jump ? null : v === 'flash' ? atGym('maison', () => painSub(it, d.pn, seen)) : painSub(it, d.pn, seen);
+if (sub) { seen.add(sub.ex); ban.push({ex: it.ex, to: sub.ex, why}); return [{...sub, note: 'Remplace ' + exOf(it.ex).n.toLowerCase() + ' : ' + why}]; }
+ban.push({ex: it.ex, why}); return [];
+}
 const pn = exOf(it.ex).t === 'test' || typeof painFor !== 'function' ? null : painFor(it.ex);
 if (!pn || pn.v < lim) return [pn && pn.v >= 2 && isTrack(it) ? {...it, pct: Math.min(+it.pct || 100, 90)} : it];
 const why = pn.l + ' ' + pn.v + '/10';
@@ -5510,13 +5521,19 @@ const sub = subFor(it.ex, pn.hit);
 if (sub) { ban.push({ex: it.ex, to: sub.id, why}); return [{...it, ex: sub.id, pct: undefined, note: 'Remplace ' + exOf(it.ex).n.toLowerCase() + ' : ' + why}]; }
 ban.push({ex: it.ex, why}); return [];
 });
+L = L.map((it, i) => { const n = p.items[it._i + 1]; return n?.link && L[i + 1]?._i !== it._i + 1 ? {...it, rest: Math.max(+it.rest || 0, Math.min(150, +n.rest || 0))} : it; });
+const alone = new Set(L.filter((it, i) => it.link && !(i && L[i - 1]._i === it._i - 1)).map(it => it._i)); L = L.map(it => alone.has(it._i) ? {...it, link: false} : it);
+if (own && out) return {...p, items: L.map(({_i, ...x}) => x), ban, ver: v0, out: true};
+if (out) return outVer({...p, items: L.map(({_i, ...x}) => x), warm: p.warm, ban, ver: v0});
+if (v === 'light' && p.kind === 'gym' && !own && typeof flLight === 'function') { const m = L.find(it => it._i === mi) || L.find(it => exOf(it.ex).t !== 'test'); return {...p, items: flLight(L, m, all, verFat()).map(({_i, ...x}) => x), ban, ver: v}; }
 if (own) return (typeof homeVer === 'function' ? homeVer : x => x)({...p, items: L.map(({_i, ...x}) => x), ban, ver: v});
 if (v === 'flash' && L.length > 3) { const last = L.at(-1); L = [...L.slice(0, 2), last]; }
 L = L.map(it => {
 const x = {...it}, main = it._i === mi; delete x._i;
 if (isTrack(it)) { if (v === 'flash') x.pct = Math.min(+x.pct || 100, 85); return x; }
 const s = +x.sets || 1;
-x.sets = v === 'flash' ? Math.min(s, main ? 3 : 2) : main || s <= 2 ? s : Math.round(s * 2 / 3);
+const pair = v === 'flash' && p.kind === 'gym' && (it.link || L[L.indexOf(it) + 1]?.link);
+x.sets = v === 'flash' ? Math.min(s, main && !pair ? 3 : 2) : main || s <= 2 ? s : Math.round(s * 2 / 3);
 if (v === 'light' && !main && s <= 2 && +x.reps >= 6 && x.u !== 's') x.reps = Math.round(+x.reps * .75);
 if (Array.isArray(x.rests)) x.rests = x.rests.slice(0, x.sets);
 if (Array.isArray(x.rpe)) x.rpe = x.rpe.slice(0, x.sets);
@@ -5540,6 +5557,7 @@ if (y >= 900 && v === 'full') { v = 'light'; W.push('grosse journée hier'); }
 if (lightOn() && v === 'full') { v = 'light'; W.push('semaine allégée'); }
 return {v, why: W.join(' · ') || 'pas de signe de fatigue'};
 }
+const verFat = () => { const f = formNow(), z = zoneOf(f && f.k >= addDays(TODAY, -1) ? f.score : null); return z === 'bad' || z === 'warn' || lightOn() || logsOn(addDays(TODAY, -1)).reduce((a, l) => a + (+l.rpe || 0) * (+l.min || 0), 0) >= 900; };
 const verOf = kd => S.app?.sver?.[TODAY + '|' + kd] || verReco().v;
 const isoEx = id => /isométri/i.test(exOf(id).n || '') || /^iso|_iso/.test(id || '');
 const unitOf = it => it.ct === 'iso' || (!it.u && isoEx(it.ex)) ? 's' : it.u || (exOf(it.ex).u === 's' ? 's' : /traîneau|prowler/i.test(exOf(it.ex).n) ? 'm' : 'reps');
@@ -5623,6 +5641,7 @@ return o ? {kg: o.r.kg * F[ex] / F[o.x], from: exOf(o.x).n.toLowerCase()} : null
 function suggest(it, f) {
 const e = exOf(it.ex); if (e.u !== 'kg') return null;
 if (!(f?.k > 0)) f = recFactor();
+if (it.lk) f = {k: f.k * it.lk, why: [f.why, `douleur : \u2212${Math.round((1 - it.lk) * 100)} %`].filter(Boolean).join(' · ')};
 const reps = unitOf(it) === 'reps' ? +it.reps || 0 : 0, m = rmOf(it.ex), like = m ? null : rmLike(it.ex), M = m?.kg || like?.kg || 0, T = lastTop(it.ex), last = T?.kg || 0;
 const step = (x, d) => isKB(it.ex) ? (d > 0 ? KBW.find(w => w > x) : KBW.filter(w => w < x).at(-1)) || x : x + d * 2.5;
 const inside = (x, lo, hi) => { x = Math.min(Math.max(x, lo), hi); const a = wKg(it.ex, x), b = a < lo - .01 ? step(a, 1) : a > hi + .01 ? step(a, -1) : a; return b >= lo - .01 && b <= hi + .01 ? b : a; };
@@ -6476,7 +6495,7 @@ if (kindSkip(TODAY, kd)) return `<article class="card skipc"><span class="chipta
 const cv = verOf(kd), qv = sesOf(q, cv), MW = motsOf(qv), CB = kd === 'track' && typeof sp4Of === 'function' ? sp4Of(qv, TODAY) : null;
 return `<article class="card"><span class="chiptag${liveOn(q) ? ' okt' : ''}">${liveOn(q) ? 'En cours' : 'Aujourd\'hui'} · ${lab}${b ? ' · ' + tfr(b.a) : ''} · ${estMin(qv)} min</span>${CB ? shoeTop(qv, TODAY, CB) : ''}<button type="button" class="linkcard" data-tplanv="${q.id}"${q.n ? ` data-tn="${q.n}"` : ''}><div class="bigname">${esc(q.name)}</div>${q.title || q.desc ? `<p style="margin:2px 0 0;font-weight:600">${esc(q.title || q.desc)}</p>` : ''}</button>
         ${gymLine(q, TODAY, cv)}${verSeg(kd, q, cv)}${binLine(kd)}
-        <button type="button" class="linkcard" data-tplanv="${q.id}"${q.n ? ` data-tn="${q.n}"` : ''}><ul class="exl">${qv.items.map((it, j) => `<li><span>${esc(exOf(it.ex).n)}${swapTag(it, qv.gym)}${MW[j] ? `<small class="exmot">${esc(MW[j])}${CB?.by[j] ? ' · ' + sp4B(CB.by[j], sp4N(it)) : ''}</small>` : ''}</span><span>${itemText({...it, note: ''})}</span></li>`).join('')}</ul></button>
+        <button type="button" class="linkcard" data-tplanv="${q.id}"${q.n ? ` data-tn="${q.n}"` : ''}><ul class="exl">${qv.items.map((it, j) => `<li><span>${esc(exOf(it.ex).n)}${it.ss ? '<small class="exsw ssw">en superset avec celui du dessus</small>' : ''}${swapTag(it, qv.gym)}${MW[j] ? `<small class="exmot">${esc(MW[j])}${CB?.by[j] ? ' · ' + sp4B(CB.by[j], sp4N(it)) : ''}</small>` : ''}</span><span>${itemText({...it, note: ''})}</span></li>`).join('')}</ul></button>
         ${liveOn(q) ? `<div class="btnrow go2" style="margin-top:14px"><button class="btn ghost" data-tplanv="${q.id}"${q.n ? ` data-tn="${q.n}"` : ''}>Visualiser</button><button class="btn" data-tlive>Continuer la séance</button></div></article>` : `<div class="btnrow three" style="margin-top:14px"><button class="btn ghost" data-tplanv="${q.id}"${q.n ? ` data-tn="${q.n}"` : ''}>Visualiser</button><button class="btn" data-tstart="${q.id}" data-tv="${cv}"${q.n ? ` data-tn="${q.n}"` : ''}>Commencer</button><button class="btn ghost" data-tskip="${kd}">Ne pas la faire</button></div></article>`}`; };
 const oth = done.filter(l => l.kind !== 'gym' && l.kind !== 'track' && l.kind !== 'extra');
 const homeT = typeof xDue === 'function' ? xDue('home') : '';
@@ -7106,6 +7125,7 @@ const GYM_EQ = {
 dmarcq: 'bss_m hexbar landmine rack halt bench incline decline legext legcurl_ly legcurl_seat adductor abductor isochair stairs treadmill poulie tirage_h tirage_v hacksquat hipthrust_m beltsquat kickback_m oblique_m crunch_m crunch_disk nordic ghd floor hipthrust_plat box band pecdeck tirage_h_plate smith calf_seat lumbar pullup rings bike airbike skierg rower curl_m abwheel swiss romaine dips iso_rack step medball kb'.split(' '),
 dlille: 'rower skierg treadmill runner sled floor rack pullup dips kb wallball medball swiss halt tirage_v tirage_h poulie step bench incline smith hacksquat legpress romaine crunch_disk legext legcurl_ly adductor abductor shoulder_m tirage_h_plate pecdeck stairs bike airbike trx band sliders hipthrust_m box kickback_m tri_m iso_rack'.split(' '),
 maison: 'rack pullup floor band step'.split(' '),
+dehors: ['floor'],
 cmarcq: 'poulie tirage_h tirage_v shoulder_m curl_m hipthrust_plat bench legext legcurl_ly adductor tbar pecdeck tri_m rack halt wallball medball kb abwheel swiss romaine dips pullup airbike rower skierg lumbar treadmill calf_stand legpress hacksquat smith floor step trx band box'.split(' ')};
 const EQ_NEED = {legext: ['legext'], legext1: ['legext'], legext_iso1: ['legext'], legcurl: ['legcurl_ly', 'legcurl_seat'], legcurl1: ['legcurl_ly', 'legcurl_seat'], legcurl_iso1: ['legcurl_ly', 'legcurl_seat'], seatcurl: ['legcurl_seat'],
 adductor: ['adductor'], hipabd: ['abductor'], hacksquat: ['hacksquat', 'pendulum'], pendulum: ['pendulum'], legpress: ['legpress'], legpress1: ['legpress'], legpresscalf: ['legpress'], calf: ['calf_stand'],
@@ -7119,8 +7139,9 @@ isosquat_rack: ['iso_rack'], isodl_rack: ['iso_rack'], trx_row: ['trx', 'rings']
 const EQ_BY = {Barre: ['rack'], 'Haltères': ['halt'], Kettlebell: ['kb', 'halt'], Poulie: ['poulie'], 'Élastique': ['band'], 'Médecine-ball': ['medball'], Smith: ['smith'], Box: ['box', 'step'], Banc: ['bench'],
 'Barre de traction': ['pullup'], Anneaux: ['rings', 'dips'], 'Barres parallèles': ['dips', 'romaine'], 'Traîneau': ['sled'], Ballon: ['swiss'], 'Barre hexagonale': ['hexbar'], Landmine: ['landmine'], 'Barre EZ': ['rack', 'halt']};
 const eqNeed = id => EQ_NEED[id] || EQ_GEN[id] || EQ_BY[exOf(id).eq] || [];
-const gymHas = (g, id) => { const n = eqNeed(id); return !n.length || n.some(x => GYM_EQ[g].includes(x)); };
-const gymName = g => GYMS.find(x => x[0] === g)?.[1] || '';
+const gymHas = (g, id) => { const n = eqNeed(id); if (g === 'dehors') return !n.length && ['Poids du corps', '', undefined].includes(exOf(id).eq); return !n.length || n.some(x => GYM_EQ[g].includes(x)); };
+const GYMS_LOG = [...GYMS, ['dehors', 'Extérieur, sans matériel']];
+const gymName = g => GYMS_LOG.find(x => x[0] === g)?.[1] || '';
 const missTxt = (f, items) => f.miss.map(x => esc(exOf(x).n) + (GYM_MAX[f.g] && gymHas(f.g, x) ? ` (plus de ${GYM_MAX[f.g]} kg)` : '')).join(', ');
 function gymFit(items) { return GYMS.map(([g, name]) => ({g, name, miss: [...new Set(items.filter(it => exOf(it.ex).t === 'gym' && it.ex !== 'warmup' && (!gymHas(g, it.ex) || (GYM_MAX[g] && exOf(it.ex).eq === 'Barre' && +it.kg > GYM_MAX[g]))).map(it => it.ex))]})).sort((a, b) => a.miss.length - b.miss.length); }
 function gymSub(ex, g) {
@@ -7136,8 +7157,10 @@ const gymItem = (it, g) => { const v = gymVarOf(g, it.ex); if (!v) return it; co
 const s = /^sled/.test(it.ex) && SLED_SUB[v]; if (s) { const ad = String(it.note || '').match(/Adapté : .*$/); x.reps = s.reps; x.note = s.note + (ad ? ' · ' + ad[0] : ''); delete x.pct; delete x.dist; if (s.u) x.u = s.u; else delete x.u; } return x; };
 function sesOf(p, v, g) {
 if (!p?.items) return p;
-const q = sessVer(p, v), gym = p.kind !== 'gym' ? null : q.home ? 'maison' : g !== undefined ? g : gymPlanOf(p.id);
-const o = {...q, gym, src: p.src || p, items: q.items.map(it => planFix(gym && !q.home ? gymItem(it, gym) : it))}; if (p.kind === 'gym') o.warm = warmFor(o, gym); return o;
+const q = sessVer(p, v), gym = p.kind !== 'gym' ? null : q.out ? 'dehors' : q.home ? 'maison' : g !== undefined ? g : gymPlanOf(p.id);
+const o = {...q, gym, src: p.src || p, items: q.items.map(it => planFix(gym && !q.home && !q.out ? gymItem(it, gym) : it))};
+if (q.ver === 'light' && p.kind === 'gym' && typeof backNo === 'function') { const no = o.items.filter(it => it.from && backNo(exOf(it.ex))), d = no.length ? painNow().find(x => x.v >= 2 && x.ks.includes('erect')) : null; if (d && no.length < o.items.length) { o.items = o.items.filter(it => !no.includes(it)); o.ban = [...o.ban, ...no.map(it => ({ex: it.ex, why: d.l + ' ' + d.v + '/10'}))]; } }
+if (p.kind === 'gym') o.warm = warmFor(o, gym); return o;
 }
 const verDay = p => p && planForK(TODAY, p.kind)?.id === p.id && !kindDone(TODAY, p.kind) ? verOf(p.kind) : 'full';
 const seasonOf = () => S.tset?.season?.start ? S.tset.season : SEASON_2627();
@@ -7189,7 +7212,7 @@ await saveTset({season: se, gymPlan: gp}); window.proMapRender?.();
 }
 document.addEventListener('click', e => { const b = e.target.closest?.('[data-perpick]'); if (!b) return; const [i, g] = b.dataset.perpick.split('|'); perSet(+i, g); });
 function gymDiff(p, v, g) {
-const q = sessVer(p, v); if (!g || q.home || p.kind !== 'gym') return [];
+const q = sessVer(p, v); if (!g || q.home || q.out || p.kind !== 'gym') return [];
 return [...new Set(q.items.filter(it => gymNo(it, g)).map(it => it.ex))].map(ex => [ex, gymVarOf(g, ex)]);
 }
 const exLow = id => { const n = exOf(id).n; return n.charAt(0).toLowerCase() + n.slice(1); };
@@ -7209,7 +7232,7 @@ const swapTag = (it, g) => it.from && !gymHas(g, it.from) ? `<small class="exsw"
 const GYM_PIN = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.400-6.500 11-6.500 11z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="10" r="2.300" fill="currentColor"/></svg>';
 function gymLine(p, k = TODAY, v = 'full') {
 if (p.kind !== 'gym') return '';
-const q = sesOf(p, v); if (q.home) return `<div class="gyl"><div class="gyl-b">${GYM_PIN}<span><b>À la maison</b><small>la version Flash se fait chez toi</small></span></div></div>`;
+const q = sesOf(p, v); if (q.home || q.out) return '';
 const g = q.gym, ref = `${esc(p.id)}|${k}`; if (!g) return `<div class="gyl"><button type="button" class="gyl-b" data-gymsel="${ref}">${GYM_PIN}<span><b>Choisir la salle</b></span>${ICON.chev}</button></div>`;
 const D = gymDiff(p, v, g), t = gymTrip(g, k), alt = D.length ? GYMS.map(x => x[0]).filter(x => x !== g && x !== 'maison' && !gymDiff(p, v, x).length).sort((a, b) => gymRide(a, k) - gymRide(b, k))[0] : null;
 return `<div class="gyl"><button type="button" class="gyl-b" data-gymsel="${ref}" aria-label="Salle : ${esc(gymName(g))}. Changer">${GYM_PIN}<span><b>${esc(gymName(g))}</b>${t ? `<small>${esc(t)}</small>` : ''}</span><i>Changer</i></button>
@@ -7235,10 +7258,10 @@ const [id, g] = b.dataset.gympick.split('|'), same = S.tset?.gymPlan?.[id] === g
 if (!same) { toast(`Séance à ${gymName(g)}`); await saveTset({gymPlan: {...(S.tset?.gymPlan || {}), [id]: g}}); }
 });
 function verSeg(kd, q, cv = verOf(kd)) {
-const rc = verReco(), ban = sessVer(q, cv).ban || [], vl = v => SVER.find(x => x[0] === v)[1];
-return `<div class="seg sver" role="group" aria-label="Version de la séance">${SVER.map(([v, l]) => `<button type="button" data-sver="${kd}|${v}" aria-pressed="${v === cv}"><span>${l}${v === rc.v ? '<i class="rdot" aria-label="conseillée"></i>' : ''}</span><small>${estMin(sesOf(q, v))} min</small></button>`).join('')}</div>
+const rc = verReco(), ban = sesOf(q, cv).ban || [], vl = v => SVER.find(x => x[0] === v)[1];
+return `<div class="seg sver" role="group" aria-label="Version de la séance">${SVER.map(([v, l]) => `<button type="button" data-sver="${kd}|${v}" aria-pressed="${v === cv || v === 'flash' && cv === 'flashx'}"><span>${l}${v === rc.v ? '<i class="rdot" aria-label="conseillée"></i>' : ''}</span><small>${estMin(sesOf(q, v === 'flash' && cv === 'flashx' ? cv : v))} min</small></button>`).join('')}</div>${typeof flSeg === 'function' ? flSeg(kd, cv) : ''}
         <p class="small muted sverw">Conseillé : <b>${vl(rc.v)}</b> · ${esc(rc.why)}</p>
-        ${ban.length ? `<p class="small sverb">${[...new Set(ban.map(x => x.to ? `${exOf(x.ex).n} remplacé par ${exOf(x.to).n}` : x.cap ? `${exOf(x.ex).n} à 80 % au plus` : `${exOf(x.ex).n} retiré`))].map(esc).join(' · ')} (${esc(ban[0].why)})</p>` : ''}`;
+        ${ban.length && typeof banTxt === 'function' ? banTxt(ban) : ban.length ? `<p class="small sverb">${[...new Set(ban.map(x => x.to ? `${exOf(x.ex).n} remplacé par ${exOf(x.to).n}` : x.cap ? `${exOf(x.ex).n} à 80 % au plus` : `${exOf(x.ex).n} retiré`))].map(esc).join(' · ')} (${esc(ban[0].why)})</p>` : ''}`;
 }
 function planView(id, n, from) {
 openPane({title: 'Séance', key: id + '|' + n, render: () => {
@@ -7445,7 +7468,7 @@ if (heavy || fast) S.push(knee || fast ? (has('box') || has('step') ? 's_box' : 
 } else S = [pick(ski, row, legs, none), 'm_book', ...(has('band') ? ['m_band', a === 'tire' ? 'a_er' : 'a_pull'] : ['m_wall']), ...(F.includes('tire') && has('pullup') && !easy ? ['a_scap'] : []), ...(F.includes('pousse') && (heavy || fast) ? ['s_push'] : [])];
 const P = typeof painNow === 'function' ? painNow() : [], LEG = ['hams', 'quads', 'glutes', 'adduct', 'calves', 'soleus', 'tib', 'foot', 'erect', 'pero', 'psoas'];
 S = S.filter(id => { const w = WX[id]; return !w || w.g === 'cardio' || !P.some(n => n.v >= 3 && w.g !== 'mob' && n.ks.some(m => (w.mus[m] || 0) >= .75) || n.v >= 2 && ['s_box', 's_cmj', 's_swing'].includes(id) && n.ks.some(m => LEG.includes(m))); });
-if (p.ver === 'flash') { const g = {}; S = S.filter(id => { const q = WX[id].g; return !g[q] && (g[q] = 1); }); }
+if (p.ver === 'flash' || p.ver === 'flashx') { const g = {}; S = S.filter(id => { const q = WX[id].g; return !g[q] && (g[q] = 1); }); }
 return {sel: S, preset: 'auto'};
 }
 const warmFor = (p, gym) => p.kind === 'gym' && p.warm && !['me', 'coach'].includes(p.warm.preset) && p.items?.length ? gymWarm(p, gym) || p.warm : p.warm;
@@ -8253,7 +8276,7 @@ if (it.fin) return exFinBox(it, i);
 const rs = it.rest ?? tg.rest, gy = S.live?.gym || gymPlanOf(S.live?.plan);
 return `<div class="exbox"><h3><span class="exn">${esc(e.n)}${famOf(it.ex) ? `<button type="button" class="varbtn" data-tlvar="${i}">Variante \u25be</button>` : ''}</span><small>${runBox ? '' : itemText(tg.ex ? {...tg, ex: it.ex, u: it.u, note: ''} : {ex: it.ex, sets: it.sets?.length, reps: '', min: 0})}</small></h3>
     ${typeof liveNote === 'function' ? liveNote(it, i) : ''}<div class="exmeta"><button type="button" class="lcons" data-tex="${it.ex}">Consigne \u203a</button>${rs && !runBox && !it.sets ? `<span class="lrest">Récup ${fmtRest(+rs)}</span>` : ''}${runBox ? `<span class="exmr">${typeof shoeTag === 'function' ? shoeTag(it) : ''}${typeof flmBtn === 'function' && S.live ? flmBtn(it, S.live.id, S.live.items, S.live.date) : ''}</span>` : ''}</div>${it.sets && typeof effAim === 'function' ? effAim(it) : ''}
-    ${tg.from && tg.from !== it.ex && gy ? `<p class="hint lvar" data-tip="keep">À ${esc(gymName(gy))}, tu fais cette variante à la place de : ${esc(exOf(tg.from).n.toLowerCase())}.</p>` : ''}
+    ${tg.from && tg.from !== it.ex && gy ? `<p class="hint lvar" data-tip="keep">${gy === 'dehors' ? 'À la place de' : `À ${esc(gymName(gy))}, tu fais cette variante à la place de`} : ${esc(exOf(tg.from).n.toLowerCase())}.</p>` : ''}
     ${runBox ? `<div class="hint runsum">${esc(tg.tw ? techTxt({...tg, pct: it.p?.pct ?? tg.pct, dist: it.reps[0]?.dist, rest: it.rest ?? tg.rest}, it.reps.length) : liveRunTxt(it))}</div>` : ''}${last || sg ? `<div class="lxref">${last ? `<p>${esc(last)}</p>` : ''}${sg ? `<p class="lxs${sg.big ? ' big' : ''}"><b>Proposé : ${kgT(sg.kg)}</b>${sg.why ? ' · ' + esc(sg.why) : ''}</p>` : ''}</div>` : ''}${lastCn ? `<div class="hint">Note du coach, la dernière fois : ${esc(lastCn)}</div>` : ''}
     ${painBox(it, i)}${gearBox(it, i, gy)}
     ${it.sets ? `<div class="ctline"><span>Contraction</span><button type="button" class="hdtog" data-tlct="${i}">${cap(ctName(it.ct))} \u21c4</button></div>` : ''}
@@ -8313,10 +8336,10 @@ const out = {}; for (let i = 2; i >= 0; i--) Object.assign(out, pains(addDays(TO
 return Object.entries(out).filter(([, v]) => +v > 0).map(([l, v]) => ({l, v: +v, ks: [...new Set(PAIN_MUS.filter(([re]) => re.test(l)).flatMap(([, k]) => k))]}));
 }
 function painFor(ex) { const c = musCoef(ex); let best = null; for (const pn of painNow()) { const hit = pn.ks.filter(k => (c[k] || 0) >= .5); if (hit.length && (!best || pn.v > best.v)) best = {...pn, hit}; } return best; }
-function subFor(ex, ks) {
+function subFor(ex, ks, ok) {
 const e = exOf(ex), c = musCoef(ex), g = curGym(), main = Object.keys(c).filter(k => c[k] >= .75 && !ks.includes(k)), sore = [...new Set([...ks, ...painNow().flatMap(p => p.ks)])], logs = exLogs();
 const inj = String(S.profile?.injury || ''), old = PAIN_MUS.filter(([re]) => re.test(inj)).flatMap(([, k]) => k);
-const best = zs => EX.filter(x => x.t === e.t && !x.hide && x.id !== ex && x.cat !== 'Cardio' && (!g || gymHas(g, x.id))).map(x => {
+const best = zs => EX.filter(x => x.t === e.t && !x.hide && x.id !== ex && x.cat !== 'Cardio' && (!g || gymHas(g, x.id)) && (!ok || ok(x))).map(x => {
 const d = musCoef(x.id); if (zs.some(k => (d[k] || 0) >= .25) || old.some(k => (d[k] || 0) > (c[k] || 0))) return null;
 const sh = main.filter(k => (d[k] || 0) >= .5).length; return sh ? [x, sh + (x.eq === e.eq ? .5 : 0) + (x.cat === e.cat ? .3 : 0) + (logs.has(x.id) ? .6 : 0) - (x.id.startsWith('db_') ? .8 : 0)] : null;
 }).filter(Boolean).sort((a, b) => b[1] - a[1])[0]?.[0] || null;
@@ -8392,7 +8415,7 @@ function finishPane() {
 const L = S.live; if (!L) return;
 if (!L.garmin) { const a = watchSession(L.date, {kind: L.kind}); if (a) L.garmin = {min: a.min, start: a.start, avgHr: a.avgHr || null}; }
 const tEnd = Date.now(); if (!L.gym && L.kind === 'gym') L.gym = gymPlanOf(L.plan) || gymGuess(L);
-const est = estMin(planById(L.plan) || {items: []}) || 90, open = Math.round((tEnd - new Date(L.start)) / 60000);
+const est = estMin(sesOf(planById(L.plan) || {items: []}, L.ver || 'full')) || 90, open = Math.round((tEnd - new Date(L.start)) / 60000);
 const chrono = !L.past && !L.fill && open >= 1 && open <= 240, min = chrono ? open : L.garmin?.min ? Math.round(L.garmin.min) : est;
 const sr = L.items.flatMap(it => (it.sets || it.reps || []).filter(x => x.done).map(x => x.rpe !== undefined && x.rpe !== '' ? +x.rpe : x.rir !== undefined && x.rir !== '' ? 10 - +x.rir : null)).filter(v => v != null && !isNaN(v));
 const srS = sr.slice().sort((a, b) => b - a), mAll = mean(sr), mTop = mean(srS.slice(0, Math.max(1, Math.ceil(srS.length / 3))));
@@ -8402,7 +8425,7 @@ openPane({title: 'Fin de séance', render: () => `
     <div class="dhead"><div class="eyebrow">${esc(L.name)}</div><div class="big num">${min}<small>min</small></div></div>
     <div class="list"><div class="row col"><label for="fin-rpe">Difficulté ressentie (RPE)<span class="hint">${auto ? `${sr.length > 1 ? `Moyenne de tes ${sr.length} séries ${fx(mAll, 1)}, tiers le plus dur ${fx(mTop, 1)}` : `Une seule série notée, ${fx(mAll, 1)}`} : RPE de séance ${auto}. Les séries dures comptent plus que la moyenne, car le RPE d'une séance noté après coup est plus haut que la moyenne de ses séries (Day et al. 2004). RIR converti : RPE = 10 \u2212 RIR. Tu peux l'ajuster.` : '1 = très facile · 10 = effort maximal'}</span></label><div class="rangeline"><input type="range" id="fin-rpe" min="1" max="10" value="${rpe}" data-finrpe><output>${rpe}</output></div></div>
     <div class="row"><label for="fin-min">Durée<span class="hint${chrono || L.garmin ? '' : ' dt'}">${chrono ? 'ton chrono, du début à la fin de la séance' : L.garmin ? 'enregistrée par ta montre' : 'estimée, modifiable'}</span></label><input inputmode="text" data-dur="1" id="fin-min" value="${durTxt(min)}" style="width:96px;text-align:right" class="mini-in"></div></div>
-    ${L.kind === 'gym' ? `<div class="sec-label">Salle</div><div class="chips2b">${GYMS.map(([g, n]) => `<button type="button" class="chip" data-fingym="${g}" aria-pressed="${L.gym === g}">${esc(n)}</button>`).join('')}</div>` : ''}
+    ${L.kind === 'gym' ? `<div class="sec-label">Salle</div><div class="chips2b">${GYMS_LOG.map(([g, n]) => `<button type="button" class="chip" data-fingym="${g}" aria-pressed="${L.gym === g}">${esc(n)}</button>`).join('')}</div>` : ''}
     ${typeof btLiveCard === 'function' ? btLiveCard(L, min) : ''}${typeof sp4Fin === 'function' ? sp4Fin() : ''}${finBody()}
     <div class="sec-label">Note</div><textarea id="fin-note" rows="3" placeholder="Sensations, douleurs, consignes du coach\u2026">${esc(L.note || '')}</textarea>
     <p class="note" style="text-align:left">En enregistrant, la séance est ajoutée à « Ma journée » dans ${modName('R')} : elle compte dans ton effort du jour et dans ta récupération.</p>
@@ -8451,7 +8474,7 @@ const l = S.logs[id]; if (!l) return '';
 return `<div class="dhead"><span class="chiptag">${l.kind === 'gym' ? 'Musculation' : 'Sprint'}</span><div class="bigname" style="font-size:1.625rem">${esc(l.name)}</div><p class="small muted">${esc(cap(fmtDay(l.date)))}</p></div>
       <div class="stats"><div><b>${l.min} min</b><span>durée</span></div><div><b>${l.rpe}/10</b><span>RPE</span></div><div><b>${l.kind === 'gym' ? fx(l.tonnage / 1000, 1) + ' t' : fx(l.sprintM) + ' m'}</b><span>${l.kind === 'gym' ? 'soulevées' : 'de sprint'}</span></div></div>
       ${typeof vsLink === 'function' ? vsLink(l) : ''}${typeof wtCard === 'function' ? wtCard(l) : ''}${typeof en3LogCard === 'function' && l.items?.length ? en3LogCard(l) : ''}<div class="list" style="margin-top:12px">${l.items.map(it => `<div class="rowbtn" style="display:block">${l.kind === 'track' && typeof flmBtn === 'function' ? flmBtn(it, l.id, l.items, l.date) : ''}<b>${esc(exOf(it.ex).n)}</b>${it.ramp?.length ? `<span class="meta">Montée : ${it.ramp.map(s => kgT(s.kg) + ' × ' + s.reps).join(' · ')}</span>` : ''}<span class="meta">${it.sets ? it.sets.map(s => (s.kg ? fx(s.kg, s.kg % 1 ? 1 : 0) + ' kg × ' : '') + s.reps).join(' · ') : it.reps.map(r => r.dist + ' m' + (r.t ? ' en ' + fx(r.t, 2) + ' s' : '') + (r.v ? (r.t ? ', ' : ' à ') + fx(r.v, 1) + ' m/s' : '')).join(' · ')}</span></div>`).join('')}</div>
-      ${l.kind === 'gym' ? `<div class="card" style="margin-top:12px"><span class="eyebrow">Salle</span><div class="chips2b" style="margin-top:8px">${GYMS.map(([g, n]) => `<button type="button" class="chip" data-loggym="${l.id}|${g}" aria-pressed="${l.gym === g}">${esc(n)}</button>`).join('')}</div><p class="small muted" style="margin:6px 2px 0">Les charges sur machine de cette séance comptent pour le max de cette salle.</p></div>` : ''}
+      ${l.kind === 'gym' ? `<div class="card" style="margin-top:12px"><span class="eyebrow">Salle</span><div class="chips2b" style="margin-top:8px">${GYMS_LOG.map(([g, n]) => `<button type="button" class="chip" data-loggym="${l.id}|${g}" aria-pressed="${l.gym === g}">${esc(n)}</button>`).join('')}</div><p class="small muted" style="margin:6px 2px 0">Les charges sur machine de cette séance comptent pour le max de cette salle.</p></div>` : ''}
       ${l.note ? `<h2>Note</h2><div class="card why">${esc(l.note)}</div>` : ''}
       <div style="margin-top:16px"><button class="btn ghost" data-tlogdel="${l.id}" style="color:var(--bad);background:color-mix(in srgb,var(--bad) 10%,transparent)">Supprimer cette séance</button></div>`;
 }});
@@ -11857,7 +11880,7 @@ const ses = CTR.parsed; if (!ses?.length) return;
 const dated = {...(S.tset.dated || {})}, now = new Date().toISOString();
 for (const s of ses) {
 const id = 'coach-' + s.date + '-' + Math.random().toString(36).slice(2, 6);
-const p = {id, kind: 'gym', name: String(s.name || 'Séance').slice(0, 60), title: s.title || '', desc: s.desc || '', items: s.items.filter(it => EXI[it.ex]), warm: s.warm?.sel?.length ? s.warm : {sel: warmDefault({kind: 'gym', gym: s.gym, items: s.items.filter(it => EXI[it.ex])}), preset: 'auto'}, cool: s.cool || null, ...(s.vers ? {vers: Object.fromEntries(['light', 'flash'].filter(v => Array.isArray(s.vers[v]?.items)).map(v => [v, {items: s.vers[v].items.filter(it => EXI[it.ex]), ...(s.vers[v].warm ? {warm: s.vers[v].warm} : {})}]))} : {}), updatedAt: now, coach: true};
+const p = {id, kind: 'gym', name: String(s.name || 'Séance').slice(0, 60), title: s.title || '', desc: s.desc || '', items: s.items.filter(it => EXI[it.ex]), warm: s.warm?.sel?.length ? s.warm : {sel: warmDefault({kind: 'gym', gym: s.gym, items: s.items.filter(it => EXI[it.ex])}), preset: 'auto'}, cool: s.cool || null, ...(s.vers ? {vers: Object.fromEntries(['light', 'flash', 'flashx'].filter(v => Array.isArray(s.vers[v]?.items)).map(v => [v, {items: s.vers[v].items.filter(it => EXI[it.ex]), ...(s.vers[v].warm ? {warm: s.vers[v].warm} : {})}]))} : {}), updatedAt: now, coach: true};
 S.plans = {...(S.plans || {}), [id]: p}; await dbSet('plans/' + id, p); dated[s.date] = id;
 }
 const gp = {...(S.tset.gymPlan || {})}; for (const s of ses) if (s.gym) gp[dated[s.date]] = s.gym;
@@ -13532,7 +13555,7 @@ async function osSaveApp(patch) {
 S.app = {...(S.app || {}), ...patch}; osApply(); render(); try { renderMod(true); } catch (e) {} if (P.stack.length) paneRender();
 await dbSet('settings/app', {...S.app, updatedAt: new Date().toISOString()});
 }
-const OS_VER = '256'; let OS_CHK = 0;
+const OS_VER = '258'; let OS_CHK = 0;
 async function osFresh() {
 if (window.TNR_LEGER) return TNR_LEGER.fresh();
 if (document.hidden || !/^\d+$/.test(OS_VER) || Date.now() - OS_CHK < 6e4) return; OS_CHK = Date.now();
@@ -15121,9 +15144,9 @@ const h = exHistory(it.ex).find(x => x.it?.shoe && x.it.shoe !== 'carbon'); if (
 const pct = +(it.p?.pct ?? it.tg?.pct) || 0, d = Math.max(0, ...(it.reps || []).map(r => +r.dist || 0));
 return it.ex === 'tempo' || it.tg?.tw || (pct && pct < 85) || d >= 150 ? 'run' : 'spikes';
 }
-function homeSub(ex) {
+function homeSub(ex, used = new Set()) {
 const e = exOf(ex), c = musCoef(ex), main = Object.keys(c).filter(k => c[k] >= .75), fam = famOf(ex) || [];
-const ok = x => x.t === 'gym' && !x.hide && x.id !== ex && x.cat !== 'Cardio' && !/^db_/.test(x.id) && gymHas('maison', x.id) && !(x.cat === 'Pliométrie' && !PLYO_NOT.test(x.n));
+const ok = x => x.t === 'gym' && !x.hide && x.id !== ex && !used.has(x.id) && !(painFor(x.id)?.v >= 2) && !backNo(x) && x.cat !== 'Cardio' && !/^db_/.test(x.id) && gymHas('maison', x.id) && !(x.cat === 'Pliométrie' && !PLYO_NOT.test(x.n));
 return EX.filter(ok).map(x => { const d = musCoef(x.id), sh = main.filter(k => (d[k] || 0) >= .75).length;
 return sh ? [x, sh + (fam.includes(x.id) ? 2 : 0) + (x.cat === e.cat ? .3 : 0) + (EX_VID[x.id] || EX_CLIP[x.id] ? .4 : 0) - (/^g_/.test(x.id) ? .2 : 0)] : null; })
 .filter(Boolean).sort((a, b) => b[1] - a[1])[0]?.[0] || null;
@@ -15133,19 +15156,20 @@ sledpush: {ex: 'pinsquat', reps: 3, note: "À la maison, à la place de la pouss
 sleddrag: {ex: 'spanish', reps: 30, u: 's', note: 'À la maison, à la place du traîneau en marche arrière : squat espagnol, élastique derrière les genoux. Pourquoi : quadriceps et tendon rotulien, sans choc.'}};
 function homeVer(p) {
 if (!p || p.ver !== 'flash' || p.kind !== 'gym') return p;
-const items = p.items.map(it => {
+const used = new Set(), items = p.items.map(it => {
 const e = exOf(it.ex); if (e.t !== 'gym' || it.ex === 'warmup') return it;
 const x = gymItem(it, 'maison'), over = GYM_MAX.maison && exOf(x.ex).eq === 'Barre' && +x.kg > GYM_MAX.maison;
-if (gymHas('maison', x.ex) && !over) return x;
-const h = HOME_SUB[it.ex] && gymHas('maison', HOME_SUB[it.ex].ex) ? HOME_SUB[it.ex] : null;
-const s = h ? exOf(h.ex) : homeSub(x.ex); if (!s) return null;
+if (gymHas('maison', x.ex) && !over && !used.has(x.ex) && !backNo(exOf(x.ex))) { used.add(x.ex); return x; }
+const h = HOME_SUB[it.ex] && !used.has(HOME_SUB[it.ex].ex) && !(painFor(HOME_SUB[it.ex].ex)?.v >= 2) && !backNo(exOf(HOME_SUB[it.ex].ex)) && gymHas('maison', HOME_SUB[it.ex].ex) ? HOME_SUB[it.ex] : null;
+const s = h ? exOf(h.ex) : homeSub(x.ex, used); if (!s) return null; used.add(s.id);
 const y = {...x, ex: s.id, from: it.ex, note: h ? h.note : 'À la maison, à la place de ' + exOf(it.ex).n.toLowerCase() + '.'}; delete y.kg; delete y.pct; delete y.dist;
 if (h) { y.reps = h.reps; if (h.u) y.u = h.u; else delete y.u; }
 else if (s.u === 's' || isoEx(s.id)) { y.u = 's'; if (unitOf(it) !== 's') y.reps = 30; }
 else { delete y.u; if (unitOf(it) !== 'reps' || !(+y.reps > 1)) y.reps = unitOf(it) === 's' ? 10 : 5; }
+if (!h && s.u !== 'kg') { const o = OUT_EX.find(q => q[0] === s.id); if (o) y.reps = Math.max(+y.reps || 0, o[1]); }
 return y;
 }).filter(Boolean);
-return {...p, items, home: true};
+const own = p.vers?.flash?.items; return {...p, items: own ? items : ssLink(items.map((it, i) => i && !it.link && !flFast(it) && !items[i + 1]?.link && +it.rest > 90 ? {...it, rest: 90, rests: undefined} : it), true), home: true};
 }
 const RMASK = '[data-lrs],[data-lrest],[data-edrest],[data-edbrest]';
 const rmEndCaret = t => { try { t.setSelectionRange(t.value.length, t.value.length); } catch (er) {} };
@@ -15256,6 +15280,105 @@ const k = f.U.indexOf(f.u), O = f.U.filter(x => x !== f.u && x.els.length), to =
 const head = gdApply(f.kind, f.root, f.u, O, to); if (!head) return;
 requestAnimationFrame(() => { const el = gdMoved(f.kind, gdRoot(f.kind), head, to)?.els.at(-1).querySelector(':scope > [data-grip], :scope [data-grip]'); el?.focus(); el?.scrollIntoView({block: 'nearest'}); });
 });
+const isFlash = v => v === 'flash' || v === 'flashx';
+const PN_LEG = ['hams', 'quads', 'glutes', 'adduct', 'calves', 'soleus', 'tib', 'foot', 'erect', 'pero', 'psoas'];
+const flIsJump = id => { const e = exOf(id); return e.cat === 'Pliométrie' && !PLYO_NOT.test(e.n); };
+function painDose(it, v) {
+const e = exOf(it.ex), J = flIsJump(it.ex) ? painNow().filter(p => p.v >= 2 && p.ks.some(k => PN_LEG.includes(k))).sort((a, b) => b.v - a.v)[0] : null;
+if (J) return {go: 'out', jump: true, pn: {...J, hit: J.ks}};
+const bk = backNo(e) ? painNow().filter(p => p.v >= 2 && p.ks.includes('erect')).sort((a, b) => b.v - a.v)[0] : null; if (bk) return {go: 'out', pn: {...bk, hit: bk.ks}};
+const pn = painFor(it.ex); if (!pn || pn.v < 2) return null;
+const c = musCoef(it.ex), top = Math.max(...pn.hit.map(k => c[k] || 0));
+if (e.cat === 'Haltérophilie' && pn.v >= 3 && pn.hit.some(k => PN_LEG.includes(k))) return {go: 'out', pn};
+if (isFlash(v) || pn.v >= 5 || pn.v >= 3 && top >= .75) return {go: 'out', pn};
+return pn.v >= 3 ? {go: 'cut', k: .8, less: 1, pn} : {go: 'cut', k: .9, less: 0, pn};
+}
+const backSore = () => painNow().some(p => p.v >= 2 && p.ks.includes('erect'));
+const backNo = x => backSore() && (['Barre', 'Barre hexagonale', 'Smith'].includes(x.eq) && x.cat !== 'Haut du corps' && !/hip thrust|pont/i.test(x.n) || (musCoef(x.id).erect || 0) >= .25);
+function painSub(it, pn, seen) {
+const ok = x => !seen.has(x.id) && x.cat !== 'Haltérophilie' && !flIsJump(x.id) && !/saut|au-dessus de la tête/i.test(x.n) && !backNo(x);
+const s = subFor(it.ex, pn.hit, x => ok(x) && !/^(g|db)_/.test(x.id)) || subFor(it.ex, pn.hit, ok); if (!s) return null;
+const x = {...it, ex: s.id, rest: Math.min(+it.rest || 60, 120)}; for (const f of ['pct', 'kg', 'ct', 'rpe', 'tempo']) delete x[f];
+return flDose(x, it);
+}
+function flDose(x, it) {
+const o = OUT_EX.find(q => q[0] === x.ex), sec = exOf(x.ex).u === 's' || isoEx(x.ex);
+if (sec) { x.u = 's'; if (unitOf(it) !== 's') x.reps = o?.[1] || 30; } else { delete x.u; x.reps = o ? o[1] : Math.max(6, unitOf(it) === 'reps' ? +it.reps || 6 : 8); }
+return x;
+}
+function flLoad(it, k, less) {
+const x = {...it}, kg = exOf(it.ex).u === 'kg';
+if (kg) { if (+x.pct > 0) x.pct = Math.round(x.pct * k); else if (+x.kg > 0) x.kg = wKg(it.ex, x.kg * k); else x.lk = k; }
+if (less || !kg) x.sets = Math.max(1, (+x.sets || 1) - 1);
+return x;
+}
+const SS_FIX = new Set(['Machine', 'Poulie', 'Barre', 'Smith', 'Barre hexagonale', 'Landmine', 'Traîneau', 'Barre de traction']);
+const flFast = it => ['clean', 'snatch', 'saut', 'haut'].includes(wFam(it)) || /^sled|swing/i.test(it.ex) || /explosi/i.test(it.note || '');
+const ssCan = (it, i, L) => i > 0 && !it.link && !L[i + 1]?.link && exOf(it.ex).t === 'gym' && it.ex !== 'warmup' && !it.min && !it.seq && !flFast(it) && !(+it.pct >= 75);
+function ssLink(L, tired) {
+const free = new Set(L.filter(ssCan)), out = [], used = new Set();
+const mus = it => { const c = musCoef(it.ex); return Object.keys(c).filter(k => c[k] >= .5 && !['foot', 'pero', 'gmed', 'traps', 'forearm'].includes(k)); };
+for (const a of L) {
+if (used.has(a)) continue; used.add(a);
+const A = mus(a), b = free.has(a) && L.slice(L.indexOf(a) + 1).find(y => free.has(y) && !used.has(y) && !mus(y).some(k => A.includes(k)) && !(SS_FIX.has(exOf(a.ex).eq) && SS_FIX.has(exOf(y.ex).eq)));
+if (!b) { out.push(a); continue; }
+used.add(b); const n = Math[tired ? 'min' : 'max'](+a.sets || 1, +b.sets || 1), x = {...a, sets: n, rest: 15}, y = {...b, sets: n, rest: Math.max(45, Math.min(90, Math.max(+a.rest || 0, +b.rest || 0))), link: true, ss: true};
+delete x.rests; delete y.rests; out.push(x, y);
+}
+return out;
+}
+const flRamp = it => { try { return exOf(it.ex).u === 'kg' && unitOf(it) === 'reps' ? rampSets(it.ex, suggest(it, FK_ONE)?.kg || 0, +it.reps || 0).length * 75 : 0; } catch (e) { return 0; } };
+const flSec = L => L.reduce((a, it, i) => a + (exOf(it.ex).t === 'gym' ? flRamp(it) : 300) + (+it.sets || 1) * ((isUni(it) ? 2 : 1) * setSec(it, it.reps) + (L[i + 1]?.link ? 15 : +(it.rests?.[0] ?? it.rest) || 60)), 0);
+function flLight(L, main, full, tired) {
+L = L.map((it, i) => {
+const x = {...it}, s = +x.sets || 1; if (it === main) return x;
+if (it.link && i && L[i - 1] === main) { if (tired && s > 2) x.sets = s - 1; return x; }
+if (tired) { if (s > 2) x.sets = Math.round(s * 2 / 3); else if (+x.reps >= 6 && x.u !== 's') x.reps = Math.round(+x.reps * .75); }
+return x;
+});
+if (L[1]?.link) L[0].sets = L[1].sets = Math.min(+L[0].sets || 1, +L[1].sets || 1);
+const goal = flSec(full) * .67, base = L.map(x => ({...x})); L = flTrim(ssLink(L, tired), goal);
+let B = base; for (let k = 0; k < 2 && flSec(L) > goal * 1.08 && B.length > 4; k++) {
+const D = B.map((it, i) => { if (!i || it.link || B[i + 1]?.link || i === B.length - 1) return null; const c = musCoef(it.ex), K = Object.keys(c).filter(q => c[q] >= .75), hit = B.filter(y => y !== it && K.length && K.every(q => (musCoef(y.ex)[q] || 0) >= .5)).length; return hit ? {it, t: flSec([it])} : null; }).filter(Boolean).sort((a, b) => b.t - a.t)[0];
+if (!D) break; B = B.filter(x => x !== D.it); L = flTrim(ssLink(B.map(x => ({...x})), tired), goal);
+}
+for (const x of L) for (const f of ['rests', 'rpe']) if (Array.isArray(x[f])) x[f] = x[f].slice(0, x.sets);
+return L;
+}
+function flTrim(L, goal) {
+const grp = i => { let a = i, b = i; while (L[a]?.link) a--; while (L[b + 1]?.link) b++; return [a, b]; };
+for (let guard = 0; guard < 12 && flSec(L) > goal; guard++) {
+let best = null; for (let i = 0; i < L.length; i++) { const [a, b] = grp(i); if (a !== i || a === 0 || exOf(L[a].ex).t !== 'gym') continue; const s = +L[a].sets || 1; if (s > 2 && (!best || s >= best.s)) best = {a, b, s}; }
+if (!best) break; for (let i = best.a; i <= best.b; i++) L[i].sets = best.s - 1;
+}
+return L;
+}
+const OUT_EX = [['skater', 6, 'Descends en 3 s, remonte le plus vite possible.'], ['pistol', 5, 'Descends en 3 s.'], ['wallsit', 40, 'Cuisses à l\'horizontale. Trop facile : une jambe.'], ['g_fs_w_te', 8], ['atgsplit', 8],
+['slbridge', 10, 'Pause de 2 s en haut, sans cambrer.'], ['frogpump', 20], ['hamwalk', 10, 'Bassin haut, petits pas avec les talons.'], ['cossack', 8, 'Un côté puis l\'autre : 4 et 4.'], ['g_ic_w_ugp', 30, 'Genou plié, talon juste décollé, une main au mur.'], ['g_cs_w_upa', 12, 'Une main au mur, 2 s en haut.'],
+['tib', 20, 'Dos au mur, talons à 30 cm du mur.'], ['pushup', 12], ['diamond', 10], ['plyopush', 5], ['pike', 8], ['psoashold', 30], ['sideabd', 15], ['birddog', 8], ['deadbug', 30], ['hollow', 25], ['sideplank', 30], ['balance', 30, 'Yeux fermés si c\'est trop facile.']];
+const OUT_SUB = {pclean: 'skater', hclean: 'skater', clean: 'skater', sledpush: 'skater', sleddrag: 'wallsit', kbswing: 'slbridge', mbchest: 'plyopush'};
+const outOk = id => EXI[id] && gymHas('dehors', id) && !(painFor(id)?.v >= 2);
+function outSub(ex, used) {
+if (flIsJump(ex)) return null; const c = musCoef(ex), K = Object.keys(c).filter(k => c[k] >= .5), O = OUT_EX.filter(([id]) => !used.has(id) && outOk(id)), fix = O.find(([id]) => id === ex) || O.find(([id]) => id === OUT_SUB[ex]); if (fix) return fix;
+return O.map(o => { const d = musCoef(o[0]); return [o, K.reduce((a, k) => a + c[k] * (d[k] || 0), 0) - Object.keys(d).filter(k => d[k] >= .75 && !K.includes(k)).length * .3]; }).filter(x => x[1] >= .5).sort((a, b) => b[1] - a[1])[0]?.[0] || null;
+}
+function outVer(p) {
+const S0 = p.items.filter(it => exOf(it.ex).t === 'gym' && it.ex !== 'warmup'), pri = [...new Set([S0[0], S0[1], S0.at(-1), ...S0.slice(2)])].filter(Boolean), used = new Set(), got = [];
+const big = id => { const c = musCoef(id); return Object.keys(c).filter(k => c[k] >= .75); }, twin = id => { const K = big(id); return K.length > 0 && K.every(k => got.some(g => (musCoef(g.x.ex)[k] || 0) >= .75)); };
+for (const it of pri) {
+if (got.length >= 4) break; const o = outSub(it.ex, used); if (!o || twin(o[0])) continue; used.add(o[0]);
+const s = !!(exOf(o[0]).u === 's' || isoEx(o[0]));
+got.push({it, x: {ex: o[0], from: it.ex, sets: got.length ? 2 : 3, reps: o[1], ...(s ? {u: 's'} : {}), rest: got.length ? 30 : 60, ...(o[2] ? {note: o[2]} : {})}});
+}
+for (const id of ['hamwalk', 'deadbug', 'pushup', 'sideplank', 'slbridge']) { if (got.length >= 4) break; if (used.has(id) || !outOk(id) || twin(id)) continue; used.add(id); const o = OUT_EX.find(q => q[0] === id); got.push({it: null, x: {ex: id, sets: got.length ? 2 : 3, reps: o[1], ...(exOf(id).u === 's' ? {u: 's'} : {}), rest: 30, ...(o[2] ? {note: o[2]} : {})}}); }
+const at = g => g === got[0] ? -1 : g.it ? S0.indexOf(g.it) : 99;
+return {...p, items: ssLink(got.slice().sort((a, b) => at(a) - at(b)).map(g => g.x), true), out: true};
+}
+const flSeg = (kd, cv) => kd === 'gym' && isFlash(cv) ? `<div class="seg flwh" role="group" aria-label="Où faire la Flash">${[['flash', 'Maison', 'ton matériel'], ['flashx', 'Extérieur', 'sans matériel']].map(([v, l, s]) => `<button type="button" data-sver="gym|${v}" aria-pressed="${v === cv}"><span>${l}</span><small>${s}</small></button>`).join('')}</div>` : '';
+function banTxt(ban) {
+const G = new Map(); for (const x of ban) { const n = exOf(x.ex).n; (G.get(x.why) || G.set(x.why, []).get(x.why)).push(x.to ? `${n} remplacé par ${exOf(x.to).n}` : x.cap ? `${n} à 80 % au plus` : x.k ? `${n} : ${[exOf(x.ex).u === 'kg' ? `charge \u2212${Math.round((1 - x.k) * 100)} %` : '', x.less || exOf(x.ex).u !== 'kg' ? 'une série en moins' : ''].filter(Boolean).join(', ')}` : `${n} retiré`); }
+return [...G].map(([w, L]) => `<p class="small sverb">${esc(cap(w))} : ${[...new Set(L)].map(esc).join(' · ')}</p>`).join('');
+}
 (() => {
 if (typeof EX_VID !== 'object' || typeof EX === 'undefined') return;
 Object.assign(EX_VID, {"hurdlehop":"GjEpsH-YdO4","bounds":"eIjuMzIFREs","medball":"z1JiHB8a4PY","buttkicks":"iHgbjIbU7zw","tw_haies":"tqCkXXAG61Q","tw_plio":"kAkWI6pIJmw","tw_renfo":"gEJPuj_6rxo","h_lead":"YgUtl9b8LDg","h_trail":"f9v-UQW4rhc","h_overunder":"B-pBhQ7bxdM","h_rhythm":"xeGfa7Zem3c","techrelax":"hb1DoXHeXx8","adductor":"e9AqTFMmP18","cablecrunch":"3qjoXDTuyOE","chair":"7KDDZtaUaxw","pulldown":"trZQjegcRx0","goblet":"6mf0oa2GGUc","smithsquat":"AHnX-aimA4E","sissy":"JGD_aMeKBJY","legpress1":"sxF9BcDt-yY","deficitdl":"X-uKkAukJVA","hipabd":"G_8LItOiZ0Q","dbsnatch":"xA_DpewzL7c","latbound":"9lRCe2KNuTk","slhop":"bLxN9UST8a8","ankleh":"wa1ClvLqSHo","mbslam":"CkO1mfSBvv4","mbrot":"o9BC7lgN1bo","mbback":"DITJ6inZSYc","plyopush":"Y-uF4F3mQIs","cablelat":"Z5FA9aq3L6A","woodchop":"ZDt4MCvjMAA","crunch":"NnVhqMQRvmM","toesbar":"m7EEtp8Zbqk","hipairplane":"uWOQj9VmSDQ","sleddrag":"k7JsvdG9sSo","battlerope":"DfuvSn73Up4","wallmarch":"rZ2TpUc1I9M","straightleg":"g1Wb9DbbO1g","carioca":"CMeuCmzKf84","flyin":"tsEbtILaCRI","accel2":"YwbPv91e6AY","resband":"kW3mLx54b5M","stairs":"fXIXBifNs6Y","curve":"GMbKMTF6Sxk","split":"mP2zippJ4SQ","tst_abk":"pPj5Yqe4tXE","tst_sj":"vwvJSL7iLSA","tst_cmju":"zoeQTW97-hA","tst_rsimod":"3u1uz8ghdk0","tst_dj":"JHV90xExuAo","tst_rj105":"1lGtYo_fJLM","tst_hfv":"gegqmEehC68","tst_sprint":"8NPxVpjCC3g","tst_5rm":"cn4Hc0qszfQ","tst_sym":"A2Q0ZUHjYHo","tst_fv":"2hNdtfp0IJQ","tst_myjump":"tIBiHDyev6w","pendulum":"wc2t62qiqAI","multihip_ext":"zoaYJs676_o","obliquemach":"97boSjZ0erk","isoabd_chair":"TLy8dSfJvmc","declinebench":"FFyGwcLnDYc","isosquat_rack":"nFivNd4QAX8","isodl_rack":"pGiJcUlZteA","wallball":"EqjGKsiIMCE","stairs_m":"Zn1O9LcKW9E","airbike":"kpoQl-POgKQ","bssmach":"92wcmOvpL3g","lmjerk":"rFzXYa1wLvo","lmdrive":"gNT7GOVrYrM","lmthruster":"0oJsNm_MreY","amarch":"am3v2I1LxaM","arun":"V9OQUV-yawk","brun":"V9OQUV-yawk","ankling":"yah2nVOHpuk","quickfeet":"eT5M1goPDhY","ladder":"61eMtbLHFP0","hipswitch":"AcXepFY_1nI","fastleg":"nDmaw4Egpa8","wallcycle":"NmOSuUeM4ZA","backrun":"Tvfw06G3ywA","latskip":"4u9UToMmJYs","fallstart":"EV0zJc0vrZU","pronestart":"ZJv8Jq-GsTY","pushupstart":"HMYhfEko-p0","pushstart":"HMYhfEko-p0","balldrop":"KwzxvkE0GNM","accelwickets":"ehk3534NZag","flywickets":"j1FJquyGZ3g","inout":"w8Gad9p2VmI","insouts":"w8Gad9p2VmI","floatsprint":"fmOdu3zv7cU","downhill":"HvBHbQjyp3c","relaxsprint":"hb1DoXHeXx8","specend":"5EdgSddwuhw","laddersprint":"xbtk-IUmtXA","shuttle":"D98OCy6jTvo","tempocurve":"Go5LwihB8OI","tempograss":"GsjgmlPuXaM","fartlek":"R5QUoiQ0gC8","parachute":"9syzHPiAX5s","sand":"od8xxCp-CKo","harness":"ZJ2epAh3Zm4","longhill":"fu_BGGBJT_4","heavysled":"kZbKI-Y_s5U","vest":"cZlBJW52WfQ","cskip":"0yqta_g4Plw","skiph":"0UzifxpWvYY","legswing":"difYoBtZi2s","hurdlewalk":"FAaY31YQLmE","spiderlunge":"_3bGkAXjwLY","inchworm":"pv_8CdDPAAk","cyclistsq":"0xmVi6jpYyA","dbsquat":"v_c67Omje48","deflunge":"KvoQleEhAHs","bstance":"NqL21LLv5ak","declinesq":"5_ZKy2a00jI","bandevert":"MtlepcHS6HQ","bandinv":"bI3UOhBdzc8","shortfoot":"_xISAvhnxjo","towel":"XEJYq1HBtHY","jumpshrug":"AenYeVsg6t0","dbclean":"SYxObzJ3gn0","approach":"9kj7THx1K_U","slbox":"L0zdoG31yXg","triplejump":"sj7dK9BtBc0","sbound":"I7ChaipZVM4","depthbroad":"nQdPalrAUrM","linehops":"ZzJnol28o_4","mbscoop":"UmLEPjElr4s","scappull":"pE8PJsWEV7k","deadhang":"0Bx_Ap7-EwU","meadows":"G-jU1aPVhnY","cablerow1":"1jN6qeXdvWA","ringdip":"EznLCDBAPIU","diamond":"XtU2VQVuLYs","wpushup":"GT8UhWtDj2I","pike":"XckEEwa1BPI","hspu":"qbRbM6d5ddM","zottman":"FSGDM9-dZ9w","conccurl":"JXCBTL3t8tA","pinch":"jFTV3DQf3HE","situp":"jDwoBqPH0jk","dragon":"pvz7k5gO-DE","lsit":"epC9Pe2WMs4","cablelift":"CzCWvgh0jis","ballplank":"4xODTD0UL-o","treadmill":"aKfJJ1TuyE4","runner":"NFge_5LElVg","spinbike":"7fzWHow-3zc","elliptic":"yISC2qwdh9I","jumprope":"kDOGb9C5kp0","hamfloss":"6mIe7sLLiuE","toewalk":"BTrDSCZZei4","heelwalk":"VDv7QEcoRGg","donkey":"GMyjx79sEWY","slpogo":"Yq75-6SUn7A","mbchest":"QU9mGHJ06Rw","armdrive":"H2aeQD6UCcM","mbstart":"YHpsQCpi5yo","tibkb":"qBJ4Njnprq4","legext1":"thPi-7zNgBw","stepuphi":"8fURQlBUtTY","alfredson":"fHHbn_Odk4E","tib":"VzIcGAgBiaM","speedend":"5Se28U5OcMk","bandres":"kW3mLx54b5M","fly":"qF88X_wLGlg","tw_course":"ZypT43MaVIE","blocks":"eofiBE6aJzE","accel":"13K8CIuUlXY","techplace":"oxw4LmYywyA","warmup":"hzsH7o6M2ig","rep60":"7QdlniHjhzs","tempo":"Go5LwihB8OI","sled":"9DcxFClkiAk","beltsquat":"FCIZZvIM-I0","askip":"0fz4tO3IDzU","bskip":"JeMBzS2ctK8","strides":"1i2ZPpXtuOk","start3":"9hwkjdLoMB4","wickets":"Tl-Q-WUUBzQ","highknees":"VKc58tjEVfs","hill":"fu_BGGBJT_4","cmj":"3u1uz8ghdk0","pogo":"zKqcL6HSTE4","dbhip":"8vLfR9xnyzA","hipflex":"U7KaLsN3uE8","psoasmarch":"Tgx_gowosZg","farmer":"G-_FYQfur9w","fwdlunge":"bBrBLS7aejI","pushup":"8lruUgJ-Rww","ohsquat":"m_fvfJi94D8","pallofiso":"u_NK805sLG0","anklealph":"dK2vGx1oX6o","foamroll":"4KPKyAs0SBg","mbkneel":"hWDOISqFzfQ","start2":"13K8CIuUlXY","tst_cmj":"3u1uz8ghdk0","tst_pogo":"zKqcL6HSTE4","dribble":"m9IjQFYE-uI"});
@@ -18395,8 +18518,8 @@ if (out[0]?.link) delete out[0].link;
 return out;
 }
 function pdVers(s, p, items, unk, k) {
-const g = v => Array.isArray(s.vers?.[v]?.items) ? {items: pdItems(s.vers[v].items, p?.kind || s.kind, [], unk, k), ...(s.vers[v].warm?.sel?.length ? {warm: s.vers[v].warm} : {})} : null, L = g('light'), F = g('flash');
-if (L || F) return {...(L ? {light: L} : {}), ...(F ? {flash: F} : {})};
+const g = v => Array.isArray(s.vers?.[v]?.items) ? {items: pdItems(s.vers[v].items, p?.kind || s.kind, [], unk, k), ...(s.vers[v].warm?.sel?.length ? {warm: s.vers[v].warm} : {})} : null, L = g('light'), F = g('flash'), X = g('flashx');
+if (L || F || X) return {...(L ? {light: L} : {}), ...(F ? {flash: F} : {}), ...(X ? {flashx: X} : {})};
 if (!p?.vers || p.items.map(x => x.ex).join() !== items.map(x => x.ex).join()) return null;
 const P0 = Object.fromEntries(p.items.map(x => [x.ex, x])), P1 = Object.fromEntries(items.map(x => [x.ex, x]));
 return Object.fromEntries(Object.entries(p.vers).map(([v, x]) => [v, Array.isArray(x?.items) ? {...x, items: x.items.map(it => { const a = P0[it.ex], b = P1[it.ex]; return a && b && it.pct && a.pct && b.pct ? {...it, pct: Math.max(10, Math.round(it.pct + b.pct - a.pct))} : it; })} : x]));

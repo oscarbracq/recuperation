@@ -77,7 +77,7 @@ function hxRaw(id, D) {
   if (id === 'f0') { const t = hxT('hfv', D, xfHfv)[0]; return t ? {x: +t.F0, date: t.date, txt: `${F(+t.F0, 1)} N/kg`} : null; }
   // La vitesse max : la plus haute mesurée (30 m filmé ou passage lancé à la cellule photo). Un test nettement moins rapide que
   // ce que dit ton 100 m officiel n'était pas à fond : on garde alors l'estimation du 100 m, marquée « estimée ».
-  // v256 : la même vitesse que les temps visés (sprModel). Avant, 1,18 × la vitesse moyenne du 100 m : c'est le rapport des meilleurs du monde, 3 % trop haut à 11″96.
+  // v256 : la même vitesse que les temps visés (sprModel). Avant, 1,18 × la vitesse moyenne du 100 m : c'est le rapport des meilleurs du monde, 3 % trop haut pour un sprinteur régional.
   if (id === 'vmax') { const h = hxT('hfv', D, xfHfv)[0], y = hxT('fly', D, xfFly).sort((a, b) => b.v - a.v)[0], sp = S.profile?.sprinter || {}, t100 = hxNum(sp.pb100);
     const m = [h && {x: +h.vmax, date: h.date, txt: `${F(+h.vmax, 2)} m/s · 30 m filmé`}, y && {x: +y.v, date: y.date, txt: `${F(+y.v, 2)} m/s · ${F(+y.d)} m lancés`}].filter(Boolean).sort((a, b) => b.x - a.x)[0] || null;
     const e = t100 && (!sp.pb100Date || sp.pb100Date <= D) ? {x: hxVm(sp, t100), date: sp.pb100Date || '', txt: `≈ ${F(hxVm(sp, t100), 2)} m/s, estimée par tes records`, est: true} : null;

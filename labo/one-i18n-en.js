@@ -13269,4 +13269,11 @@ const I18N_EN = {
   "Le bouton copie tes mesures et enregistre 8 images clés. Envoie les deux à Claude, puis colle sa réponse ici.": "The button copies your measurements and saves 8 key images. Send both to Claude, then paste the answer here.",
   "Demande copiée : colle-la dans Claude avec l'image": "Request copied: paste it into Claude with the image",
   "L'image n'a pas pu être faite": "The image could not be made",
+  "Extérieur": "Outside",
+  "en superset avec celui du dessus": "superset with the one above",
+  "ton matériel": "your equipment",
+  "sans matériel": "no equipment",
+  "Extérieur, sans matériel": "Outside, no equipment",
+  "Où faire la Flash": "Where to do the Flash",
+  "une série en moins": "one set fewer",
 };
