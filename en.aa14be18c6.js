@@ -1,4 +1,7 @@
 const I18N_EN = {
+"\u2248 {} m/s, estimée par tes records": "\u2248 {} m/s, estimated from your personal bests",
+"Dans ta note : {} m/s, calculé avec tes records.": "In your score: {} m/s, worked out from your personal bests.",
+"Ta vitesse de pointe, atteinte vers 50 à 70 m. Le profil force-vitesse en sprint la mesure ; sans lui, elle est estimée depuis tes records, comme tes temps visés.": "Your top speed, reached at around 50 to 70 m. The sprint force-velocity profile measures it; without it, it is estimated from your personal bests, like your target times.",
 "Relevé de buste 3 4": "3/4 Sit-Up",
 "Étirement 90 ischios": "90/90 Hamstring",
 "Crunch abdos à la machine": "Ab Crunch Machine",
