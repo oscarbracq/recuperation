@@ -15890,8 +15890,8 @@ for (const q in F) r[q] = F[q](A); r.hipx = -K.val('th', B, s);
 const er = {shin: K.err('sh', A, s), knee: hyp(K.err('th', A, s), K.err('sh', A, s)), sep: hyp(K.err('th', A, s), K.err('th', A, o)), trunk: K.eT(A), head: K.eH(A), ank: hyp(K.err('ft', A, s), K.err('sh', A, s)), td: hyp(K.err('hx', A, s), K.err('tx', A, s)) / 2};
 for (const q in F) e[q] = hyp(er[q], D(F[q], A) * st); e.hipx = hyp(K.err('th', B, s), D(t => K.val('th', t, s), B) * st); e.ct = 1.4 * st;
 let tl = -90, tt = A, rk = 180, tr = A, hk = 180; for (let t = A; t <= end; t += .004) { const h = K.val('th', t, o), q = knee(t, o); if (h > tl) { tl = h; tt = t; } if (q < rk) { rk = q; tr = t; } if (t <= B && h < 10) hk = Math.min(hk, q); } Object.assign(r, {tl, rk, hk}); e.tl = K.err('th', tt, o); e.rk = e.hk = hyp(K.err('th', tr, o), K.err('sh', tr, o));
-const t2 = Math.min(K.t1, Math.max(K.t0, A - .1 * c.T) + c.T), t1 = Math.max(K.t0, t2 - c.T), am = {}, el = []; for (const q of ['G', 'D']) { let x = -999, y = 999; for (let t = t1; t <= t2; t += .008) { const u = K.val('ua', t, q, 1); x = Math.max(x, u); y = Math.min(y, u); el.push(180 - Math.abs(K.val('fa', t, q) - K.val('ua', t, q))); } am[q] = x - y; }
-const wg = K.w.G, wd = K.w.D; r.arm = (wg * am.G + wd * am.D) / (wg + wd); r.elb = anMed(el); e.arm = 1.4 * hyp(K.err('ua', tt, s), K.err('ua', tt, o)); e.elb = K.err('fa', A, s);
+const t2 = Math.min(K.t1, Math.max(K.t0, A - .1 * c.T) + c.T), t1 = Math.max(K.t0, t2 - c.T), am = {}, eb = {}; for (const q of ['G', 'D']) { let x = -999, y = 999; const el = []; for (let t = t1; t <= t2; t += .008) { const u = K.val('ua', t, q, 1); x = Math.max(x, u); y = Math.min(y, u); el.push(180 - Math.abs(K.val('fa', t, q) - K.val('ua', t, q))); } am[q] = x - y; eb[q] = anMed(el); }
+const wg = K.w.G, wd = K.w.D, one = Math.min(wg, wd) < .6 * Math.max(wg, wd) ? wg >= wd ? 'G' : 'D' : null; r.arm = one ? am[one] : (wg * am.G + wd * am.D) / (wg + wd); r.elb = one ? eb[one] : (eb.G + eb.D) / 2; e.arm = 1.4 * hyp(K.err('ua', tt, s), K.err('ua', tt, o)); e.elb = K.err('fa', A, s);
 return {...c, r, e}; });
 }
 const CYC_MEM = new WeakMap();
@@ -15948,8 +15948,9 @@ for (let i = 0; i < n; i++) if (st[i]) { let j = i; while (j + 1 < n && st[j + 1
 const M = v.m || {}, near = t => { let bi = 0, bd = 1e9; L.forEach((p, i) => { const d = Math.abs(P.F[i].t - t); if (d < bd) { bd = d; bi = i; } }); return bi; };
 let manual = false;
 if ((M.poses || []).length >= 2) { const O = (M.offs || []).slice().sort((a, b) => a - b), Cm = [];
-for (const [t, sx, of, side, tm, t0, mx, fe] of M.poses.map((t, k) => [t, M.sx?.[k], M.sx ? M.offs?.[k] : null, M.ss?.[k], M.tm?.[k], M.t0?.[k], M.mx?.[k], M.fe?.[k]]).sort((a, b) => a[0] - b[0])) { const o = of > t && (of - t) / slow < .7 ? of : O.find(x => x > t && (x - t) / slow < .5); if (o == null) continue; const a = near(t), b = Math.max(a, near(o) - 1); if (!ok[a]) continue;
-const hasX = Number.isFinite(sx); Cm.push({s: side || (hasX ? (Math.abs(foot(a, 'G')[0] - sx) <= Math.abs(foot(a, 'D')[0] - sx) ? 'G' : 'D') : foot(a, 'G')[1] > foot(a, 'D')[1] ? 'G' : 'D'), a, b, tm: tm ?? (o - t) / slow, t0, mx, fe, sx: hasX ? sx : null}); }
+for (const [t, sx, of, side, tm, t0, mx, fe] of M.poses.map((t, k) => [t, M.sx?.[k], M.sx ? M.offs?.[k] : null, M.ss?.[k], M.tm?.[k], M.t0?.[k], M.mx?.[k], M.fe?.[k]]).sort((a, b) => a[0] - b[0])) { const o = of > t && (of - t) / slow < .7 ? of : O.find(x => x > t && (x - t) / slow < .5); if (o == null) continue; let a = near(t), noA = false; const b = Math.max(a, near(o) - 1);
+if (!ok[a]) { if (fe == null) continue; while (a < b && !ok[a]) a++; if (!ok[a]) continue; noA = true; }
+const hasX = Number.isFinite(sx); Cm.push({s: side || (hasX ? (Math.abs(foot(a, 'G')[0] - sx) <= Math.abs(foot(a, 'D')[0] - sx) ? 'G' : 'D') : foot(a, 'G')[1] > foot(a, 'D')[1] ? 'G' : 'D'), a, b, tm: tm ?? (o - t) / slow, t0, mx, fe, noA, sx: hasX ? sx : null}); }
 if (Cm.length >= 2) { C.length = 0; C.push(...Cm); manual = true; } }
 C.sort((p, q) => p.a - q.a);
 const go = moving || lean ? anaGo(L, ok, leg, dtr, dir, P.F0 ? anaSmooth(P.F0, dtr) : L, P.F) : null, iGo = go ? Math.max(go.iT ?? -1, go.iH) : -1;
@@ -15959,11 +15960,12 @@ const hipT = (i, t0) => { const h = hipC(i)[0]; if (t0 == null || !i || !ok[i - 
 const S = C.map((c, k) => { const o = c.s === 'G' ? 'D' : 'G', nx = C[k + 1], i = c.a, end = nx ? nx.a : Math.min(n - 1, c.b + win);
 let tl = -90, hk = 180, rk = 180, amx = -180, amn = 180, el = []; for (let j = c.a; j <= end; j++) if (ok[j]) { tl = Math.max(tl, thigh(j, o)); if (j <= c.b && thigh(j, o) < 10) hk = Math.min(hk, knee(j, o)); rk = Math.min(rk, knee(j, o));
 for (const sd of ['G', 'D']) { const a = armA(j, sd); amx = Math.max(amx, a); amn = Math.min(amn, a); el.push(elbA(j, sd)); } }
+if (c.noA) return {n: k + 1, s: c.s, t: c.t0 / slow, ct: c.tm, td: NaN, shin: NaN, knee: NaN, sep: NaN, trunk: NaN, head: NaN, tl, hk, rk, ank: NaN, hipx: ok[c.b] ? -thigh(c.b, c.s) : NaN, arm: amx - amn, elb: anMed(el)};
 return {n: k + 1, s: c.s, t: real(i), ct: c.tm ?? (c.b - c.a + 1) * dtr, td: ((c.mx ?? c.sx ?? foot(i, c.s)[0]) - hipT(i, c.t0)) * dir / legT, shin: shin(i, c.s), knee: knee(i, c.s),
 sep: Math.abs(thigh(i, c.s) - thigh(i, o)), trunk: trunk(i), head: head(i), tl, hk, rk, ank: ankA(i, c.s), hipx: ok[c.b] ? -thigh(c.b, c.s) : NaN, arm: amx - amn, elb: anMed(el)}; });
 const acc0 = v.phase && v.phase !== 'auto' ? v.phase === 'depart' || v.phase === 'acc' : !!go || anMed(S.map(x => x.trunk)) > 22;
 const FI = cycSteps(P, C, S, {slow, dir, leg: legT, acc: acc0, man: manual && !M.sx, from: iGo >= 0 ? P.F[Math.min(n - 1, iGo)].t / slow : null}), fine = L => { const q = FI ? L.filter(x => x.e) : L; return q.length >= 3 ? q : L; };
-if (!manual || M.sx) { const a = P.F[idx[0]].t + .1 * P.step, b = P.F[idx.at(-1)].t - .1 * P.step, X = S.filter((x, k) => { const c = C[k]; return !!x.cut || (c.t0 != null ? c.t0 < a || c.t0 + c.tm * slow > b : c.a <= idx[0] || c.b >= idx.at(-1)); }); if (S.length - X.length >= 2) X.forEach(x => { x.ct = NaN; }); }
+if (!manual || M.sx) { const a = P.F[idx[0]].t + .1 * P.step, b = P.F[idx.at(-1)].t - .1 * P.step, X = S.filter((x, k) => { const c = C[k]; return !!x.cut || c.fe == null && (c.t0 != null ? c.t0 < a || c.t0 + c.tm * slow > b : c.a <= idx[0] || c.b >= idx.at(-1)); }); if (S.length - X.length >= 2) X.forEach(x => { x.ct = NaN; }); }
 let set = null, G = null; if (go) { const R3 = x => Number.isFinite(x) ? +x.toFixed(3) : null; G = {h: R3(real(go.iH)), t: R3(real(go.iT))};
 if (go.iS != null) { const i = go.iS, f = go.front, o = f === 'G' ? 'D' : 'G', low = pt(i, 15)[1] > pt(i, 16)[1] ? 15 : 16, w = pt(i, low), s = shC(i), arm = anDist(pt(i, low - 4), pt(i, low)) || leg / 2; set = {i, off: (s[0] - w[0]) * dir / arm};
 const e = go.iT, toe = pt(e, AN_SIDE[f].toe), q = [toe, pt(e, AN_SIDE[o].toe)].sort((p, r) => r[1] - p[1])[0], se = shC(e);
@@ -15994,8 +15996,8 @@ if (!acc) { const kn = anMed(SS.map(x => x.knee)); R.push(anRow('knee', 'Genou �
 const sp = anMed(SS.map(x => x.sep)); R.push(anRow('sep', 'Écart des cuisses à la pose', sp, Math.round(sp) + '°', anLv(sp, 20, 35), 'genou libre à côté du genou d\'appui (\u2264 20°)'));
 const tl = anMed(SS.map(x => x.tl)); R.push(anRow('thigh', 'Cuisse libre au plus haut', tl, `${Math.round(90 - tl)}° sous l'horizontale`, anLv(90 - tl, 20, 35), 'presque horizontale (\u2264 20° dessous)'));
 R.push(anRow('trunk', 'Tronc à vitesse max', tr, Math.round(tr) + '° vers l\'avant', tr >= -3 && tr <= 12 ? 'good' : tr <= 20 ? 'warn' : 'bad', '0 à 10°, stable')); }
-if (acc) { const t1 = S[0].trunk; if (ph === 'depart') R.push(anRow('trunk1', 'Tronc au 1er appui', t1, Math.round(t1) + '° (par rapport à la verticale)', t1 >= 40 && t1 <= 60 ? 'good' : t1 >= 30 && t1 <= 70 ? 'warn' : 'bad', '40 à 50°'));
-const k4 = S.slice(0, Math.min(5, S.length)); if (k4.length >= 3) { const drop = FI ? -anSlope(k4.map(x => x.trunk)) : (k4[0].trunk - k4.at(-1).trunk) / (k4.length - 1); R.push(anRow('rise', 'Redressement du tronc', drop, `${fx(drop, 1)}° par appui (${Math.round(k4[0].trunk)}° \u2192 ${Math.round(k4.at(-1).trunk)}°)`, drop < 1 ? 'none' : anLv(drop, 5, 8), '2 à 4° par appui, régulier')); }
+if (acc) { const t1 = S[0].trunk; if (ph === 'depart' && Number.isFinite(t1)) R.push(anRow('trunk1', 'Tronc au 1er appui', t1, Math.round(t1) + '° (par rapport à la verticale)', t1 >= 40 && t1 <= 60 ? 'good' : t1 >= 30 && t1 <= 70 ? 'warn' : 'bad', '40 à 50°'));
+const k4 = S.filter(x => Number.isFinite(x.trunk)).slice(0, 5); if (k4.length >= 3) { const drop = FI ? -anSlope(k4.map(x => x.trunk)) : (k4[0].trunk - k4.at(-1).trunk) / (k4.length - 1); R.push(anRow('rise', 'Redressement du tronc', drop, `${fx(drop, 1)}° par appui (${Math.round(k4[0].trunk)}° \u2192 ${Math.round(k4.at(-1).trunk)}°)`, drop < 1 ? 'none' : anLv(drop, 5, 8), '2 à 4° par appui, régulier')); }
 const hk = S.slice(0, 4).filter(x => x.hk < 180).map(x => x.hk); if (hk.length >= 2) { const m = anMed(hk); R.push(anRow('heel', 'Talon de la jambe libre', m, `genou fermé à ${Math.round(m)}°${m < 45 ? ' : talon vers la fesse' : ''}`, anLv(m, 0, 0) && (m >= 55 ? 'good' : m >= 45 ? 'warn' : 'bad'), 'talon bas, genou qui avance (\u2265 55°)')); } }
 const ak = anMed(SS.map(x => x.ank)); if (Number.isFinite(ak)) R.push(anRow('ank', 'Cheville à la pose', ak, `${Math.round(ak)}° entre tibia et pied`, anLv(ak, 110, 120), 'pied « armé », pointe relevée : 95 à 110°'));
 const hx = anMed(SS.map(x => x.hipx)); if (Number.isFinite(hx)) R.push(acc ? anRow('hipx', 'Hanche à la fin de la poussée', hx, `cuisse ${Math.abs(Math.round(hx))}° ${hx < 0 ? 'devant' : 'derrière'} la verticale`, anLv(hx, 25, 15, true), 'poussée complète : 25° ou plus derrière')
@@ -16236,9 +16238,10 @@ const x0 = cal ? (dir > 0 ? Math.min(cal.a[0], cal.b[0]) : Math.max(cal.a[0], ca
 const s = i => (hipX(i) - x0) * dir / ppm;
 const a = I[0], b = I.at(-1), span = T[b] - T[a], sel = (lo, hi) => I.filter(j => T[j] >= lo - 1e-6 && T[j] <= hi + 1e-6), fit = (lo, hi) => { const J = sel(lo, hi); return spdFit(J.map(j => T[j]), J.map(s), 1); };
 const fqA = A?.key?.fq, half = Math.max(.25, fqA ? 1 / fqA : .25), G = fit(T[a], T[b]), V = [], long = span >= 1.3;
-if (!long) { for (let t = T[a]; t <= T[b] + 1e-6; t += dtr) V.push({t, s: G.s(t), v: G.v(t)}); }
+const gA = dtr < .0105 && tGo == null ? A?.gc || [] : [], g0 = gA[0], g1 = gA.at(-1), foot2 = gA.length >= 4 && g0.fe != null && g1.fe != null ? {d: Math.abs(g1.x - g0.x) / ppm, t: (g1.t0 - g0.t0) / slow} : null, vG = foot2 && foot2.t > 0 ? foot2.d / foot2.t : G.v(0);
+if (!long) { for (let t = T[a]; t <= T[b] + 1e-6; t += dtr) V.push({t, s: G.s(t), v: vG}); }
 else for (let c = T[a] + half; c <= T[b] - half + 1e-6; c += .05) { const F = fit(c - half, c + half); V.push({t: c, s: F.s(c), v: F.v(c)}); }
-const top = long ? V.reduce((m, x) => x.v > m.v ? x : m, {v: -1}) : null, avg = G.v(0), pos = t => long && V.length ? (() => { let k = 0; while (k + 1 < V.length && V[k + 1].t <= t) k++; return V[k].s + (t - V[k].t) * V[k].v; })() : G.s(t);
+const top = long ? V.reduce((m, x) => x.v > m.v ? x : m, {v: -1}) : null, avg = vG, pos = t => long && V.length ? (() => { let k = 0; while (k + 1 < V.length && V[k + 1].t <= t) k++; return V[k].s + (t - V[k].t) * V[k].v; })() : G.s(t);
 const cross = d => { for (let k = 1; k < V.length; k++) { const p = V[k - 1], q = V[k]; if ((p.s - d) * (q.s - d) <= 0 && q.s !== p.s) return p.t + (d - p.s) / (q.s - p.s) * (q.t - p.t); } return null; };
 const splits = []; if (cal) { const marks = [...new Set([0, ...[...Array(Math.floor(cal.d / 5) + 1).keys()].map(k => k * 5), cal.d])].filter(d => d <= cal.d + 1e-9).sort((x, y) => x - y);
 const t0 = cross(0); if (t0 != null) for (const d of marks) { const t = cross(d); if (t != null) splits.push({d, t: t - t0}); } }
@@ -16257,7 +16260,7 @@ if (dts.length >= 3 && St.length === dts.length + 1 && St.at(-1).ct == null && d
 const fq = dts.length ? 1 / anMean(dts) : A?.key?.fq;
 const still = !cal && v.phase !== RUN_SLED && !A?.sled && St.length >= 3 && fq >= 2.2 && Number.isFinite(avg) && avg / fq < .8; if (still) { splits.length = 0; lens.length = 0; V.length = 0; St.forEach(x => { x.len = x.v = undefined; }); }
 return {v: 1, still: still || undefined, ar: +(W / H).toFixed(3), cal: cal ? {d: cal.d} : null, ppm: +ppm.toFixed(2), dir, prec: Math.round(dtr * 1000), fps: Math.round(1 / dtr),
-top: !still && top && top.v > 0 ? {v: +Math.max(top.v, avg).toFixed(2), at: +top.s.toFixed(1), t: +top.t.toFixed(3)} : null, avg: !still && Number.isFinite(avg) && avg > 0 ? {v: +avg.toFixed(2), over: +(avg * span).toFixed(1), t: +span.toFixed(2)} : null,
+top: !still && top && top.v > 0 ? {v: +Math.max(top.v, avg).toFixed(2), at: +top.s.toFixed(1), t: +top.t.toFixed(3)} : null, avg: !still && Number.isFinite(avg) && avg > 0 ? {v: +avg.toFixed(2), over: +(foot2 ? foot2.d : avg * span).toFixed(1), t: +(foot2 ? foot2.t : span).toFixed(2)} : null,
 span: [+T[a].toFixed(3), +T[b].toFixed(3)], tz: +((cal ? cross(0) : null) ?? T[a]).toFixed(3), curve: V.map(x => [+x.t.toFixed(3), +x.s.toFixed(2), +x.v.toFixed(2)]), splits,
 rate: fq ? +fq.toFixed(2) : null, ct: cts.length ? {m: +anMean(cts).toFixed(3), sd: +(spdSd(cts) || 0).toFixed(3)} : null,
 len: lens.length ? {m: +anMean(lens).toFixed(2), lo: +Math.min(...lens).toFixed(2), hi: +Math.max(...lens).toFixed(2)} : null,
@@ -21713,7 +21716,8 @@ else if (up && up <= .7 && (rec == null || rec >= (nr || 50))) add('S', 2.5, 'Tu
 else add('S', 1.5, up ? 'Garde ce rythme' : 'Reprends en douceur', up ? `Charge dans ta normale, ${A.gym + A.track} séance${A.gym + A.track > 1 ? 's' : ''}` : 'Pas encore assez de semaines notées', up ? 'load' : '', '');
 const cb = bsTry(() => bsCarb(end), null), g = cb ? Math.min(120, Math.round((4 * cb.kg - cb.c) / 10) * 10) : 0, need = bsTry(() => bsMean(wkDays(end).map(k => dayTotals(k).kcal ? fuelGoal(k).kcal : null)), null), miss = need && A.kcal ? Math.round(need * (1 - A.kcal) / 50) * 50 : 0;
 const w0 = bsTry(() => avgN('weight', 7, addDays(end, -21)), null), w1 = bsTry(() => avgN('weight', 7, end), null), dw = w0 && w1 ? w1 - w0 : null;
-if (A.foodN >= 4 && A.kcal < .9 && miss >= 200 && (dw == null || dw <= -.4)) add('N', 6.2, `${fx(miss)} kcal de plus par jour`, dw == null ? `Tu manges ${Math.round(A.kcal * 100)} % de ce que tu dépenses` : `Ton poids baisse : \u2212 ${fx(-dw, 1)} kg en 3 semaines`, 'kcal', 'Manquer d\'énergie longtemps abîme les os et la vitesse (REDs, CIO 2023).');
+const f6 = bsTry(() => energyWeek(end).fit, null), six = !f6 || f6.n < 28 || f6.kg * 42 <= -.4, bal = dw == null || !f6 ? miss : Math.min(miss, Math.round(-dw / 21 * f6.rho / 50) * 50);
+if (A.foodN >= 4 && A.kcal < .9 && bal >= 150 && six && (dw == null || dw <= -.4)) add('N', 6.2, `${fx(bal)} kcal de plus par jour`, dw == null ? `Tu manges ${Math.round(A.kcal * 100)} % de ce que tu dépenses` : `Ton poids baisse : \u2212 ${fx(-dw, 1)} kg en 3 semaines`, 'kcal', 'Manquer d\'énergie longtemps abîme les os et la vitesse (REDs, CIO 2023).');
 else if (g >= 30) add('N', 5.5, `${g} g de glucides en plus`, `Les jours à deux séances : ${fx(cb.g, 1)} g par kilo, vise 4`, 'carb', 'Jours durs d\'un sprinteur : 4 à 6 g par kilo (Burke 2019).');
 else if (A.prot && cb && A.prot / cb.kg < 1.6) add('N', 5, `${Math.max(10, Math.round((1.8 * cb.kg - A.prot) / 5) * 5)} g de protéines en plus`, `${fx(A.prot / cb.kg, 1)} g par kilo, vise 1,8`, 'prot', 'Entre 1,6 et 2,2 g par kilo (Morton 2018).');
 else if (A.kcal) add('N', 1.2, 'Garde ces repas', `${Math.round(A.kcal * 100)} % de tes besoins, ${Math.round(A.prot)} g de protéines`, 'kcal', '');
