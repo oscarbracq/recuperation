@@ -13263,4 +13263,11 @@ const I18N_EN = {
   "La barre : ce que tu as. Le trait blanc : ce que ta journée demande.": "The bar: what you have. The white mark: what your day asks for.",
   "Dans Recovery : ta montre et ton ressenti, à parts égales.": "In Recovery: your watch and how you feel, in equal parts.",
   "Encore besoin": "Still needed",
+  "Extérieur": "Outside",
+  "en superset avec celui du dessus": "superset with the one above",
+  "ton matériel": "your equipment",
+  "sans matériel": "no equipment",
+  "Extérieur, sans matériel": "Outside, no equipment",
+  "Où faire la Flash": "Where to do the Flash",
+  "une série en moins": "one set fewer",
 };

@@ -108,9 +108,9 @@ function shoeDefault(it) {
 /* ---------- 4. Flash : toujours faisable à la maison ---------- */
 // Le plus proche que la maison permet : mêmes muscles principaux, même famille, puis une vidéo. Jamais de saut à
 // réception dure (périostites) : seuls les lancers restent en pliométrie.
-function homeSub(ex) {
+function homeSub(ex, used = new Set()) {
   const e = exOf(ex), c = musCoef(ex), main = Object.keys(c).filter(k => c[k] >= .75), fam = famOf(ex) || [];
-  const ok = x => x.t === 'gym' && !x.hide && x.id !== ex && x.cat !== 'Cardio' && !/^db_/.test(x.id) && gymHas('maison', x.id) && !(x.cat === 'Pliométrie' && !PLYO_NOT.test(x.n));
+  const ok = x => x.t === 'gym' && !x.hide && x.id !== ex && !used.has(x.id) && !(painFor(x.id)?.v >= 2) && !backNo(x) && x.cat !== 'Cardio' && !/^db_/.test(x.id) && gymHas('maison', x.id) && !(x.cat === 'Pliométrie' && !PLYO_NOT.test(x.n));
   return EX.filter(ok).map(x => { const d = musCoef(x.id), sh = main.filter(k => (d[k] || 0) >= .75).length;
     return sh ? [x, sh + (fam.includes(x.id) ? 2 : 0) + (x.cat === e.cat ? .3 : 0) + (EX_VID[x.id] || EX_CLIP[x.id] ? .4 : 0) - (/^g_/.test(x.id) ? .2 : 0)] : null; })
     .filter(Boolean).sort((a, b) => b[1] - a[1])[0]?.[0] || null;
@@ -121,19 +121,21 @@ const HOME_SUB = {
   sleddrag: {ex: 'spanish', reps: 30, u: 's', note: 'À la maison, à la place du traîneau en marche arrière : squat espagnol, élastique derrière les genoux. Pourquoi : quadriceps et tendon rotulien, sans choc.'}};
 function homeVer(p) {
   if (!p || p.ver !== 'flash' || p.kind !== 'gym') return p;
-  const items = p.items.map(it => {
+  const used = new Set(), items = p.items.map(it => {
     const e = exOf(it.ex); if (e.t !== 'gym' || it.ex === 'warmup') return it;
     const x = gymItem(it, 'maison'), over = GYM_MAX.maison && exOf(x.ex).eq === 'Barre' && +x.kg > GYM_MAX.maison;
-    if (gymHas('maison', x.ex) && !over) return x;
-    const h = HOME_SUB[it.ex] && gymHas('maison', HOME_SUB[it.ex].ex) ? HOME_SUB[it.ex] : null;
-    const s = h ? exOf(h.ex) : homeSub(x.ex); if (!s) return null;
+    if (gymHas('maison', x.ex) && !over && !used.has(x.ex) && !backNo(exOf(x.ex))) { used.add(x.ex); return x; }
+    const h = HOME_SUB[it.ex] && !used.has(HOME_SUB[it.ex].ex) && !(painFor(HOME_SUB[it.ex].ex)?.v >= 2) && !backNo(exOf(HOME_SUB[it.ex].ex)) && gymHas('maison', HOME_SUB[it.ex].ex) ? HOME_SUB[it.ex] : null;
+    const s = h ? exOf(h.ex) : homeSub(x.ex, used); if (!s) return null; used.add(s.id);
     const y = {...x, ex: s.id, from: it.ex, note: h ? h.note : 'À la maison, à la place de ' + exOf(it.ex).n.toLowerCase() + '.'}; delete y.kg; delete y.pct; delete y.dist;
     if (h) { y.reps = h.reps; if (h.u) y.u = h.u; else delete y.u; }
     else if (s.u === 's' || isoEx(s.id)) { y.u = 's'; if (unitOf(it) !== 's') y.reps = 30; }
     else { delete y.u; if (unitOf(it) !== 'reps' || !(+y.reps > 1)) y.reps = unitOf(it) === 's' ? 10 : 5; }
+    if (!h && s.u !== 'kg') { const o = OUT_EX.find(q => q[0] === s.id); if (o) y.reps = Math.max(+y.reps || 0, o[1]); }
     return y;
   }).filter(Boolean);
-  return {...p, items, home: true};
+  // Le repos long reste au principal et aux gestes de vitesse ; ailleurs, 1 min 30 au plus.
+  const own = p.vers?.flash?.items; return {...p, items: own ? items : ssLink(items.map((it, i) => i && !it.link && !flFast(it) && !items[i + 1]?.link && +it.rest > 90 ? {...it, rest: 90, rests: undefined} : it), true), home: true};
 }
 
 /* ---------- 5. Temps de récup : 1'30, l'apostrophe se met toute seule ---------- */
