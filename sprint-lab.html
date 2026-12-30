@@ -930,7 +930,7 @@ details.slow[open]>summary h2::after{content:" ▴"}
 .azone{display:grid;grid-template-columns:94px 1fr 90px;gap:8px;align-items:center;font-size:.8125rem;padding:5px 0;white-space:nowrap}
 .azone i{display:block;height:10px;border-radius:5px;background:var(--c)}.azone em{font-style:normal;color:var(--fg2);text-align:right;font-variant-numeric:tabular-nums}
 .alaps{width:100%;border-collapse:collapse;font-size:.8125rem;font-variant-numeric:tabular-nums}.alaps th{font-weight:500;color:var(--fg2);text-align:right;padding:4px 4px 6px}.alaps td{text-align:right;padding:7px 4px;border-top:1px solid var(--line)}.alaps th:first-child,.alaps td:first-child{text-align:left}
-.ahead{display:flex;align-items:center;gap:12px;margin:2px 0 12px}.ahead .ic{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:var(--card2);color:var(--accent)}.ahead b{display:block;font-size:1.0625rem}.ahead span{color:var(--fg2);font-size:.875rem}
+.ahead{display:flex;align-items:center;gap:12px;margin:2px 0 12px}.ahead .ic{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:var(--card2);color:var(--accent)}.ahead b{display:block;color:var(--fg);font-size:1.0625rem}.ahead span{color:var(--fg2);font-size:.875rem}
 .btr.hid{display:none}
 /* v73 · PC */
 .hm-pcmods,.pcmv{display:none}
@@ -3552,7 +3552,7 @@ function plfsRender() {
       <button class="plfs-ic" data-plturn aria-label="${week ? 'Revenir à la journée' : 'Voir toute la semaine, téléphone tourné'}" aria-pressed="${week}">${ICON_TURN}</button></header>
     ${week ? '' : plSeasonSeg() + `<div class="plnav"><button type="button" class="plarr" data-plwk="-1" aria-label="Semaine précédente">‹</button><div class="pldays">${PL_ORDER.map(d => `<button data-pld="${d}" aria-pressed="${d === PLAN_UI.wd}"><span>${DAYS_FR[d].slice(0, 3)}</span><b>${+plDay(d).slice(8)}</b></button>`).join('')}</div><button type="button" class="plarr" data-plwk="1" aria-label="Semaine suivante">›</button></div>
     <div class="plw-info pld-info">${(() => { const x0 = PLD.sel != null ? plBlockOf(PLD.sel, PLAN_UI.wd) : null, x = x0 && (dayPlan(plDay(PLAN_UI.wd)).find(y => (y.oa || y.a) === x0.a && y.n === x0.n) || x0); if (!x) return '<span>Touche un bloc pour le voir · garde le doigt pour le déplacer</span>'; const sp = (x.c === 'muscu' || x.c === 'athle') && planFor(plDay(PLAN_UI.wd))?.kind === (x.c === 'muscu' ? 'gym' : 'track') ? planFor(plDay(PLAN_UI.wd)) : null;
-      return `<i style="background:${PCAT[x.c]?.[1] || '#888'}"></i><b>${esc(x.n)}${sp ? ' · ' + esc(sp.name) : ''}</b><span>${tfr(x.a)} – ${tfr(x.b)}${x.trip ? ' · ' + esc(x.trip) : ''}</span>${x.c === 'dep' ? '<button class="chip" data-trips>Mes trajets</button>' : ''}${sp ? `<button class="chip" data-tplanv="${sp.id}"${sp.n ? ` data-tn="${sp.n}"` : ''}>Voir la séance</button>` : ''}<button class="chip" data-plb="${PLD.sel}">Modifier</button>`; })()}</div>`}
+      return `<i style="background:${PCAT[x.c]?.[1] || '#888'}"></i><b>${esc(x.n)}${sp ? ' · ' + esc(sp.name) : ''}</b><span>${tfr(x.a)} – ${tfr(x.b)}${x.trip ? ' · ' + esc(x.trip) : ''}</span>${x.c === 'dep' ? '<button class="chip" data-trips>Mes trajets</button>' : ''}${(() => { const kd = {muscu: 'gym', athle: 'track'}[x.c], dn = kd && logsOn(plDay(PLAN_UI.wd)).find(l => l.kind === kd); return dn ? `<button class="chip" data-tlog="${esc(dn.id)}">Voir la séance</button>` : sp ? `<button class="chip" data-tplanv="${sp.id}"${sp.n ? ` data-tn="${sp.n}"` : ''}>Voir la séance</button>` : ''; })()}<button class="chip" data-plb="${PLD.sel}">Modifier</button>`; })()}</div>`}
     ${week ? `<div class="plg-head"><span></span>${lists.map(d => `<span class="${d.k === TODAY ? 'pltoday' : ''}">${DAYS_FR[d.wd].slice(0, 3)} <b>${+d.k.slice(8)}</b></span>`).join('')}</div>` : ''}
     <div class="plg-scroll"><div class="plg" style="height:${H + 8}px"><div class="plg-axis">${hours.map(t => `<span style="top:${(t - t0) * K}px">${String(t / 60 % 24).padStart(2, '0')} h</span>`).join('')}</div>${lists.map(col).join('')}</div>
       ${week ? '' : `<div class="stack" style="margin:14px 0 24px"><button class="btn ghost" data-pladd>+ Ajouter un bloc</button><button class="btn ghost" data-trips>Mes trajets</button>${ownDay ? '<button class="btn ghost" data-plreset>Remettre cette journée comme d\'habitude</button>' : own ? '<button class="btn ghost" data-plreset>Revenir au planning de mon fichier</button>' : ''}</div><p class="small muted" style="margin:-12px 4px 20px">Ici, un changement ne vaut que pour ce jour-là. Pour changer toutes les semaines, tourne le planning (vue semaine).</p>`}</div>
@@ -4536,6 +4536,12 @@ const hhmmOf = iso => { if (!iso) return ''; if (/^\d{2}:\d{2}$/.test(iso)) retu
 const ACT_FAM = t => /cycl|bik/.test(t) ? 'bike' : /walk|hik/.test(t) ? 'walk' : /run|track/.test(t) ? 'run' : t;
 const ACT_FAM_N = {bike: 'à vélo', walk: 'à pied', run: 'en course'};
 let ACT_OPEN = {};
+// Une séance de muscu ou de piste. Le RPE et la durée du questionnaire passent d'abord ; à deux séances du même type, chacune garde les siens.
+function sesRow(k, kd, l) {
+  const L = logsOn(k).filter(x => x.kind === kd), two = L.length > 1, a = !two || L[0] === l ? (kd === 'gym' ? gymAct : trackAct)(k) : null, gym = kd === 'gym';
+  const rpe = !two && M(k, kd + 'Rpe') || l?.rpe, dur = !two && M(k, kd + 'Min') || l?.min || (gym ? 90 : 75), sm = !gym && (two ? l.sprintM : M(k, 'sprintM') || l?.sprintM) || 0;
+  return {k, a, log: l, kind: kd, rpe, dur, sm, t: a?.start || dayPlan(k).find(b => b.c === (gym ? 'muscu' : 'athle'))?.a || hhmmOf(l?.start) || '', fam: kd, name: l?.name || (gym ? 'Musculation' : 'Sprint'), ic: gym ? 'gym' : 'bolt', meta: `${dur} min · RPE ${rpe}${sm ? ' · ' + sm + ' m de sprint' : ''}`, eff: toEffort(rpe * dur / 4)};
+}
 function weekActRows(days = 7) {
   const rows = [];
   for (let i = 0; i < days; i++) {
@@ -4552,9 +4558,7 @@ function weekActRows(days = 7) {
       const tripKm = (G(k, 'bikeKm') || 0) - shownBike.reduce((t, a) => t + (a.km || 0), 0), tripMin = (G(k, 'bikeMin') || 0) - shownBike.reduce((t, a) => t + (a.min || 0), 0);
       if (tripKm > .3) rows.push({k, tot: {km: tripKm, min: tripMin}, t: '', fam: 'trips', name: 'Trajets à vélo', ic: 'bike', meta: `${fx(tripKm, 1)} km${tripMin > 0 ? ' · ' + fx(tripMin) + ' min' : ''} · total du jour`, eff: toEffort(tripMin * .6)});
     }
-    const gl = logsOn(k).find(l => l.kind === 'gym'), tl = logsOn(k).find(l => l.kind === 'track');
-    if (M(k, 'gymRpe')) rows.push({k, a: gA, log: gl, kind: 'gym', rpe: M(k, 'gymRpe'), dur: M(k, 'gymMin') || 90, t: gA?.start || (dayPlan(k).find(b => b.c === 'muscu')?.a) || hhmmOf(gl?.start) || '', fam: 'gym', name: gl?.name || 'Musculation', ic: 'gym', meta: `${M(k, 'gymMin') || 90} min · RPE ${M(k, 'gymRpe')}`, eff: toEffort(M(k, 'gymRpe') * (M(k, 'gymMin') || 90) / 4)});
-    if (M(k, 'trackRpe')) rows.push({k, a: tA, log: tl, kind: 'track', rpe: M(k, 'trackRpe'), dur: M(k, 'trackMin') || 75, t: tA?.start || (dayPlan(k).find(b => b.c === 'athle')?.a) || hhmmOf(tl?.start) || '', fam: 'track', name: tl?.name || 'Sprint', ic: 'bolt', meta: `${M(k, 'trackMin') || 75} min · RPE ${M(k, 'trackRpe')}${M(k, 'sprintM') ? ' · ' + M(k, 'sprintM') + ' m de sprint' : ''}`, eff: toEffort(M(k, 'trackRpe') * (M(k, 'trackMin') || 75) / 4)});
+    for (const kd of ['gym', 'track']) { const L = logsOn(k).filter(l => l.kind === kd); if (M(k, kd + 'Rpe')) for (const l of L.length > 1 ? L : [L[0]]) rows.push(sesRow(k, kd, l)); }
   }
   // Newest first; a line without an hour goes last in its day.
   rows.sort((a, b) => b.k.localeCompare(a.k) || (b.t || '00:00').localeCompare(a.t || '00:00'));
@@ -4603,6 +4607,7 @@ const paceOf = kmh => kmh > 1 ? hms(3600 / kmh).replace(/^0:/, '') + ' /km' : '�
 // Heart-rate zones as % of his max (5 classic zones, ACSM).
 const HRZ = [['Sous Z1', 0, '#8E8E93'], ['Z1 · récup', .5, '#64D2FF'], ['Z2 · endurance', .6, '#30D158'], ['Z3 · tempo', .7, '#FFD60A'], ['Z4 · seuil', .8, '#FF9F0A'], ['Z5 · max', .9, '#FF453A']];
 function actPane(r) {
+  if (r.log) return logView(r.log.id);
   const view = {title: r.kind === 'gym' ? 'Musculation' : r.kind === 'track' ? 'Sprint' : r.name, ar: r, render: () => actBody(r)};
   openPane(view);
   const id = r.a?.id; if (id && !(id in GACT)) gactGet(id).then(() => { if (P.stack.at(-1) === view) paneRender(); });
@@ -4611,12 +4616,12 @@ function actBody(r) {
   const a = r.a || {}, C = a.id ? GACT[a.id] : null, run = /run|walk|hik/.test(a.type || '') || r.kind === 'track', bike = /cycl|bik/.test(a.type || '');
   const ic = r.kind === 'gym' ? 'gym' : r.kind === 'track' ? 'bolt' : r.ic || ACT[a.type]?.[1] || 'load';
   const tile = (v, u, l) => v == null || v === '' || v === 0 ? '' : `<div><b>${v}${u ? `<small>${u}</small>` : ''}</b><span>${l}</span></div>`;
-  const min = a.min || r.dur || r.tot?.min, km = a.km || r.tot?.km, spd = (a.min || r.tot?.min) && km ? km / ((a.mov || a.min || r.tot.min) / 60) : null;
+  const min = r.log ? r.dur : a.min || r.dur || r.tot?.min, l = r.log, km = a.km || r.tot?.km, spd = (a.min || r.tot?.min) && km ? km / ((a.mov || a.min || r.tot.min) / 60) : null;
   const rpe = r.rpe || M(r.k, 'actRpe')?.[a.start], bt = typeof btActOf === 'function' ? btActOf(r) : null, kc = bt ? bt.fuel.kcal : a.kcal;
   let h = `<div class="ahead"><span class="ic">${ICON[ic] || ICON.load}</span><span><b>${esc(r.name)}</b><span>${esc(cap(fmtDay(r.k)))}${r.t ? ' · ' + esc(tfr(r.t)) : ''}</span></span></div>
-    <div class="atl">${tile(min ? durTxt(Math.round(min)) : null, '', 'Durée')}${tile(km ? fx(km, 1) : null, ' km', 'Distance')}${tile(spd && r.kind !== 'track' ? (run ? paceOf(spd).replace(' /km', '') : fx(spd, 1)) : null, run ? ' /km' : ' km/h', run ? 'Allure moy.' : 'Vitesse moy.')}
+    <div class="atl">${tile(min ? durTxt(Math.round(min)) : null, '', 'Durée')}${l ? tile(rpe, '/10', 'RPE') + tile(r.eff ? fx(r.eff, 1) : null, '/21', 'Effort') + tile(l.tonnage ? fx(l.tonnage / 1000, 1) : null, ' t', 'Soulevées') + tile(r.sm ? fx(r.sm) : null, ' m', 'Sprint') : ''}${tile(km ? fx(km, 1) : null, ' km', 'Distance')}${tile(spd && r.kind !== 'track' ? (run ? paceOf(spd).replace(' /km', '') : fx(spd, 1)) : null, run ? ' /km' : ' km/h', run ? 'Allure moy.' : 'Vitesse moy.')}
       ${tile(a.avgHr, ' bpm', 'FC moy.')}${tile(a.maxHr, ' bpm', 'FC max')}${tile(a.elev, ' m', 'Dénivelé +')}${tile(run && a.cad < 60 || r.kind === 'track' ? null : a.cad, run ? ' pas/min' : ' tr/min', 'Cadence')}${tile(kc >= 1 ? fx(kc) : null, ' kcal', 'Calories')}
-      ${tile(rpe, '/10', 'RPE')}${tile(r.eff ? fx(r.eff, 1) : null, '/21', 'Effort')}${r.kind === 'track' && M(r.k, 'sprintM') ? tile(M(r.k, 'sprintM'), ' m', 'Sprint') : ''}</div>${bike && typeof rideLine === 'function' ? rideLine(r) : ''}${bt ? btActCard(r, bt) : ''}`;
+      ${l ? '' : tile(rpe, '/10', 'RPE') + tile(r.eff ? fx(r.eff, 1) : null, '/21', 'Effort') + tile(r.sm ? fx(r.sm) : null, ' m', 'Sprint')}</div>${l ? logItems(l) : ''}${bike && typeof rideLine === 'function' ? rideLine(r) : ''}${bt ? btActCard(r, bt) : ''}${l && typeof wtCard === 'function' ? wtCard(l) : ''}`;
   const zRows = z => { const t = z.reduce((x, y) => x + y, 0) || 1; return HRZ.map((q, j) => [q, j]).filter(([, j]) => j > 0 || z[0] > 0).map(([q, j]) => `<div class="azone"><span>${q[0]}</span><span style="background:var(--card2);border-radius:5px"><i style="--c:${q[2]};width:${Math.max(z[j] ? 2 : 0, z[j] / t * 100)}%"></i></span><em>${hms(z[j])} · ${Math.round(z[j] / t * 100)} %</em></div>`).join(''); };
   // Pas de courbe : le temps par zone que la montre a compté elle-même, avec ses propres limites.
   if (a.z && a.zf && a.maxHr <= S.hrMax + 5 && !C?.hr?.some(v => v)) h += `<div class="card" style="margin-top:12px"><div class="chead"><span class="eyebrow">Temps par zone cardiaque</span><span class="small muted">zones de ta montre</span></div>${zRows([Math.max(0, Math.round((a.min || 0) * 60) - a.z.reduce((x, y) => x + y, 0)), ...a.z])}</div>`;
@@ -4642,20 +4647,20 @@ function actBody(r) {
     // Des tours tous égaux (1 km, 1 mile) : la montre les a coupés toute seule. Sur la piste, ils tombent au milieu des séries.
     const own = r.kind !== 'track' || C.laps?.slice(0, -1).some(l => ![1, 1.609].some(d => Math.abs((l.km || 0) - d) < .02));
     if (C.laps?.length > 1 && own) h += card('Tours', C.laps.length + ' tours', `<table class="alaps"><tr><th>#</th><th>Dist.</th><th>Temps</th><th>${run ? 'Allure' : 'Vitesse'}</th><th>FC</th></tr>${C.laps.map((l, i) => `<tr><td>${i + 1}</td><td>${l.km != null ? fx(l.km, 2) + ' km' : '–'}</td><td>${hms(l.s)}</td><td>${l.spd ? (run ? paceOf(l.spd) : fx(l.spd, 1) + ' km/h') : '–'}</td><td>${l.hr || '–'}</td></tr>`).join('')}</table>`);
-  } else if (a.id) {
+  } else if (a.id && (r.k >= addDays(TODAY, -8) || GACT[a.id] === undefined)) {
     h += `<div class="card" style="margin-top:12px"><p class="small" style="margin:0">${GACT[a.id] === undefined ? 'Chargement des courbes…' : 'Les courbes de cette activité ne sont pas encore arrivées. Elles viennent avec la prochaine synchro Garmin.'}</p></div>`;
+  } else if (l || a.id) {
   } else if (!r.tot) {
     h += `<div class="card" style="margin-top:12px"><p class="small" style="margin:0">${r.a ? 'Pour l\'instant, ta montre n\'a envoyé que le résumé de cette activité. Les courbes arrivent avec la synchro Garmin, pour les 8 derniers jours.' : 'Séance notée dans ton questionnaire, sans activité enregistrée sur la montre : pas de courbe.'}</p></div>`;
   } else h += `<p class="small muted" style="margin:4px 2px 0">Total des petits trajets du jour, envoyé avant que la montre ne détaille chaque trajet.</p>`;
-  if (r.log) h += `<button class="btn ghost" style="margin-top:14px" data-logv="${esc(r.log.id)}">Voir le détail de la séance</button>`;
-  h += `<button class="btn ghost" style="margin-top:10px" data-arnote="${r.k}">${rpe ? 'Modifier dans le questionnaire' : 'Noter le RPE dans le questionnaire'}</button>`;
+  if (l) h += logEnd(l);
+  else if (!rpe && r.a && !r.trip) h += `<button class="btn ghost" style="margin-top:10px" data-arnote="${r.k}">Noter le RPE dans le questionnaire</button>`;
   return h;
 }
 document.addEventListener('click', e => {
-  const b = e.target.closest('[data-ar]'), n = e.target.closest('[data-arnote]'), l = e.target.closest('[data-logv]');
+  const b = e.target.closest('[data-ar]'), n = e.target.closest('[data-arnote]');
   if (b && AR[b.dataset.ar]) { e.stopPropagation(); e.preventDefault(); actPane(AR[b.dataset.ar]); return; }
   if (n) { e.stopPropagation(); const k = n.dataset.arnote; while (P.stack.length) closePane(); openSheet('note', k); return; }
-  if (l) { e.stopPropagation(); logView(l.dataset.logv); }
 }, true);
 
 /* ---------- periods: Jour = that day, Semaine = its 7 days, Mois = its weeks, Année = its 12 months ---------- */
@@ -10447,8 +10452,8 @@ function sessionsPlanning() {
     const weeks = []; for (let w = mon; w <= end; w = addDays(w, 7)) weeks.push(w);
     const body = weeks.map(w => { const rows = [];
       for (let i = 0; i < 7; i++) { const k = addDays(w, i), p = planFor(k); if (!p) continue;
-        const b = dayPlan(k).find(x => x.c === (p.kind === 'track' ? 'athle' : 'muscu')), done = logsOn(k).length > 0;
-        rows.push(`<button class="rowbtn" data-tplanv="${p.id}"${p.n ? ` data-tn="${p.n}"` : ''}><span><b>${esc(cap(fmtShort(k)))}${b ? ' · ' + tfr(b.a) : ''}</b><span class="meta">${p.kind === 'track' ? 'Sprint' : 'Muscu'} · ${esc(p.name)} · ${estMin(p)} min</span></span>${done ? '<span class="chiptag">Fait</span>' : k < TODAY ? '<span class="small muted">passé</span>' : ICON.chev}</button>`); }
+        const b = dayPlan(k).find(x => x.c === (p.kind === 'track' ? 'athle' : 'muscu')), done = logsOn(k).find(l => l.kind === p.kind);
+        rows.push(`<button class="rowbtn" ${done ? `data-tlog="${esc(done.id)}"` : `data-tplanv="${p.id}"`}${p.n && !done ? ` data-tn="${p.n}"` : ''}><span><b>${esc(cap(fmtShort(k)))}${b ? ' · ' + tfr(b.a) : ''}</b><span class="meta">${p.kind === 'track' ? 'Sprint' : 'Muscu'} · ${esc(p.name)} · ${estMin(p)} min</span></span>${done ? '<span class="chiptag">Fait</span>' : k < TODAY ? '<span class="small muted">passé</span>' : ICON.chev}</button>`); }
       return `<div class="sec-label">Semaine ${seasonWeek(w)} <small>${esc(fmtShort(w))} – ${esc(fmtShort(addDays(w, 6)))}</small></div>${rows.length ? `<div class="list">${rows.join('')}</div>` : '<p class="small muted" style="margin:0 4px">Aucune séance programmée.</p>'}`; }).join('');
     return `<div style="margin-top:8px">${body}</div>
       ${tdvTodo().length ? `<div class="sec-label">Ton programme · à caler</div><div class="list">${tdvTodo().map(x => { const on = caledOn('n:' + x.n); return `<div class="row"><button class="rowbtn" style="padding:0;background:none;flex:1" data-tplanv="${x.id}" data-tn="${x.n}"><span><b>${esc(x.name)}</b><span class="meta">${esc(x.title || '')} · ${estMin(x)} min${on.length ? ' · calée le ' + esc(fmtShort(on[0])) : ''}</span></span></button><button type="button" class="chip" data-tcale="n:${x.n}">${on.length ? 'Changer' : 'Caler'}</button></div>`; }).join('')}</div>` : ''}
@@ -10921,17 +10926,20 @@ document.addEventListener('click', async e => {
   l.gym = l.gym === g ? null : g; l.updatedAt = new Date().toISOString(); paneRender(); renderMod(); toast(l.gym ? 'Séance notée à ' + gymName(g) : 'Salle retirée');
   await dbSet('training/' + l.id, l);
 });
+// Une séance faite : une seule page, avec les exercices, la montre et les filières.
 function logView(id) {
-  openPane({title: 'Séance', key: id, render: () => {
-    const l = S.logs[id]; if (!l) return '';
-    return `<div class="dhead"><span class="chiptag">${l.kind === 'gym' ? 'Musculation' : 'Sprint'}</span><div class="bigname" style="font-size:1.625rem">${esc(l.name)}</div><p class="small muted">${esc(cap(fmtDay(l.date)))}</p></div>
-      <div class="stats"><div><b>${l.min} min</b><span>durée</span></div><div><b>${l.rpe}/10</b><span>RPE</span></div><div><b>${l.kind === 'gym' ? fx(l.tonnage / 1000, 1) + ' t' : fx(l.sprintM) + ' m'}</b><span>${l.kind === 'gym' ? 'soulevées' : 'de sprint'}</span></div></div>
-      ${typeof vsLink === 'function' ? vsLink(l) : ''}${typeof wtCard === 'function' ? wtCard(l) : ''}${typeof en3LogCard === 'function' && l.items?.length ? en3LogCard(l) : ''}<div class="list" style="margin-top:12px">${l.items.map(it => `<div class="rowbtn" style="display:block">${l.kind === 'track' && typeof flmBtn === 'function' ? flmBtn(it, l.id, l.items, l.date) : ''}<b>${esc(exOf(it.ex).n)}</b>${it.ramp?.length ? `<span class="meta">Montée : ${it.ramp.map(s => kgT(s.kg) + ' × ' + s.reps).join(' · ')}</span>` : ''}<span class="meta">${it.sets ? it.sets.map(s => (s.kg ? fx(s.kg, s.kg % 1 ? 1 : 0) + ' kg × ' : '') + s.reps).join(' · ') : it.reps.map(r => r.dist + ' m' + (r.t ? ' en ' + fx(r.t, 2) + ' s' : '') + (r.v ? (r.t ? ', ' : ' à ') + fx(r.v, 1) + ' m/s' : '')).join(' · ')}</span></div>`).join('')}</div>
-      ${l.kind === 'gym' ? `<div class="card" style="margin-top:12px"><span class="eyebrow">Salle</span><div class="chips2b" style="margin-top:8px">${GYMS_LOG.map(([g, n]) => `<button type="button" class="chip" data-loggym="${l.id}|${g}" aria-pressed="${l.gym === g}">${esc(n)}</button>`).join('')}</div><p class="small muted" style="margin:6px 2px 0">Les charges sur machine de cette séance comptent pour le max de cette salle.</p></div>` : ''}
-      ${l.note ? `<h2>Note</h2><div class="card why">${esc(l.note)}</div>` : ''}
-      <div style="margin-top:16px"><button class="btn ghost" data-tlogdel="${l.id}" style="color:var(--bad);background:color-mix(in srgb,var(--bad) 10%,transparent)">Supprimer cette séance</button></div>`;
-  }});
+  const l = S.logs[id]; if (!l) return;
+  const row = () => sesRow(S.logs[id].date, S.logs[id].kind, S.logs[id]), a = row().a;
+  openPane({title: l.kind === 'track' ? 'Sprint' : 'Musculation', key: id, render: () => S.logs[id] ? actBody(row()) : ''});
+  if (a?.id && !(a.id in GACT)) gactGet(a.id).then(() => { if (P.stack.at(-1)?.key === id) paneRender(); });
 }
+// Ce qu'il a fait : chaque exercice avec ses séries, et sa note.
+function logItems(l) {
+  return `${l.items?.length ? `<div class="list" style="margin-top:12px">${l.items.map(it => `<div class="rowbtn" style="display:block">${l.kind === 'track' && typeof flmBtn === 'function' ? flmBtn(it, l.id, l.items, l.date) : ''}<b>${esc(exOf(it.ex).n)}</b>${it.ramp?.length ? `<span class="meta">Montée : ${it.ramp.map(s => kgT(s.kg) + ' × ' + s.reps).join(' · ')}</span>` : ''}<span class="meta">${it.sets ? it.sets.map(s => (s.kg ? fx(s.kg, s.kg % 1 ? 1 : 0) + ' kg × ' : '') + s.reps).join(' · ') : it.reps.map(r => r.dist + ' m' + (r.t ? ' en ' + fx(r.t, 2) + ' s' : '') + (r.v ? (r.t ? ', ' : ' à ') + fx(r.v, 1) + ' m/s' : '')).join(' · ')}</span></div>`).join('')}</div>` : ''}
+    ${l.note ? `<div class="card" style="margin-top:12px"><span class="eyebrow">Note</span><p style="margin:6px 0 0">${esc(l.note)}</p></div>` : ''}${typeof vsLink === 'function' ? vsLink(l) : ''}`;
+}
+const logEnd = l => `${l.kind === 'gym' ? `<div class="card" style="margin-top:12px"><span class="eyebrow">Salle</span><div class="chips2b" style="margin-top:8px">${GYMS_LOG.map(([g, n]) => `<button type="button" class="chip" data-loggym="${l.id}|${g}" aria-pressed="${l.gym === g}">${esc(n)}</button>`).join('')}</div><p class="small muted" style="margin:6px 2px 0">Les charges sur machine de cette séance comptent pour le max de cette salle.</p></div>` : ''}
+      <div style="margin-top:16px"><button class="btn ghost" data-tlogdel="${l.id}" style="color:var(--bad);background:color-mix(in srgb,var(--bad) 10%,transparent)">Supprimer cette séance</button></div>`;
 function rmBlockGyms(id) {
   const r = g => rmOf(id, '', g), row = ([g, n]) => { const t = rmTest(id, '', g), x = r(g); return `<div class="row"><span class="l">${esc(n)}<span class="hint dt">${x ? (x.src === 'test' ? 'test du ' + esc(fmtShort(x.date)) : 'estimé avec tes séances dans cette salle') : 'pas encore de donnée ici'}</span></span><input class="mini-in" inputmode="decimal" placeholder="${x ? fx(x.kg, x.kg % 1 ? 1 : 0) : 'kg'}" value="${t ? t.kg : ''}" data-rmset="${id}@${g}" style="width:84px;text-align:right"></div>`; };
   const old = bestE1rm(id, null) && !GYMS.some(([g]) => r(g)) ? bestE1rm(id, null) : null;

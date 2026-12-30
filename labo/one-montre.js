@@ -47,19 +47,14 @@ const wtDur = s => s < 60 ? s + ' s' : Math.floor(s / 60) + ' min' + (s % 60 ? '
 // La carte, dans la page de la séance.
 function wtCard(l) {
   try {
-    const a = wtAct(l); if (!a) return ''; if (a.id && !(a.id in GACT)) gactGet(a.id).then(() => { if (P.stack.at(-1)?.key === l.id) paneRender(); });
-    const C = a.id ? GACT[a.id] : null, H = btHr(C?.hr), w = l.w?.id === a.id ? l.w : null, it = wtItem(l), R = [], x = (n, v, sub, why) => R.push(why ? `<details class="wmr"><summary><span>${n}${sub ? `<small>${sub}</small>` : ''}</span><b class="num">${v}</b>${ICON.chev}</summary><p>${why}</p></details>` : `<div class="wmr"><span>${n}${sub ? `<small>${sub}</small>` : ''}</span><b class="num">${v}</b></div>`);
+    const a = wtAct(l); if (!a) return '';
+    const w = l.w?.id === a.id ? l.w : null, it = wtItem(l), R = [], x = (n, v, sub, why) => R.push(why ? `<details class="wmr"><summary><span>${n}${sub ? `<small>${sub}</small>` : ''}</span><b class="num">${v}</b>${ICON.chev}</summary><p>${why}</p></details>` : `<div class="wmr"><span>${n}${sub ? `<small>${sub}</small>` : ''}</span><b class="num">${v}</b></div>`);
     if (w?.rest && it) {
       const d = mean(it.reps.map(r => +r.dist || 0)), full = d * 6, fast = !/^(hill|longhill)$/.test(it.ex) && (it.pct || 95) >= 90, ok = w.rest >= full * .85;
       x('Repos entre tes courses', wtDur(w.rest), +it.rest ? 'prévu ' + wtDur(+it.rest) : '', (fast ? (ok ? `Pour ${Math.round(d)} m à fond, il faut environ ${wtDur(Math.round(full / 30) * 30)}. Ton repos était complet : c'était de la vitesse.` : `Pour ${Math.round(d)} m à fond, il faut environ ${wtDur(Math.round(full / 30) * 30)}. Ton repos était plus court : la filière lactique a travaillé en plus.`) + ' ' : '') + 'Tes filières sont calculées avec ce repos-là.');
     }
     if (a.min >= 10 && Math.abs(a.min - (l.min || 0)) >= 3) x('Durée sur ta montre', durTxt(Math.round(a.min)), l.min ? 'notée ' + durTxt(l.min) : '');
-    if (a.avgHr) x('Cœur', a.avgHr + ' bpm', a.maxHr && a.maxHr <= S.hrMax + 5 ? `jusqu'à ${a.maxHr}, ${Math.round(a.maxHr / S.hrMax * 100)} % de ton maximum` : '');
-    if (H) { let s = 0; for (let i = 1; i < H.length; i++) if (H[i] >= S.hrMax * .8) s += Math.min(120, C.t[i] - C.t[i - 1]);
-      x('Au-dessus de 80 %', s < 60 ? '0 min' : durTxt(Math.round(s / 60)), `plus de ${Math.round(S.hrMax * .8)} bpm`, l.kind === 'track' ? 'Une séance de vitesse pure en a très peu. Plus il y en a, plus la séance a tiré sur la lactique et l\'oxygène.' : 'En force, il y en a très peu. Plus il y en a, plus tes repos étaient courts.'); }
-    if (!R.length) return ''; let g = '';
-    if (H) { const V = H.filter(Boolean), lo = Math.min(...V) - 5, hi = Math.max(...V) + 5, e = C.t.at(-1) || 1, X = t => (t / e * 320).toFixed(1), Y = v => (78 - (v - lo) / (hi - lo) * 70).toFixed(1), at = t => { const i = C.t.findIndex(q => q >= t); return H[i] || H[i + 1] || H[i - 1] || lo; };
-      g = `<svg class="wmg" viewBox="0 0 320 84" role="img" aria-label="Ton cœur pendant la séance"><polyline points="${H.map((v, i) => v ? X(C.t[i]) + ',' + Y(v) : '').filter(Boolean).join(' ')}"/>${(w?.at || []).map(t => `<circle cx="${X(t)}" cy="${Y(at(t))}" r="4"/>`).join('')}</svg><div class="wml"><span>0</span>${w?.at ? `<span><i></i>tes ${w.at.length} courses</span>` : ''}<span>${durTxt(Math.round(e / 60))}</span></div>`; }
-    return `<div class="card wmc" style="margin-top:12px"><span class="eyebrow">Ta montre</span>${g}${R.join('')}</div>`;
+    if (!R.length) return '';
+    return `<div class="card wmc" style="margin-top:12px"><span class="eyebrow">Ta montre</span>${R.join('')}</div>`;
   } catch (e) { console.error(e); return ''; }
 }

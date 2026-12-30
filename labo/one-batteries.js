@@ -314,13 +314,6 @@ function btCostCard(x, fuel, add = true) {
 }
 // Les mêmes grammes que dans Nutrition, qui arrondit chaque séance à 10 kcal.
 function btFuel(kcal, mix) { return repCost([{kcal: kcal >= 60 ? Math.round(kcal / 10) * 10 : kcal, mix}]); }
-// Dans une séance du carnet.
-function en3LogCard(l) {
-  try {
-    const kind = l.kind === 'track' ? 'track' : 'gym', r = en3Ses(l, kind, l.date); if (!r) return ''; const one = logsOn(l.date).filter(x => x.kind === l.kind).length < 2 && ['gym', 'track'].includes(l.kind);
-    return btCostCard({r, l, k: l.date}, btFuel(one ? repKcalSes(l.date, l.kind) : r.kcal, en3Mix(r)));
-  } catch (e) { console.error(e); return ''; }
-}
 // Dans la page d'une activité : la séance du carnet si elle existe, sinon la montre. Ses calories sont celles de Nutrition, pas celles de la montre
 // (repos compris, et souvent trop). add = faux quand elle fait partie de son activité habituelle, déjà comptée dans son jour normal : brûlée, pas ajoutée.
 function btActOf(r) {
@@ -329,6 +322,7 @@ function btActOf(r) {
     if (!x) return null;
     // Sa muscu ou sa piste sans carnet, que seule la montre a vue : pour Nutrition, c'est quand même sa séance.
     const ses = q => q.r.kind !== 'act' ? q.r.kind : q.a && [['gym', gymAct], ['track', trackAct]].find(([n, f]) => repDid(k, n) && f(k) === q.a)?.[0], kd = ses(x);
+    if (kd && x.l && logsOn(k).filter(l => l.kind === kd).length > 1) return {x: {...x, k}, fuel: btFuel(x.r.kcal, en3Mix(x.r)), add: true};
     if (kd) return {x: {...x, k}, fuel: btFuel(repKcalSes(k, kd), kd === x.r.kind ? en3Mix(x.r) : repMix(k, kd, x.a)), add: true};
     const sum = L.reduce((s, q) => s + (ses(q) ? 0 : q.r.kcal), 0), N = repDay(k).T.reduce((s, q) => s + (['activité', 'cours'].includes(q.n) ? q.kcal : 0), 0);
     return {x: {...x, k}, fuel: btFuel(x.r.kcal, en3Mix(x.r)), add: N >= sum * .85};
