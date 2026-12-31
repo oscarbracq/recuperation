@@ -9,7 +9,7 @@
    Les distances : un téléphone posé à l'horizontale (objectif « 1× ») voit environ 1,27 fois sa distance. À 6 m : 7,6 m (la position « prêt » et
    4 appuis) ; à 10 m : 12,7 m (6 appuis à pleine vitesse). Plus près : le corps est plus grand à l'image, et moins de monde passe devant.
    Hauteur de hanche, téléphone posé, 240 images/s. Un appui dure environ 1 dixième de seconde : 3 images à 30 images/s, 24 images à 240. */
-var FLM = {k: 'run', i: 0, L: [], f: null, u: null, go: false};
+var FLM = {two: false, how: false, k: 'run', i: 0, L: [], f: null, u: null, go: false};
 
 /* ---------- quoi filmer, bloc par bloc ----------
    ph : la phase remplie dans la vidéo ; t : la partie ; a, b : les 2 plots ; pl : leur écart ; d : le téléphone, en mètres du couloir ; w : en face de quoi. */
@@ -97,25 +97,34 @@ function flmDsk() {
 }
 
 /* ---------- la page ---------- */
+/* v265 : la largeur filmée se choisit (10, 15 ou 20 m ; sa salle ne permet pas plus). Un téléphone voit 1,27 fois sa distance : 8, 12 ou 16 m.
+   Plus c'est serré, plus le corps est grand à l'image, donc plus les angles sont justes : 10 m pour un départ, 15 m à pleine vitesse (4 appuis au moins).
+   La distance se compte en pas : un pas normal = 0,41 fois la taille, un grand pas ≈ 1 m. À un mètre près, rien ne change : l'échelle vient de sa taille ou des plots. */
+var FLM_W = {10: 8, 15: 12, 20: 16};
+function flmW(s) { const w = +S.app?.flmW?.[s.ph]; return FLM_W[w] ? w : s.ph === 'vmax' ? 15 : 10; }
+function flmWide(s) { const w = flmW(s); return {...s, W: w, d: FLM_W[w], w: s.st ? `en face des ${Math.round(w / 2 - 1)} m` : s.w, c: s.c.filter(x => !/Pas la place/.test(x))}; }
+function flmPas(d) { return Math.round(d / (.41 * (+S.profile?.height || 177) / 100)); }
 var FLM_G = [['Prends le couloir près du téléphone', '<path d="M5 21 9 3M19 21 15 3M12 4v3M12 10.500v3M12 17v3"/>'], ['Le groupe revient de l\'autre côté', '<path d="M4 9h13a3.500 3.500 0 0 1 0 7H9"/><path d="m12.500 12.500-3.500 3.500 3.500 3.500M7 6 4 9l3 3"/>'], ['Du monde ? Touche-toi sur la vidéo', '<circle cx="12" cy="8.500" r="3"/><path d="M12 8.500v9M12 13.500c3 0 5.500.800 5.500 3.500 0 2.500-1.500 4.500-5 4.500-3 0-4.500-1.500-6-4.500"/>']];
 function flmHtml() {
-  const run = FLM.k !== 'lift', L = FLM.L, s = L[FLM.i] || L[0], c = (t, x, d, w) => `<div class="card flmc${w ? ' w' : ''}">${d}<b>${esc(t)}</b><small>${esc(x)}</small></div>`, V = run ? flmVids(s.id, s.lb) : [];
-  return `${run && typeof vsLookCard === 'function' ? vsLookCard(TODAY) : ''}${run && L.length > 1 ? `<div class="seg flmsg${L.length > 3 ? ' roll' : ''}" role="group" aria-label="Le bloc à filmer">${L.map((x, i) => `<button type="button" data-flmi="${i}" aria-pressed="${x === s}">${esc(x.lb)}</button>`).join('')}</div>` : ''}
-    ${V.length ? `<div class="vgrid xvids flmv2">${V.map(v => `<button type="button" class="vcard" data-vidplay="${esc(v.id)}"><span class="vth" data-vth="${esc(v.id)}"></span><b>${esc(s.lb)}</b><small>${esc(TV.line(v))}</small></button>`).join('')}</div>` : ''}
-    <div class="flmg">${run ? `<div class="card flmc w top"><b class="flmt">${esc(s.t)}</b>${flmTop(s)}<p>À <b>${s.d} m</b> du couloir, ${esc(s.w)}.</p>${s.c.map(x => `<small>${esc(x)}</small>`).join('')}</div>` + c('À la hanche', 'Trépied au plus haut.', flmHip()) + c('Ralenti, en 240', 'Chaque appui, 8 fois plus net.', flmFps()) + `<div class="card flmc w"><ul class="flmgr">${FLM_G.map(([t, p]) => `<li><svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg>${esc(t)}</li>`).join('')}</ul></div>`
-      : c('De côté, à 3 ou 4 m', 'Face au disque, dans l\'axe de la barre.', flmBar(), 1) + c('Posé, à la hanche', 'Il ne bouge pas.', flmHip(true)) + c('Le disque entier', 'Du début à la fin du mouvement.', flmDsk())}</div>
+  const run = FLM.k !== 'lift', L = FLM.L, s0 = L[FLM.i] || L[0], s = run ? flmWide(s0) : s0, open = FLM.how || !(run && flmVids(s0.id, s0.lb).length), c = (t, x, d, w) => `<div class="card flmc${w ? ' w' : ''}">${d}<b>${esc(t)}</b><small>${esc(x)}</small></div>`, V = run ? flmVids(s.id, s.lb) : [];
+  return `${FLM.two ? `<div class="seg flmsg" role="group" aria-label="Sprint ou musculation">${[['run', 'Sprint'], ['lift', 'Musculation']].map(([k, n]) => `<button type="button" data-flmk="${k}" aria-pressed="${FLM.k === k}">${n}</button>`).join('')}</div>` : ''}${run && L.length > 1 ? `<div class="seg flmsg${L.length > 3 ? ' roll' : ''}" role="group" aria-label="Le bloc à filmer">${L.map((x, i) => `<button type="button" data-flmi="${i}" aria-pressed="${x === s0}">${esc(x.lb)}</button>`).join('')}</div>` : ''}
+    ${V.length ? `<div class="vgrid xvids flmv2">${V.map(v => vidCard(v)).join('')}</div>` : ''}${run && s0.id ? vsBusyHtml(s0.id) : ''}
+    ${open ? '' : `<button type="button" class="linkbtn flmhow" data-flmhow>Revoir où poser le téléphone</button>`}
+    ${!open ? '' : `<div class="flmg">${run ? `<div class="card flmc w top"><b class="flmt">${esc(s.t)}</b><div class="seg flmw" role="group" aria-label="Largeur filmée">${Object.keys(FLM_W).map(w => `<button type="button" data-flmw="${w}" aria-pressed="${+w === s.W}">${w} m</button>`).join('')}</div>${flmTop(s)}<p>À <b>${s.d} m</b> du couloir, ${esc(s.w)}.</p><div class="flmpas"><span><b>${flmPas(s.d)}</b>pas normaux</span><i>ou</i><span><b>${s.d}</b>très grands pas</span></div>${s.a ? '<small>Avec ou sans plots.</small>' : ''}${s.c.map(x => `<small>${esc(x)}</small>`).join('')}</div>` + c('À la hanche', 'Trépied au plus haut.', flmHip()) + c('Ralenti, en 240', 'Chaque appui, 8 fois plus net.', flmFps()) + `<div class="card flmc w"><ul class="flmgr">${FLM_G.map(([t, p]) => `<li><svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg>${esc(t)}</li>`).join('')}</ul></div>`
+      : c('De côté, à 3 ou 4 m', 'Face au disque, dans l\'axe de la barre.', flmBar(), 1) + c('Posé, à la hanche', 'Il ne bouge pas.', flmHip(true)) + c('Le disque entier', 'Du début à la fin du mouvement.', flmDsk())}</div>`}
     <div class="flmok two"><button type="button" class="btn" data-flmgo="1">Filmer<small>vidéo normale</small></button><button type="button" class="btn ghost" data-flmgo="0">Importer<small>${run ? 'ton ralenti' : 'depuis ta galerie'}</small></button></div>`;
 }
 // lb : le bloc touché. Sans lui : le bloc conseillé de la séance du jour, sinon les trois parties d'une course.
-function flmPane(kind, B, lb) {
+function flmPane(kind, B, lb, two) {
+  FLM.two = !!two; FLM.how = false;
   FLM.k = kind === 'lift' ? 'lift' : 'run'; FLM.f = null; FLM.L = FLM.k === 'lift' ? [] : B?.length ? B : flmDay(TODAY); if (!FLM.L.length) FLM.L = flmAny();
   const b = lb ? FLM.L.findIndex(x => x.lb === lb) : FLM.L.indexOf(flmBest(FLM.L, TODAY)); FLM.i = Math.max(0, b);
   openPane({title: FLM.k === 'lift' ? 'Filmer en musculation' : lb && FLM.L.length === 1 ? lb : 'Où poser ton téléphone', render: flmHtml});
 }
 // cam : l'appareil photo s'ouvre tout de suite ; sinon la galerie. La vidéo se range avec son bloc.
 function flmPick(cam) {
-  const s = FLM.k === 'run' ? FLM.L[FLM.i] : null, k = FLM.k, inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'video/*'; if (cam) inp.setAttribute('capture', 'environment');
-  inp.onchange = () => { const f = inp.files?.[0]; if (f) TV.take(f, k, s && !s.any ? s.ph : null, s && !s.any ? flmTie(s) : null); }; inp.click();   // v262 : sans séance, l'onglet ne sert qu'à placer le téléphone : la vidéo dit elle-même sa phase
+  const s = FLM.k === 'run' ? FLM.L[FLM.i] : null, k = FLM.k, inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'video/*'; if (cam) inp.setAttribute('capture', 'environment'); else if (k === 'run') inp.multiple = true;
+  inp.onchange = () => { const F = [...inp.files || []]; if (!F.length) return; if (k === 'run') { if (!s?.id) sidePane('run'); vsTake(F, s); } else TV.take(F[0], k); }; inp.click();   // v262 : sans séance, l'onglet ne sert qu'à placer le téléphone : la vidéo dit elle-même sa phase
 }
 function flmTie(s) { return {pl: s.pl, ...(s.id ? {ses: {id: s.id, n: s.lb}} : {n: s.lb})}; }
 
@@ -142,11 +151,14 @@ async function flmFree() { if (FLM.u) URL.revokeObjectURL(FLM.u); FLM.u = null; 
 document.addEventListener('click', async e => {
   const at = q => e.target.closest?.(q); let b;
   if ((b = at('[data-flmi]'))) { FLM.i = +b.dataset.flmi; oneHap(8); paneRender(); return; }
+  if ((b = at('[data-flmk]'))) { oneHap(8); FLM.k = b.dataset.flmk; FLM.L = FLM.k === 'lift' ? [] : flmDay(TODAY); if (!FLM.L.length) FLM.L = flmAny(); FLM.i = 0; paneRender(); return; }
+  if ((b = at('[data-flmw]'))) { const s = FLM.L[FLM.i]; oneHap(8); S.app = {...(S.app || {}), flmW: {...(S.app?.flmW || {}), [s.ph]: +b.dataset.flmw}}; paneRender(); dbSet('settings/app', {...S.app, updatedAt: new Date().toISOString()}); return; }
+  if (at('[data-flmhow]')) { FLM.how = true; paneRender(); return; }
   if ((b = at('[data-flmgo]'))) { flmPick(b.dataset.flmgo === '1'); return; }
   if ((b = at('[data-flblk]'))) { e.preventDefault(); e.stopPropagation(); const [id, k, lb] = b.dataset.flblk.split('|'), l = id && (S.live?.id === id ? S.live : S.logs[id]), p = !l && planForK(k, 'track'); flmPane('run', l ? flmBlocks(l.items, id) : p ? flmBlocks(sesOf(p, verOf('track')).items) : null, lb); return; }
   if ((b = at('[data-flmis]')) && FLM.f) {
     const f = FLM.f, k = b.dataset.flmis, s = k === 'lift' ? null : FLM.L[+k]; FLM.go = true; FLM.f = null; closePane();
     if (k === 'saut') { sjShare({file: f, free: flmFree}); return; }
-    try { await TV.take(f, s ? 'run' : 'lift', s && !s.any ? s.ph : null, s && !s.any ? flmTie(s) : null); } finally { flmFree(); }
+    try { if (s) { if (!s.id) sidePane('run'); else flmPane('run', FLM.L, s.lb); await vsTake([f], s); } else await TV.take(f, 'lift'); } finally { flmFree(); }
   }
 });

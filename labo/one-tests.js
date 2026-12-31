@@ -315,12 +315,11 @@ function xPiste() {
 }
 function xMatin() { try { const B = xBody(); return `<div class="list xlist">${B[0]}${B[2]}</div>`; } catch (e) { return ''; } }
 function vTests() {
-  const n = TV.list().length;
+  const nv = k => { const n = sideN(k).length; return n ? n + ' vidéo' + (n > 1 ? 's' : '') : k === 'run' ? 'Appuis, posture, vitesse' : 'Barre, posture, vitesse'; };
   return `${trfMark()}<header class="top"><div class="sub">Filmer, mesurer, progresser</div><h1>Tests</h1></header>
     <div class="sec-label">Filmer ma technique</div>
-    <div class="xgrid"><button type="button" class="card xbig" data-xadd="run"><svg viewBox="0 0 24 24" aria-hidden="true">${XIP.run}</svg><b>Sprint</b><small>Appuis, posture, vitesse</small></button>
-      <button type="button" class="card xbig" data-xadd="lift"><svg viewBox="0 0 24 24" aria-hidden="true">${XIP.lift}</svg><b>Musculation</b><small>Barre, posture, vitesse</small></button></div>
-    ${n ? `<div class="list xlist" style="margin-top:10px">${xLine('data-xvid', 'vid', 'Mes vidéos', 'points forts, points faibles, progrès', `<b>${n}</b>`)}</div>` : ''}
+    <div class="xgrid"><div class="card xside"><button type="button" class="xbig" data-side="run"><svg viewBox="0 0 24 24" aria-hidden="true">${XIP.run}</svg><b>Sprint</b><small>${nv('run')}</small></button><button type="button" class="xgoi" data-xadd="run">${FLM_CAM}Filmer, importer</button></div>
+      <div class="card xside"><button type="button" class="xbig" data-side="lift"><svg viewBox="0 0 24 24" aria-hidden="true">${XIP.lift}</svg><b>Musculation</b><small>${nv('lift')}</small></button><button type="button" class="xgoi" data-xadd="lift">${FLM_CAM}Filmer, importer</button></div></div>
     ${xNextCard()}
     <button type="button" class="card xnew" data-xnew>${xIc('star')}<span><b>Les nouveautés</b><small>${XNEWS.length} ajouts, un par un</small></span>${ICON.chev}</button>
     ${xSec('Mes qualités', xQuals())}
@@ -330,16 +329,7 @@ function vTests() {
 }
 
 /* ---------- mes vidéos : la liste, ce qui revient, les progrès, comment filmer ---------- */
-function xVids() {
-  openPane({title: 'Mes vidéos', render: () => {
-    const L = TV.list(), seen = XT.all ? L : L.slice(0, 6), pr = TV.progress(), pts = [['run', 'Course'], ['lift', 'Musculation']].map(([k, n]) => [n, TV.points(k)]).filter(([, p]) => p.good.length || p.bad.length);
-    const pl = (A, c) => A.slice(0, 4).map(o => `<button type="button" class="xpt ${c}" data-vidplay="${esc(o.id)}"><b>${esc(o.n)}</b><small>${esc(o.txt)} · vu ${o.cnt} fois</small></button>`).join('');
-    return `<div class="btnrow two" style="margin-top:14px"><button type="button" class="btn" data-xadd="run">Sprint</button><button type="button" class="btn ghost" data-xadd="lift">Musculation</button></div>
-      ${pts.length ? `<div class="sec-label">Ce qui revient</div>${pts.map(([n, p]) => `<div class="card xpts"><span class="eyebrow">${n}</span>${p.good.length ? `<p class="xh">Points forts</p>${pl(p.good, 'ok')}` : ''}${p.bad.length ? `<p class="xh">Points faibles</p>${pl(p.bad, 'no')}` : ''}</div>`).join('')}` : ''}
-      ${pr ? `<div class="sec-label">Mes progrès</div><div class="card xprog">${pr}</div>` : ''}
-      <div class="sec-label">Toutes mes vidéos</div><div class="vgrid xvids">${seen.map(v => `<button type="button" class="vcard" data-vidplay="${esc(v.id)}"><span class="vth" data-vth="${esc(v.id)}"></span><b>${esc(TV.title(v))}</b><small>${esc(cap(fmtShort(v.d)) + ' · ' + TV.line(v))}</small></button>`).join('')}</div>
-      ${L.length > 6 ? `<button type="button" class="btn ghost" data-xall style="margin-top:10px">${XT.all ? 'Voir moins' : 'Voir les ' + L.length + ' vidéos'}</button>` : ''}`; }});
-}
+function xVids(k) { sidePane(k); }   // v265 : la page est dans one-chrono.js, sprint et musculation séparés
 
 /* ---------- tous mes résultats, du plus récent au plus ancien ---------- */
 // Toucher un résultat ouvre son outil : on y trouve l'historique, et le × pour effacer une mesure ratée.
@@ -373,8 +363,14 @@ function hxSrc() {
 
 /* ---------- ce qui est nouveau dans la bêta : une ligne par ajout, et un bouton pour y aller ---------- */
 // Le nombre de lignes de la dernière version (en haut de la liste).
-const XNEWS_N = 1;
+const XNEWS_N = 6;
 const XNEWS = [
+  ['Ta course de 0 à 100 m', 'Tes vidéos mises bout à bout. En dessous, une ligne verte ou rouge.', 'data-side="run"'],
+  ['Un défaut, en un toucher', 'La vidéo s\'arrête dessus, entouré. Un bouton montre la bonne position, sur ton corps.', 'data-side="run"'],
+  ['Une seule vidéo pour toute la séance', 'Touche-toi une fois : seuls tes sprints sont gardés.', 'data-side="run"'],
+  ['Sprint et musculation séparés', 'Chacun sa page : vidéos, points forts, points faibles.', 'data-side="lift"'],
+  ['10, 15 ou 20 m à filmer', 'Où poser le téléphone, compté en pas.', 'data-xadd="run"'],
+  ['Le bonhomme suit mieux ton corps', 'Au ralenti, ta jambe gauche reste la gauche.', 'data-side="run"'],
   ['Suivi sur une seule personne', 'Quelqu\'un te croise ? Le squelette reste sur toi. Caché ou sorti de l\'image : plus personne.', 'data-xvid'],
   ['Le calcul d\'une donnée, en un toucher', 'Le petit « i » : le calcul, et sa fiabilité en %.', ''],
   ['Ta forme, avec tes sauts', '3 sauts filmés le matin : ta forme du jour est plus juste.', 'data-xo="frais"'],
@@ -389,7 +385,6 @@ const XNEWS = [
   ['Un échauffement qui suit ta séance', '3 à 6 exercices, choisis pour ton premier gros mouvement.', ''],
   ['Les vidéos de ta séance', 'Ouvre une séance de sprint : une vidéo par série.', ''],
   ['Une longue vidéo suffit', 'L\'appli garde seulement tes passages.', ''],
-  ['Ta tenue du jour', 'Montre-toi 5 s : l\'appli te reconnaît au milieu des autres.', ''],
   ['Le point de la séance', 'Points forts, points faibles, et ton mot : réussi ou pas.', ''],
   ['Comparer, refait', 'Tu choisis la vidéo. Même travail, mêmes images par seconde.', ''],
   ['Ta montre dans tes séances', 'Ton cœur et tes vrais repos entre les courses.', ''],
@@ -475,8 +470,7 @@ function xNew() {
 const XO = {prp: () => { const r = crsNext(); r ? prpPane(r.d) : crsList(); }, cal: () => { const i = ONE.keys.N.indexOf('goals'); closeAllPanes(); if (i >= 0) { ONE.lm = 'N'; oneSwitch('N', i); } }, cel: () => celPane(), pos: () => posPane(), mtr: () => mtrPane(), rea: () => reaPane(), mob: () => mobPane(), mbf: () => mobFull(), equi: () => eqPane(), frais: () => fraPane(), sue: () => suePane()};
 document.addEventListener('click', e => {
   const at = q => e.target.closest?.(q); let b;
-  if ((b = at('[data-xadd]'))) { typeof flmPane === 'function' ? flmPane(b.dataset.xadd) : TV.add(b.dataset.xadd); return; }
-  if (at('[data-xall]')) { XT.all = !XT.all; paneRender(); return; }
+  if ((b = at('[data-xadd]'))) { flmPane(b.dataset.xadd, null, null, true); return; }
   if (at('[data-xvid]')) { xVids(); return; }
   if (at('[data-xlog]')) { xLog(); return; }
   if (at('[data-xnew]')) { xNew(); return; }
