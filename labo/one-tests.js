@@ -363,8 +363,12 @@ function hxSrc() {
 
 /* ---------- ce qui est nouveau dans la bêta : une ligne par ajout, et un bouton pour y aller ---------- */
 // Le nombre de lignes de la dernière version (en haut de la liste).
-const XNEWS_N = 6;
+const XNEWS_N = 4;
 const XNEWS = [
+  ['Ta course moyenne', 'Le bonhomme fait la moyenne de tes 5 dernières vidéos.', 'data-side="run"'],
+  ['Ta course en images', 'Mieux découpée, avec le 1er appui, le 2e, le 3e, gauche puis droite.', 'data-side="run"'],
+  ['La ligne défile avec toi', 'Glisse : les mètres et la couleur suivent.', 'data-side="run"'],
+  ['Des petits schémas', 'Un trait pour une distance, un angle dessiné, deux barres pour un temps.', 'data-side="run"'],
   ['Ta course de 0 à 100 m', 'Tes vidéos mises bout à bout. En dessous, une ligne verte ou rouge.', 'data-side="run"'],
   ['Un défaut, en un toucher', 'La vidéo s\'arrête dessus, entouré. Un bouton montre la bonne position, sur ton corps.', 'data-side="run"'],
   ['Une seule vidéo pour toute la séance', 'Touche-toi une fois : seuls tes sprints sont gardés.', 'data-side="run"'],

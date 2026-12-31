@@ -191,7 +191,7 @@ textarea.field{min-height:110px;resize:vertical;line-height:1.45}
 .frizl span::before{content:"";display:inline-block;width:8px;height:8px;border-radius:3px;margin-right:5px;background:rgba(255,255,255,.28)}
 .frizl .g::before{background:#64D2FF}.frizl .d::before{background:#FF9F0A}.frizl .r{margin-left:auto}.frizl .r::before{display:none}
 .dfb{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;margin:0;padding:2px 0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}.dfb>span{flex:1;min-width:0}.dfb b{display:block;font-size:16px;line-height:1.25}.dfb small{display:block;margin-top:2px;font-size:14px;line-height:1.35;color:var(--muted,var(--fg2))}.dfb svg{flex:none;width:18px;height:18px;opacity:.55}
-.dfc{border-left:4px solid var(--bad)}.dfc.dfok{border-left-color:var(--ok)}.dft{display:flex;align-items:flex-start;gap:10px}.dft h3{flex:1;margin:0;font-size:20px;line-height:1.2;letter-spacing:-.02em}.dfv{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0 0}.dfv small{display:block;font-size:13px;opacity:.7}.dfv b{display:block;margin-top:2px;font-size:16px;line-height:1.25}.dfc p{margin:12px 0 0;font-size:16px;line-height:1.4}.dfc .btn{width:100%;margin-top:14px}.dfn{display:flex;gap:8px;align-items:center;margin-top:10px;font-size:14px;line-height:1.35}.dfn i{flex:none;width:18px;height:5px;border-radius:3px;background:#30D158}.dfc dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:14px 0 0;font-size:15px;line-height:1.35}.dfc dt{opacity:.7}.dfc dd{margin:0}
+.dfc{border-left:4px solid var(--bad)}.dfc.dfok{border-left-color:var(--ok)}.dft{display:flex;align-items:flex-start;gap:10px}.dft h3{flex:1;margin:0;font-size:20px;line-height:1.2;letter-spacing:-.02em}.dfv{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0 0}.dfv small{display:block;font-size:13px;opacity:.7}.dfv b{display:block;margin-top:2px;font-size:16px;line-height:1.25}.dfs{display:grid;gap:8px;margin:14px 0 0}.dfs div{display:grid;grid-template-columns:58px 1fr 58px;align-items:center;gap:10px;font-size:14px}.dfs span{opacity:.75}.dfs i{height:12px;border-radius:6px;background:rgba(128,128,128,.22)}.dfs u{display:block;height:100%;border-radius:6px;background:var(--ok)}.dfs u.no{background:var(--bad)}.dfs b{text-align:right;font-variant-numeric:tabular-nums}.dfc p{margin:12px 0 0;font-size:16px;line-height:1.4}.dfc .btn{width:100%;margin-top:14px}.dfn{display:flex;gap:8px;align-items:center;margin-top:10px;font-size:14px;line-height:1.35}.dfn i{flex:none;width:18px;height:5px;border-radius:3px;background:#30D158}.dfc dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:14px 0 0;font-size:15px;line-height:1.35}.dfc dt{opacity:.7}.dfc dd{margin:0}
 .vcx.in{flex:none;display:grid;place-items:center;width:44px;height:44px;margin:-10px -10px -10px 0;border:0;background:none;color:inherit;cursor:pointer}.vcx.in svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
 .vtb{display:grid;gap:8px;margin:0 0 14px}
 .vtb button{display:grid;justify-items:center;gap:3px;min-height:58px;padding:8px 2px 7px;border-radius:16px;background:rgba(255,255,255,.06);border:1px solid var(--ln);font-size:13.5px;font-weight:650;color:var(--ink2)}
@@ -2884,26 +2884,43 @@ const filmCard = () => `<details class="card film"><summary>Comment bien filmer$
    Pour l'image « 0 à 100 m » : la pose et le décollage de chaque appui (et « prêt », puis la sortie, au départ). Tout est ramené à la longueur de sa jambe,
    au même sol, dans le même sens (vers la droite). Gardé dans la réserve sous « c: », refait seulement si l'analyse change. */
 async function vCuts(v) {
-  const E = await veLoad(), old = await E.vdbGet('c:' + v.id); if (old?.at === v.an?.at && old.v === 1) return old; const P = await E.vdbGet('p:' + v.id); if (!P) return null; const K = bodyKit(v, P); if (!K) return null;
+  const E = await veLoad(), old = await E.vdbGet('c:' + v.id); if (old && old.at === v.an?.at && old.v === 2) return old; const P = await E.vdbGet('p:' + v.id); if (!P) return null; const K = bodyKit(v, P); if (!K) return null;
   const St = keySteps(v, K), sl = vSl(v), G = v.an?.go, gy = i => { const n = St.length ? St.reduce((a, x) => Math.min(Math.abs(x.f - i), Math.abs(x.e - i)) < Math.min(Math.abs(a.f - i), Math.abs(a.e - i)) ? x : a) : null; return n?.fy != null ? n.fy * P.H : K.box(i)[3]; }, L = [];
-  const put = (i, k, s) => { const p = K.P.F[i]?.p || K.L[i]; if (!p) return; const b = K.box(i); if (b[0] < .02 * P.W || b[2] > .98 * P.W) return; const h = K.hip(i), y = k === 'set' || k === 'exit' ? Math.max(gy(i), b[3]) : gy(i); L.push({i, t: P.F[i].t, k, s, h: h[0], y, p: p.map(z => [+((z[0] - h[0]) * K.dir / K.leg).toFixed(3), +((z[1] - y) / K.leg).toFixed(3)])}); };
-  if (G?.s != null) put(K.near(G.s * sl), 'set', ''); if (G?.t != null) put(K.near(G.t * sl), 'exit', ''); for (const x of St) { put(x.f, 'td', x.s); if (x.e > x.f) put(x.e, 'off', x.s); }
-  const o = {v: 1, at: v.an?.at, leg: K.leg, dir: K.dir, tall: K.tall, L}; await E.vdbPut('c:' + v.id, o); return o;
+  const put = (i, k, s, n = -1) => { const p = K.P.F[i]?.p || K.L[i]; if (!p) return; const b = K.box(i); if (b[0] < .02 * P.W || b[2] > .98 * P.W) return; const h = K.hip(i), y = k === 'set' || k === 'exit' ? Math.max(gy(i), b[3]) : gy(i); L.push({i, t: P.F[i].t, k, s, n, h: h[0], y, p: p.map(z => [+((z[0] - h[0]) * K.dir / K.leg).toFixed(3), +((z[1] - y) / K.leg).toFixed(3)])}); };
+  if (G?.s != null) put(K.near(G.s * sl), 'set', ''); if (G?.t != null) put(K.near(G.t * sl), 'exit', ''); for (const x of St) { put(x.f, 'td', x.s, x.i); if (x.e > x.f) put(x.e, 'off', x.s, x.i); }
+  const o = {v: 2, N: St.length, at: v.an?.at, leg: K.leg, dir: K.dir, tall: K.tall, L}; await E.vdbPut('c:' + v.id, o); return o;
 }
 // La découpe : un carré autour de lui, sa forme lue par le modèle, tout le reste transparent. on(pose, image) rend false pour arrêter.
+// v266 : des pieds et des casquettes manquaient. Le corps est lu à trois distances et on garde tout ce qui est vu ; un trou sur un os (tibia, pied, tête) est
+// rebouché le long de l'os ; puis le bord se cale sur les vraies couleurs de l'image (filtre guidé).
+function cutBox(a, N, r) { const o = new Float32Array(N * N), t = new Float32Array(N * N); for (let y = 0; y < N; y++) { let s = 0; for (let x = -r; x < N; x++) { if (x + r < N) s += a[y * N + x + r]; if (x - r - 1 >= 0) s -= a[y * N + x - r - 1]; if (x >= 0) t[y * N + x] = s / (Math.min(N - 1, x + r) - Math.max(0, x - r) + 1); } }
+  for (let x = 0; x < N; x++) { let s = 0; for (let y = -r; y < N; y++) { if (y + r < N) s += t[(y + r) * N + x]; if (y - r - 1 >= 0) s -= t[(y - r - 1) * N + x]; if (y >= 0) o[y * N + x] = s / (Math.min(N - 1, y + r) - Math.max(0, y - r) + 1); } } return o; }
+function cutEdge(px, m, N) {
+  const r = 7, mp = cutBox(m, N, r), out = new Float32Array(N * N), n = N * N; let den = null; const w = new Float32Array(n), q = [];
+  for (let c = 0; c < 3; c++) { const I = new Float32Array(n), II = new Float32Array(n), IP = new Float32Array(n); for (let i = 0; i < n; i++) { const x = px[i * 4 + c] / 255; I[i] = x; II[i] = x * x; IP[i] = x * m[i]; } const mi = cutBox(I, N, r), mii = cutBox(II, N, r), mip = cutBox(IP, N, r), A = new Float32Array(n), B = new Float32Array(n), S = new Float32Array(n);
+    for (let i = 0; i < n; i++) { const vr = mii[i] - mi[i] * mi[i]; A[i] = (mip[i] - mi[i] * mp[i]) / (vr + 4e-4); B[i] = mp[i] - A[i] * mi[i]; S[i] = vr + 1e-5; } const a = cutBox(A, N, r), b = cutBox(B, N, r); for (let i = 0; i < n; i++) { out[i] += S[i] * (a[i] * I[i] + b[i]); w[i] += S[i]; } }
+  for (let i = 0; i < n; i++) out[i] = clamp((out[i] / w[i] - .32) / .36, 0, 1); return out;
+}
+// Seulement le morceau du corps : un bout de décor détaché s'en va.
+function cutOne(a, N, seed) { const L = new Uint8Array(N * N), st = []; for (const i of seed) if (i >= 0 && i < N * N && a[i] > .3 && !L[i]) { L[i] = 1; st.push(i); } while (st.length) { const i = st.pop(), x = i % N; for (const j of [x ? i - 1 : -1, x < N - 1 ? i + 1 : -1, i - N, i + N]) if (j >= 0 && j < N * N && !L[j] && a[j] > .12) { L[j] = 1; st.push(j); } } for (let i = 0; i < a.length; i++) if (!L[i]) a[i] = 0; }
 async function vCut(v, L, on) {
   const E = await veLoad(), C = await vCuts(v); if (!C) return; const todo = []; for (const p of L) { const q = C.L.find(x => x.i === p.i && x.k === p.k); if (!q) continue; if (q.im) { Object.assign(p, q); if (await on(p, q.im) === false) return; } else if (!q.no) todo.push([p, q]); } if (!todo.length) return;
   const blob = await E.vdbGet(v.id), lm = blob && await E.rcPoseSeg(); if (!lm) return; const el = E.anVidEl(blob), url = el.src, N = 512, c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d', {willReadFrequently: true});
   try { await new Promise(ok => { if (el.readyState >= 2) return ok(); el.onloadeddata = ok; setTimeout(ok, 6000); });
     for (const [p, q] of todo) { const xs = q.p.map(z => z[0]), ys = q.p.map(z => z[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2 - .05; let w, b = null; await E.anSeek(el, q.t);
-      // Pas trouvé du premier coup : un peu plus de place autour, puis un peu moins.
-      for (const k of [1.3, 1.75, 1.12]) { w = Math.max(x1 - x0, y1 - y0) * k + .1; const s = w * C.leg, X = q.h + C.dir * cx * C.leg - s / 2, Y = q.y + cy * C.leg - s / 2; g.fillStyle = '#000'; g.fillRect(0, 0, N, N); g.drawImage(el, X, Y, s, s, 0, 0, N, N); E.ANA.ts = Math.max(performance.now(), E.ANA.ts + 2000); const R = lm.detectForVideo(c, E.ANA.ts); b = null;
-      R.landmarks.forEach((z, i) => { let d = 0; for (const j of [11, 12, 23, 24, 25, 26, 27, 28]) d += Math.hypot(z[j].x * w - w / 2 - C.dir * (q.p[j][0] - cx), z[j].y * w - w / 2 - (q.p[j][1] - cy)); d /= 8; if (!b || d < b.d) b = {d, m: R.segmentationMasks?.[i]}; });
-      if (b?.m && b.d <= .4) b.a = [b.m.width, b.m.height, b.m.getAsFloat32Array().slice()]; else b = null; R.close?.(); if (b) break; }
-      if (!b) { q.no = 1; continue; } const [mw, mh, a] = b.a;
-      // Le bord : adouci sur la pente du modèle, et rien de loin du corps (l'ombre, un voisin).
-      const M = document.createElement('canvas'); M.width = mw; M.height = mh; const mg = M.getContext('2d'), im = mg.createImageData(mw, mh); for (let i = 0; i < a.length; i++) im.data[i * 4 + 3] = 255 * clamp((a[i] - .35) / .3, 0, 1); mg.putImageData(im, 0, 0);
-      const O = document.createElement('canvas'); O.width = O.height = 384; const og = O.getContext('2d'); og.imageSmoothingQuality = 'high'; if (C.dir < 0) { og.translate(384, 0); og.scale(-1, 1); } og.drawImage(c, 0, 0, 384, 384); og.globalCompositeOperation = 'destination-in'; og.drawImage(M, 0, 0, 384, 384);
+      const T = 384, W = Math.max(x1 - x0, y1 - y0) * 1.3 + .1, U = T / W, X0 = q.h + C.dir * cx * C.leg, Y0 = q.y + cy * C.leg, M = new Float32Array(T * T), M2 = new Float32Array(T * T), tc = document.createElement('canvas'); tc.width = tc.height = T; const tg = tc.getContext('2d', {willReadFrequently: true}); w = W; let ok = 0;
+      for (const k of [1.3, 1.75, 1.12]) { const z = Math.max(x1 - x0, y1 - y0) * k + .1, s = z * C.leg; g.fillStyle = '#000'; g.fillRect(0, 0, N, N); g.drawImage(el, X0 - s / 2, Y0 - s / 2, s, s, 0, 0, N, N); E.ANA.ts = Math.max(performance.now(), E.ANA.ts + 2000); const R = lm.detectForVideo(c, E.ANA.ts); b = null;
+        R.landmarks.forEach((u, i) => { let d = 0; for (const j of [11, 12, 23, 24, 25, 26, 27, 28]) d += Math.hypot(u[j].x * z - z / 2 - C.dir * (q.p[j][0] - cx), u[j].y * z - z / 2 - (q.p[j][1] - cy)); d /= 8; if (!b || d < b.d) b = {d, m: R.segmentationMasks?.[i]}; });
+        if (b?.m && b.d <= .4) { const mw = b.m.width, mh = b.m.height, a = b.m.getAsFloat32Array(), mc = document.createElement('canvas'); mc.width = mw; mc.height = mh; const mg = mc.getContext('2d'), im = mg.createImageData(mw, mh); for (let i = 0; i < a.length; i++) im.data[i * 4 + 3] = 255 * a[i]; mg.putImageData(im, 0, 0); tg.clearRect(0, 0, T, T); const e = T * z / W; tg.imageSmoothingQuality = 'high'; tg.drawImage(mc, (T - e) / 2, (T - e) / 2, e, e); const D = tg.getImageData(0, 0, T, T).data; for (let i = 0; i < M.length; i++) { const x = D[i * 4 + 3] / 255; if (x > M[i]) { M2[i] = M[i]; M[i] = x; } else if (x > M2[i]) M2[i] = x; } ok++; } R.close?.(); }
+      if (!ok) { q.no = 1; continue; }
+      // Le long des os, là où le modèle a laissé un trou.
+      const at = j => [T / 2 + C.dir * (q.p[j][0] - cx) * U, T / 2 + (q.p[j][1] - cy) * U], md = (i, j) => { const A = at(i), B = at(j); return [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2]; }; tg.clearRect(0, 0, T, T); tg.lineCap = tg.lineJoin = 'round'; tg.strokeStyle = tg.fillStyle = '#000'; const ln = (l, ...P) => { tg.lineWidth = l * U; tg.beginPath(); P.forEach((z, i) => i ? tg.lineTo(...z) : tg.moveTo(...z)); tg.stroke(); };
+      // Vu à une seule distance et loin d'un os : c'est du décor (un filet entre les jambes, une barre).
+      const body = e => { tg.clearRect(0, 0, T, T); for (const o of [0, 1]) { ln(.1 + e, at(23 + o), at(25 + o)); ln(.07 + e, at(25 + o), at(27 + o)); ln(.055 + e, at(27 + o), at(29 + o), at(31 + o), at(27 + o)); ln(.05 + e, at(11 + o), at(13 + o), at(15 + o)); } const hd = md(7, 8), sh = md(11, 12), hu = [hd[0] - sh[0], hd[1] - sh[1]], hl = Math.hypot(...hu) || 1; tg.beginPath(); tg.arc(hd[0] + hu[0] / hl * .05 * U, hd[1] + hu[1] / hl * .05 * U, (.115 + e / 2) * U, 0, 7); tg.fill(); return tg.getImageData(0, 0, T, T).data; }, B2 = body(.13), D = body(0);
+      for (let i = 0; i < M.length; i++) M[i] = Math.max(clamp(((ok < 2 || B2[i * 4 + 3] > 127 ? M[i] : M2[i]) - .2) / .6, 0, 1), D[i * 4 + 3] / 255);
+      const O = document.createElement('canvas'); O.width = O.height = T; const og = O.getContext('2d', {willReadFrequently: true}); og.imageSmoothingQuality = 'high'; og.drawImage(el, X0 - W * C.leg / 2, Y0 - W * C.leg / 2, W * C.leg, W * C.leg, 0, 0, T, T);
+      const im = og.getImageData(0, 0, T, T), A = cutEdge(im.data, M, T); cutOne(A, T, [23, 24, 11, 12, 25, 26, 27, 28].map(j => { const z = at(j); return Math.round(z[1]) * T + Math.round(z[0]); })); for (let i = 0; i < A.length; i++) im.data[i * 4 + 3] = Math.min(im.data[i * 4 + 3], 255 * A[i]); og.putImageData(im, 0, 0);
+      if (C.dir < 0) { tg.globalCompositeOperation = 'source-over'; tg.clearRect(0, 0, T, T); tg.save(); tg.translate(T, 0); tg.scale(-1, 1); tg.drawImage(O, 0, 0); tg.restore(); og.clearRect(0, 0, T, T); og.drawImage(tc, 0, 0); }
       const bl = await new Promise(ok => O.toBlob(ok, 'image/webp', .86)); Object.assign(q, {im: bl, x0: cx - w / 2, y0: cy - w / 2, w}); Object.assign(p, q); if (await on(p, bl) === false) break; }
     await E.vdbPut('c:' + v.id, C);
   } finally { URL.revokeObjectURL(url); el.remove(); }
@@ -2991,8 +3008,8 @@ function dfFix(v, K, r, m) {
 const dfRow = k => VP.cur && anRowsOf(VP.cur).find(r => r.k === k);
 // On y va : l'image en pause, de près, l'endroit entouré.
 function dfGo(k) {
-  const v = VP.cur, K = kitNow(), r = dfRow(k); if (!v || !K || !VP.el || !r) return false; const m = dfAt(v, K, r); if (!m || m.i == null) return false;
-  if (VX.msr) { VX.msr = null; msrOff(); } VX.ang = VX.angA = false; VX.df = {k, m, t: K.P.F[m.i].t, on: false, fix: dfFix(v, K, r, m), r}; VP.el.pause(); if (zoomWorth(K) || VX.zoom) zoomTo(true); vGo(VX.df.t); return true;
+  const v = VP.cur, K = kitNow(), r = dfRow(k); if (!v || !K || !VP.el || !r) return false; const m = dfNear(v, K, r, dfAt(v, K, r)); if (!m || m.i == null) return false;
+  if (VX.msr) { VX.msr = null; msrOff(); } VX.ang = VX.angA = false; VX.df = {k, m, t: K.P.F[m.i].t, on: false, fix: dfFix(v, K, r, m), r}; VP.el.pause(); if (k === 'fq') zoomTo(false); else if (zoomWorth(K) || VX.zoom) zoomTo(true); vGo(VX.df.t); return true;
 }
 ACT.vDf = el => { hap('tick'); if (!dfGo(el.dataset.arg)) { toast(VP.el ? 'Pas d\'image pour ce point' : 'La vidéo n\'est pas sur ce téléphone'); return; } vidRe(); vTop(); };
 ACT.vDfX = () => { hap('tick'); VX.df = null; vidRe(); vidDraw(); };
@@ -3001,15 +3018,61 @@ const DFC = '#30D158';
 function dfDraw(g, m, t, W, H) {
   const f = VX.df, K = kitNow(); if (!f || !K || Math.abs(t - f.t) > .6 * K.P.step) return; const p = f.on && f.fix ? f.fix : K.P.F[f.m.i].p || K.L[f.m.i], J = f.m.J.map(j => p[j]).filter(Boolean); if (!J.length) return;
   if (f.on && f.fix) { g.lineCap = 'round'; for (const [w, c] of [[8, 'rgba(0,0,0,.55)'], [5, DFC]]) { g.strokeStyle = c; g.lineWidth = w; for (const [a, b] of SEG) { g.beginPath(); g.moveTo(m.X(f.fix[a][0]), m.Y(f.fix[a][1])); g.lineTo(m.X(f.fix[b][0]), m.Y(f.fix[b][1])); g.stroke(); } } }
-  const xs = J.map(z => m.X(z[0])), ys = J.map(z => m.Y(z[1])), cx = (Math.min(...xs) + Math.max(...xs)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2, R = Math.max(26, Math.hypot(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)) / 2 + .09 * K.tall * m.k), c = f.r.lvl === 'good' || f.on ? DFC : '#FF453A';
-  for (const [w, z] of [[7, 'rgba(0,0,0,.5)'], [4, c]]) { g.strokeStyle = z; g.lineWidth = w; g.beginPath(); g.arc(cx, cy, R, 0, 7); g.stroke(); }
-  const s = say(VP.cur, f.r), up = cy - R - 18 > 12; pills(g, [{x: cx, y: up ? cy - R - 18 : cy + R + 18, t: f.on ? s.but : s.me, c}], W, H);
+  const s = say(VP.cur, f.r), c = f.r.lvl === 'good' || f.on ? DFC : '#FF453A', M = dfMark(f, K, p, z => [m.X(z[0]), m.Y(z[1])], K.tall * m.k), two = (w, d) => { for (const [e, z] of [[w + 3, 'rgba(0,0,0,.5)'], [w, c]]) { g.strokeStyle = z; g.lineWidth = e; d(); g.stroke(); } }; let T = null; g.lineCap = g.lineJoin = 'round';
+  for (const o of M || []) {
+    if (o.dash) { g.setLineDash([6, 7]); g.strokeStyle = 'rgba(255,255,255,.92)'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(...o.dash[0]); g.lineTo(...o.dash[1]); g.stroke(); g.setLineDash([]); }
+    if (o.ln) two(4, () => { g.beginPath(); o.ln.forEach((z, i) => i ? g.lineTo(...z) : g.moveTo(...z)); });
+    // Une distance : un trait, un petit arrêt à chaque bout.
+    if (o.len) { const [A, B] = o.len, L = Math.hypot(B[0] - A[0], B[1] - A[1]) || 1, nx = -(B[1] - A[1]) / L * 8, ny = (B[0] - A[0]) / L * 8; two(4, () => { g.beginPath(); g.moveTo(...A); g.lineTo(...B); for (const z of [A, B]) { g.moveTo(z[0] - nx, z[1] - ny); g.lineTo(z[0] + nx, z[1] + ny); } }); T = T || {x: (A[0] + B[0]) / 2, y: Math.max(A[1], B[1]) + 26}; }
+    // Un angle : la part entre les deux traits.
+    if (o.arc) { const [C, A, B, R] = o.arc, a0 = Math.atan2(A[1] - C[1], A[0] - C[0]); let d = Math.atan2(B[1] - C[1], B[0] - C[0]) - a0; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; g.fillStyle = c; g.globalAlpha = .35; g.beginPath(); g.moveTo(...C); g.arc(C[0], C[1], R, a0, a0 + d, d < 0); g.closePath(); g.fill(); g.globalAlpha = 1; two(3, () => { g.beginPath(); g.arc(C[0], C[1], R, a0, a0 + d, d < 0); }); T = T || {C, h: a0 + d / 2, R}; }
+  }
+  if (!M) { const xs = J.map(z => m.X(z[0])), ys = J.map(z => m.Y(z[1])), cx = (Math.min(...xs) + Math.max(...xs)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2, R = Math.max(26, Math.hypot(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)) / 2 + .09 * K.tall * m.k), up = cy - R - 18 > 12; two(4, () => { g.beginPath(); g.arc(cx, cy, R, 0, 7); }); T = {x: cx, y: up ? cy - R - 18 : cy + R + 18}; }
+  const tx = f.on ? s.but : M?.lab || s.me; if (T.C) { g.font = '700 13px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif'; const cs = Math.cos(T.h), r = T.R + 20 + Math.abs(cs) * (g.measureText(cvT(tx)).width / 2 + 7); T = {x: T.C[0] + cs * r, y: T.C[1] + Math.sin(T.h) * r}; }
+  pills(g, [{...T, t: tx, c}], W, H);
+}
+// v266, ses mots : « des longueurs de foulée : un trait avec la distance […] soit des ronds, soit des lignes, des tout petits schémas très simples ».
+// Une distance se montre par un trait, un angle par ses deux côtés, le reste par un rond (rien : le rond). S : du corps vers l'écran, h : sa taille à l'écran.
+// L'angle tel qu'il est sur l'image, dans le même sens que la valeur annoncée. null : ce point n'est pas un angle.
+function dfAng(k, K, p, s) {
+  const Z = VE.AN_SIDE[s], O = VE.AN_SIDE[K.far(s)], d = K.dir, R = 180 / Math.PI, A = VE.anA3, dn = (a, b) => Math.atan2((p[b][0] - p[a][0]) * d, p[b][1] - p[a][1]) * R, md = (a, b) => [(p[a][0] + p[b][0]) / 2, (p[a][1] + p[b][1]) / 2]; if (!Z) return null;
+  if (k === 'shin') return Math.atan2((p[Z.knee][0] - p[Z.ank][0]) * d, p[Z.ank][1] - p[Z.knee][1]) * R; if (k === 'trunk' || k === 'trunk1') { const h = md(23, 24), t = md(11, 12); return Math.atan2((t[0] - h[0]) * d, h[1] - t[1]) * R; }
+  if (k === 'thigh' || k === 'hipx') return dn(Z.hip, Z.knee); if (k === 'knee' || k === 'heel' || k === 'rk') return A(p[Z.hip], p[Z.knee], p[Z.ank]); if (k === 'sep') return Math.abs(dn(Z.hip, Z.knee) - dn(O.hip, O.knee)); if (k === 'ank') return A(p[Z.knee], p[Z.ank], p[Z.toe]); if (k === 'elb') return A(p[Z.sh], p[Z.el], p[Z.wr]); return null;
+}
+// v266 : l'image doit montrer le chiffre écrit. Autour de l'appui (2 images de chaque côté), puis sur les autres appuis, on prend celle où l'angle se voit tel quel.
+function dfNear(v, K, r, m) {
+  if (!m || m.i == null || !m.x) return m; const e = (i, s) => { const p = K.P.F[i]?.p; if (!p) return 1e9; const a = dfAng(r.k, K, p, s); return a == null ? null : Math.abs(a - (r.k === 'hipx' ? -Math.abs(+r.v) * (+r.v < 0 ? -1 : 1) : +r.v)); }, e0 = e(m.i, m.s); if (e0 == null || e0 <= 5) return m;
+  const St = keySteps(v, K).filter(x => x.i != null), one = r.k === 'trunk1', W = K.P.W; let b = {e: e0, i: m.i, s: m.s, x: m.x};
+  for (const x of one ? [m.x] : St) { const c = K.hip(x.f)[0]; if (c < .08 * W || c > .92 * W) continue; const s = m.s === m.x.s ? x.s : K.far(x.s), i0 = x.f + (m.i - m.x.f); for (let q = -2; q <= 2; q++) { const z = e(i0 + q, s); if (z != null && z + Math.abs(q) * 1.5 + (x === m.x ? 0 : 1) < b.e) b = {e: z + Math.abs(q) * 1.5, i: i0 + q, s, x}; } }
+  const Z = VE.AN_SIDE, J = m.s === b.s ? m.J : m.J.map(j => { for (const s of ['G', 'D']) { const k = Object.keys(Z[s]).find(q => Z[s][q] === j); if (k) return Z[K.far(s)][k]; } return j; }); return {...m, i: b.i, s: b.s, x: b.x, J};
+}
+function dfMark(f, K, p, S, h) {
+  // Le dessin ne montre pas ce chiffre (jambe cachée, valeur moyenne) : un rond, jamais un angle faux.
+  if (!f.on) { const a = dfAng(f.k, K, p, f.m.s); if (a != null && Math.abs(Math.abs(a) - Math.abs(+f.r.v)) > 9) return null; }
+  const k = f.k, x = f.m.x, Z = VE.AN_SIDE[f.m.s], O = VE.AN_SIDE[K.far(f.m.s)], d = K.dir, md = (a, b) => [(p[a][0] + p[b][0]) / 2, (p[a][1] + p[b][1]) / 2], hp = md(23, 24), sh = md(11, 12), R = clamp(.13 * h, 24, 60), l = K.leg, up = (z, q) => [z[0], z[1] - q * l], P = j => S(p[j]);
+  if (k === 'td' && Z) { const ft = md(Z.heel, Z.toe), y = Math.max(p[Z.heel][1], p[Z.toe][1]) + .05 * l; return [{dash: [S(hp), S([hp[0], y + .04 * l])]}, {len: [S([hp[0], y]), S([ft[0], y])]}]; }
+  if (k === 'fq' && !f.on) { // De la pose d'un pied à la pose du suivant, quand la caméra ne bouge pas.
+    const St = keySteps(VP.cur, K), n = St[x.i + 1], len = +VP.cur.an?.key?.len, q = z => K.foot(z.f, z.s); if (!n) return null; const A = q(x), B = q(n), D = (B[0] - A[0]) * d / l; if (!(D > .9 && D < 3.4) || x.fx == null || n.fx == null) return null; const y = Math.max(A[1], B[1]) + .07 * l, M = [{len: [S([A[0], y]), S([B[0], y])]}]; if (len > .5) M.lab = `1 pas : ${fx(len, 2)} m`; return M; }
+  if (k === 'shin' && Z) { const a = p[Z.ank]; return [{dash: [S(a), S(up(a, .62))]}, {ln: [S(a), P(Z.knee)]}, {arc: [S(a), S(up(a, .5)), P(Z.knee), R]}]; }
+  if (k === 'trunk' || k === 'trunk1') return [{dash: [S(hp), S(up(hp, .75))]}, {ln: [S(hp), S(sh)]}, {arc: [S(hp), S(up(hp, .5)), S(sh), 1.3 * R]}];
+  if (k === 'thigh' && Z) { const a = p[Z.hip], e = [a[0] + d * .6 * l, a[1]]; return [{dash: [S(a), S(e)]}, {ln: [S(a), P(Z.knee)]}, {arc: [S(a), S(e), P(Z.knee), 1.2 * R]}]; }
+  if ((k === 'knee' || k === 'heel' || k === 'rk') && Z) return [{ln: [P(Z.hip), P(Z.knee), P(Z.ank)]}, {arc: [P(Z.knee), P(Z.hip), P(Z.ank), .8 * R]}];
+  if (k === 'sep' && Z && O) return [{ln: [P(Z.knee), S(hp), P(O.knee)]}, {arc: [S(hp), P(Z.knee), P(O.knee), 1.2 * R]}];
+  if (k === 'hipx' && Z) { const a = p[Z.hip], e = up(a, -.6); return [{dash: [S(a), S(e)]}, {ln: [S(a), P(Z.knee)]}, {arc: [S(a), S(e), P(Z.knee), 1.1 * R]}]; }
+  if (k === 'ank' && Z) return [{ln: [P(Z.knee), P(Z.ank), P(Z.toe)]}, {arc: [P(Z.ank), P(Z.knee), P(Z.toe), .7 * R]}];
+  if (k === 'elb' && Z) return [{ln: [P(Z.sh), P(Z.el), P(Z.wr)]}, {arc: [P(Z.el), P(Z.sh), P(Z.wr), .7 * R]}];
+  return null;
+}
+// Ce qui ne se voit pas sur une image arrêtée (un temps, un rythme) : deux barres, la sienne et celle à viser.
+function dfBars(v, r) {
+  const a = isAcc(v), x = +r.v, m = r.k === 'sym' ? /G (\d+) · D (\d+)/.exec(r.txt) : null, B = r.k === 'ct' ? [['Toi', x * 1000, Math.round(x * 1000) + ' ms'], ['À viser', a ? 200 : 110, (a ? 200 : 110) + ' ms']] : r.k === 'fq' ? [['Toi', x, fx(x, 2)], ['À viser', a ? 4 : 4.4, fx(a ? 4 : 4.4, 1)]] : m ? [['Gauche', +m[1], m[1] + ' ms'], ['Droite', +m[2], m[2] + ' ms']] : null; if (!B || !B.every(b => b[1] > 0)) return '';
+  const mx = Math.max(B[0][1], B[1][1]), g = r.lvl === 'good', worse = m ? (B[0][1] > B[1][1] ? 0 : 1) : 0; return `<div class="dfs">${B.map((b, i) => `<div><span>${b[0]}</span><i><u class="${!g && i === worse ? 'no' : ''}" style="width:${Math.round(100 * b[1] / mx)}%"></u></i><b>${b[2]}</b></div>`).join('')}</div>`;
 }
 // La carte sous la vidéo : le défaut, toi, à viser, pourquoi, et le bouton.
 function dfCard(v) {
   const f = VX.df; if (!f) return ''; const s = say(v, f.r), ok = f.r.lvl === 'good', X = typeof VS_SALLE !== 'undefined' && !ok ? VS_SALLE[f.k] : null, ex = ok ? [] : exoOf(f.k).slice(0, 2);
   return `<section class="card dfc${ok ? ' dfok' : ''}"><div class="dft"><h3>${esc(s.t)}</h3><button type="button" class="vcx in" data-act="vDfX" aria-label="Fermer">${'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg>'}</button></div>
-    <div class="dfv"><span><small>Toi</small><b>${esc(s.me)}</b></span><span><small>${ok ? 'Le repère' : 'À viser'}</small><b>${esc(s.but)}</b></span></div>${s.why && !ok ? `<p>${esc(s.why)}</p>` : ''}
+    <div class="dfv"><span><small>Toi</small><b>${esc(s.me)}</b></span><span><small>${ok ? 'Le repère' : 'À viser'}</small><b>${esc(s.but)}</b></span></div>${dfBars(v, f.r)}${s.why && !ok ? `<p>${esc(s.why)}</p>` : ''}
     ${f.fix ? `<button type="button" class="btn${f.on ? ' ghost' : ''}" data-act="vDfI" aria-pressed="${f.on}">${f.on ? 'Revoir ma position' : 'Voir la bonne position'}</button>${f.on ? '<small class="dfn"><i></i>Ton corps, à cet instant de ta course : seul ce point change.</small>' : ''}` : ''}
     ${ex.length || X ? `<dl>${ex.length ? `<dt>Sur la piste</dt><dd>${ex.map(esc).join('<br>')}</dd>` : ''}${X ? `<dt>En salle</dt><dd>${esc(X[0])}</dd>` : ''}</dl>` : ''}</section>`;
 }
