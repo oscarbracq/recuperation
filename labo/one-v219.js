@@ -315,16 +315,22 @@ try { balEx = () => []; } catch (e) {}
   document.addEventListener('click', e => { const b = e.target.closest?.('[data-fold]'); if (b?.dataset.fold !== 'bal') return;
     setTimeout(() => { st[b.dataset.fold] = !!FOLD[b.dataset.fold]; try { localStorage.setItem(K, JSON.stringify(st)); } catch (e) {} }, 0); });
 })();
-// Charge de pliométrie : les appuis du sprint comptent aussi (environ 1 appui tous les 2 m).
-// Repères : 360 appuis de sauts par semaine (Chu et Myer 2013, NSCA) + 600 appuis de sprint (environ 1 200 m de sprint).
-const SPR_STEP = .5, SPR_WEEK = 600;
+// Charge de pliométrie : les appuis du sprint comptent aussi. v259 : 7 appuis sur les 10 premiers mètres, un tous les 1,9 m jusqu'à 30 m, puis un
+// tous les 2,2 m (avant : un tous les 2 m partout). Un lancé compte aussi son élan.
+// Repères : 360 appuis de sauts par semaine (Chu et Myer 2013, NSCA) + 650 appuis de sprint (environ 1 200 m de sprint).
+const SPR_STEP = .55, SPR_WEEK = 650;
+const sprSteps = d => Math.min(d, 10) * .7 + Math.max(0, Math.min(d, 30) - 10) / 1.9 + Math.max(0, d - 30) / 2.2;
+function sprStepsOn(k) {
+  let n = 0, m = 0; for (const l of logsOn(k)) if (+l.sprintM) for (const it of l.items || []) if (Array.isArray(it.reps) && SPRINT_CATS.includes(exOf(it.ex).cat) && (it.pct ?? 100) >= 90) for (const r of it.reps) { const d = +r.dist || 0; m += d; n += sprSteps(d + (it.start === 'fly' || it.ex === 'fly' ? +it.run || 20 : 0)); }
+  const all = +sprMOf(k) || 0; return Math.round(m ? n * Math.max(1, all / m) : all * SPR_STEP);
+}
 const sprMOf = k => M(k, 'sprintM') || logsOn(k).reduce((s, l) => s + (+l.sprintM || 0), 0);
 plyoCard = function () {
   const L = logs(), g = S.mgran || 'week', first = L.at(-1)?.date || TODAY;
   const days = g === 'all' ? Math.max(7, daysBetween(first, TODAY) + 1) : {day: 1, week: 7, month: 30, year: 365}[g] || 7, from = addDays(TODAY, -(days - 1));
   const J = {}, R = {};
   for (const l of L) if (l.date >= from && l.date <= TODAY) { const c = plyoContacts(l); if (c) J[l.date] = (J[l.date] || 0) + c; }
-  for (let i = 0; i < days && i < 400; i++) { const k = addDays(TODAY, -i); const m = sprMOf(k); if (m) R[k] = Math.round(m * SPR_STEP); }
+  for (let i = 0; i < days && i < 400; i++) { const k = addDays(TODAY, -i); const n = sprStepsOn(k); if (n) R[k] = n; }
   const nJ = Object.values(J).reduce((a, x) => a + x, 0), nR = Object.values(R).reduce((a, x) => a + x, 0);
   if (!nJ && !nR) return '';
   const limJ = g === 'day' ? PLYO_DAY : Math.round(PLYO_WEEK * days / 7), limR = g === 'day' ? Math.round(SPR_WEEK / 2) : Math.round(SPR_WEEK * days / 7), lim = limJ + limR;

@@ -66,6 +66,8 @@ const mnLvl = n => n >= 80 ? ['Solide', 'good'] : n >= 65 ? ['Bien, à surveille
 function mnConc(r, prev) {
   const {sc, raw, note} = r, al = [];
   if (raw.phq >= 3 || raw.gad >= 3) al.push(`${raw.phq >= 3 ? 'Humeur basse' : 'Anxiété'} au-dessus du seuil (${raw.phq >= 3 ? 'PHQ-2 ' + raw.phq : 'GAD-2 ' + raw.gad} sur 6, seuil 3) : prends rendez-vous avec ton médecin pour en parler. Ce n'est pas une faiblesse, c'est un réglage comme un autre.`);
+  // v259 : dès 2 sur 6. À partir de 3 seulement, le questionnaire rate 28 personnes sur 100 qui vont mal ; dès 2, 9 sur 100 (Levis 2020, 100 études).
+  else if (raw.phq >= 2 || raw.gad >= 2) al.push(`${raw.phq >= 2 ? 'Humeur' : 'Anxiété'} à surveiller (${raw.phq >= 2 ? 'PHQ-2 ' + raw.phq : 'GAD-2 ' + raw.gad} sur 6) : refais ces 4 questions dans 2 semaines. Si c'est pareil, parles-en à ton médecin.`);
   if (raw.apsq >= 17) al.push(`Tension mentale à ${raw.apsq} sur 50 : au-dessus du seuil du CIO (17). Le CIO conseille d'en parler à un professionnel (médecin, psychologue du sport).`);
   if (raw.pee >= 3) al.push(`Épuisement physique et émotionnel à ${fx(raw.pee, 1)} sur 5 (« souvent ») : vois avec ton coach pour alléger une semaine.`);
   if (raw.sd >= 3) al.push(`L'envie baisse (${fx(raw.sd, 1)} sur 5) : c'est le signe d'épuisement à surveiller en premier (Raedeke 2001). Parles-en avec ton coach.`);
@@ -83,7 +85,7 @@ function mnConc(r, prev) {
     txt: `Ton point fort ce mois-ci : ${MN_TXT[best].toLowerCase()} (${sc[best]}/100). Ce qui te coûte le plus : ${MN_TXT[low].toLowerCase()} (${sc[low]}/100).`};
 }
 
-function mnOpen() { MN = {i: 0, a: {}, res: mnDone() ? mnAll()[mnMonth()] : null}; openPane({title: 'Bilan mental du mois', full: true, render: mnRender, onClose: () => { MN.res = null; }}); }
+function mnOpen() { MN = {i: 0, a: {}, res: mnDone() ? mnAll()[mnMonth()] : null}; openPane({title: 'Bilan mental du mois', inf: 'mental', full: true, render: mnRender, onClose: () => { MN.res = null; }}); }
 function mnRender() {
   if (MN.res) return mnResult(MN.res);
   if (!MN.on) {
@@ -123,6 +125,8 @@ document.addEventListener('click', async e => {
     const nx = [...document.querySelectorAll('#pane .mn-q:not(.done)')][0]; if (nx) setTimeout(() => nx.scrollIntoView({behavior: 'smooth', block: 'center'}), 120); return; }
   if (b.dataset.mnstart != null) { MN.on = 1; MN.i = 0; paneRender(); $('#pane-scroll')?.scrollTo(0, 0); return; }
   if (b.dataset.mngo) { const d = +b.dataset.mngo;
+    // Une réponse oubliée ne compte jamais zéro : on y retourne.
+    const hole = d > 0 && MN.i === MN_SEC.length - 1 ? MN_SEC.findIndex(x => x[4].some(q => MN.a[q[0]] == null)) : -1; if (hole >= 0) { MN.i = hole; paneRender(); toast('Il manque une réponse ici'); return; }
     if (d > 0 && MN.i === MN_SEC.length - 1) { const r = {...mnScore(MN.a), a: {...MN.a}, at: new Date().toISOString()};
       S.app = {...(S.app || {}), mental: {...mnAll(), [mnMonth()]: r}}; MN.res = {...r, m: mnMonth()}; MN.on = 0; paneRender(); $('#pane-scroll')?.scrollTo(0, 0);
       try { await dbSet('settings/app', {...S.app, updatedAt: new Date().toISOString()}); toast('Bilan enregistré'); } catch (er) { toast('Pas enregistré : réessaie avec du réseau'); } return; }

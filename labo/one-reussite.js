@@ -95,7 +95,7 @@ function reuHtml() {
     <details class="card reu-d"><summary>Comment c'est compté</summary><ul><li><b>Trois parts égales</b> : séances, repas, récup. Le chiffre est leur moyenne.</li><li><b>Séances</b> : faites sur prévues. Le repos ne compte pas. Allégée ou rattrapée compte comme faite.</li><li><b>Repas et récup</b> : la moyenne des jours, les mêmes chiffres que dans Nutrition et Recovery.</li><li>Après une grosse semaine, la récup baisse : c'est normal. Regarde la suite des semaines.</li><li><b>Ce n'est pas ta chance</b> de faire ton chrono : personne ne sait la calculer.</li></ul></details>
     <details class="card reu-d"><summary>Ce que disent les études</summary><ul><li><b>Séances</b> : plus de 80 % des semaines prévues faites, 7 fois plus de chances d'atteindre l'objectif. 33 athlètes internationaux, 5 ans (Raysmith 2016).</li><li><b>Sommeil</b> : après une nuit de 6 h ou moins, environ 7,5 % de performance en moins. 69 études (Craven 2022).</li><li><b>Suivre ses progrès</b> aide à atteindre son but. 138 études (Harkin 2016).</li><li><b>Parts égales</b> : quand on ne connaît pas le bon poids, elles font presque aussi bien (Dawes 1979).</li></ul></details></div>`;
 }
-function reuPane(off) { REUP = {off: off || 0}; openPane({title: 'Ta préparation', full: true, render: reuHtml}); }
+function reuPane(off) { REUP = {off: off || 0}; openPane({title: 'Ta préparation', inf: 'prepa', full: true, render: reuHtml}); }
 document.addEventListener('click', e => { let b; const at = q => (b = e.target.closest?.(q));
   if (at('[data-reussite]')) { e.preventDefault(); e.stopPropagation(); reuPane(+b.dataset.reussite || 0); return; }
   if (at('[data-reubut]')) { const n = crsNext(); if (n) prpPane(n.d); else crsEdPane(''); return; }

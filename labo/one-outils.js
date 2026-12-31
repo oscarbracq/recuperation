@@ -60,33 +60,37 @@ const oDeg = r => r * 180 / Math.PI;
 const MOB_T = {
   chevc: {n: 'Cheville', h: 'Genou au mur', cm: 1, z: 2, ok: 12, max: 22, q: 'Distance entre l\'orteil et le mur', L: ['Pieds nus, face à un mur. Une règle au sol.', 'Le genou touche le mur, talon collé au sol.', 'Recule le pied tant que ça marche, puis lis.'], ex: 'genou vers le mur, 3 × 45 s'},
   squat: {n: 'Squat profond', h: 'Le plus bas possible', uni: 1, q: 'Où t\'arrêtes-tu ?', L: ['Pieds largeur d\'épaules, bras devant.', 'Descends le plus bas possible.', 'Talons au sol. Tiens 2 secondes.'], O: [['Mes talons se lèvent', .7, 15, 1], ['Cuisses à l\'horizontale', .78, 50], ['Hanches sous les genoux', .89, 85], ['Tout en bas', 1, 100]], ex: 'squat profond tenu, 3 × 45 s'},
-  sol: {n: 'Chaîne arrière', h: 'Doigts vers le sol', uni: 1, q: 'Tes doigts touchent', L: ['Debout, pieds joints, jambes tendues.', 'Descends les mains vers le sol, sans à-coup.', 'Genoux tendus. Tiens 2 secondes.'], O: [['Le haut des tibias', .62, 10], ['Le milieu des tibias', .72, 35], ['Les chevilles', .82, 60], ['Le sol, bout des doigts', .9, 90], ['Le sol, paumes à plat', 1, 100]], ex: 'jambes tendues, buste penché, 3 × 45 s'},
+  sol: {n: 'Chaîne arrière', h: 'Doigts vers le sol', uni: 1, q: 'Tes doigts touchent', L: ['Debout, pieds joints, jambes tendues.', 'Descends les mains vers le sol, sans à-coup.', 'Genoux tendus. Tiens 2 secondes.'], O: [['Le haut des tibias', .62, 10], ['Le milieu des tibias', .72, 35], ['Les chevilles', .82, 60], ['Le sol, bout des doigts', .9, 90], ['Le sol, paumes à plat', 1, 100]], C: [[35, 10], [22, 35], [10, 60], [0, 90]], ex: 'jambes tendues, buste penché, 3 × 45 s'},
   jambe: {n: 'Ischios', h: 'Jambe tendue levée', q: 'Ton talon est à la hauteur de', L: ['Allongé sur le dos, jambes tendues.', 'Monte une jambe, genou bien tendu.', 'L\'autre jambe reste collée au sol.'], O: [['Sous le genou', .41, 15], ['Entre genou et mi-cuisse', .64, 50], ['Entre mi-cuisse et hanche', .78, 85], ['Au-dessus de la hanche', .9, 100]], ex: 'jambe tendue levée, 3 × 30 s'},
   cuisse: {n: 'Avant de la hanche', h: 'La cuisse qui pend', q: 'La cuisse qui pend est', L: ['Allongé, fesses au bord du lit.', 'Serre un genou contre toi, bas du dos à plat.', 'Laisse pendre l\'autre cuisse, relâchée.'], O: [['Bien au-dessus du lit', .2, 15], ['Un peu au-dessus', .52, 50], ['À la hauteur du lit', .74, 85], ['Plus bas que le lit', 1, 100]], ex: 'fente basse, bassin rentré, 3 × 45 s'},
   rote: {n: 'Hanche vers l\'extérieur', h: 'Cheville sur le genou', q: 'Le genou plié est', L: ['Assis sur une chaise, dos droit.', 'Pose une cheville sur l\'autre genou.', 'Laisse descendre le genou, sans appuyer.'], O: [['Très haut', .1, 15], ['À mi-hauteur', .48, 50], ['À la hauteur de la cheville', .86, 85], ['Plus bas que la cheville', 1.05, 100]], ex: 'cheville sur le genou, penché devant, 3 × 45 s'},
-  roti: {n: 'Hanche vers l\'intérieur', h: 'Le genou tombe dedans', q: 'Entre le genou et le sol', L: ['Assis au sol, mains derrière, pieds écartés.', 'Laisse tomber un genou vers l\'intérieur.', 'Les deux fesses restent au sol.'], O: [['Plus de 2 poings', .5, 15], ['2 poings', .76, 50], ['1 poing', .89, 85], ['Il touche le sol', 1, 100]], ex: 'assis en 90-90, 3 × 45 s'},
-  thor: {n: 'Haut du dos', h: 'Le livre ouvert', q: 'De ce côté, la main est', L: ['Allongé sur le côté, genoux pliés et serrés.', 'Ouvre le bras du dessus derrière toi.', 'Les genoux restent collés au sol.'], O: [['À plus de 2 poings du sol', .8, 15], ['À 1 ou 2 poings du sol', .93, 50], ['Au sol, épaule en l\'air', 1, 85], ['Au sol, épaule aussi', 1.15, 100]], ex: 'livre ouvert, 8 par côté'},
-  epm: {n: 'Épaules levées', h: 'Dos au mur, bras en haut', q: 'Entre le pouce et le mur', L: ['Dos au mur : fesses, dos et tête touchent.', 'Monte un bras tendu, pouce vers le mur.', 'Le bas du dos ne se creuse pas.'], O: [['Plus de 2 poings', .55, 15], ['1 ou 2 poings', .83, 50], ['Le pouce touche', 1, 85], ['Tout le bras touche', 1.06, 100]], ex: 'à genoux, mains sur un banc, 3 × 45 s'},
-  epd: {n: 'Rotation d\'épaule', h: 'Les mains dans le dos', q: 'Côté = le bras du haut', L: ['Une main passe par-dessus l\'épaule.', 'L\'autre remonte dans le bas du dos.', 'Rapproche les doigts, sans tirer.'], O: [['Plus d\'une main d\'écart', .3, 15], ['Moins d\'une main d\'écart', .65, 50], ['Les doigts se touchent', 1, 85], ['Les doigts se chevauchent', 1.35, 100]], ex: 'serviette dans le dos, 3 × 30 s'}
+  roti: {n: 'Hanche vers l\'intérieur', h: 'Le genou tombe dedans', q: 'Entre le genou et le sol', L: ['Assis au sol, mains derrière, pieds écartés.', 'Laisse tomber un genou vers l\'intérieur.', 'Les deux fesses restent au sol.'], O: [['Plus de 2 poings', .5, 15], ['2 poings', .76, 50], ['1 poing', .89, 85], ['Il touche le sol', 1, 100]], C: [[25, 15], [18, 50], [9, 85], [0, 100]], ex: 'assis en 90-90, 3 × 45 s'},
+  thor: {n: 'Haut du dos', h: 'Le livre ouvert', q: 'De ce côté, la main est', L: ['Allongé sur le côté, genoux pliés et serrés.', 'Ouvre le bras du dessus derrière toi.', 'Les genoux restent collés au sol.'], O: [['À plus de 2 poings du sol', .8, 15], ['À 1 ou 2 poings du sol', .93, 50], ['Au sol, épaule en l\'air', 1, 85], ['Au sol, épaule aussi', 1.15, 100]], C: [[25, 15], [14, 50], [0, 85]], ex: 'livre ouvert, 8 par côté'},
+  epm: {n: 'Épaules levées', h: 'Dos au mur, bras en haut', q: 'Entre le pouce et le mur', L: ['Dos au mur : fesses, dos et tête touchent.', 'Monte un bras tendu, pouce vers le mur.', 'Le bas du dos ne se creuse pas.'], O: [['Plus de 2 poings', .55, 15], ['1 ou 2 poings', .83, 50], ['Le pouce touche', 1, 85], ['Tout le bras touche', 1.06, 100]], C: [[25, 15], [14, 50], [0, 85]], ex: 'à genoux, mains sur un banc, 3 × 45 s'},
+  epd: {n: 'Rotation d\'épaule', h: 'Les mains dans le dos', q: 'Côté = le bras du haut', L: ['Une main passe par-dessus l\'épaule.', 'L\'autre remonte dans le bas du dos.', 'Rapproche les doigts, sans tirer.'], O: [['Plus d\'une main d\'écart', .3, 15], ['Moins d\'une main d\'écart', .65, 50], ['Les doigts se touchent', 1, 85], ['Les doigts se chevauchent', 1.35, 100]], C: [[22, 15], [9, 50], [0, 85], [-6, 100]], ex: 'serviette dans le dos, 3 × 30 s'}
 };
 // Les noms des anciennes mesures (en degrés, avant la v234), encore visibles dans l'historique.
 const MOB_OLD = {chev: 'Cheville', isch: 'Ischios', hanche: 'Avant de la hanche', rot: 'Rotation de hanche', epl: 'Épaule levée', epi: 'Rotation d\'épaule'};
 function mobName(k) { return MOB_T[k]?.n || MOB_OLD[k] || ''; }
 // Ce qu'on lit : « 9 cm », ou le nom du palier.
-function mobVal(k, v) { const T = MOB_T[k]; return v == null ? '–' : !T ? fx(v) + '°' : T.cm ? fx(v) + ' cm' : T.O[v]?.[0] || '–'; }
-function mobTxt(t) { const T = MOB_T[t.k]; return T?.uni || (T && t.G === t.D) ? mobVal(t.k, t.G) + (T.uni ? '' : ' · G et D') : `G ${mobVal(t.k, t.G)} · D ${mobVal(t.k, t.D)}`; }
-const MOB = {k: null, phase: 'list', G: null, D: null};
+function mobVal(k, v, c) { const T = MOB_T[k]; return c != null ? fx(c) + ' cm' : v == null ? '–' : !T ? fx(v) + '°' : T.cm ? fx(v) + ' cm' : T.O[v]?.[0] || '–'; }
+function mobTxt(t) { const T = MOB_T[t.k]; return T?.uni || (T && t.G === t.D && t.cG === t.cD) ? mobVal(t.k, t.G, t.cG) + (T.uni ? '' : ' · G et D') : `G ${mobVal(t.k, t.G, t.cG)} · D ${mobVal(t.k, t.D, t.cD)}`; }
+// v259 : la même position, au centimètre (T.C : cm → note). Sans règle, le palier touché suffit.
+function mobCm(k, c) { const C = MOB_T[k].C; if (c >= C[0][0]) return C[0][1]; for (let i = 1; i < C.length; i++) if (c >= C[i][0]) { const [a, x] = C[i - 1], [b, y] = C[i]; return Math.round(x + (y - x) * (a - c) / (a - b)); } return C.at(-1)[1]; }
+function mobLv(k, c) { const p = mobCm(k, c), O = MOB_T[k].O; return O.reduce((m, x, i) => Math.abs(x[2] - p) < Math.abs(O[m][2] - p) ? i : m, 0); }
+const mobPut = o => ({G: o.G, D: o.D, ...(o.cG != null ? {cG: o.cG} : {}), ...(o.cD != null ? {cD: o.cD} : {})});
+const MOB = {k: null, phase: 'list', G: null, D: null, cG: null, cD: null};
 const mobMini = (k, m, i) => `<svg viewBox="0 0 320 196" class="mbm" aria-hidden="true">${MV_K[k].d(m, 0, i)}</svg>`;
-function mobPick(k) { Object.assign(MOB, {k, phase: k ? 'ready' : 'list', G: null, D: null}); }
+function mobPick(k) { Object.assign(MOB, {k, phase: k ? 'ready' : 'list', G: null, D: null, cG: null, cD: null}); }
 function mobPane() {
   mobPick(null); OT.demo = false;
-  openPane({title: 'Souplesse', render: mobHtml});
+  openPane({title: 'Souplesse', inf: 'mob', render: mobHtml});
 }
 function mobAsk() {
   const T = MOB_T[MOB.k];
   if (T.cm) return `<div class="card mbq"><b>${esc(T.q)}</b><div class="mbcm">${[['G', 'Gauche'], ['D', 'Droite']].map(([s, n]) => `<div><span>${n}</span><div><button type="button" data-mbcm="${s}|-1" aria-label="${n} : 1 cm de moins">−</button><b>${MOB[s] ?? '–'}<small>cm</small></b><button type="button" data-mbcm="${s}|1" aria-label="${n} : 1 cm de plus">+</button></div></div>`).join('')}</div></div>`;
   return `<div class="card mbq"><b>${esc(T.q)}</b>${T.O.map(([t, m, , v], i) => T.uni ? `<button type="button" class="mbo" data-mbo="U|${i}" aria-pressed="${MOB.G === i}">${mobMini(MOB.k, m, v)}<span>${esc(t)}</span></button>`
-    : `<div class="mbo">${mobMini(MOB.k, m, v)}<span>${esc(t)}</span>${[['G', 'gauche'], ['D', 'droite']].map(([s, n]) => `<button type="button" data-mbo="${s}|${i}" aria-pressed="${MOB[s] === i}" aria-label="${esc(t)}, ${n}">${s}</button>`).join('')}</div>`).join('')}</div>`;
+    : `<div class="mbo">${mobMini(MOB.k, m, v)}<span>${esc(t)}</span>${[['G', 'gauche'], ['D', 'droite']].map(([s, n]) => `<button type="button" data-mbo="${s}|${i}" aria-pressed="${MOB[s] === i}" aria-label="${esc(t)}, ${n}">${s}</button>`).join('')}</div>`).join('')}${T.C ? `<div class="mbrg"><small>Au centimètre, avec une règle</small><div class="mbcm">${(T.uni ? [['U', '']] : [['G', 'Gauche'], ['D', 'Droite']]).map(([s, n]) => { const c = s === 'D' ? MOB.cD : MOB.cG; return `<div>${n ? `<span>${n}</span>` : ''}<div><button type="button" data-mbrg="${s}|-1" aria-label="${n || 'Mesure'} : 1 cm de moins">−</button><b>${c ?? '–'}<small>cm</small></b><button type="button" data-mbrg="${s}|1" aria-label="${n || 'Mesure'} : 1 cm de plus">+</button></div></div>`; }).join('')}</div></div>` : ''}</div>`;
 }
 const mobOk = () => MOB.G != null && MOB.D != null;
 function mobHtml() {
@@ -97,32 +101,34 @@ function mobHtml() {
     ${H.length ? `<div class="sec-label">Mes mesures</div><div class="list">${H.slice(0, 8).map(h => `<div class="row xhist"><span class="l">${esc(cap(fmtShort(h.date)))}<span class="xsub">${esc(mobTxt(h))}</span></span>${oX(h)}</div>`).join('')}</div>` : ''}`;
 }
 // Redessine sans bouger la page : la vidéo garde sa place et sa lecture.
-function mobSet(s, v) { if (s === 'U') MOB.G = MOB.D = v; else MOB[s] = v; oVib(8); const q = document.querySelector('.mbq'); if (q) q.outerHTML = mobAsk(); const b = document.querySelector('[data-mobsave],[data-mbnext]'); if (b) b.disabled = !mobOk(); }
+function mobSet(s, v, c) { if (s === 'U') { MOB.G = MOB.D = v; MOB.cG = MOB.cD = c ?? null; } else { MOB[s] = v; MOB['c' + s] = c ?? null; } oVib(8); const q = document.querySelector('.mbq'); if (q) q.outerHTML = mobAsk(); const b = document.querySelector('[data-mobsave],[data-mbnext]'); if (b) b.disabled = !mobOk(); }
 
 /* ================= ÉQUILIBRE : une jambe, 20 secondes, téléphone contre la poitrine =================
    Le téléphone sent de combien le buste penche : mesure valable sur une jambe, moins fine qu'une plateforme. On compare
    surtout la gauche et la droite, et soi-même d'un mois à l'autre. */
-const EQ = {phase: 'idle', side: 'G', eyes: 'o', res: {}, P: {G: [], D: []}, g: null, t0: 0}, EQ_S = 20;
+// v259 : 3 essais par jambe, une jambe après l'autre, et leur moyenne. Un seul essai laissait trop de place au hasard.
+const EQ = {phase: 'idle', side: 'G', eyes: 'o', res: {}, R: {G: [], D: []}, N: 3, P: {G: [], D: []}, g: null, t0: 0}, EQ_S = 20;
+const eqSure = () => { const {G, D} = EQ.res, e = L => L.length > 1 ? oSd(L) / Math.sqrt(L.length - 1) : 0; return Math.abs(G - D) > 1.6 * Math.hypot(e(EQ.R.G), e(EQ.R.D)); };
 const eqTrace = (L, on) => { const K = 15, c = 60, pts = L.filter((_, i) => i % 3 === 0).map(([a, b]) => { const r = Math.min(1, Math.hypot(a, b) / K * 3.2), k = r ? r / (Math.hypot(a, b) / K * 3.2) : 0; return `${(c + a / K * 3.2 * k * 52).toFixed(1)},${(c + b / K * 3.2 * k * 52).toFixed(1)}`; }); return `<svg viewBox="0 0 120 120" class="eqt"><circle cx="60" cy="60" r="54"/><circle cx="60" cy="60" r="27"/><path d="M60 6v108M6 60h108"/><polyline points="${pts.join(' ')}"/>${on && pts.length ? `<circle class="dot" cx="${pts.at(-1).split(',')[0]}" cy="${pts.at(-1).split(',')[1]}" r="4.500"/>` : ''}</svg>`; };
-function eqPane() { Object.assign(EQ, {phase: 'idle', res: {}, P: {G: [], D: []}, cant: false}); OT.demo = false; openPane({title: 'Équilibre', onClose: () => { EQ.phase = 'idle'; moStop(); oHush(); oWake(false); }, render: eqHtml}); }
+function eqPane() { Object.assign(EQ, {phase: 'idle', res: {}, P: {G: [], D: []}, cant: false}); OT.demo = false; openPane({title: 'Équilibre', inf: 'equi', onClose: () => { EQ.phase = 'idle'; moStop(); oHush(); oWake(false); }, render: eqHtml}); }
 function eqHtml() {
   if (EQ.phase === 'idle') { const H = tests().filter(t => t.type === 'equi').sort((a, b) => b.date.localeCompare(a.date));
-    return `<div class="card otcard"><svg viewBox="0 0 160 110" class="otfig big" role="img" aria-label="Sur une jambe, téléphone contre la poitrine"><path d="M40 102h80" class="g"/><circle cx="80" cy="14" r="8"/><path d="M80 23v36M80 59v42M80 101h10M80 59l16 18-10 16M80 30 66 40l12 4M80 30l14 10-12 4"/><rect x="75.500" y="33" width="9" height="15" rx="2.500" class="ph"/></svg><b class="ott">Sur une jambe</b><ol class="otl"><li>Téléphone tenu contre la poitrine.</li><li>20 secondes sur la jambe gauche, puis la droite.</li><li>La voix te guide : ne regarde pas l'écran.</li></ol></div>
+    return `<div class="card otcard"><svg viewBox="0 0 160 110" class="otfig big" role="img" aria-label="Sur une jambe, téléphone contre la poitrine"><path d="M40 102h80" class="g"/><circle cx="80" cy="14" r="8"/><path d="M80 23v36M80 59v42M80 101h10M80 59l16 18-10 16M80 30 66 40l12 4M80 30l14 10-12 4"/><rect x="75.500" y="33" width="9" height="15" rx="2.500" class="ph"/></svg><b class="ott">Sur une jambe</b><ol class="otl"><li>Téléphone tenu contre la poitrine.</li><li>20 secondes à gauche, puis à droite. 3 fois.</li><li>La voix te guide : ne regarde pas l'écran.</li></ol></div>
       <div class="seg" style="margin:12px 0">${[['o', 'Yeux ouverts'], ['f', 'Yeux fermés']].map(([v, n]) => `<button type="button" data-eqeyes="${v}" aria-pressed="${EQ.eyes === v}">${n}</button>`).join('')}</div>
       ${oGo('eqgo', 'Commencer', EQ.cant)}
       ${H.length ? `<div class="sec-label">Mes mesures</div><div class="list">${H.slice(0, 8).map(h => `<div class="row xhist"><span class="l">${esc(cap(fmtShort(h.date)))}<span class="xsub">${h.eyes === 'f' ? 'yeux fermés' : 'yeux ouverts'}</span></span><b class="num">G ${fx(h.G, 1)}° · D ${fx(h.D, 1)}°</b>${oX(h)}</div>`).join('')}</div>` : ''}`; }
   if (EQ.phase === 'done') { const {G, D} = EQ.res, gap = Math.abs(G - D) / Math.max(.1, Math.min(G, D)) * 100, w = G > D ? 'gauche' : 'droite';
-    return `<div class="card otcard">${oDemoTag()}<div class="xtwo"><div>${eqTrace(EQ.P.G)}<b>${fx(G, 1)}°</b><span>gauche</span></div><div>${eqTrace(EQ.P.D)}<b>${fx(D, 1)}°</b><span>droite</span></div></div><p class="otsay">${gap > 30 ? `Sur la jambe ${w}, ton buste bouge ${fx(gap)} % de plus. Ajoute 2 × 30 s de ce côté à l'échauffement.` : 'Les deux jambes tiennent pareil. C\'est équilibré.'}</p></div>
+    return `<div class="card otcard">${oDemoTag()}<div class="xtwo"><div>${eqTrace(EQ.P.G)}<b>${fx(G, 1)}°</b><span>gauche</span></div><div>${eqTrace(EQ.P.D)}<b>${fx(D, 1)}°</b><span>droite</span></div></div><p class="otsay">${gap > 30 && eqSure() ? `Sur la jambe ${w}, ton buste bouge ${fx(gap)} % de plus. Ajoute 2 × 30 s de ce côté à l'échauffement.` : 'Les deux jambes tiennent pareil. C\'est équilibré.'}</p></div>
       <button type="button" class="btn" data-eqsave ${OT.demo ? 'disabled' : ''}>Enregistrer</button><button type="button" class="btn ghost" style="margin-top:8px" data-eqgo="${OT.demo ? 'demo' : 'go'}">Refaire</button>`; }
-  return `<div class="card otcard run">${oDemoTag()}<p class="otside">${EQ.side === 'G' ? 'Jambe gauche' : 'Jambe droite'}</p>${oRing('eqr', String(EQ_S), 'secondes', 0)}<div id="eqt" class="eqlive">${eqTrace([])}</div></div><button type="button" class="btn ghost" data-eqstop>Arrêter</button>`;
+  return `<div class="card otcard run">${oDemoTag()}<p class="otside">${EQ.side === 'G' ? 'Jambe gauche' : 'Jambe droite'}${EQ.N > 1 ? ` · ${EQ.R[EQ.side].length + 1} sur ${EQ.N}` : ''}</p>${oRing('eqr', String(EQ_S), 'secondes', 0)}<div id="eqt" class="eqlive">${eqTrace([])}</div></div><button type="button" class="btn ghost" data-eqstop>Arrêter</button>`;
 }
 async function eqStart(demo) {
-  OT.demo = demo; rcAudio(); Object.assign(EQ, {phase: 'wait', side: 'G', res: {}, P: {G: [], D: []}, g: null, cant: false}); paneRender(); $('#pane-scroll').scrollTop = 0; oWake(true); eqSide('G');
+  OT.demo = demo; rcAudio(); Object.assign(EQ, {phase: 'wait', side: 'G', res: {}, R: {G: [], D: []}, N: demo ? 1 : 3, P: {G: [], D: []}, g: null, cant: false}); paneRender(); $('#pane-scroll').scrollTop = 0; oWake(true); eqSide('G');
   const amp = {G: .75, D: 1.25}, w = [.31, .73, 1.37, 2.1], ph = w.map(() => Math.random() * 6), ph2 = w.map(() => Math.random() * 6);
   const sig = demo ? t => { const A = amp[EQ.side] || 1, s = (p, k) => w.reduce((a, f, i) => a + Math.sin(2 * Math.PI * f * t + p[i]) / (i + 1), 0) * A * k, a = s(ph, 1) * Math.PI / 180, b = s(ph2, .8) * Math.PI / 180; return [9.81 * Math.sin(a), 9.81 * Math.cos(a) * Math.cos(b), 9.81 * Math.sin(b)]; } : null;
   const r = await moStart(eqFeed, sig); if (r !== 'ok' && r !== 'off') { EQ.phase = 'idle'; EQ.cant = true; oWake(false); moFail(r); paneRender(); }
 }
-function eqSide(s) { EQ.side = s; EQ.phase = 'wait'; EQ.t0 = 0; EQ.g = null; EQ.until = performance.now() + (OT.demo ? 1000 : 5000); paneRender(); oSay(s === 'G' ? `Jambe gauche.${EQ.eyes === 'f' ? ' Ferme les yeux.' : ''}` : 'Change de jambe. Jambe droite.'); }
+function eqSide(s) { EQ.side = s; EQ.phase = 'wait'; EQ.t0 = 0; EQ.g = null; EQ.until = performance.now() + (OT.demo ? 1000 : 5000); paneRender(); oSay(s === 'G' ? `${EQ.R.G.length ? 'Change de jambe. ' : ''}Jambe gauche.${EQ.eyes === 'f' ? ' Ferme les yeux.' : ''}` : 'Change de jambe. Jambe droite.'); }
 function eqFeed(t, x, y, z) {
   if (EQ.phase === 'wait') { if (performance.now() >= EQ.until) { EQ.phase = 'run'; EQ.t0 = t; EQ.g = null; EQ.B = []; oBeep(880, .15); } return; }
   if (EQ.phase !== 'run') return;
@@ -131,8 +137,8 @@ function eqFeed(t, x, y, z) {
   EQ.B.push([a / n, b / n, c / n]); const s = (t - EQ.t0) / 1000, L = eqAng(EQ.B);
   if (EQ.B.length % 6 === 0) { oRingSet('eqr', String(Math.max(0, Math.ceil(EQ_S - s))), null, s / EQ_S); const e = document.getElementById('eqt'); if (e) e.innerHTML = eqTrace(L.slice(-420), true); }
   if (s < EQ_S) return;
-  const q = L.slice(30); EQ.P[EQ.side] = q; EQ.res[EQ.side] = +Math.hypot(oSd(q.map(p => p[0])), oSd(q.map(p => p[1]))).toFixed(2); oBeep(1180, .2); oVib(40);
-  if (EQ.side === 'G') eqSide('D'); else { EQ.phase = 'done'; moStop(); oWake(false); paneRender(); oSay('Terminé.'); }
+  const q = L.slice(30); EQ.P[EQ.side] = q; EQ.R[EQ.side].push(+Math.hypot(oSd(q.map(p => p[0])), oSd(q.map(p => p[1]))).toFixed(2)); EQ.res[EQ.side] = +oMean(EQ.R[EQ.side]).toFixed(2); oBeep(1180, .2); oVib(40);
+  if (EQ.side === 'G') eqSide('D'); else if (EQ.R.D.length < EQ.N) eqSide('G'); else { EQ.phase = 'done'; moStop(); oWake(false); paneRender(); oSay('Terminé.'); }
 }
 // Les écarts d'angle autour de la position moyenne : deux axes perpendiculaires à la gravité moyenne, en degrés.
 function eqAng(B) {
@@ -144,27 +150,32 @@ function eqAng(B) {
    En l'air, l'accéléromètre lit presque zéro : la durée de ce creux est le temps de vol, d'où la hauteur (g·t²/8).
    À 60 mesures par seconde, un saut est juste à 1 ou 2 cm près : assez pour se comparer à soi-même (moyenne de 3 sauts),
    pas pour un record. C'est pour cela que ce chiffre n'entre jamais dans la toile. */
-const FRA = {phase: 'idle', J: [], B: [], end: 0};
+const FRA = {phase: 'idle', J: [], B: [], end: 0, N: 3};
 const fraRef = (d, h0) => { const L = tests().filter(t => t.type === 'frais' && t.date < d && t.date >= addDays(d, -42)).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 8); return L.length >= 3 ? {m: oMean(L.map(t => +t.h)), n: L.length} : {m: null, n: L.length}; };
+// v259 : la première fois, 6 sauts : ils donnent sa marge à lui (l'écart d'un saut à l'autre). Ensuite 3, et leur moyenne. En dessous de cette marge,
+// une baisse est du hasard. S'y ajoutent 2 %, la hauteur qui change toute seule d'un jour à l'autre (Claudino 2017).
+const fraN = () => tests().some(t => t.type === 'frais' && (t.L || []).length >= 5) ? 3 : 6;
+const fraSd = () => { const L = tests().filter(t => t.type === 'frais' && (t.L || []).length >= 3).slice(-8).map(t => (oSd(t.L) / oMean(t.L) * 100) ** 2 * t.L.length / (t.L.length - 1)); return L.length ? Math.sqrt(oMean(L)) : 4; };
+const fraLim = (n = 6) => clamp(1.64 * Math.hypot(fraSd() * Math.sqrt((1 + 1 / Math.max(3, n)) / 3), 2), 4, 8);
 const fraD = t => { const r = fraRef(t.date); return r.m ? (t.h - r.m) / r.m * 100 : null; };
-function fraWord(t) { const d = fraD(t); return d == null ? `Repère ${fraRef(t.date).n + 1}/3` : d >= 4 ? 'Très frais' : d > -4 ? 'Frais' : d > -8 ? 'Un peu fatigué' : 'Fatigué'; }
-const fraTxt = t => { const d = fraD(t); return d == null ? 'Fais ce test 3 matins : l\'appli connaîtra ta normale.' : d > -4 ? 'Tu peux pousser aujourd\'hui.' : d > -8 ? 'Garde l\'intensité, enlève une série ou une course.' : 'Baisse le volume d\'un tiers, garde la vitesse.'; };
-function fraPane() { Object.assign(FRA, {phase: 'idle', J: [], cant: false}); OT.demo = false; openPane({title: 'Fraîcheur', onClose: () => { FRA.phase = 'idle'; moStop(); oHush(); oWake(false); }, render: fraHtml}); }
+function fraWord(t) { const d = fraD(t); return d == null ? `Repère ${fraRef(t.date).n + 1}/3` : (m => d >= m ? 'Très frais' : d > -m ? 'Frais' : d > -2 * m ? 'Un peu fatigué' : 'Fatigué')(fraLim(fraRef(t.date).n)); }
+const fraTxt = t => { const d = fraD(t), m = fraLim(fraRef(t.date).n); return d == null ? 'Fais ce test 3 matins : l\'appli connaîtra ta normale.' : d > -m ? 'Tu peux pousser aujourd\'hui.' : d > -2 * m ? 'Garde l\'intensité, enlève une série ou une course.' : 'Baisse le volume d\'un tiers, garde la vitesse.'; };
+function fraPane() { Object.assign(FRA, {phase: 'idle', J: [], cant: false}); OT.demo = false; openPane({title: 'Fraîcheur', inf: 'frais', onClose: () => { FRA.phase = 'idle'; moStop(); oHush(); oWake(false); }, render: fraHtml}); }
 function fraHtml() {
   if (FRA.phase === 'idle') { const H = tests().filter(t => t.type === 'frais').sort((a, b) => b.date.localeCompare(a.date));
-    return `<div class="card otcard"><svg viewBox="0 0 160 110" class="otfig big" role="img" aria-label="Un saut, téléphone contre la poitrine"><path d="M40 104h80" class="g"/><circle cx="80" cy="12" r="8"/><path d="M80 21v32M80 53l-6 20 2 18M80 53l6 20-2 18M76 91l-5 3M84 91l5 3M80 28 67 37l11 4M80 28l13 9-11 4"/><rect x="75.500" y="30" width="9" height="15" rx="2.500" class="ph"/><path d="M52 98V70M47 75l5-5 5 5M108 98V70M103 75l5-5 5 5" class="a"/></svg><b class="ott">3 sauts, à fond</b><ol class="otl"><li>Téléphone serré à deux mains contre la poitrine.</li><li>3 sauts le plus haut possible, 10 s entre chaque.</li><li>Jambes tendues à l'atterrissage.</li></ol></div>
+    return `<div class="card otcard"><svg viewBox="0 0 160 110" class="otfig big" role="img" aria-label="Un saut, téléphone contre la poitrine"><path d="M40 104h80" class="g"/><circle cx="80" cy="12" r="8"/><path d="M80 21v32M80 53l-6 20 2 18M80 53l6 20-2 18M76 91l-5 3M84 91l5 3M80 28 67 37l11 4M80 28l13 9-11 4"/><rect x="75.500" y="30" width="9" height="15" rx="2.500" class="ph"/><path d="M52 98V70M47 75l5-5 5 5M108 98V70M103 75l5-5 5 5" class="a"/></svg><b class="ott">${fraN()} sauts, à fond</b><ol class="otl"><li>Téléphone serré à deux mains contre la poitrine.</li><li>${fraN()} sauts le plus haut possible, 10 s entre chaque.</li><li>Jambes tendues à l'atterrissage.</li></ol></div>
       ${oGo('frago', 'Commencer', FRA.cant)}
       <div class="list" style="margin-top:12px"><button type="button" class="rowbtn" data-vatest="cmj"><span><b>Mesurer ma vraie détente</b><span class="meta">Avec une vidéo au ralenti, le plus précis.</span></span>${ICON.chev}</button></div>
       ${H.length ? `<div class="sec-label">Mes matins</div><div class="card">${xCurve([...H].reverse().slice(-14).map(h => ({d: h.date, v: +h.h, ok: true})), v => fx(v, 1) + ' cm') || ''}<div class="list" style="margin-top:6px">${H.slice(0, 6).map(h => `<div class="row xhist"><span class="l">${esc(cap(fmtShort(h.date)))}</span><span class="small">${fx(h.h, 1)} cm</span><b class="num">${esc(fraWord(h))}</b>${oX(h)}</div>`).join('')}</div></div>` : ''}`; }
   if (FRA.phase === 'done') { const t = {type: 'frais', date: TODAY, h: +oMean(FRA.J.map(j => j.h)).toFixed(1)}, d = OT.demo ? -2.1 : fraD(t), W = OT.demo ? 'Frais' : fraWord(t);
-    return `<div class="card otcard">${oDemoTag()}<b class="xbigv" style="font-size:2.200rem">${esc(W)}</b><p class="otsay">${esc(OT.demo ? 'Tu peux pousser aujourd\'hui.' : fraTxt(t))}</p><div class="stats"><div><b>${fx(t.h, 1)}</b><span>cm, moyenne</span></div><div><b>${d == null ? '–' : (d > 0 ? '+' : '−') + fx(Math.abs(d), 1) + ' %'}</b><span>face à ta normale</span></div></div><div class="otbars">${FRA.J.map(j => `<span><i style="height:${Math.round(j.h / Math.max(...FRA.J.map(x => x.h)) * 58)}px"></i>${fx(j.h, 1)}</span>`).join('')}</div></div>
+    return `<div class="card otcard">${oDemoTag()}<b class="xbigv" style="font-size:2.200rem">${esc(W)}</b><p class="otsay">${esc(OT.demo ? 'Tu peux pousser aujourd\'hui.' : fraTxt(t))}</p><div class="stats"><div><b>${fx(t.h, 1)}</b><span>cm, moyenne</span></div><div><b>${d == null ? '–' : (d > 0 ? '+' : '−') + fx(Math.abs(d), 1) + ' %'}</b><span>face à ta normale</span></div><div><b>± ${fx(fraLim(fraRef(TODAY).n), 0)} %</b><span>ta marge</span></div></div><div class="otbars">${FRA.J.map(j => `<span><i style="height:${Math.round(j.h / Math.max(...FRA.J.map(x => x.h)) * 58)}px"></i>${fx(j.h, 1)}</span>`).join('')}</div></div>
       <button type="button" class="btn" data-frasave ${OT.demo ? 'disabled' : ''}>Enregistrer</button><button type="button" class="btn ghost" style="margin-top:8px" data-frago="${OT.demo ? 'demo' : 'go'}">Refaire</button>`; }
-  return `<div class="card otcard run">${oDemoTag()}<p class="otside" id="fram">${FRA.phase === 'wait' ? 'Ne bouge plus' : 'Saute !'}</p>${oRing('frar', FRA.J.length ? fx(FRA.J.at(-1).h, 1) : '–', FRA.J.length ? 'cm' : 'prêt', FRA.J.length / 3)}<div class="otdots">${[0, 1, 2].map(i => `<i class="${i < FRA.J.length ? 'on' : ''}"></i>`).join('')}</div></div>${FRA.J.length === 2 ? '<button type="button" class="btn" data-frakeep style="margin-bottom:8px">Garder ces 2 sauts</button>' : ''}<button type="button" class="btn ghost" data-frastop>Arrêter</button>`;
+  return `<div class="card otcard run">${oDemoTag()}<p class="otside" id="fram">${FRA.phase === 'wait' ? 'Ne bouge plus' : 'Saute !'}</p>${oRing('frar', FRA.J.length ? fx(FRA.J.at(-1).h, 1) : '–', FRA.J.length ? 'cm' : 'prêt', FRA.J.length / FRA.N)}<div class="otdots">${Array.from({length: FRA.N}, (_, i) => `<i class="${i < FRA.J.length ? 'on' : ''}"></i>`).join('')}</div></div>${FRA.J.length === FRA.N - 1 ? `<button type="button" class="btn" data-frakeep style="margin-bottom:8px">Garder ces ${FRA.J.length} sauts</button>` : ''}<button type="button" class="btn ghost" data-frastop>Arrêter</button>`;
 }
 // Le geste d'un saut vu par le capteur (en g), pour la démonstration et les contrôles : élan, poussée, vol, choc.
 function fraFake(t, T, tf) { const e = [[0, 1], [.28, .55], [.45, 1.1], [.62, 2.1], [.8, 2.25], [.88, 1.5], [.905, .5], [.93, .06], [.905 + tf - .012, .06], [.905 + tf, .5], [.905 + tf + .03, 3.6], [.905 + tf + .12, 1.7], [.905 + tf + .4, 1]], u = t - T; if (u <= 0 || u >= e.at(-1)[0]) return 1; const i = e.findIndex(p => p[0] > u), [a, x] = e[i - 1], [b, y] = e[i]; return x + (y - x) * (u - a) / (b - a); }
 async function fraStart(demo) {
-  OT.demo = demo; rcAudio(); Object.assign(FRA, {phase: 'wait', J: [], B: [], end: 0, cant: false, until: performance.now() + (demo ? 900 : 4500), ready: 0}); paneRender(); $('#pane-scroll').scrollTop = 0; oSay('Ne bouge plus.'); oWake(true);
+  OT.demo = demo; rcAudio(); Object.assign(FRA, {phase: 'wait', J: [], B: [], end: 0, N: demo ? 3 : fraN(), cant: false, until: performance.now() + (demo ? 900 : 4500), ready: 0}); paneRender(); $('#pane-scroll').scrollTop = 0; oSay('Ne bouge plus.'); oWake(true);
   const TF = [.585, .592, .58], T0 = [2, 5, 8]; const sig = demo ? t => { const i = T0.findIndex(x => t >= x && t < x + 2.600), a = (i < 0 ? 1 : fraFake(t, T0[i], TF[i])) + (Math.random() - .5) * .03; return [0, 9.81 * a, 0]; } : null;
   const r = await moStart(fraFeed, sig); if (r !== 'ok' && r !== 'off') { FRA.phase = 'idle'; FRA.cant = true; oWake(false); moFail(r); paneRender(); }
 }
@@ -174,7 +185,7 @@ function fraFeed(t, x, y, z) {
   if ((FRA.phase !== 'run' && FRA.phase !== 'wait') || t < FRA.ready) return;
   const h = fraJump(FRA, t, a); if (h == null) return; FRA.phase = 'run';   // un saut parti pendant « Ne bouge plus » compte aussi
   FRA.J.push({h, tf: FRA.tf}); FRA.ready = t + 400; oBeep(1180, .16); oVib(40);
-  if (FRA.J.length < 3) { paneRender(); oSay(`${fx(h)}. ${FRA.J.length === 1 ? 'Encore.' : 'Le dernier.'}`); return; }
+  if (FRA.J.length < FRA.N) { paneRender(); oSay(`${fx(h)}. ${FRA.J.length < FRA.N - 1 ? 'Encore.' : 'Le dernier.'}`); return; }
   FRA.phase = 'done'; moStop(); oWake(false); paneRender(); oSay('Terminé.');
 }
 // Au choc, on relit la seconde d'avant (v261). Le saut est un creux entre une poussée et un choc. Avant, une seule mesure bruitée dans le creux, un téléphone un peu
@@ -232,8 +243,10 @@ function mtrStart() {
 const REA_M = [['son', 'Son', 'Touche au coup de pistolet'], ['coul', 'Couleur', 'Touche quand l\'écran devient vert'], ['vib', 'Vibration', 'Touche quand le téléphone vibre'], ['cote', 'Côté', 'Touche le côté qui s\'allume'], ['feinte', 'Feinte', 'Pistolet : touche. Autre bruit : ne bouge pas'], ['dep', 'Vrai départ', 'Téléphone serré à la ceinture, 3 départs']];
 function reaName(m) { return (REA_M.find(x => x[0] === m)?.[1] || 'Son').toLowerCase(); }
 const REA = {mode: 'son', phase: 'idle', T: [], N: 10, tok: 0};
-function reaPane() { Object.assign(REA, {phase: 'idle', T: [], cant: false}); OT.demo = false; openPane({title: 'Jeux de réaction', onClose: reaStop, render: reaHtml}); }
+function reaPane() { Object.assign(REA, {phase: 'idle', T: [], cant: false}); OT.demo = false; openPane({title: 'Jeux de réaction', inf: 'jeux', onClose: reaStop, render: reaHtml}); }
 function reaStop() { REA.tok++; REA.phase = 'idle'; clearTimeout(REA.to); if (REA.run) { REA.run.on = false; try { REA.run.src?.stop(); } catch (e) {} REA.run = null; } moStop(); oHush(); oWake(false); }
+// v259 : son niveau = le milieu de ses 3 dernières fois. Une seule partie dépend trop du hasard. Le retard ajouté à la main (écouteurs) compte ici aussi.
+function reaLvl(m) { const L = tests().filter(t => t.type === 'jeu' && t.mode === m && t.med > 0).sort((a, b) => a.date.localeCompare(b.date)).slice(-3); return L.length === 3 ? {v: oMed(L.map(t => +t.med)), n: 3} : null; }
 const reaStat = () => { const ok = REA.T.filter(x => x.ms != null && !x.err).map(x => x.ms); return {med: oMed(ok), best: ok.length ? Math.min(...ok) : null, err: REA.T.filter(x => x.err).length, sd: ok.length > 2 ? oSd(ok) : null, n: ok.length}; };
 function reaHtml() {
   const M = REA_M.find(x => x[0] === REA.mode), s = reaStat();
@@ -241,7 +254,7 @@ function reaHtml() {
     return `<div class="reag">${REA_M.map(([k, n]) => `<button type="button" class="chip" data-ream="${k}" aria-pressed="${REA.mode === k}">${n}</button>`).join('')}</div>
       <div class="card otcard"><b class="ott">${esc(M[1])}</b><p class="otsay">${esc(M[2])}.</p></div>
       ${REA.mode === 'dep' ? oGo('reago', 'Commencer', REA.cant) : `<button type="button" class="btn" data-reago="go">Commencer : ${REA.N} essais</button>`}
-      ${H.length ? `<div class="sec-label">Ma progression</div><div class="card">${xCurve(H.slice(-12).map(h => ({d: h.date, v: +h.med, ok: true})), v => Math.round(v) + ' ms') || ''}<div class="list">${[...H].reverse().slice(0, 6).map(h => `<div class="row xhist"><span class="l">${esc(cap(fmtShort(h.date)))}</span><b class="num">${rcMs(h.med)}</b>${oX(h)}</div>`).join('')}</div></div>` : ''}`; }
+      ${H.length ? `<div class="sec-label">Ma progression</div><div class="card">${reaLvl(REA.mode) ? `<div class="chead"><span class="eyebrow">Le milieu de tes 3 dernières fois</span><b class="num">${rcMs(reaLvl(REA.mode).v)}</b></div>` : `<p class="xnote" style="margin:0 0 6px">Encore ${3 - Math.min(2, H.length)} fois pour connaître ton niveau.</p>`}${xCurve(H.slice(-12).map(h => ({d: h.date, v: +h.med, ok: true})), v => Math.round(v) + ' ms') || ''}<div class="list">${[...H].reverse().slice(0, 6).map(h => `<div class="row xhist"><span class="l">${esc(cap(fmtShort(h.date)))}</span><b class="num">${rcMs(h.med)}</b>${oX(h)}</div>`).join('')}</div></div>` : ''}`; }
   if (REA.phase === 'done') return `<div class="card otcard">${oDemoTag()}<b class="xbigv" style="font-size:2.600rem">${s.med == null ? '–' : Math.round(s.med) + ' ms'}</b><p class="otsay">${esc(s.med == null ? 'Aucun essai bon : prends ton temps.' : s.err > 2 ? 'Vite, mais trop d\'erreurs. Sois juste d\'abord.' : 'Le milieu de tes essais : c\'est lui qu\'il faut baisser.')}</p>
       <div class="stats"><div><b>${s.best == null ? '–' : Math.round(s.best)}</b><span>meilleur, ms</span></div><div><b>${s.sd == null ? '–' : '± ' + Math.round(s.sd)}</b><span>régularité, ms</span></div><div><b>${s.err}</b><span>erreur${s.err > 1 ? 's' : ''}</span></div></div>
       <div class="otbars rea">${REA.T.map(x => `<span class="${x.err ? 'no' : ''}"><i style="height:${x.ms == null || x.err ? 6 : Math.max(8, Math.min(58, x.ms / 8))}px"></i></span>`).join('')}</div></div>
@@ -263,7 +276,7 @@ function reaNext(tok) {
   if (m === 'son' || m === 'feinte') { const no = m === 'feinte' && Math.random() < .35, T = c.currentTime + d / 1000; REA.cur.no = no;
     if (no) { const o = c.createOscillator(), g = c.createGain(); o.type = 'triangle'; o.frequency.setValueAtTime(420, T); o.frequency.exponentialRampToValueAtTime(900, T + .22); g.gain.setValueAtTime(.5, T); g.gain.linearRampToValueAtTime(0, T + .25); o.connect(g).connect(c.destination); o.start(T); o.stop(T + .27); }
     else { const s = c.createBufferSource(); s.buffer = rcGunBuf(c); s.connect(c.destination); s.start(T); }
-    REA.to = setTimeout(() => { if (tok !== REA.tok || !REA.cur) return; REA.cur.at = rcPerf(T); REA.to = setTimeout(() => reaEnd(tok, null), no ? 900 : 1500); }, d); return; }
+    REA.to = setTimeout(() => { if (tok !== REA.tok || !REA.cur) return; REA.cur.at = rcPerf(T) + (+rcCfg().lat || 0); REA.to = setTimeout(() => reaEnd(tok, null), no ? 900 : 1500); }, d); return; }
   REA.to = setTimeout(() => { if (tok !== REA.tok || !REA.cur) return;
     if (m === 'vib') { REA.cur.at = performance.now() + 25; if (!navigator.vibrate?.(120)) reaTxt('Vibration indisponible ici'); }
     else requestAnimationFrame(ts => { if (!REA.cur) return; if (m === 'cote') { REA.cur.side = Math.random() < .5 ? 'l' : 'r'; pad?.classList.add(REA.cur.side); } else pad?.classList.add('go'); reaTxt(m === 'cote' ? '' : 'Touche !'); REA.cur.at = ts + 16; });
@@ -306,7 +319,7 @@ function reaOnset(F, tb) {
    Sueur = poids perdu + boisson − urine. Boire à peu près 70 % de ce qu'on perd pendant l'effort suffit ; après, 1,25 à 1,5 fois
    ce qui manque encore (Thomas 2016). Peu juste sous une heure : l'appli le dit. */
 let SUE = null;
-function suePane() { const g = logsOn(TODAY).at(-1); SUE = {av: '', ap: '', bu: '', pi: '', mn: g?.min || ''}; openPane({title: 'Eau perdue', render: sueHtml}); }
+function suePane() { const g = logsOn(TODAY).at(-1); SUE = {av: '', ap: '', bu: '', pi: '', mn: g?.min || ''}; openPane({title: 'Eau perdue', inf: 'sueur', render: sueHtml}); }
 const sueN = k => +String(SUE[k] ?? '').replace(',', '.') || 0;
 function sueCalc() { const a = sueN('av'), b = sueN('ap'), m = sueN('mn'); if (!(a > 30 && b > 30 && m >= 10) || Math.abs(a - b) > 6) return null; const L = a - b + sueN('bu') / 1000 - sueN('pi') / 1000; if (L < 0) return null; const miss = Math.max(0, a - b); return {L, rate: L / m * 60, pct: miss / a * 100, miss, m}; }
 function sueRes() { const r = sueCalc(); if (!r) return '<p class="xnote">Pèse-toi sans vêtements mouillés, avant et juste après.</p>'; const d = Math.min(900, Math.round(r.rate * .7 * 1000 / 4 / 10) * 10);
@@ -326,11 +339,12 @@ document.addEventListener('click', async e => {
   if ((b = at('[data-mob]'))) { mobPick(b.dataset.mob); paneRender(); $('#pane-scroll').scrollTop = 0; return; }
   if ((b = at('[data-mbo]'))) { const [s, i] = b.dataset.mbo.split('|'); mobSet(s, +i); return; }
   if ((b = at('[data-mbcm]'))) { const [s, d] = b.dataset.mbcm.split('|'), v = MOB[s]; mobSet(s, v == null ? 8 : Math.max(0, Math.min(MOB_T[MOB.k].max, v + +d))); return; }
-  if (at('[data-mobsave]')) { if (mobOk() && await oSaveT({type: 'mob', k: MOB.k, G: MOB.G, D: MOB.D})) { mobPick(null); paneRender(); } return; }
+  if ((b = at('[data-mbrg]'))) { const [s, d] = b.dataset.mbrg.split('|'), C = MOB_T[MOB.k].C, i = s === 'D' ? 'D' : 'G', c0 = MOB['c' + i], v = MOB[i], near = v == null ? C[1] : C.reduce((m, x) => Math.abs(x[1] - MOB_T[MOB.k].O[v][2]) < Math.abs(m[1] - MOB_T[MOB.k].O[v][2]) ? x : m), c = c0 == null ? near[0] : Math.max(C.at(-1)[0] - 15, Math.min(60, c0 + +d)); mobSet(s, mobLv(MOB.k, c), c); return; }
+  if (at('[data-mobsave]')) { if (mobOk() && await oSaveT({type: 'mob', k: MOB.k, ...mobPut(MOB)})) { mobPick(null); paneRender(); } return; }
   if ((b = at('[data-eqeyes]'))) { EQ.eyes = b.dataset.eqeyes; paneRender(); return; }
   if ((b = at('[data-eqgo]'))) { eqStart(b.dataset.eqgo === 'demo'); return; }
   if (at('[data-eqstop]')) { moStop(); oHush(); oWake(false); EQ.phase = 'idle'; paneRender(); return; }
-  if (at('[data-eqsave]')) { if (await oSaveT({type: 'equi', G: EQ.res.G, D: EQ.res.D, eyes: EQ.eyes})) { EQ.phase = 'idle'; paneRender(); } return; }
+  if (at('[data-eqsave]')) { if (await oSaveT({type: 'equi', G: EQ.res.G, D: EQ.res.D, eyes: EQ.eyes, LG: EQ.R.G, LD: EQ.R.D})) { EQ.phase = 'idle'; paneRender(); } return; }
   if ((b = at('[data-frago]'))) { fraStart(b.dataset.frago === 'demo'); return; }
   if (at('[data-frakeep]')) { FRA.phase = 'done'; moStop(); oWake(false); paneRender(); return; }
   if (at('[data-frastop]')) { moStop(); oHush(); oWake(false); FRA.phase = 'idle'; paneRender(); return; }

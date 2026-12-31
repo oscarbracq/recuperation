@@ -17,6 +17,10 @@ const rcRnd = (a, b) => +a + Math.random() * Math.max(0, +b - +a);
 const rcWait = s => new Promise(r => setTimeout(r, s * 1000));
 const rcMs = v => v == null ? '–' : (Math.round(v) < 0 ? '−' : '') + Math.abs(Math.round(v)) + ' ms';
 
+// v259 : le milieu des essais (la médiane), plus le meilleur. Un seul essai rapide peut être un coup de chance.
+const reacMid = L => { const s = [...L].sort((a, b) => a - b), n = s.length; return n ? n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2 : null; };
+const reacMed = t => t.med ?? reacMid((t.tries || []).filter(x => x > 0)) ?? t.best;
+
 /* ---------- le son : pistolet synthétisé, joué à l'instant prévu ---------- */
 let RCA = null;
 function rcAudio() {
@@ -328,7 +332,7 @@ function rcSettings(cam) {
 function rcTryChip(r) { return `<span class="rctry${r.fs ? ' fs' : ''}">${r.none ? 'pas de départ vu' : r.early ? 'faux départ' + (r.ms != null ? ' · ' + rcMs(-r.ms) + ' trop tôt' : '') : rcMs(r.ms) + (r.fs ? ' · faux départ' : '')}</span>`; }
 function rcBody() {
   queueMicrotask(rcMount);
-  const m = RCT.mode, tr = RCT.tries[m], ok = tr.filter(r => !r.fs && r.ms != null), best = ok.length ? Math.min(...ok.map(r => r.ms)) : null, last = tr.at(-1);
+  const m = RCT.mode, tr = RCT.tries[m], ok = tr.filter(r => !r.fs && r.ms != null), mid = ok.length >= 3 ? reacMid(ok.map(r => r.ms)) : null, left = 3 - ok.length, last = tr.at(-1);
   const hist = tests().filter(t => t.type === 'react' && t.mode === m).sort((a, b) => a.date.localeCompare(b.date));
   let main = '';
   if (m === 'son') main = `${rcSettings(false)}
@@ -357,19 +361,19 @@ function rcBody() {
     ${RCT.last?.mode === 'video' ? rcAnalysis() : ''}`; }
   return `<div class="rcwrap"><div class="seg" style="margin-top:14px">${RC_MODES.map(([v, l]) => `<button type="button" data-rcmode="${v}" aria-pressed="${m === v}">${l}</button>`).join('')}</div>
     ${main}
-    <div class="card" style="margin-top:12px"><div class="chead"><span class="eyebrow">Cette session · ${tr.length} essai${tr.length > 1 ? 's' : ''}</span>${best != null ? `<b class="num">${rcMs(best)}</b>` : ''}</div>
+    <div class="card" style="margin-top:12px"><div class="chead"><span class="eyebrow">${mid != null ? `Le milieu de tes ${ok.length} essais` : `Cette session · ${tr.length} essai${tr.length > 1 ? 's' : ''}`}</span>${mid != null ? `<b class="num">${rcMs(mid)}</b>` : ''}</div>
       ${tr.length ? `<div class="rctries">${tr.map(rcTryChip).join('')}</div>${rcChart(tr.map(r => r.fs ? null : r.ms), {label: 'Essais de la session'})}` : '<p class="small muted" style="margin:6px 0 0">Tes essais s\'ajoutent ici, avec leur courbe.</p>'}
-      ${tr.length ? `<div class="btnrow two" style="margin-top:12px"><button class="btn" data-rcsave${best == null ? ' disabled' : ''}>Enregistrer${best != null ? ' ' + rcMs(best) : ''}</button><button class="btn ghost" data-rcclear>Nouvelle session</button></div>` : ''}</div>
-    ${hist.length ? `<div class="card" style="margin-top:12px"><span class="eyebrow">Tendance · meilleure de chaque session</span>${rcChart(hist.map(h => h.best), {label: 'Tendance'})}
-      <div class="list" style="margin-top:6px">${hist.slice(-6).reverse().map(h => `<div class="row"><span class="l">${esc(cap(fmtShort(h.date)))}</span><span class="small muted">${h.n || 0} essai${h.n > 1 ? 's' : ''} · moyenne ${rcMs(h.avg)}</span><b class="num">${rcMs(h.best)}</b></div>`).join('')}</div></div>` : ''}</div>`;
+      ${tr.length ? `<div class="btnrow two" style="margin-top:12px"><button class="btn" data-rcsave${mid == null ? ' disabled' : ''}>${mid != null ? 'Enregistrer ' + rcMs(mid) : `Encore ${left} essai${left > 1 ? 's' : ''}`}</button><button class="btn ghost" data-rcclear>Nouvelle session</button></div>` : ''}</div>
+    ${hist.length ? `<div class="card" style="margin-top:12px"><span class="eyebrow">Tendance · le milieu de chaque session</span>${rcChart(hist.map(reacMed), {label: 'Tendance'})}
+      <div class="list" style="margin-top:6px">${hist.slice(-6).reverse().map(h => `<div class="row"><span class="l">${esc(cap(fmtShort(h.date)))}</span><span class="small muted">${h.n || 0} essai${h.n > 1 ? 's' : ''} · meilleur ${rcMs(h.best)}</span><b class="num">${rcMs(reacMed(h))}</b></div>`).join('')}</div></div>` : ''}</div>`;
 }
 function rcAnalysis() { const L = RCT.last, ms = L.i != null ? rcResult(L.F, L.tb, L.i) : null;
   const fr = L.F.filter(f => f.t > L.tb - 300 && f.t < L.tb + 600), dt = fr.length > 2 ? (fr.at(-1).t - fr[0].t) / (fr.length - 1) : null, pr = dt ? dt / 2 + 2 : null;
   return `<div class="card" style="margin-top:12px"><span class="eyebrow">Dernier départ</span><div class="rcbig num">${ms == null ? 'Pas de départ vu' : rcMs(ms)}</div>
     ${ms != null && pr ? `<p class="rcprecl">Précision ± ${fx(pr, 0)} ms · ${fx(Math.max(0, 100 - pr / Math.max(ms, 100) * 100), 0)} % · une image toutes les ${fx(dt, 1)} ms</p>` : ''}
     ${rcReplay(L)}${rcMotionChart(L)}${L.i != null ? `<div class="btnrow two" style="margin-top:8px"><button class="btn ghost" data-rcstep="-1">← Une image avant</button><button class="btn ghost" data-rcstep="1">Une image après →</button></div>` : '<p class="small muted">Rien n\'a bougé assez fort dans le cadre : agrandis-le ou rapproche le téléphone.</p>'}</div>`; }
-function reactPane() { openPane({title: 'Test de réaction', render: rcBody, onClose: () => { if (RCT.run) rcStop(RCT.run); rcCamClose(); rcSetLast(null); }}); }
-const rcLastTxt = () => { const t = tests().filter(x => x.type === 'react').sort((a, b) => b.date.localeCompare(a.date))[0]; return t ? `${rcMs(t.best)} le ${fmtShort(t.date)} · ` : ''; };
+function reactPane() { openPane({title: 'Test de réaction', inf: 'reac', render: rcBody, onClose: () => { if (RCT.run) rcStop(RCT.run); rcCamClose(); rcSetLast(null); }}); }
+const rcLastTxt = () => { const t = tests().filter(x => x.type === 'react').sort((a, b) => b.date.localeCompare(a.date))[0]; return t ? `${rcMs(reacMed(t))} le ${fmtShort(t.date)} · ` : ''; };
 document.addEventListener('click', async e => {
   const at = q => e.target.closest?.(q); let b;
   if (at('[data-treact]')) { reactPane(); return; }
@@ -386,9 +390,9 @@ document.addEventListener('click', async e => {
   if ((b = at('[data-rcstep]'))) { rcStep(+b.dataset.rcstep); return; }
   if (at('[data-rcclear]')) { RCT.tries[RCT.mode] = []; rcSetLast(null); paneRender(); return; }
   if (at('[data-rcsave]')) {
-    const m = RCT.mode, ok = RCT.tries[m].filter(r => !r.fs && r.ms != null); if (!ok.length) return; const v = ok.map(r => r.ms);
-    await saveTset({tests: [...tests(), {type: 'react', mode: m, date: TODAY, best: Math.min(...v), avg: Math.round(mean(v)), n: RCT.tries[m].length, tries: RCT.tries[m].map(r => r.fs ? null : r.ms), start: rcCfg().start}]});
-    RCT.tries[m] = []; rcSetLast(null); toast('Meilleure de la session enregistrée'); paneRender(); return;
+    const m = RCT.mode, ok = RCT.tries[m].filter(r => !r.fs && r.ms != null); if (ok.length < 3) return; const v = ok.map(r => r.ms);
+    await saveTset({tests: [...tests(), {type: 'react', mode: m, date: TODAY, med: Math.round(reacMid(v)), best: Math.min(...v), avg: Math.round(mean(v)), n: RCT.tries[m].length, tries: RCT.tries[m].map(r => r.fs ? null : r.ms), start: rcCfg().start}]});
+    RCT.tries[m] = []; rcSetLast(null); toast('Enregistré : le milieu de tes essais'); paneRender(); return;
   }
 });
 document.addEventListener('change', e => {

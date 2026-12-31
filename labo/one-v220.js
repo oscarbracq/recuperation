@@ -25,10 +25,12 @@ function effAim(it) { const s = effAimTxt(it, it.tg, typeof nSets === 'function'
 // du 60 m (moins 0,15 s de réaction : à l'entraînement, le chrono part au premier mouvement). De 60 à 100 m : la fin de
 // son 100 m. Au-delà : × (d/100)^1,08. Lancé : d ÷ Vmax. S'il a déjà couru plus vite sur la distance, son temps gagne.
 const SPR_TAU = 1.2, SPR_RT = .15;
+// v259 : son accélération à lui, si un 30 m filmé et découpé la donne (moins de 6 mois, sans traîneau, courbe bien collée) ; sinon τ = 1,2 s.
+function sprTau() { const h = tests().filter(t => t.type === 'hfv' && +t.tau > 0 && !(+t.sled > 0) && (t.r2 == null || +t.r2 >= .995) && t.date >= addDays(TODAY, -180)).sort((a, b) => b.date.localeCompare(a.date))[0]; return h ? clamp(+h.tau, .9, 1.7) : SPR_TAU; }
 const sprNum = v => { const x = parseFloat(String(v ?? '').replace(/[″"]/g, '.').replace(',', '.')); return x > 0 ? x : null; };
 function sprModel() {
   const sp = S.profile?.sprinter || {}, t60 = sprNum(sp.pb60) || 7.6, t100 = sprNum(sp.pb100);
-  const a = Math.max(5.5, t60 - SPR_RT), f = t => t - SPR_TAU * (1 - Math.exp(-t / SPR_TAU)), vmax = 60 / f(a);
+  const tau = sprTau(), a = Math.max(5.5, t60 - SPR_RT), f = t => t - tau * (1 - Math.exp(-t / tau)), vmax = 60 / f(a);
   const tAt = d => { let lo = 0, hi = 40; for (let i = 0; i < 50; i++) { const m = (lo + hi) / 2; if (vmax * f(m) < d) lo = m; else hi = m; } return (lo + hi) / 2; };
   const b100 = t100 ? Math.max(t100 - SPR_RT, tAt(100)) : tAt(100) + .35;
   return {vmax, t: d => d <= 60 ? tAt(d) : d <= 100 ? a + (b100 - a) * (d - 60) / 40 : b100 * Math.pow(d / 100, 1.08)};
@@ -85,7 +87,7 @@ function runAimTxt(it) {
   const L = ds.map(d => { const v = runAim1(it, d); return v ? `${d} m en ${fx(v, 2)} s` : ''; }).filter(Boolean);
   return L.length ? `Temps visé à ${pct} % : ${L.join(' · ')}` : '';
 }
-function runAim(it) { const s = runAimTxt(it); return s ? `<p class="aim">${esc(s)}</p>` : ''; }
+function runAim(it) { const s = runAimTxt(it); return s ? `<p class="aim">${esc(s)}${iB('vise')}</p>` : ''; }
 // L'aperçu de la séance (avant de la commencer) : la même ligne grise.
 function planAim(it, trk, raw) {
   const e = exOf(it.ex); if (e.t === 'test' || it.ex === 'warmup' || it.min) return '';

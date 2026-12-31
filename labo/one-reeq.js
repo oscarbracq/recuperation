@@ -22,7 +22,7 @@ function rqAll(fn) { const sv = S.msrc; S.msrc = 'all'; try { return fn(); } fin
 function rqList() {
   return rqAll(() => { const P = rqPairs(), lim = Object.fromEntries(MPAIRS.map(x => [x[0], x]));
     return musBalance().filter(b => b.off && P[b.n]).map(b => { const [A, B] = P[b.n], low = b.r < lim[b.n][3], big = low ? B : A, sm = low ? A : B, r = low ? (b.r > 0 ? 1 / b.r : 9) : b.r;
-      return {m: sm[1], n: cap(sm[0]), r, t: `${cap(sm[0])} en retard : ${r >= 9 ? 'beaucoup' : fx(r, 1) + ' ×'} moins de travail que ${/^(dos|psoas|moyen|tibial)/i.test(big[0]) ? 'le' : 'les'} ${big[0].toLowerCase()} en 7 jours.`}; }).sort((a, b) => b.r - a.r); });
+      return {m: sm[1], n: cap(sm[0]), r, t: `${cap(sm[0])} en retard : ${r >= 9 ? 'beaucoup' : fx(r, 1) + ' ×'} moins de ${b.s ? 'séries' : 'travail'} que ${/^(dos|psoas|moyen|tibial)/i.test(big[0]) ? 'le' : 'les'} ${big[0].toLowerCase()} en ${b.s ? '4 semaines' : '7 jours'}.`}; }).sort((a, b) => b.r - a.r); });
 }
 function rqDays() { return Array.from({length: 10}, (_, i) => addDays(TODAY, i)).map(k => ({k, p: kindDone(k, 'gym') || k === TODAY && sessWhen(k, 'gym').st === 'past' ? null : planForK(k, 'gym')})).filter(x => x.p); }
 // Un exercice ciblé : de la liste, ou qui charge fort ce muscle et un autre au plus (un squat bulgare ne « rééquilibre » pas le moyen fessier).
@@ -44,7 +44,7 @@ function rqBtn(a) {
   const sub = pl ? `Déjà prévu ${fmtShort(pl.k)} : ${exOf(pl.it.ex).n}` : o ? `À ajouter ${fmtShort(nx.k)} : ${exOf(o).n}` : '';
   return `<button type="button" class="malert mid rqb${pl ? ' ok' : ''}" data-rq="${a.m}"><span>${esc(a.t)}${sub ? `<b>${esc(sub)}</b>` : ''}</span>${ICON.chev}</button>`;
 }
-function rqPane(m) { RQSEL.m = m; openPane({title: 'Rééquilibre', render: rqHtml}); }
+function rqPane(m) { RQSEL.m = m; openPane({title: 'Rééquilibre', inf: 'reeq', render: rqHtml}); }
 function rqItem(it) { return `${it.sets || 2} × ${it.reps || 12}${(it.u || exOf(it.ex).u) === 's' ? ' s' : ''}`; }
 function rqHtml() {
   const a = rqList().find(x => x.m === RQSEL.m), pl = rqPlanned(RQSEL.m), nx = rqNext(), mine = pl && pl.p.items.find(i => i.rq && i.ex === pl.it.ex), L = pl ? [] : rqOpts(RQSEL.m);

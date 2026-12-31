@@ -21,7 +21,7 @@ const CAP_AXES = () => [
   {id: 'tete', n: 'Tête relevée dès le départ', imp: 6, rap: 4, m: 'Regard au sol sur les 5 premiers mètres', subs: ['Filmer un départ de côté', 'Départs avec un repère au sol à 3 m']},
   {id: 'talons', n: 'Talons-fesses au départ', imp: 5, rap: 4, m: 'Genou devant dès le 1er appui', subs: ['A-skip et marche genou haut', 'Filmer un départ de côté']},
   {id: 'ligne', n: 'Épaules en avant de la ligne aux blocs', imp: 4, rap: 2, m: 'Épaules juste au-dessus de la ligne', subs: ['Photo de ma position de blocs', 'Régler les blocs avec le coach']},
-  {id: 'fv', n: 'Profil force-vitesse : la vitesse à développer', imp: 7, rap: 5, m: 'Profil de saut proche de 100 % de l\'optimal (167 % en février)', subs: ['Charges légères déplacées vite', 'Refaire le profil force-vitesse au saut']}
+  {id: 'fv', n: 'Profil force-vitesse : la vitesse à développer', imp: 7, rap: 5, m: 'Profil de saut proche de 100 % de ton optimal', subs: ['Charges légères déplacées vite', 'Refaire le profil force-vitesse au saut']}
 ].map(a => ({...a, st: 'todo', subs: a.subs.map(t => ({t, done: false}))}));
 const capDef = () => {
   const pb = parseFloat(String(S.profile?.sprinter?.pb60 || '7.60').replace(',', '.')) || 7.6;
@@ -167,19 +167,24 @@ document.addEventListener('click', async e => {
 });
 
 /* ---------- le starter : « À vos marques… prêt… » puis bip au hasard, et ton temps de réaction ---------- */
-const STR = {on: false, t: null, beep: 0, last: null, best: null};
+// v259 : le bip est daté quand il sort du haut-parleur (rcPerf), et le doigt quand il touche l'écran, pas quand il se lève. Avant, le téléphone ajoutait
+// 100 à 250 ms. Le résultat qui compte : le milieu d'au moins 3 essais, jamais le meilleur.
+const STR = {on: false, t: null, tv: null, beep: 0, last: null, L: []};
 function starterPane() {
-  openPane({title: 'Le starter', onClose: () => { clearTimeout(STR.t); STR.on = false; try { speechSynthesis.cancel(); } catch (e) {} }, render: () => `
+  STR.L = []; STR.last = null;
+  openPane({title: 'Le starter', onClose: () => { clearTimeout(STR.t); clearTimeout(STR.tv); STR.on = false; try { speechSynthesis.cancel(); } catch (e) {} }, render: () => { const n = STR.L.length, go = STR.beep && performance.now() >= STR.beep - 2; return `
     <p class="small muted" style="margin:14px 4px 10px">Mets-toi en position. « À vos marques », 5 secondes, « prêt », puis le bip entre 1,2 et 2,5 secondes après. Touche le grand bouton au bip.</p>
-    <button type="button" class="strbig${STR.on ? ' on' : ''}" data-strgo>${STR.on ? (STR.beep ? 'TOUCHE !' : 'Attends le bip…') : 'Lancer le départ'}</button>
-    ${STR.last != null ? `<div class="strres"><b class="num">${STR.last < 0 ? 'Faux départ' : STR.last + ' ms'}</b><span>${STR.last < 0 ? 'tu es parti avant le bip' : STR.last < 100 ? 'moins de 100 ms : en compétition, c\'est un faux départ' : 'temps de réaction'}${STR.best ? ` · meilleur ${STR.best} ms` : ''}</span></div>` : ''}`});
+    <button type="button" class="strbig${STR.on ? ' on' : ''}" data-strgo>${STR.on ? (go ? 'TOUCHE !' : 'Attends le bip…') : 'Lancer le départ'}</button>
+    ${STR.last != null ? `<div class="strres"><b class="num">${STR.last < 0 ? 'Faux départ' : STR.last + ' ms'}</b><span>${STR.last < 0 ? 'tu es parti avant le bip' : STR.last < 100 ? 'moins de 100 ms : en compétition, c\'est un faux départ' : 'temps de réaction'}${n >= 3 ? ` · milieu de tes ${n} essais : ${Math.round(oMed(STR.L))} ms` : n ? ` · encore ${3 - n} essai${n < 2 ? 's' : ''}` : ''}</span></div>` : ''}`; }});
 }
-function strBeep() { try { const A = STR.ac ||= new (window.AudioContext || window.webkitAudioContext)(), o = A.createOscillator(), g = A.createGain(); o.frequency.value = 1000; g.gain.value = .5; o.connect(g).connect(A.destination); o.start(); o.stop(A.currentTime + .25); } catch (e) {} }
+function strBeep() { try { const A = rcAudio(), T = A.currentTime + .08, o = A.createOscillator(), g = A.createGain(); o.frequency.value = 1000; g.gain.value = .5; o.connect(g).connect(A.destination); o.start(T); o.stop(T + .25); return rcPerf(T) + (+rcCfg().lat || 0); } catch (e) { return performance.now(); } }
 function strSay(t) { try { const u = new SpeechSynthesisUtterance(t); u.lang = 'fr-FR'; u.rate = .95; speechSynthesis.speak(u); } catch (e) {} }
-document.addEventListener('click', e => { if (!e.target.closest?.('[data-strgo]')) return;
-  if (!STR.on) { STR.on = true; STR.beep = 0; STR.last = null; try { (STR.ac ||= new (window.AudioContext || window.webkitAudioContext)()).resume(); } catch (er) {} strSay('À vos marques'); paneRender();
-    STR.t = setTimeout(() => { strSay('Prêt'); STR.t = setTimeout(() => { strBeep(); STR.beep = performance.now(); paneRender(); STR.t = setTimeout(() => { if (STR.on) { STR.on = false; STR.last = null; paneRender(); } }, 3000); }, 1200 + Math.random() * 1300); }, 5000); return; }
-  clearTimeout(STR.t); const r = STR.beep ? Math.round(performance.now() - STR.beep) : -1; STR.on = false; STR.last = r; if (r >= 100 && (!STR.best || r < STR.best)) STR.best = r; oneHap?.(12); paneRender(); });
+function strHit(t) { clearTimeout(STR.t); clearTimeout(STR.tv); const r = STR.beep ? Math.round(t - STR.beep) : -1; STR.on = false; STR.last = r < 0 ? -1 : r; if (r >= 100) STR.L.push(r); oneHap?.(12); paneRender(); }
+document.addEventListener('pointerdown', e => { if (!STR.on || !e.target.closest?.('[data-strgo]')) return; STR.skip = true; setTimeout(() => { STR.skip = false; }, 700); strHit(e.timeStamp); }, true);
+document.addEventListener('click', e => { if (!e.target.closest?.('[data-strgo]')) return; if (STR.skip) { STR.skip = false; return; }
+  if (STR.on) { strHit(performance.now()); return; }
+  STR.on = true; STR.beep = 0; STR.last = null; try { rcAudio(); } catch (er) {} strSay('À vos marques'); paneRender();
+  STR.t = setTimeout(() => { strSay('Prêt'); STR.t = setTimeout(() => { STR.beep = strBeep(); STR.tv = setTimeout(paneRender, Math.max(0, STR.beep - performance.now())); STR.t = setTimeout(() => { if (STR.on) { STR.on = false; STR.last = null; paneRender(); } }, 3000); }, 1200 + Math.random() * 1300); }, 5000); });
 
 // L'accueil : la date, la phrase du jour, puis le bilan. Ton cap est un carré en haut (à côté du planning) ;
 // plus de page Idées sur le côté : ses fonctions sont dans Ton cap (vidéos, axes, starter).

@@ -11,11 +11,11 @@ const xrPill = g => g ? `<i class="xgym">${esc(xrGymS(g))}</i>` : '';
 const xrKey = (id, g, side) => id + (side ? '|' + side : '') + (machineEx(id) && g ? '@' + g : '');
 const xrTests = (id, g, side = '') => { const b = xrBg(id); return tests().filter(t => b ? t.type === 'olym' && t.n === b[0] : t.type === '5rm' && t.ex === id && (t.side || '') === side && (!machineEx(id) || (t.gym || null) === (g || null))); };
 const xrOne = t => +t.reps > 1 || (t.type === '5rm' && !t.reps) ? Math.round(rmEst(+t.kg, +t.reps || 5) * 2) / 2 : +t.kg;
-// Le max d'une séance : la meilleure série de 5 répétitions ou moins (avec le RPE noté) ; jamais au-delà, ce serait trop flou.
+// Le max d'une séance : la meilleure série de 5 répétitions ou moins, avec 3 en réserve au plus ; au-delà, ce serait trop flou.
 function xrLog(id, g) {
   const by = {};
   for (const {it, date, gym} of exHistory(id, g)) if (unitOf(it) === 'reps') for (const s of it.sets || []) {
-    const kg = +s.kg, r = +s.reps, rpe = +s.rpe || (s.rir != null && s.rir !== '' ? 10 - +s.rir : 0); if (!(kg > 0 && r > 0 && r <= 5)) continue;
+    const kg = +s.kg, r = +s.reps, rpe = +s.rpe || (s.rir != null && s.rir !== '' ? 10 - +s.rir : 0); if (!(kg > 0 && r > 0 && r <= 5) || setEasy(s)) continue;
     const v = e1rm(kg, r + rirOf(s)); if (!by[date] || v > by[date].v) by[date] = {d: date, v: Math.round(v * 2) / 2, ok: false, gym, rpe, s: `${xKg(kg)} kg × ${r}`}; }
   return Object.values(by);
 }
@@ -59,7 +59,7 @@ function xrPane(key) {
 function xrHtml() {
   const {id, side} = XR, b = xrBg(id), mach = !b && machineEx(id), g = mach ? XR.g : null, P = xrPts(id, g, side), m = xrNow(id, g, side), bw = bodyKg(), w = m && xrWhere(id, m), D = P.filter(x => x.d).slice(-14), T = P.filter(x => x.ok), up = D.length > 1 ? D.at(-1).v - D[0].v : null;
   const gyms = GYMS.filter(([x]) => b || !mach || gymHas(x, id) || S.tset?.rm?.[id + '@' + x]);
-  return `<div class="card xlast">${m ? `<b class="xbigv">${xKg(m.v)} kg</b><p>${m.ok ? 'Ton max' : 'Max calculé'}${m.d ? ' · ' + esc(xAgo(m.d)) : ''}${bw ? ' · ' + fx(m.v / bw, 2) + ' × ton poids' : ''}</p><p>${xrPill(mach ? g : w)}${xrTag(m)}</p>${m.ok ? '' : `<p class="xwhy">${m.est ? 'Revu d\'après tes séances. Un vrai test est plus sûr.' : m.far ? 'Séries de plus de 5 répétitions : fais un vrai test.' : 'Depuis ta série ' + esc(m.s) + '. Un vrai test est plus sûr.'}</p>`}` : `<b class="xbigv no">Pas encore de max</b><p>${mach ? 'Pas de donnée dans cette salle.' : 'Note ton premier résultat dessous.'}</p>`}
+  return `<div class="card xlast">${m ? `<b class="xbigv">${xKg(m.v)} kg</b><p>${m.ok ? 'Ton max' : 'Max calculé'}${m.d ? ' · ' + esc(xAgo(m.d)) : ''}${bw ? ' · ' + fx(m.v / bw, 2) + ' × ton poids' : ''}${iB(m.ok ? 'rmt' : 'rme')}</p><p>${xrPill(mach ? g : w)}${xrTag(m)}</p>${m.ok ? '' : `<p class="xwhy">${m.est ? 'Revu d\'après tes séances. Un vrai test est plus sûr.' : m.far ? 'Séries de plus de 5 répétitions : fais un vrai test.' : 'Depuis ta série ' + esc(m.s) + '. Un vrai test est plus sûr.'}</p>`}` : `<b class="xbigv no">Pas encore de max</b><p>${mach ? 'Pas de donnée dans cette salle.' : 'Note ton premier résultat dessous.'}</p>`}
       ${D.length > 1 ? xCurve(D, v => xKg(v) + ' kg') + `<p class="xleg"><i class="ok"></i>vrai test <i class="no"></i>calculé sur une série${up ? ` · ${up > 0 ? '+' : '−'}${xKg(Math.abs(up))} kg depuis ${esc(fmtShort(D[0].d))}` : ''}</p>` : '<p class="xleg">La courbe apparaît à partir de 2 résultats.</p>'}</div>
     ${mach && gyms.length > 1 ? `<div class="chipsx xrg">${gyms.map(([x]) => `<button type="button" class="chip" data-xrg="${x}" aria-pressed="${XR.g === x}">${esc(xrGymS(x))}</button>`).join('')}</div>` : ''}
     <div class="sec-label">Noter un résultat</div>

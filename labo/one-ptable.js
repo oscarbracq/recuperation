@@ -43,7 +43,7 @@ function planTable(p, day = TODAY) {
     // Le bloc conseillé pour la vidéo : où poser le téléphone se regarde avant d'y aller.
     const cam = FO?.i !== i ? '' : FO.cel ? `<button type="button" class="flb on" data-xo="cel">${xIc('cell')}<b>Cellule photo</b></button>` : `<button type="button" class="flb on" data-flblk="${esc('|' + day + '|' + (flmSpec(it)?.lb || ''))}">${FLM_CAM}<b>À filmer</b></button>`;
     return `<div class="ptab${it.link ? ' plink' : ''}"><button type="button" class="ptab-h" data-tex="${it.ex}">${lab}<b>${esc(e.n)}</b><span class="ptab-go" aria-hidden="true">›</span></button>
-      ${SH[i] || cam ? `<div class="ptab-x">${shoeBlkP(p, i, SH[i], day)}${cam}</div>` : ''}${trk ? motHtml(MW[i], p, i) + (it.note ? `<p class="cn">${esc(it.note)}</p>` : '') : cnHtml(it, p, day)}${sub ? `<p class="ptab-s">${esc(sub)}</p>` : ''}${no ? `<p class="ptab-s no">à la place de : ${esc(exLow(it.from))}</p>` : gy && gymNo(it, gy) ? '<p class="ptab-s no">pas de matériel ici</p>' : ''}
+      ${SH[i] || cam ? `<div class="ptab-x">${shoeBlkP(p, i, SH[i], day)}${cam}</div>` : ''}${trk ? motHtml(MW[i], p, i) + (it.note ? `<p class="cn">${esc(it.note)}</p>` : '') : cnHtml(it, p, day)}${sub ? `<p class="ptab-s">${esc(sub)}${trk && /Temps visé/.test(sub) ? iB('vise') : ''}</p>` : ''}${no ? `<p class="ptab-s no">à la place de : ${esc(exLow(it.from))}</p>` : gy && gymNo(it, gy) ? '<p class="ptab-s no">pas de matériel ici</p>' : ''}
       <div class="ptbr hd${head.split('<span').length - 1 === 2 ? ' p2' : ''}">${head}</div>${rows}
       ${own ? GRIP_BTN : ''}</div>`;
   };

@@ -141,7 +141,7 @@ fBody = function () {
     // Une pesée sans segments (la Body Scan ne les donne pas à chaque fois) : les totaux restent visibles, les mêmes que dans Tendances.
     const pu = U === 'pct', tm = bodyPer(pu ? VAL.musPct : VAL.muscle, P), tf = bodyPer(pu ? VAL.fat : VAL.fatKgV, P), uu = pu ? ' %' : ' kg';
     const sg1 = d => d == null ? '' : ` <small class="${d >= 0 ? 'up' : 'down'}">${d >= 0 ? '+' : '−'}${fx(Math.abs(d), 1)}</small>`;
-    if (tm.v != null || tf.v != null) return head + `<div class="card" style="margin-top:12px"><span class="eyebrow">${day ? 'Pesée du jour' : 'Composition · ' + esc(P.title.toLowerCase())}</span>
+    if (tm.v != null || tf.v != null) return head + `<div class="card" style="margin-top:12px"><span class="eyebrow">${day ? 'Pesée du jour' : 'Composition · ' + esc(P.title.toLowerCase())}${iB(day ? 'pesee' : 'muscle28')}</span>
       <div class="stats" style="margin-top:10px"><div><b>${tm.v == null ? '–' : fx(tm.v, 1) + uu}${sg1(tm.d)}</b><span>masse musculaire</span></div><div><b>${tf.v == null ? '–' : fx(tf.v, 1) + uu}${sg1(tf.d)}</b><span>masse grasse</span></div></div>
       <p class="small muted" style="margin:8px 2px 0">Pas de segments sur cette pesée, seulement les totaux.</p><p class="small muted" style="margin:2px 2px 0">${bodyRule()}</p></div>`;
     return head + `<div class="card empty" style="margin-top:12px"><b>${any ? 'Pas de pesée sur cette période' : 'Tes segments arrivent avec la prochaine pesée'}</b>${any ? 'Change de période, ou monte sur ta balance demain matin.' : 'Ta Body Scan mesure la masse grasse et la masse musculaire de chaque bras, de chaque jambe et du tronc.'}</div>`; }
@@ -176,7 +176,7 @@ fBody = function () {
   const sym = (a, b) => a && b ? Math.abs(a - b) / ((a + b) / 2) * 100 : null;
   const sA = A && sym(A.V.ra, A.V.la), sL = A && sym(A.V.rl, A.V.ll);
   return head + `<div class="stack" style="margin-top:12px">
-    <div class="card pc6"><span class="eyebrow">Composition · ${day ? esc(cap(fmtShort((A || B).last.k))) : esc(P.title.toLowerCase())}</span>
+    <div class="card pc6"><span class="eyebrow">Composition · ${day ? esc(cap(fmtShort((A || B).last.k))) : esc(P.title.toLowerCase())}${iB('seg')}</span>
       <div class="one-2body b3n">${A ? A.fig : '<div></div>'}${B ? B.fig : '<div></div>'}</div>
       <div class="segleg2">${leg(A)}${leg(B)}</div>
       <p class="small muted" style="margin:8px 0 0">Couleur : la part de chaque segment dans ton total, comparée à la part habituelle de ce segment. Écart gauche / droite (muscle) : bras ${sA != null ? fx(sA, 1) + ' %' : '–'}, jambes ${sL != null ? fx(sL, 1) + ' %' : '–'}.</p></div>

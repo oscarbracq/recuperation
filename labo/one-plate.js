@@ -340,7 +340,7 @@ function rpMenu(k, m) { const g = L => L.map(x => x.n + '|' + Math.round(x.g)).s
 const rpSwap = (k, m) => RPS.mode === 'swap' && rpMenu(k, m);
 function platePane(m) {
   RPS.m = m; RPS.mode = null; RPS.L = asiBasket(S.fday, m); asiLoad();
-  openPane({title: 'Ajouter une assiette', rep: m, plate: true, render: () => {
+  openPane({title: 'Ajouter une assiette', inf: 'photo', rep: m, plate: true, render: () => {
     const k = S.fday, menu = rpMenu(k, m), A = RPS.L.filter(p => p.items.length), n = A.length, sw = n > 0 && rpSwap(k, m), L = sw ? [] : repItems(k, m), t = repSum(L), add = repSum(A.flatMap(asiVals)), G = repGoal(k, m), D = ASI_D.filter(x => ASI.dim[x[0]]);
     return `<div class="card rpcard"><div class="rph"><b>${fx(t.kcal + add.kcal)}<small> / ${fx(fuelGoal(k).kcal)} kcal</small></b><span>${esc(mealLab(m, k))}${n ? `<br>dont ${fx(add.kcal)} en photo` : ''}</span></div>${repBars(t, G, n ? add : null, false, true)}</div>
       ${n && menu ? `<div class="seg asisw" role="group" aria-label="Avec le repas du menu">${[['plus', 'En plus du menu'], ['swap', 'À la place du menu']].map(([v, l]) => `<button type="button" data-asimode="${v}" aria-pressed="${sw === (v === 'swap')}">${l}</button>`).join('')}</div>` : ''}

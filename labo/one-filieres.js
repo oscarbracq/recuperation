@@ -16,6 +16,8 @@ function en3Cho(x) { return x <= .44 ? .42 : x <= .57 ? .42 + (x - .44) * .7 : x
 // Le sucre (g par kilo de corps) : gq = la dose brûlée sans oxygène ; lp = le lactate produit, brûlé avant le glycogène (Nordheim et Vøllestad 1990) ;
 // go, gf = le sucre brûlé avec l'oxygène et pris dans les réserves, fibres lentes et foie d'un côté, fibres rapides de l'autre : elles s'y mettent
 // au-dessus de 45 % de VO2max (Vøllestad et Blom 1985). Un quart vient du foie (Gonzalez 2016).
+// B.c : la part de l'alactique qui se refait vite. Elle règle le partage entre les filières (35 mesures sur 41 retrouvées), pas la vraie recharge, plus lente :
+// après 6 s à fond, 69 % en 30 s et 90 % en 3 min (Dawson 1997). C'est elle qui est écrite sur la page Alactique.
 // EN3TR : la séance relancée minute par minute, pour la montrer au fil du temps.
 var EN3TR = null;
 function en3Step(B, P, dt, w) {
@@ -172,7 +174,7 @@ function nrvOf(ex) {
   return NRVC[ex] = r;
 }
 var EN3M0 = null;
-function M0Of() { const s = S.profile?.sprinter, q = (s?.pb60 || '') + '|' + (s?.pb100 || ''); if (!EN3M0 || EN3M0.q !== q) EN3M0 = Object.assign(sprModel(), {q}); return EN3M0; }
+function M0Of() { const s = S.profile?.sprinter, q = (s?.pb60 || '') + '|' + (s?.pb100 || '') + '|' + (typeof sprTau === 'function' ? sprTau() : ''); if (!EN3M0 || EN3M0.q !== q) EN3M0 = Object.assign(sprModel(), {q}); return EN3M0; }
 // Ce que le corps a donné → les charges, les carburants (cl = les glucides passés par la lactique, qa = la part de l'oxygène qui a rechargé l'alactique). Le sucre brûlé sans oxygène : 0,74 g par kJ (3 ATP par unité de glycogène),
 // dont 22 % est refait ; le reste finit brûlé avec l'oxygène. S'y ajoute le sucre brûlé avec l'oxygène (l'échauffement, les repos) : v244. Après la séance, le corps dépense encore 8 % de plus.
 function en3Out(B, R, w, kind) {

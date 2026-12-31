@@ -31,7 +31,7 @@ function acList() {
         (dH != null ? `Ta VFC est à ${acSay(dH)} pour cent de ta base${dR != null ? `, ta fréquence cardiaque au repos à ${acSay(dR)} battements` : ''}. ` : '') + (tg ? tg.text : '')});
   }
   if (sl != null) {
-    const n7 = acT(() => series('sleepH', 7, kG).map(p => p.v).filter(v => v != null), []), avg = n7.length ? mean(n7) : null, debt = n7.reduce((s, v) => s + Math.max(0, need - v), 0), gap = sl - need;
+    const {avg, debt} = acT(() => sleepDebt(kG), {avg: null, debt: 0}), gap = sl - need;
     const verdict = gap >= -.3 ? 'Nuit complète' : gap >= -1 ? 'Un peu courte' : 'Nuit trop courte';
     L.push({c: AC.R[1], c2: AC.R[2], w: 'NUIT', k: 'SOMMEIL · ' + acT(() => fmtShort(kG).toUpperCase(), ''), big: hmH(sl), t: verdict,
       g: [[hmH(need), 'ton besoin'], [(gap >= 0 ? '+' : '−') + hmH(Math.abs(gap)), 'écart'], [avg != null ? hmH(avg) : '–', 'moy. 7 nuits'], [debt > .1 ? hmH(debt) : '0 h', 'dette 7 nuits']],

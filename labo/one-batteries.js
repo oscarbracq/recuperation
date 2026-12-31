@@ -1,7 +1,7 @@
-/* ================= v244 · Les 4 batteries : influx nerveux, alactique, lactique, aérobie (demande d'Oscar, 28 décembre 2026) =================
+/* ================= v244 · Les 4 batteries : fraîcheur, alactique, lactique, aérobie (demande d'Oscar, 28 décembre 2026) =================
    « La batterie de chaque filière, à quel point elle est rechargée […]. Le besoin et la réalité, qu'on comprenne que c'est la même chose. »
    UNE échelle, de 0 à 100 : ce qu'une séance demande à une filière = ce qu'elle enlève à sa batterie. Le moteur est dans one-filieres.js.
-   · Influx nerveux : 100 = deux séances maximales de sprint, de squats lourds ou de sauts (Thomas 2018). Se recharge avec le temps, deux fois plus
+   · Fraîcheur (« influx nerveux » avant la v259 : après un sprint, la fatigue mesurée est surtout dans le muscle) : 100 = deux séances maximales de sprint, de squats lourds ou de sauts (Thomas 2018). Se recharge avec le temps, deux fois plus
      vite en dormant ; moins bien après une nuit courte (Craven 2022, 69 études) ou sans protéines (Davies 2018) ; un peu plus vite avec une sieste
      (Mesas 2023), un bain froid (Moore 2023)… Il en reste un cinquième à 48 h, un dixième à 72 h, comme dans les mesures.
      Une petite séance, elle, s'efface en quelques heures : le soir, on est aussi rapide, souvent plus (v246 ; Cook 2014, Russell 2016, Nutt 2022,
@@ -11,8 +11,9 @@
    · Lactique : le sucre des fibres rapides (Greenhaff 1994, Koopman 2006), et l'acidité, partie en une heure. Se recharge avec les glucides.
    · Aérobie : le sucre des fibres lentes et du foie (Vøllestad 1985, Gonzalez 2016). Le foie se vide la nuit et se remplit à chaque repas
      (Taylor 1996, Rothman 1991). Le gras, lui, est presque sans limite.
+   v259 : ses 3 sauts du matin recalent la fraîcheur ; lactique et aérobie se lisent en 3 niveaux, seule une prise de sang ou de muscle les mesure.
    Passer d'une étude à des points est un choix de notre part : c'est écrit sur la page de chaque batterie. */
-var BTN = [['n', 'Influx nerveux', 'var(--fg)'], ['a', 'Alactique', 'var(--f1)'], ['l', 'Lactique', 'var(--f2)'], ['o', 'Aérobie', 'var(--f3)']];
+var BTN = [['n', 'Fraîcheur', 'var(--fg)'], ['a', 'Alactique', 'var(--f1)'], ['l', 'Lactique', 'var(--f2)'], ['o', 'Aérobie', 'var(--f3)']];
 var BTI = {n: 0, a: 1, l: 2, o: 3};
 // Le sucre d'une batterie pleine, en g par kilo de corps : fibres rapides, fibres lentes, foie.
 var BTG = {r: 1.9, s: 1.2, f: 1.3};
@@ -93,6 +94,9 @@ function btRun(tn, back, more) {
     const T = k <= TODAY ? dayTotals(k) : null; pf[k] = T && T.kcal >= 1200 ? clamp(.85 + .15 * (T.p / (bodyWk(k).w || 75) - .8) / .8, .85, 1) : 1;
   }
   ses.sort((x, y) => x.t - y.t);
+  // Ses 3 sauts du matin (ou un CMJ filmé ce jour-là) : la hauteur suit la fatigue des jambes (Claudino 2017, 151 études). À sa normale, 85 ; 5 % plus bas, 60.
+  // Le test se trompe de 2 à 3 %, le calcul d'une quinzaine de points : on garde le milieu des deux, et la fatigue repart de là.
+  const jf = [], kn = key(new Date(tn)); if (typeof jumpForm === 'function') for (let k = key(new Date(t0)); k <= kn; k = addDays(k, 1)) { const j = jumpForm(k), t = j ? btNight(k).b + H : 0; if (j && (t <= tn || k === TODAY)) jf.push({t: Math.min(t, tn), f: clamp(15 - 5 * j.d, 0, 100)}); }
   // a, b : fatigue nerveuse longue (sprint et force, sauts) ; c : celle qui part en quelques heures ; d : manque de sommeil ; e : part lente de l'alactique ;
   // u, v : fibres rapides et lentes vidées ; f : foie ; ac : acidité.
   const s = {a: 0, b: 0, c: 0, d: 0, e: 0, u: .05, v: .05, f: 1.1, ac: 0}, J = [], V = [];
@@ -107,7 +111,7 @@ function btRun(tn, back, more) {
       const lk = last?.ok ? clamp((ref - last.h - nap.reduce((q, x) => q + (x.b <= t && x.a > last.b ? x.m / 60 : 0), 0) - .5) / 3.5, 0, 1) : 0;
       const de = nt ? Math.min(1, nt.h * H / (nt.b - nt.a)) : 0, rn = on * (de / 20 + (1 - de) / 40), rs = os / 20, rt = aw / 40, tq = rec.reduce((m, x) => t > x.a && t <= x.b && x.f > (m?.f || 1) ? x : m, null), cz = tq?.f || 1, R = (rn + rs + rt) * (pf[k] ?? 1);
       op(t, [['nuit', rn], ['sieste', rs], ['temps', rt], ['r|' + tq?.i, (rn + rs + rt) * (cz - 1)]], () => { s.a *= Math.exp(-R * cz); s.b *= Math.exp(-1.5 * R * cz); });
-      // Tout ce que l'influx nerveux regagne pendant qu'il dort s'affiche avec sa nuit ou sa sieste.
+      // Tout ce que la fraîcheur regagne pendant qu'il dort s'affiche avec sa nuit ou sa sieste.
       op(t, [['nuit', on], ['sieste', os], ['temps', aw]], () => { s.c *= Math.exp(-1 / 6); });
       op(t, [['temps', 1]], () => { s.e *= Math.exp(-1 / 72); }); if (s.ac > 0) op(t, [['acide', 1]], () => { s.ac = s.ac < .002 ? 0 : s.ac * .17; });
       if (on > 0 && s.d > 0) op(t, [['nuit', 1]], () => { s.d *= Math.max(0, 1 - on / Math.max(on, (nt.b - Math.max(p, nt.a)) / H)); });
@@ -120,6 +124,7 @@ function btRun(tn, back, more) {
       // Le foie : 19 % des glucides d'un repas y vont (Taylor 1996) ; à jeun, il donne environ 4 g de sucre par heure.
       if (r >= .05) op(t, E.map(x => [x.id, x.g]), () => { s.f = Math.min(BTG.f, s.f + .19 * r * .5); }); else op(t, [['jeun', 1]], () => { s.f = Math.max(0, s.f - .053 * .5); });
     }
+    for (const x of jf) if (!x.ok && x.t <= t) { x.ok = true; const F = s.a + s.b + s.c + s.d, G = (F + x.f) / 2; op(t, [['saut', 1]], () => { if (F > 3) for (const q of 'abcd') s[q] *= G / F; else s.b += G - F; }); }
     // La fatigue d'une petite séance part presque toute en quelques heures. Plus les séances des 24 dernières heures s'ajoutent, moins c'est vrai : à 50, plus rien.
     for (; i < ses.length && ses[i].t <= t; i++) { const x = ses[i], r = x.r, sum = ses.reduce((q, y, j) => q + (j <= i && y.t > x.t - 24 * H ? y.c.n : 0), 0), ph = clamp((50 - sum) / 25, 0, .85); op(t, [[x.trip ? 'velo' : 's|' + i, 1]], () => {
       s.a += 50 * (r.nl || 0) * (1 - ph); s.b += 50 * (r.ns || 0) * (1 - ph); s.c += x.c.n * ph; const f = s.a + s.b + s.c; if (f > 130) for (const q of 'abc') s[q] *= 130 / f;   // plus vide que vide : jusqu'à un tiers de batterie
@@ -149,10 +154,14 @@ function en3When(d) {
   return h < 7 ? j + ' au réveil' : h >= 23 ? j + ' soir' : `${j} vers ${h} h`;
 }
 /* ================= Ce qu'il voit =================
-   Dans Training, sous l'effort sur 21 : une ligne fine pour l'influx nerveux et chaque filière (30 décembre : « des grosses batteries, ça prend
+   Dans Training, sous l'effort sur 21 : une ligne fine pour la fraîcheur et chaque filière (30 décembre : « des grosses batteries, ça prend
    la place, c'est pas beau »). La même jauge que dans Nutrition : la barre = ce qu'il a, le trait blanc = ce que la journée demande encore,
    en rouge ce qui manque. Les deux chiffres sont sur la page qui s'ouvre. */
 function btCol(q, v) { const [a, b] = q === 'n' ? [85, 60] : q === 'l' ? [70, 45] : [65, 35]; return v >= a ? 'var(--good)' : v >= b ? 'var(--warn)' : 'var(--bad)'; }
+// v259 : la fraîcheur se lit en %, ses sauts la vérifient. L'alactique, la lactique et l'aérobie, en 3 niveaux : personne ne les mesure sans une goutte
+// de sang ou un bout de muscle, un chiffre au point près serait faux. Le besoin, lui, est arrondi à 5.
+function btLv(q, v) { if (q === 'a' && v >= 90) return 'Pleine'; const c = btCol(q, v); return /good/.test(c) ? 'Haute' : /warn/.test(c) ? 'Moyenne' : 'Basse'; }
+function btAbout(q, v) { return (q === 'l' || q === 'o') && v >= 7.5 && v <= 100 ? '≈ ' + fx(Math.round(v / 5) * 5) : btN(v); }
 function btN(v) { return v > 100.5 ? '100+' : fx(Math.round(v)); }
 function btNeed(x, col) { const t = Math.min(100, x.d + x.p); return `<i class="bqn" style="--mc:${col}" aria-hidden="true">${x.p > .5 ? `<u class="p" style="width:${t.toFixed(1)}%"></u>` : ''}<u style="width:${Math.min(100, x.d).toFixed(1)}%"></u></i>`; }
 // L'alactique se remplit en 3 à 6 minutes entre deux sprints : elle ne manque jamais, donc pas de rouge.
@@ -168,11 +177,11 @@ function btWord(k, x) {
 // Les deux chiffres, en grand : sur la page.
 function btTwo(q, k, x, v) {
   const [a, , c, n, t] = btWord(k, x), low = q !== 'a' && v != null && t > v + 2;
-  return `${v == null ? '' : `<span class="r"><small>${a}</small><b class="num">${Math.round(v)}<small>%</small></b></span>`}<span class="r${low ? ' low' : ''}"><small>${t >= .5 ? '<em></em>' : ''}${c}</small><b class="num">${btN(n)}<small>%</small></b></span>`;
+  return `${v == null ? '' : `<span class="r"><small>${a}</small>${q === 'n' ? `<b class="num">${Math.round(v)}<small>%</small></b>` : `<b>${btLv(q, v)}</b>`}</span>`}<span class="r${low ? ' low' : ''}"><small>${t >= .5 ? '<em></em>' : ''}${c}</small><b class="num">${btAbout(q, n)}<small>%</small></b></span>`;
 }
 function btFour(k) {
   const D = btDay(k); if (!D.seen) return ''; const W = BTN.map(([q]) => btWord(k, D.need[q])), m = W.find(w => w[4] >= .5), h = D.have;
-  const one = ([q, n], i) => { const v = h?.[i], w = W[i]; return `<button type="button" class="bq1" data-bq="${q}|${k}" aria-label="${n}.${v == null ? '' : ` ${w[0]} : ${Math.round(v)} %.`} ${w[2]} : ${btN(w[3])} %."><span>${n}</span>${btBat(q, v, w[4])}<b class="num">${v == null ? btN(w[3]) : Math.round(v)}<small>%</small></b></button>`; };
+  const one = ([q, n], i) => { const v = h?.[i], w = W[i]; return `<button type="button" class="bq1" data-bq="${q}|${k}" aria-label="${n}.${v == null ? '' : ` ${w[0]} : ${q === 'n' ? Math.round(v) + ' %' : btLv(q, v).toLowerCase()}.`} ${w[2]} : ${btAbout(q, w[3])} %."><span>${n}</span>${btBat(q, v, w[4])}${v == null || q === 'n' ? `<b class="num">${v == null ? btN(w[3]) : Math.round(v)}<small>%</small></b>` : `<b class="lv">${btLv(q, v)}</b>`}</button>`; };
   return `<div class="bq4"><div class="bqhd"><span>${h ? W[0][0] : W[0][2]}</span>${m ? `<span><em></em>${m[2]}</span>` : ''}</div>${BTN.map(one).join('')}</div>`;
 }
 function en3Strip(k) { try { return btFour(k); } catch (e) { console.error(e); return ''; } }
@@ -184,15 +193,15 @@ function btRef() {
     Y('10 × 5 squats à 80 %', 60, 'squat', 10, 5, 80, 180), Y('10 × 5 squats sautés', 45, 'jsquat', 10, 5, 0, 180), Y('5 × 3 épaulés à 80 %', 35, 'pclean', 5, 3, 80, 180), ['Vélo tranquille, 1 h', btCost(en3Act(6 * w, 60, .68, TODAY))], ['Footing, 30 min', btCost(en3Act(4.8 * w, 30, .76, TODAY))]];
 }
 var BTX = {
-  n: {d: 'Ton cerveau, tes nerfs et tes fibres rapides, prêts à tout donner d\'un coup. Basse, tu es moins rapide et moins explosif.',
+  n: {d: 'Tes muscles et tes nerfs, prêts à tout donner d\'un coup. Basse, tu es moins rapide et moins explosif.',
     z: [['85 % et plus', 'sprint à fond, records'], ['60 à 85 %', 'force, technique, sprint court'], ['Sous 60 %', 'rien à fond']],
     r: [['Une nuit de 8 h', 'un tiers de la fatigue part'], ['16 h éveillé', 'un tiers aussi'], ['Sieste de 45 min', '+ 5 points'], ['1,6 g de protéines par kilo', '15 % plus vite qu\'à 0,8 g'], ['Bain froid, ou chaud et froid', '15 % plus vite pendant 24 h'], ['Compression, rouleau, sauna', '10 % plus vite pendant 24 h'], ['Massage, étirements', 'rien sur la vitesse'], ['Café', 'il réveille, il ne recharge pas']],
     v: [['Une nuit de 4 h', '− 25 à 30'], ['Petite séance le matin', 'presque effacée le soir']],
-    s: [['Ce qui la vide', '15 × 30 m, 10 × 5 squats ou 10 × 5 sauts : 48 à 72 h pour revenir (Thomas 2018)'], ['Lourd ou léger', 'le lourd fatigue plus (Brandon 2015, Raastad 2000) ; l\'échec ajoute 24 à 48 h (Morán-Navarro 2017)'], ['Volumes de sprint', 'les repères des meilleurs entraîneurs (Haugen 2019)'], ['Muscu le matin, sprint le soir', '4 études, 74 joueurs : aussi rapides ou plus rapides 5 à 6 h après (Cook 2014, Russell 2016, Nutt 2022, Knight 2026)'], ['Sommeil', '69 études : force, vitesse et explosivité baissent après 6 h ou moins (Craven 2022)'], ['Sieste', 'méta-analyse de 2023 (Mesas)'], ['Protéines', 'méta-analyse (Davies 2018)'], ['Froid, chaud et froid', 'méta-analyses (Moore 2023, Bieuzen 2013)'], ['Compression, rouleau, sauna', '27 études (Li 2025), 21 études (Wiewelhove 2019), 2 petites études (Ahokas 2023, Bandiera 2026)'], ['Massage, étirements', '29 et 15 études : aucun effet sur la vitesse (Davis 2020, Zhang 2025)'], ['Café', '45 études : il cache la fatigue d\'une nuit courte (Irwin 2020)'], ['Cerveau ou muscle ?', 'le cerveau revient en 24 à 48 h, le muscle en 48 à 72 h : cette batterie compte les deux'], ['Notre choix', 'une séance maximale = 50 points']]},
+    s: [['Tes 3 sauts du matin', 'ils la recalent : la hauteur suit la fatigue des jambes (Claudino 2017, 151 études)'], ['Ce qui la vide', '15 × 30 m, 10 × 5 squats ou 10 × 5 sauts : 48 à 72 h pour revenir (Thomas 2018)'], ['Lourd ou léger', 'le lourd fatigue plus (Brandon 2015, Raastad 2000) ; l\'échec ajoute 24 à 48 h (Morán-Navarro 2017)'], ['Volumes de sprint', 'les repères des meilleurs entraîneurs (Haugen 2019)'], ['Muscu le matin, sprint le soir', '4 études, 74 joueurs : aussi rapides ou plus rapides 5 à 6 h après (Cook 2014, Russell 2016, Nutt 2022, Knight 2026)'], ['Sommeil', '69 études : force, vitesse et explosivité baissent après 6 h ou moins (Craven 2022)'], ['Sieste', 'méta-analyse de 2023 (Mesas)'], ['Protéines', 'méta-analyse (Davies 2018)'], ['Froid, chaud et froid', 'méta-analyses (Moore 2023, Bieuzen 2013)'], ['Compression, rouleau, sauna', '27 études (Li 2025), 21 études (Wiewelhove 2019), 2 petites études (Ahokas 2023, Bandiera 2026)'], ['Massage, étirements', '29 et 15 études : aucun effet sur la vitesse (Davis 2020, Zhang 2025)'], ['Café', '45 études : il cache la fatigue d\'une nuit courte (Irwin 2020)'], ['Cerveau ou muscle ?', 'le cerveau revient en 24 à 48 h, le muscle en 48 à 72 h : cette batterie compte les deux'], ['Notre choix', 'une séance maximale = 50 points']]},
   a: {d: 'La phosphocréatine : l\'énergie des premières secondes à fond. Ta séance la vide plusieurs fois, tes repos la remplissent.',
     z: [['50 sur 100', 'la réserve vidée 5 fois dans la journée']],
-    r: [['1 min de repos', 'la moitié'], ['3 min', 'presque tout, après 30 m'], ['6 min', '85 %, après 30 s à fond'], ['Le lendemain', 'il manque 5 % au plus'], ['Créatine, 3 à 5 g par jour', 'la réserve est plus grande']],
-    s: [['Recharge', 'la moitié en 57 secondes, 85 % en 6 min (Bogdanis 1995)'], ['10 sprints de 6 s', 'le premier en prend plus de la moitié (Gaitanos 1993)'], ['Ce qui traîne', 'un peu d\'énergie perdue un à trois jours après des sprints répétés (Stathis 1999, Zhao 2000)'], ['Créatine', 'plus de réserve et plus de puissance (Kreider 2017 ; Gu 2026, 39 essais)'], ['Notre choix', '1 point = un dixième de la réserve']]},
+    r: [['30 s de repos', '69 %, après 6 s à fond'], ['3 min', '90 %'], ['1 min 30', '65 %, après 30 s à fond'], ['6 min', '85 %'], ['Le lendemain', 'il manque 5 % au plus'], ['Créatine, 3 à 5 g par jour', 'la réserve est plus grande']],
+    s: [['Recharge', 'après 6 s à fond : 69 % en 30 s, 90 % en 3 min (Dawson 1997). Après 30 s à fond : 65 % en 1 min 30, 85 % en 6 min (Bogdanis 1995)'], ['10 sprints de 6 s', 'le premier en prend plus de la moitié (Gaitanos 1993)'], ['Ce qui traîne', 'un peu d\'énergie perdue un à trois jours après des sprints répétés (Stathis 1999, Zhao 2000)'], ['Créatine', 'plus de réserve et plus de puissance (Kreider 2017 ; Gu 2026, 39 essais)'], ['Notre choix', '1 point = un dixième de la réserve']]},
   l: {d: 'Le sucre de tes fibres rapides, brûlé sans oxygène. C\'est lui qui porte tes 100, 120 et 150 m.',
     z: [['70 % et plus', 'séance lactique'], ['45 à 70 %', 'séance courte'], ['Sous 45 %', 'les sprints répétés baissent']],
     r: [['100 g de glucides', '+ 10 à 20 points en 4 h'], ['Manger dans les 2 h après la séance', 'le sucre rentre plus vite'], ['Tes repas habituels', 'pleine en 24 h'], ['Sans manger', '3 à 4 jours'], ['Nuit trop courte', 'jusqu\'à un tiers plus lent'], ['L\'acidité', 'partie en 1 h']],
@@ -226,7 +235,7 @@ document.addEventListener('pointerdown', e => {
 });
 function btWhy(c, X) {
   if (c === 'nuit') { const n = X.ngt.filter(x => x.b <= X.tn + 1 && x.b > X.tn - 864e5).at(-1); return 'Ta nuit' + (n?.ok ? ', ' + hmH(n.h) : ''); }
-  if (c === 'temps') return 'Le temps'; if (c === 'sieste') return 'Ta sieste'; if (c === 'velo') return 'Trajets à vélo'; if (c.startsWith('r|')) return BTREC[+c.slice(2)]?.[0] || 'Récup'; if (c === 'court') return 'Nuit trop courte'; if (c === 'jeun') return 'À jeun'; if (c === 'acide') return 'L\'acidité';
+  if (c === 'saut') return 'Tes sauts du matin'; if (c === 'temps') return 'Le temps'; if (c === 'sieste') return 'Ta sieste'; if (c === 'velo') return 'Trajets à vélo'; if (c.startsWith('r|')) return BTREC[+c.slice(2)]?.[0] || 'Récup'; if (c === 'court') return 'Nuit trop courte'; if (c === 'jeun') return 'À jeun'; if (c === 'acide') return 'L\'acidité';
   const [t, m, k] = c.split('|'); return t === 'm' ? mealLab(m, k) + (k === key(new Date(X.tn)) ? '' : ' de la veille') : X.ses[+m]?.n || 'Séance';
 }
 // Le relevé des dernières 24 h : ce qui a rempli, ce qui a vidé. Les arrondis tombent juste : la somme fait la différence affichée.
@@ -247,12 +256,12 @@ function btRaw(q, L) {   // les chiffres bruts derrière le besoin du jour
 function btBody(q, k) {
   const [, n, col] = BTN[BTI[q]], i = BTI[q], D = btDay(k), now = Date.now(), past = k < TODAY, x = D.need[q], t = x.d + x.p, I = BTX[q], v = D.have?.[i], row = (a, b, c) => `<div class="row${c ? ' ' + c : ''}"><span class="l">${a}</span><b class="num">${b}</b></div>`;
   const e0 = Math.min(now, +new Date(k + 'T23:59:00')), Y = past ? btSim(e0, 8, Math.min(24, (now - e0) / 36e5)) : btSim(now, 8, Math.max(48, D.X ? Math.ceil((btNight(k).b - now) / 36e5) + 24 : 48)), tn = past ? e0 : now, G24 = k <= TODAY ? btLedger(q, Y) : null;
-  // Prêt : quand l'influx nerveux repasse au-dessus de 85 %, séances prévues comprises ; les autres, quand la batterie est pleine.
+  // Prêt : quand la fraîcheur repasse au-dessus de 85 %, séances prévues comprises ; les autres, quand la batterie est pleine.
   const goal = q === 'n' ? 85 : 95, F = k === TODAY && q !== 'a' && v < goal ? btSim(now, 8, 96).V.slice(8 * 48).find(z => z[i + 1] >= goal) : null, nx = k === TODAY && D.L.find(z => !z.did && z.kd !== 'act'), left = v != null && k === TODAY && x.p >= 1 ? Y.at(Math.max(...D.L.filter(z => !z.did).map(z => z.t)) + 18e5)[i] : null;   // comme sur la courbe : d'ici là, elle se recharge encore
   // Les trajets du jour : une seule ligne.
   const Z = []; for (const z of D.L) { const g = z.trip && Z.find(y => y.trip && y.did === z.did); if (g) g.v += z.c[q]; else Z.push({n: z.n, trip: z.trip, did: z.did, v: z.c[q]}); }
-  // Son test de 3 sauts : la hauteur moyenne dit le mieux si les jambes sont fatiguées (Claudino 2017, 151 articles). Il vérifie la batterie, il ne la change pas.
-  const fr = q === 'n' && k === TODAY && typeof fraWord === 'function' ? tests().find(t => t.type === 'frais' && t.date === TODAY) : null, chk = q !== 'n' || k !== TODAY || typeof fraWord !== 'function' ? '' : fr ? row('Tes 3 sauts du jour', esc(fraWord(fr))) : `<button type="button" class="row bqj" data-xo="frais"><span class="l">Vérifier avec 3 sauts</span>${jrChev(1)}</button>`;
+  // Son test de 3 sauts : la hauteur moyenne dit le mieux si les jambes sont fatiguées (Claudino 2017, 151 articles). Depuis la v259, il recale la batterie (btRun).
+  const fr = q === 'n' && k === TODAY && typeof fraWord === 'function' ? tests().find(t => t.type === 'frais' && t.date === TODAY) : null, chk = q !== 'n' || k !== TODAY || typeof fraWord !== 'function' ? '' : fr ? row('Tes 3 sauts du jour', esc(fraWord(fr))) : `<button type="button" class="row bqj" data-xo="frais"><span class="l">La recaler avec 3 sauts</span>${jrChev(1)}</button>`;
   return `<div class="card bqh"><div class="bqw"><div>${btTwo(q, k, x, v)}</div>${btBat(q, v, btWord(k, x)[4])}</div>${k === TODAY ? '' : `<small class="bqd">${esc(jrTitle(k))}</small>`}<p>${I.d}</p>
       ${k === TODAY && v != null ? row(q === 'n' ? 'Prêt pour un sprint à fond' : q === 'a' ? 'Entre deux sprints' : 'Pleine', q === 'a' ? '3 à 6 min' : v >= goal ? 'maintenant' : F ? esc(en3When(new Date(F[0]))) : 'dans plus de 4 jours') : ''}${chk}</div>
     ${t < .5 ? '' : `<div class="card"><div class="chead"><span class="eyebrow">${past ? 'Donné ce jour-là' : 'Besoin du jour'}</span><b class="num bqv">${btN(t)}<small> %</small></b></div>${btNeed(x, col)}
@@ -264,7 +273,7 @@ function btBody(q, k) {
     ${q === 'a' ? '' : `<div class="card"><span class="eyebrow">Comment la lire</span><div class="bqrows">${I.z.map(([a, b], j) => row(`<i class="dot" style="background:var(--${['good', 'warn', 'bad'][j]})"></i>${a}`, b)).join('')}</div></div>`}
     <details class="card xfilm"><summary>D'où viennent ces chiffres</summary><table>${I.s.map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join('')}</table></details>`;
 }
-function btPane(q, k) { openPane({title: BTN[BTI[q]][1], key: 'bt' + q + k, bty: true, render: () => `<div class="stack bqp">${btBody(q, k)}</div>`}); }
+function btPane(q, k) { openPane({title: BTN[BTI[q]][1], inf: {n: 'btn', a: 'bta', l: 'btl', o: 'bto'}[q], key: 'bt' + q + k, bty: true, render: () => `<div class="stack bqp">${btBody(q, k)}</div>`}); }
 document.addEventListener('click', e => { const b = e.target.closest?.('[data-bq]'); if (!b) return; const [q, k] = b.dataset.bq.split('|'); btPane(q, k === 'auj' ? TODAY : k); });
 /* ---------- Une séance : ce qu'elle a coûté, et ce qui a travaillé au fil des minutes ---------- */
 // La même séance, relancée minute par minute : [alactique, lactique, aérobie, g de glucides, g de lipides], par kilo.
@@ -298,7 +307,7 @@ function btFlow(x) {
 }
 // plan = pas encore faite (barre claire) ; fix = rien à toucher (page de fin de séance, où il est en train d'écrire).
 function btCostRows(r, k, t, plan, fix) {
-  const c = btCost(r); return `<div class="card bqs" style="margin-top:12px"><span class="eyebrow">${t} · sur 100</span>${BTN.map(([q, n, col]) => `<${fix ? 'div' : `button type="button" data-bq="${q}|${k}"`} class="bqr" aria-label="${n} : ${btN(c[q])} sur 100"><span>${n}</span>${btNeed(plan ? {d: 0, p: c[q]} : {d: c[q], p: 0}, col)}<b class="num">${btN(c[q])}</b></${fix ? 'div' : 'button'}>`).join('')}</div>`;
+  const c = btCost(r); return `<div class="card bqs" style="margin-top:12px"><span class="eyebrow">${t} · sur 100${iB('fil')}</span>${BTN.map(([q, n, col]) => `<${fix ? 'div' : `button type="button" data-bq="${q}|${k}"`} class="bqr" aria-label="${n} : ${btN(c[q])} sur 100"><span>${n}</span>${btNeed(plan ? {d: 0, p: c[q]} : {d: c[q], p: 0}, col)}<b class="num">${btN(c[q])}</b></${fix ? 'div' : 'button'}>`).join('')}</div>`;
 }
 // Une séance prévue : ce qu'elle va demander, dans la version choisie. Même échelle que ses batteries.
 function btPlanCard(p, k) { try { const kind = p.kind === 'track' ? 'track' : 'gym', r = en3Plan(p, kind, k); return r ? btCostRows(r, k, 'Ce qu\'elle va te coûter', true) : ''; } catch (e) { console.error(e); return ''; } }
@@ -338,7 +347,7 @@ function en3Fuel(o) {
 function en3FuelCard(P, gran) {
   if (!['day', 'week', 'month'].includes(gran)) return ''; const o = {kcal: 0, p: 0, c: 0, f: 0}; for (let k = P.from; k <= P.to && k <= TODAY; k = addDays(k, 1)) { const q = repDay(k).out; for (const x in o) o[x] += q[x]; }
   if (o.kcal < 20) return ''; const day = gran === 'day';
-  return `<${day ? `button type="button" data-rpout="${P.from}"` : 'div'} class="card f3c"><div class="chead"><span class="eyebrow">Carburant brûlé</span><b class="num">${fx(o.kcal)} kcal</b></div>${en3Fuel(o)}${day ? '<p class="f3t"><span>Ajouté à ton objectif de Nutrition</span></p>' : ''}</${day ? 'button' : 'div'}>`;
+  return `<${day ? `button type="button" data-rpout="${P.from}"` : 'div'} class="card f3c"><div class="chead"><span class="eyebrow">Carburant brûlé${day ? '' : iB('depense')}</span><b class="num">${fx(o.kcal)} kcal</b></div>${en3Fuel(o)}${day ? '<p class="f3t"><span>Ajouté à ton objectif de Nutrition</span></p>' : ''}</${day ? 'button' : 'div'}>`;
 }
 // Une période : pour chaque batterie, ce qu'il a donné par jour. En semaine, derrière : ce qu'il avait au réveil.
 function btCols(P, gran) {
@@ -347,7 +356,7 @@ function btCols(P, gran) {
   else if (gran === 'month') for (let i = 3; i >= 0; i--) { const e = addDays(P.to, -7 * i), L = [...Array(7)].map((_, j) => addDays(e, j - 6)).filter(k => k <= TODAY); C.push([short(addDays(e, -6)) + '<br>au ' + short(e), cost(L)]); }
   else { const M = new Map(); let on = false; for (let k = P.from; k <= P.to && k <= TODAY; k = addDays(k, 1)) { if (!on && !en3Day(k)) continue; on = true; const m = k.slice(0, 7); if (!M.has(m)) M.set(m, []); M.get(m).push(k); } for (const [m, L] of [...M].slice(-12)) C.push([cap(new Date(m + '-15T12:00').toLocaleDateString('fr-FR', {month: 'short'}).replace('.', '')), cost(L)]); }
   for (const c of C) if (c[1]?.some(v => v >= .5)) any = true; if (!any || !C.length) return '';
-  return `<div class="card"><span class="eyebrow">Ce que tu as donné, par jour · sur 100</span>${gran === 'week' ? '<p class="bqk"><i></i>ta batterie au réveil</p>' : ''}${BTN.map(([q, n, col], i) => { const mx = gran === 'week' ? 100 : Math.max(20, ...C.map(c => c[1][i])) * 1.1; return `<div class="bqg"><b>${n}</b><div>${C.map(([l, v, h, k]) => `<${k && v ? `button type="button" data-bq="${q}|${k}"` : 'span'} class="c"><em class="num">${v ? btN(v[i]) : ''}</em><span>${h ? `<u style="height:${h[i].toFixed(0)}%"></u>` : ''}<i style="height:${v ? Math.min(100, v[i] / mx * 100).toFixed(1) : 0}%;background:${col}"></i></span><small>${l}</small></${k && v ? 'button' : 'span'}>`).join('')}</div></div>`; }).join('')}</div>`;
+  return `<div class="card"><span class="eyebrow">Ce que tu as donné, par jour · sur 100${iB('fil')}</span>${gran === 'week' ? '<p class="bqk"><i></i>ta batterie au réveil</p>' : ''}${BTN.map(([q, n, col], i) => { const mx = gran === 'week' ? 100 : Math.max(20, ...C.map(c => c[1][i])) * 1.1; return `<div class="bqg"><b>${n}</b><div>${C.map(([l, v, h, k]) => `<${k && v ? `button type="button" data-bq="${q}|${k}"` : 'span'} class="c"><em class="num">${v ? btN(v[i]) : ''}</em><span>${h ? `<u style="height:${h[i].toFixed(0)}%"></u>` : ''}<i style="height:${v ? Math.min(100, v[i] / mx * 100).toFixed(1) : 0}%;background:${col}"></i></span><small>${l}</small></${k && v ? 'button' : 'span'}>`).join('')}</div></div>`; }).join('')}</div>`;
 }
 function en3Cards(P, gran) {
   try { if (gran === 'day') { const h = btFour(P.from); return (h ? `<div class="card">${h}</div>` : '') + en3FuelCard(P, gran); } return btCols(P, gran) + en3FuelCard(P, gran); } catch (e) { console.error(e); return ''; }

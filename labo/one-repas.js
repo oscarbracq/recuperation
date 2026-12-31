@@ -128,7 +128,7 @@ function repBar(k, v, G, mx, g0, add = 0, plan = false, one = false) {
 function repTop(k, t) {
   const D = repDay(k), e = D.extra, goal = D.kcal, left = goal - t.kcal, need = D.need + e, mx = Math.max(goal, t.kcal, D.adj ? need : 0) * 1.04, X = x => Math.max(0, Math.min(100, x / mx * 100)).toFixed(1), hw = Math.round(6 + `+ ${fx(e)}`.length * 4.5);
   const say = t.kcal >= goal * .95 && t.kcal <= goal * 1.05 ? 'Objectif atteint' : left > 0 ? `Il te ${k < TODAY ? 'manquait' : 'reste'} ${fx(left)} kcal` : `${fx(-left)} kcal au-dessus`;
-  return `<div class="rptop"><span>Objectif du jour</span><b>${fx(goal)}<small> kcal</small></b>${D.adj ? `<span class="nd">Besoin de ton corps ${fx(need)} · objectif ${goalTxt(D.adj)}</span>` : ''}<span class="rst">${say}</span></div>
+  return `<div class="rptop"><span>Objectif du jour${iB('besoin')}</span><b>${fx(goal)}<small> kcal</small></b>${D.adj ? `<span class="nd">Besoin de ton corps ${fx(need)} · objectif ${goalTxt(D.adj)}</span>` : ''}<span class="rst">${say}</span></div>
     <div class="rpb rpk${e ? ' br' : ''}" role="group" aria-label="${fx(t.kcal)} calories mangées, objectif ${fx(goal)}${e ? `, dont ${fx(e)} pour l'entraînement` : ''}"><div class="n"><i style="left:${X(t.kcal)}%"></i><span style="left:clamp(54px,${X(t.kcal)}%,calc(100% - 58px))">${fx(t.kcal)} <small>${t.kcal >= 2 ? 'mangées' : 'mangée'}</small></span></div><div class="tw"><div class="t">${e ? `<u class="z" style="left:${X(D.base)}%;width:${(X(goal) - X(D.base)).toFixed(1)}%"></u>` : ''}<u class="v" style="width:${X(t.kcal)}%"></u>${D.adj ? `<em style="left:${X(need)}%"></em>` : ''}<em class="g" style="left:${X(goal)}%"></em></div></div>
     ${e ? `<button type="button" class="rpout" data-rpout="${k}" aria-label="${fx(e)} calories en plus : le détail"><span style="left:clamp(${hw}px,${((+X(D.base) + +X(goal)) / 2).toFixed(1)}%,calc(100% - ${hw}px))"><b>+ ${fx(e)}</b></span></button>` : ''}</div>`;
 }
@@ -141,7 +141,7 @@ function repBy(T) {
 }
 // Le détail : ce que chaque séance a brûlé (ou brûlera), donc ce qu'elle ajoute à l'objectif.
 function repOutPane(k) {
-  openPane({title: 'Carburant de tes séances', render: () => {
+  openPane({title: 'Carburant de tes séances', inf: 'depense', render: () => {
     const T = repDay(k).T, own = actsOwn(k);
     // La montre affiche plus : elle ajoute la dépense au repos, et les Garmin récentes comptent 17 à 30 % de trop.
     const wt = L => { const x = L.length === 1 && L[0].did ? L[0] : null, v = !x ? 0 : x.n === 'activité' ? (G(k, 'acts') || []).reduce((s, a) => s + (own.includes(a) ? 0 : +a.kcal || 0), 0) : +{muscu: gymAct, piste: trackAct}[x.n]?.(k)?.kcal || 0; return x && v >= x.kcal + 60 ? `<p class="rpw">Ta montre dit ${fx(v)} kcal : repos compris, et souvent trop.</p>` : ''; };
@@ -167,7 +167,7 @@ function repRing(x, v, G, s, big, on) {
 function repDayBars(k, t) { try {
   const D = repDay(k), on = S.nring || '', x = on || S.nringL || 'c', mx = Math.max(D[x][2] * 1.05, t[x] * 1.06);
   return `<div class="nrings${on ? ' sel' : ''}"><div class="rings">${['p', 'c', 'f'].map(q => repRing(q, t[q], D[q], D.add[q], q === 'c', q === on)).join('')}</div>
-    <div class="nrd${on ? ' on' : ''}"${on ? '' : ' aria-hidden="true"'}><div>${repBar(x, t[x], D[x], mx, D.nrm[x][1])}</div></div></div>`;
+    <div class="nrd${on ? ' on' : ''}"${on ? '' : ' aria-hidden="true"'}><div>${repBar(x, t[x], D[x], mx, D.nrm[x][1])}${on ? iB(x) : ''}</div></div></div>`;
 } catch (e) { console.error(e); return ''; } }
 document.addEventListener('click', e => { const b = e.target.closest?.('[data-nring]'); if (!b) return; const x = b.dataset.nring; S.nringL = x; S.nring = S.nring === x ? null : x; renderMod(); });
 const repItems = (k, m) => (fday(k).items || []).map((it, i) => ({...it, i})).filter(it => it.meal === m);
@@ -177,7 +177,7 @@ const repList = L => `<div class="list rpl">${L.map(it => `<div class="rprow"><b
 const repOff = (L, m) => L.length > 1 ? `<button type="button" class="rpall" data-rpall="${m}">Tout retirer</button>` : '';
 
 function repPane(m) {
-  openPane({title: mealLab(m, S.fday), rep: m, render: () => {
+  openPane({title: mealLab(m, S.fday), inf: 'kcal', rep: m, render: () => {
     const k = S.fday, L = repItems(k, m), t = repSum(L), G = repGoal(k, m), D = repDay(k), a = mealBlk(m, k)?.a, later = repLater(k, m) && L.length > 0, lab = mealThe(mealLab(m, k)), y = (fday(addDays(k, -1)).items || []).some(it => it.meal === m), pl = k >= FUEL_PLAN_FROM && menuFor(k).some(it => it.meal === m);
     return `<div class="card rpcard"><div class="rph"><b>${fx(t.kcal)}<small> / ${fx(fuelGoal(k).kcal)} kcal</small></b><span>${a ? tfr(a) : ''}${later ? ' · prévu' : ''}${k === TODAY ? '' : ' · ' + esc(fmtShort(k))}</span></div>${repBars(t, G, null, later, true)}</div>
       <div class="rph2"><span class="sec-label">Dans ce repas</span>${repOff(L, m)}</div>

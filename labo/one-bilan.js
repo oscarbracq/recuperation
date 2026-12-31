@@ -52,12 +52,12 @@ const BPG = {
     return ['Ta charge, semaine par semaine', chart(L.map(x => ({k: x.k, v: Math.round(x.v), lab: bpWk(addDays(x.k, -6)), tip: `${bpWk(addDays(x.k, -6))} – ${bpWk(x.k)}`})), {bars: true, noTrend: true, unit: 'points', color: BP_RED, band: C.N.load ? [C.N.load * .85, C.N.load * 1.15] : null}), [['Cette semaine', fx(C.A.load)], ['Ta normale', bf(C.N.load)], ['Jours durs', `${C.A.hard}`]]]; },
   eff(C) { const D = bpDays(C.end, 14), E = D.map(k => Math.round((effortDay(k) || 0) * 10) / 10);
     return ['Ton effort, jour par jour', chart(D.map((k, i) => ({k, v: E[i], tip: `${fmtShort(k)}${E[i] >= 14 ? ' · jour dur' : ''}`})), {bars: true, noTrend: true, dec: 1, color: BP_BLU, colorFn: v => v >= 14 ? BP_RED : v >= 10 ? '#FF9F0A' : BP_BLU}), [['Jours durs', `${C.A.hard}`], ['D\'habitude', bf(C.N.hard, 1)], ['Collés', C.A.b2b ? `${C.A.b2b + 1} de suite` : 'aucun']]]; },
-  carb(C) { const cb = bsCarb(C.end), D = bpDays(C.end, 28).filter(k => k < TODAY && kindDone(k, 'gym') && kindDone(k, 'track')).map(k => ({k, t: dayTotals(k)})).filter(x => x.t.kcal > 1200).slice(-8); if (!cb || D.length < 2) return null;
+  carb(C) { const cb = bsCarb(C.end), D = bpDays(C.end, 28).filter(k => k < TODAY && kindDone(k, 'gym') && kindDone(k, 'track')).filter(k => fuelOk(k)).map(k => ({k, t: dayTotals(k)})).slice(-8); if (!cb || D.length < 2) return null;
     const g = Math.max(0, Math.round((4 * cb.kg - cb.c) / 10) * 10), al = g ? [['En riz cuit', `+ ${Math.round(g / .28 / 10) * 10} g`], ['Ou en pain', `+ ${Math.round(g / .55 / 10) * 10} g`]] : [];
     return ['Tes glucides, les jours à deux séances', chart(D.map(x => ({k: x.k, v: Math.round(x.t.c / cb.kg * 10) / 10, lab: bpWk(x.k), tip: `${fmtShort(x.k)} · ${Math.round(x.t.c)} g`})), {bars: true, noTrend: true, dec: 1, unit: 'g par kilo', color: BP_GRN, band: [4, 6]}), [['Ton menu', `${Math.round(cb.c)} g`], ...(al.length ? al : [['Repère', '4 à 6 g par kilo']])]]; },
-  kcal(C) { const D = bpDays(C.end, 14).filter(k => k <= TODAY), T = D.map(k => dayTotals(k)), G0 = D.map(k => wkSafe(() => fuelGoal(k).kcal)); if (T.filter(t => t.kcal).length < 3) return null;
+  kcal(C) { const D = bpDays(C.end, 14).filter(k => k <= TODAY), T = D.map(k => fuelOk(k) ? {kcal: kcalEat(k)} : {}), G0 = D.map(k => wkSafe(() => fuelGoal(k).kcal)); if (T.filter(t => t.kcal).length < 3) return null;
     return ['Ce que tu manges, face à ton besoin', chart(D.map((k, i) => ({k, v: T[i].kcal ? Math.round(T[i].kcal) : null, tip: `${fmtShort(k)} · besoin ${G0[i] ? fx(G0[i]) : '–'}`})), {bars: true, noTrend: true, unit: 'kcal', color: BP_GRN, lines: [{vals: G0, color: 'var(--fg)'}]}), [['Mangé', bf(C.A.kcal != null ? C.A.kcal * 100 : null, 0, ' % du besoin')], ['Protéines', bf(C.A.prot, 0, ' g par jour')], ['Jours notés', `${C.A.foodN} sur 7`]]]; },
-  prot(C) { const D = bpDays(C.end, 14), T = D.map(k => dayTotals(k)); return ['Tes protéines, jour par jour', chart(D.map((k, i) => ({k, v: T[i].kcal ? Math.round(T[i].p) : null})), {bars: true, noTrend: true, unit: 'g', color: BP_GRN, target: C.A.weight ? Math.round(C.A.weight * 1.8) : null, tlab: '1,8 g par kilo'}), [['Par jour', bf(C.A.prot, 0, ' g')]]]; },
+  prot(C) { const D = bpDays(C.end, 14), T = D.map(k => fuelOk(k) ? dayTotals(k) : {}); return ['Tes protéines, jour par jour', chart(D.map((k, i) => ({k, v: T[i].kcal ? Math.round(T[i].p) : null})), {bars: true, noTrend: true, unit: 'g', color: BP_GRN, target: C.A.weight ? Math.round(C.A.weight * 1.8) : null, tlab: '1,8 g par kilo'}), [['Par jour', bf(C.A.prot, 0, ' g')]]]; },
   rec(C) { const D = bpDays(C.end, 21), V0 = D.map(k => wkSafe(() => recovery(k)?.score) ?? null); if (V0.filter(v => v != null).length < 4) return null;
     return ['Ta récup, matin par matin', chart(D.map((k, i) => ({k, v: V0[i]})), {bars: true, noTrend: true, unit: '%', color: BP_BLU, max: 100, colorFn: v => v >= 67 ? 'var(--good)' : v >= 34 ? '#FF9F0A' : 'var(--bad)'}), [['Cette semaine', bf(C.A.rec, 0, ' %')], ['Ta normale', bf(C.N.rec, 0, ' %')], ['Matins verts', `${C.A.green} sur ${C.A.recN}`]]]; },
   hrv: C => bpVit(C, 'hrv', 'Ta VFC, nuit par nuit', 'ms', BP_BLU), rhr: C => bpVit(C, 'rhr', 'Ton pouls au repos', 'bpm', BP_RED),
@@ -107,7 +107,7 @@ function blnHtml() {
     <div class="sec-label">Tes chiffres <small>face aux 4 semaines d'avant · touche une ligne pour sa courbe</small></div>${blnRows(A, N, end)}
     <div class="sec-label">Les 4 dernières semaines</div>
     <div class="bln-t bln-4"><div class="bln-r bln-hd"><span></span>${W4.map(w => `<b>${esc(fmtShort(addDays(w.e, -6)).replace(/\.$/, ''))}</b>`).join('')}</div>
-      ${[['Récup', w => bf(w.rec, 0, ' %')], ['Sommeil', w => w.sleep != null ? wkH(w.sleep) : '–'], ['Charge', w => bf(w.load, 0)], ['Séances', w => `${w.gym + w.track}`], ['Douleur', w => w.pain ? `${w.pain} j` : '0'], ['Poids', w => bf(w.weight, 1)]].map(([l, f]) => `<div class="bln-r"><span>${l}</span>${W4.map(w => `<b>${f(w.s)}</b>`).join('')}</div>`).join('')}</div>
+      ${[['Récup', w => bf(w.rec, 0, ' %')], ['Sommeil', w => w.sleep != null ? wkH(w.sleep) : '–'], ['Charge', w => bf(w.load, 0)], ['Séances', w => `${w.gym + w.track}`], ['Douleur', w => w.pain ? `${w.pain} j` : '0'], ['Poids', w => bf(w.weight, 1)]].map(([l, f]) => `<div class="bln-r"><span>${l}${l === 'Charge' ? iB('charge') : ''}</span>${W4.map(w => `<b>${f(w.s)}</b>`).join('')}</div>`).join('')}</div>
     ${blnMonthHtml()}</div>`;
 }
 
@@ -117,7 +117,7 @@ function moDay(k) {
   const s = f => wkSafe(f), t = s(() => dayTotals(k)), g = s(() => fuelGoal(k)), w = M(k, 'well') || {};
   return {k, rec: s(() => recovery(k)?.score), hrv: s(() => G(k, 'hrv')), rhr: s(() => G(k, 'rhr')), sl: s(() => VAL.sleepH(addDays(k, 1))), bed: s(() => G(addDays(k, 1), 'bed')),
     eff: s(() => effortDay(k)), gym: s(() => logsOn(k).some(l => l.kind === 'gym')) || !!M(k, 'gymRpe'), trk: s(() => logsOn(k).some(l => l.kind === 'track')) || !!M(k, 'trackRpe'),
-    grpe: M(k, 'gymRpe'), trpe: M(k, 'trackRpe'), kcal: t?.kcal || null, kg: g?.kcal || null, p: t?.p || null, water: s(() => waterOf(k).L),
+    grpe: M(k, 'gymRpe'), trpe: M(k, 'trackRpe'), kcal: s(() => fuelOk(k) ? kcalEat(k) : null), kg: g?.kcal || null, p: s(() => fuelOk(k)) ? t?.p || null : null, water: s(() => { const x = waterOf(k); return x.na ? null : x.L; }),
     pain: s(() => maxPain(k)) || 0, zones: s(() => Object.entries(pains(k)).filter(([, v]) => +v > 0).map(([z, v]) => `${painTxt(z)} ${v}`).join(', ')) || '',
     well: w, str: M(k, 'eve')?.dstr || null, wt: s(() => W(k, 'weight'))};
 }

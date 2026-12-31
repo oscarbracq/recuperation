@@ -39,7 +39,7 @@ function baroCard() {
     ${plus.length ? `<span class="eyebrow" style="display:block;margin-top:14px">Tes points forts</span><div class="list">${plus.slice(0, 5).map(li).join('')}</div>` : ''}</div>`;
 }
 function baroPane() {
-  openPane({title: 'Max haltérophilie', render: () => {
+  openPane({title: 'Max haltérophilie', inf: 'rmt', render: () => {
     const o = bgData(), T = bgTotal(), rows = bgRows();
     const inp = (n, ph) => `<input class="mini-in bgin" inputmode="decimal" placeholder="${ph}" value="${o.done?.[n] ? bgNum(+o.done[n], +o.done[n] % 1 ? 1 : 0) : ''}" data-bgset="${n}" aria-label="Ton max">`;
     const app = EX.filter(e => e.t === 'gym' && e.u === 'kg' && e.cat === 'Haltérophilie' && rmOf(e.id, '', null));

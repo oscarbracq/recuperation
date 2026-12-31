@@ -27,9 +27,9 @@ function wkStats(end) {
   R.b2b = eff.slice(1).filter((x, i) => x >= 14 && eff[i] >= 14).length; R.rest = eff.filter(x => x < 6).length;
   R.gym = D.filter(k => wkSafe(() => logsOn(k).some(l => l.kind === 'gym') || !!M(k, 'gymRpe'))).length;
   R.track = D.filter(k => wkSafe(() => logsOn(k).some(l => l.kind === 'track') || !!M(k, 'trackRpe'))).length;
-  const food = D.map(k => wkSafe(() => { const t = dayTotals(k); if (!t.kcal) return null; const g = fuelGoal(k); return {k: t.kcal / g.kcal, p: t.p, gp: g.p}; })).filter(Boolean);
+  const food = D.map(k => wkSafe(() => { const t = dayTotals(k); if (!fuelOk(k)) return null; const g = fuelGoal(k); return {k: kcalEat(k) / g.kcal, p: t.p, gp: g.p}; })).filter(Boolean);
   R.foodN = food.length; R.kcal = food.length ? mean(food.map(x => x.k)) : null; R.prot = food.length ? mean(food.map(x => x.p)) : null; R.protG = food.length ? mean(food.map(x => x.gp)) : null;
-  R.water = D.filter(k => wkSafe(() => S.manual[k] && waterOf(k).L >= 2)).length; R.waterN = D.filter(k => S.manual?.[k]).length;
+  const WD = D.filter(k => wkSafe(() => S.manual[k] && !waterOf(k).na)); R.water = WD.filter(k => waterOf(k).L >= 2).length; R.waterN = WD.length;
   const pn = D.map(k => wkSafe(() => maxPain(k)) || 0); R.pain = pn.filter(x => x > 0).length; R.painMax = Math.max(0, ...pn);
   R.zones = [...new Set(D.flatMap(k => wkSafe(() => Object.entries(pains(k)).filter(([, v]) => +v > 0).map(([l]) => l)) || []))];
   R.recov = D.reduce((a, k) => a + (S.manual?.[k]?.recov || []).reduce((b, x) => b + (+x.min || 0), 0), 0);

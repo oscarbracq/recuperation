@@ -68,6 +68,7 @@ function moreCards(v) {
 }
 ACT.tvAsk = async () => { try { await navigator.clipboard.writeText(anaPrompt(VP.cur)); toast('Demande copiée : colle-la dans Claude avec l\'image'); } catch (e) { toast('Copie impossible'); return; } try { await anaSheet(VP.cur); } catch (e) { toast('L\'image n\'a pas pu être faite'); } };
 const CSS = `
+.infb{position:relative;display:inline-grid;place-items:center;width:20px;height:20px;margin:-5px 0 -5px 7px;padding:0;border:0;background:none;color:var(--ink2);vertical-align:middle;flex:none;cursor:pointer;touch-action:manipulation;transition:transform .12s ease-out}.infb::after{content:"";position:absolute;inset:-12px}.infb svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round}.infb:active{transform:scale(.86)}.infb:focus-visible{outline:2px solid var(--acc);outline-offset:3px;border-radius:50%}
 :host{--ink:#f5f5f7;--ink2:#b4b4bc;--ink3:#8e8e96;--ok:#57c78a;--fix:#e9b949;--bad:#ff7a6b;--T:#ff5a4e;--acc:#ff5a4e;--s1:#1c1c1e;--ln:rgba(255,255,255,.08);--ln2:rgba(255,255,255,.14);--r:20px;
   display:block;color:var(--ink);font:17px/1.48 system-ui,-apple-system,"SF Pro Text","Segoe UI",Roboto,sans-serif;padding:12px 0 24px}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -2265,11 +2266,11 @@ ACT.vRedo = () => { VX.msr = null; msrOff(); VP.st = 'setup'; vidRe(); vidDraw()
 // Un chiffre est « à confirmer » si la vidéo ne permet pas de le mesurer juste : contact et vol sous 100 i/s, angles filmés
 // de biais, cheville et jambe cachée (moins bien vues par le bonhomme). Jamais de point faible avec un tel chiffre.
 // La position « prêt » varie d'un bon sprinteur à l'autre : dans le repère = point fort ; en dehors = « à revoir » sur la fiche du départ, jamais un point faible.
-const anRowsOf = v => (v.an?.rows || []).filter(Boolean).map(r => r.k === 'set' && r.lvl === 'bad' ? {...r, lvl: 'warn'} : r), setOut = r => r.k === 'set' && r.lvl !== 'good';
+const anRowsOf = v => (v.an?.rows || []).filter(Boolean).map(r => r.k === 'set' && r.lvl === 'bad' ? {...r, lvl: 'warn'} : r.k === 'ct' && !ctOk(v) ? {...r, txt: CT_NO} : r), setOut = r => r.k === 'set' && r.lvl !== 'good';
 const TIME_K = new Set(['ct', 'sym', 'air', 'fly']), SOFT_K = new Set(['ank', 'rk']);
 // v241 : l'erreur la plus grande acceptée pour un chiffre « sûr » (degrés ; secondes pour le contact ; part de la jambe pour le pied devant la hanche).
 const SURE_E = {ct: .01, td: .06, shin: 6, knee: 7, sep: 9, thigh: 5, trunk: 4, trunk1: 6, rise: 3, hipx: 5.5, heel: 8, arm: 16, elb: 14, head: 6, sym: 5};
-const ctMs = v => +v?.an?.pct || +v?.an?.prec || +v?.an?.chrono?.prec || 33;
+const ctMs = v => +v?.an?.pct || +v?.an?.prec || +v?.an?.chrono?.prec || 33, ctOk = v => ctMs(v) <= 10, CT_NO = 'à filmer en 240';   // v261 : au-delà de 10 ms d'erreur, pas de chiffre du tout
 function rowSure(v, r) {
   const A = v.an || {}, prec = +A.prec || +A.chrono?.prec || 33;
   if (r.u) return false;
@@ -2336,7 +2337,7 @@ function doneView(v) {
       body += card('Rien de sûr sur cette vidéo', `<p class="t" style="margin:0">Les mesures sont trop imprécises pour juger ce qui est fort ou faible : l'appli ne te dit rien de faux.</p><p class="lbl">Pour la prochaine vidéo</p><ul class="pts">${tips.filter(Boolean).map(x => `<li>${esc(x)}</li>`).join('')}</ul>`, {cls: 'warnc'});
     } else if (s0) {
       const s = s0;
-      body += `<div class="two">${card('Points forts', s.good.length ? `<ul class="pts">${s.good.map(r => `<li class="ok"><b>${esc(r.n)}</b> · ${esc(r.txt.split(' · ')[0])}<br><span class="small muted">repère : ${esc(r.ref)}</span></li>`).join('')}</ul>` : '<p class="small muted" style="margin:0">Pas de point fort sûr sur cette vidéo.</p>')}
+      body += `<div class="two">${card('Points forts' + iB(run ? 'angles' : 'reps'), s.good.length ? `<ul class="pts">${s.good.map(r => `<li class="ok"><b>${esc(r.n)}</b> · ${esc(r.txt.split(' · ')[0])}<br><span class="small muted">repère : ${esc(r.ref)}</span></li>`).join('')}</ul>` : '<p class="small muted" style="margin:0">Pas de point fort sûr sur cette vidéo.</p>')}
         ${card('Points faibles', s.weak.length ? `<ul class="pts">${s.weak.map(r => `<li class="${r.lvl === 'bad' ? 'bad' : 'fix'}"><b>${esc(r.n)}</b> · ${esc(r.txt.split(' · ')[0])}<br><span class="small muted">repère : ${esc(r.ref)}</span></li>`).join('')}</ul>` : '<p class="small muted" style="margin:0">Pas de point faible sûr : garde ça.</p>')}</div>`;
       body += card(s.mot ? 'Ton mot' : 'La consigne', `<p class="big" style="margin:0">« ${esc(s.mot || s.cue || 'Garde ça')} »</p><p class="small muted" style="margin:6px 0 0">${s.mot ? esc(cap(s.cue.toLowerCase().startsWith(s.mot.toLowerCase()) ? s.cue.slice(s.mot.length).replace(/^[\s,:.]+/, '') || 'Une seule chose à garder en tête' : s.cue)) + '.' : 'Une seule, pour ta prochaine séance.'}</p>
         ${s.exo.length ? `<p class="lbl">À mettre dans ta prochaine séance</p><ul class="pts">${s.exo.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}`, {cls: 'acc'});
@@ -2357,31 +2358,31 @@ function forceTx(v, ok) { const S = (v.an?.steps || []).filter(x => x.ct > .06 &
 function runHero(v) {
   const C = v.an?.chrono, K = v.an?.key || {}, prec = ctMs(v), ctSure = prec <= 10, biais = v.an?.view?.q === 'biais', ctP = v.an?.fine ? prec : Math.max(Math.round((C?.ct?.sd || 0) * 1000), prec);   // mesure fine : la même précision que dans « Tout »
   if (v.an?.read < .6) return ''; // appuis mal lus : aucun chiffre à montrer
-  if (C && !C.err && (C.still || !(C.top || C.avg))) return card('', `<p class="small muted" style="margin:0">Fréquence</p><p class="huge" style="margin:2px 0 0">${C.rate ? fx(C.rate, 2) : '–'}<span class="mid muted"> pas/s</span></p>
-      <div class="st3" style="margin-top:12px">${C.ct ? stat(Math.round(C.ct.m * 1000), 'ms', 'contact ± ' + ctP) : ''}${C.air != null ? stat(Math.round(C.air * 1000), 'ms', 'vol') : ''}${stat((C.steps || []).length, '', 'appuis')}</div>
-      <p class="tiny dim" style="margin:8px 0 0">contact ${rel(ctSure)}${ctSure ? '' : ' (filmé à ' + Math.round(1000 / (+v.an?.prec || 33)) + ' i/s : ± ' + prec + ' ms)'}</p>${C.still ? `<p class="small muted" style="margin:10px 0 0">Vitesse et longueur de pas : pas mesurées. ${biais ? 'La course vient vers le téléphone, ou il tourne pour suivre.' : 'Tu restes à la même place dans l\'image : tapis, ou téléphone qui suit.'}</p>` : ''}`);
+  if (C && !C.err && (C.still || !(C.top || C.avg))) return card('', `<p class="small muted" style="margin:0">Fréquence${iB('freq')}</p><p class="huge" style="margin:2px 0 0">${C.rate ? fx(C.rate, 2) : '–'}<span class="mid muted"> pas/s</span></p>
+      <div class="st3" style="margin-top:12px">${C.ct && ctSure ? stat(Math.round(C.ct.m * 1000), 'ms', 'contact ± ' + ctP) : ''}${C.air != null && ctSure ? stat(Math.round(C.air * 1000), 'ms', 'vol') : ''}${stat((C.steps || []).length, '', 'appuis')}</div>
+      <p class="tiny dim" style="margin:8px 0 0">${ctSure ? 'contact ' + rel(true) : 'contact au sol : ' + CT_NO}${iB(ctSure ? 'ct' : 'ct30')}</p>${C.still ? `<p class="small muted" style="margin:10px 0 0">Vitesse et longueur de pas : pas mesurées. ${biais ? 'La course vient vers le téléphone, ou il tourne pour suivre.' : 'Tu restes à la même place dans l\'image : tapis, ou téléphone qui suit.'}</p>` : ''}`);
   if (C && !C.err) {
     const spSure = !!C.cal || !biais;
     const top = C.top, avg = C.avg, cal = C.cal, last = C.splits?.length >= 2 ? C.splits.at(-1) : null;
-    return card('', `<div class="hstack" style="align-items:flex-end"><div class="grow"><p class="small muted" style="margin:0">${top ? 'Vitesse max' : v.an?.sled ? 'Vitesse de poussée' : 'Vitesse sur le passage'}</p>
+    return card('', `<div class="hstack" style="align-items:flex-end"><div class="grow"><p class="small muted" style="margin:0">${top ? 'Vitesse max' : v.an?.sled ? 'Vitesse de poussée' : 'Vitesse sur le passage'}${iB(cal ? 'vitP' : 'vit')}</p>
         <p class="huge" style="margin:2px 0 0">${fx((top || avg).v, 2)}<span class="mid muted"> m/s</span></p><p class="small muted" style="margin:2px 0 0">${fx((top || avg).v * 3.6, 1)} km/h${top ? (cal && top.at >= 0 ? ' · à ' + fx(top.at, 1) + ' m du 1er plot' : '') : avg ? ' · ' + fx(avg.over, 1) + ' m en ' + fx(avg.t, 2) + ' s' : ''}</p></div>
         ${last && cal ? `<div class="right"><p class="small muted" style="margin:0">${fx(last.d, 0)} m</p><p class="big" style="margin:0">${fx(last.t, 2)} s</p></div>` : ''}</div>
-      <div class="st3" style="margin-top:12px">${C.rate ? stat(fx(C.rate, 2), 'pas/s', 'fréquence') : K.fq ? stat(fx(K.fq, 2), 'pas/s', 'fréquence') : ''}${C.ct ? stat(Math.round(C.ct.m * 1000), 'ms', 'contact ± ' + ctP) : ''}${C.len ? stat(fx(C.len.m, 2), 'm', 'pas moyen') : ''}</div>${forceTx(v, ctSure)}
-      <p class="tiny dim" style="margin:8px 0 0">vitesse et pas ${rel(spSure)}${cal ? ' (plots)' : biais ? ' (filmé de biais : la vitesse paraît plus faible qu\'elle n\'est)' : ' (échelle : ta taille, ± 5 %)'}${C.est ? ` · plots à environ ${fx(C.est, 1)} m` : ''} · contact ${rel(ctSure)}${ctSure ? '' : ' (filmé à ' + Math.round(1000 / (+v.an?.prec || 33)) + ' i/s : ± ' + prec + ' ms)'}</p>`);
+      <div class="st3" style="margin-top:12px">${C.rate ? stat(fx(C.rate, 2), 'pas/s', 'fréquence') : K.fq ? stat(fx(K.fq, 2), 'pas/s', 'fréquence') : ''}${C.ct && ctSure ? stat(Math.round(C.ct.m * 1000), 'ms', 'contact ± ' + ctP) : ''}${C.len ? stat(fx(C.len.m, 2), 'm', 'pas moyen') : ''}</div>${forceTx(v, ctSure)}
+      <p class="tiny dim" style="margin:8px 0 0">vitesse et pas ${rel(spSure)}${cal ? ' (plots)' : biais ? ' (filmé de biais : la vitesse paraît plus faible qu\'elle n\'est)' : ' (échelle : ta taille, ± 5 %)'}${C.est ? ` · plots à environ ${fx(C.est, 1)} m` : ''} · ${ctSure ? 'contact ' + rel(true) : 'contact au sol : ' + CT_NO}${iB(ctSure ? 'ct' : 'ct30')}</p>`);
   }
-  return card('', `<div class="st3">${stat(K.spd ? fx(K.spd, 2) : '–', 'm/s', 'vitesse')}${stat(K.fq ? fx(K.fq, 2) : '–', 'pas/s', 'fréquence')}${stat(K.ct ? Math.round(K.ct * 1000) : '–', 'ms', 'contact')}</div>
-    <p class="tiny dim" style="margin:8px 0 0">contact ${rel(ctSure)}${C?.err ? ' · ' + esc(C.err) : ''}</p>`);
+  return card('', `<div class="st3">${stat(K.spd ? fx(K.spd, 2) : '–', 'm/s', 'vitesse')}${stat(K.fq ? fx(K.fq, 2) : '–', 'pas/s', 'fréquence')}${ctSure && K.ct ? stat(Math.round(K.ct * 1000), 'ms', 'contact') : ''}</div>
+    <p class="tiny dim" style="margin:8px 0 0">${ctSure ? 'contact ' + rel(true) : 'contact au sol : ' + CT_NO}${iB(ctSure ? 'ct' : 'ct30')}${C?.err ? ' · ' + esc(C.err) : ''}</p>`);
 }
 function liftHero(v) {
   const s = v.bar?.st; if (!s) return card('', `<p class="t" style="margin:0">${v.ex === 'jump' ? 'Saut : le corps seulement.' : 'La barre n\'a pas été suivie.'}</p>`);
   const cm = x => Math.round(x * 100), rm = rmOf(v.ex === 'frontsquat' ? 'fsquat' : v.ex), pc = rm && +v.kg ? Math.round(+v.kg / rm.kg * 100) : null;
   if (s.oly) return card('', `<div class="st3">${stat(fx(s.vmax, 2), 'm/s', 'vitesse max')}${stat(cm(s.h), 'cm', 'hauteur')}${s.drop ? stat(cm(s.drop), 'cm', 'chute sous la barre') : stat(cm(s.loop || 0), 'cm', 'courbe')}</div>
-    <p class="tiny dim" style="margin:8px 0 0">${+v.kg ? kgTxt(+v.kg) + ' kg' + (pc ? ' · ' + pc + ' % de ton max' : '') + ' · ' : ''}disque suivi ${rel((v.bar.sure ?? 1) >= .8)}${v.bar.face ? ' · filmé de biais : vitesses à ± 10 %' : ` · ${Math.round((v.bar.sure ?? 1) * 100)} % des images`}</p>`);
+    <p class="tiny dim" style="margin:8px 0 0">${+v.kg ? kgTxt(+v.kg) + ' kg' + (pc ? ' · ' + pc + ' % de ton max' : '') + ' · ' : ''}disque suivi ${rel((v.bar.sure ?? 1) >= .8)}${iB('barre')}${v.bar.face ? ' · filmé de biais : vitesses à ± 10 %' : ` · ${Math.round((v.bar.sure ?? 1) * 100)} % des images`}</p>`);
   const hard = stick(v);
   return card('', `<div class="st3">${stat(s.reps.length, '', plural(s.reps.length, 'répétition'))}${stat(fx(s.vbest || s.vmax, 2), 'm/s', 'vitesse moyenne (meilleure)')}${s.loss != null ? stat(Math.round(s.loss * 100), '%', 'perte de vitesse') : stat(cm(s.range), 'cm', 'écart avant-arrière')}</div>
     ${hard ? `<p class="small" style="margin:10px 0 0">Point dur : ${hard.cm} cm au-dessus du bas (${hard.pct} % de la montée), la barre tombe à ${hard.v} m/s.</p>` : ''}
     ${s.loss != null && s.loss >= .2 ? `<p class="small bad" style="margin:6px 0 0">Plus de 20 % de perte : la série aurait pu s'arrêter avant.</p>` : ''}
-    <p class="tiny dim" style="margin:8px 0 0">${+v.kg ? kgTxt(+v.kg) + ' kg' + (pc ? ' · ' + pc + ' % de ton max' : '') + ' · ' : ''}disque suivi ${rel((v.bar.sure ?? 1) >= .8)}${v.bar.face ? ' · filmé de biais : vitesses à ± 10 %' : ` · ${Math.round((v.bar.sure ?? 1) * 100)} % des images`}</p>`);
+    <p class="tiny dim" style="margin:8px 0 0">${+v.kg ? kgTxt(+v.kg) + ' kg' + (pc ? ' · ' + pc + ' % de ton max' : '') + ' · ' : ''}disque suivi ${rel((v.bar.sure ?? 1) >= .8)}${iB('barre')}${v.bar.face ? ' · filmé de biais : vitesses à ± 10 %' : ` · ${Math.round((v.bar.sure ?? 1) * 100)} % des images`}</p>`);
 }
 // Le point dur : après la 1re poussée (1re vitesse max), le creux de vitesse avant que la barre reparte (courbe lissée, sur la répétition la plus lente).
 function stick(v) {
@@ -2400,10 +2401,10 @@ function stick(v) {
 function stepsView(v) {
   const C = v.an?.chrono, S2 = C?.steps || v.an?.steps || [];
   if (!S2.length) return card('', '<p class="t" style="margin:0">Aucun appui trouvé : filme plus près, ou au ralenti.</p>');
-  const ln = S2.some(x => Number.isFinite(x.len));
-  return (v.an?.read < .6 ? card('Appuis mal lus', '<p class="t" style="margin:0">Ces temps ne sont pas fiables : les pieds sont coupés, cachés ou trop flous.</p>', {cls: 'warnc'}) : '') + card('Les appuis', `<table class="tbl"><tr><th>#</th><th>Pied</th><th class="n">Contact</th><th class="n">Vol</th>${ln ? '<th class="n">Pas</th>' : ''}</tr>
-    ${(S2.length > 16 && !VP.allSt ? S2.slice(0, 12) : S2).map((x, i) => `<tr data-act="vSeek" data-arg="${x.t}" style="cursor:pointer"><td>${i + 1}</td><td>${x.s === 'G' ? 'gauche' : 'droit'}</td><td class="n">${msTxt(x.ct)}</td><td class="n">${msTxt(x.air ?? x.fl)}</td>${ln ? `<td class="n">${Number.isFinite(x.len) ? fx(x.len, 2) + ' m' : '–'}</td>` : ''}</tr>`).join('')}</table>
-    <p class="tiny dim" style="margin:8px 0 0">Touche une ligne pour voir l'appui sur la vidéo.</p>${S2.length > 16 ? `<div class="btns"><button type="button" class="btn ghost sm" data-act="vAllSt">${VP.allSt ? 'Montrer moins' : `Voir les ${S2.length} appuis`}</button></div>` : ''}`) + sideCard(v);
+  const ln = S2.some(x => Number.isFinite(x.len)), ok = ctOk(v);   // sans ralenti : ni contact ni vol, ce serait deviné
+  return (v.an?.read < .6 ? card('Appuis mal lus', '<p class="t" style="margin:0">Ces temps ne sont pas fiables : les pieds sont coupés, cachés ou trop flous.</p>', {cls: 'warnc'}) : '') + card('Les appuis', `<table class="tbl"><tr><th>#</th><th>Pied</th>${ok ? '<th class="n">Contact</th><th class="n">Vol</th>' : ''}${ln ? '<th class="n">Pas</th>' : ''}</tr>
+    ${(S2.length > 16 && !VP.allSt ? S2.slice(0, 12) : S2).map((x, i) => `<tr data-act="vSeek" data-arg="${x.t}" style="cursor:pointer"><td>${i + 1}</td><td>${x.s === 'G' ? 'gauche' : 'droit'}</td>${ok ? `<td class="n">${msTxt(x.ct)}</td><td class="n">${msTxt(x.air ?? x.fl)}</td>` : ''}${ln ? `<td class="n">${Number.isFinite(x.len) ? fx(x.len, 2) + ' m' : '–'}</td>` : ''}</tr>`).join('')}</table>
+    <p class="tiny dim" style="margin:8px 0 0">Touche une ligne pour voir l'appui sur la vidéo.${ok ? '' : ' Contact au sol : ' + CT_NO + '.'}</p>${S2.length > 16 ? `<div class="btns"><button type="button" class="btn ghost sm" data-act="vAllSt">${VP.allSt ? 'Montrer moins' : `Voir les ${S2.length} appuis`}</button></div>` : ''}`) + sideCard(v);
 }
 ACT.vAllSt = () => { VP.allSt = !VP.allSt; hap('tick'); vidRe(); };
 ACT.vSeek = el => { const e = VP.el; if (!e) return; e.pause(); hap('tick'); vGo(+el.dataset.arg * vSl(VP.cur)); vTop(); };
@@ -2450,18 +2451,18 @@ function cmpCard(v) {
   const add = (n, a, b, u, d, hi = true, sure = true, mg = 0) => { if (!Number.isFinite(a) || !Number.isFinite(b)) return; const df = a - b, good = hi ? df > 0 : df < 0; L.push(`<tr><td>${n}${sure ? '' : ' ' + rel(false)}</td><td class="n">${fx(b, d)}${u}</td><td class="n">${fx(a, d)}${u}</td><td class="n ${Math.abs(df) < Math.max(mg, Math.pow(10, -d)) ? 'dim' : good ? 'ok' : 'bad'}">${df > 0 ? '+' : df < 0 ? '−' : ''}${fx(Math.abs(df), d)}</td></tr>`); };
   if (v.kind === 'lift') { const s = v.bar?.st, p = prev.bar?.st; if (s && p) { add('Vitesse', s.oly ? s.vmax : s.vbest, p.oly ? p.vmax : p.vbest, '', 2); if (+v.kg && +prev.kg) add('Charge', +v.kg, +prev.kg, ' kg', 1); } }
   // Vitesse à l'échelle de la taille : ± 5 % ; avec les plots : ± 1 %. Fréquence : une image sur toute la course. Contact : une image.
-  else { const pr = ctMs, a = v.an?.key || {}, b = prev.an?.key || {}, p = Math.max(pr(v), pr(prev)), sv = vSpeed(v), fm = x => (x.an?.key?.fq || 4) ** 2 * pr(x) / 1000 / Math.max(1, vStepsOf(x).length - 1); add('Vitesse', sv, vSpeed(prev), '', 2, true, spdSure(v) && spdSure(prev), (v.an?.chrono?.cal && prev.an?.chrono?.cal ? .01 : .05) * sv); add('Fréquence', a.fq, b.fq, '', 2, true, true, fm(v) + fm(prev)); add('Contact', a.ct * 1000, b.ct * 1000, ' ms', 0, false, p <= 10, p); }
+  else { const pr = ctMs, a = v.an?.key || {}, b = prev.an?.key || {}, p = Math.max(pr(v), pr(prev)), sv = vSpeed(v), fm = x => (x.an?.key?.fq || 4) ** 2 * pr(x) / 1000 / Math.max(1, vStepsOf(x).length - 1); add('Vitesse', sv, vSpeed(prev), '', 2, true, spdSure(v) && spdSure(prev), (v.an?.chrono?.cal && prev.an?.chrono?.cal ? .01 : .05) * sv); add('Fréquence', a.fq, b.fq, '', 2, true, true, fm(v) + fm(prev)); if (p <= 10) add('Contact', a.ct * 1000, b.ct * 1000, ' ms', 0, false, true, p); }
   return L.length ? card('Par rapport à ta vidéo du ' + fmtDM(prev.d), `<table class="tbl"><tr><th></th><th class="n">avant</th><th class="n">là</th><th class="n">écart</th></tr>${L.join('')}</table>${L.some(x => x.includes('n dim')) ? '<p class="tiny dim" style="margin:8px 0 0">Écart sans couleur : plus petit que la précision de la mesure.</p>' : ''}${vRun(v) && VP.el && kitNow() && cmpList(v).some(x => x.id === prev.id) ? `<div class="btns"><button type="button" class="btn ghost sm" data-act="vCmpP" data-arg="${prev.id}">${vi('cmp')}Comparer les images</button></div>` : ''}`) : '';
 }
 ACT.vCmpP = el => cmpOpen(el.dataset.arg);
 // Les repères de la phase filmée (skill coach-sprint, biomecanique.md) : départ, accélération ou vitesse max.
 function refCard(v) {
   const A = v.an || {}, ph = A.ph, K = A.key || {}, C = A.chrono, row = k => (A.rows || []).find(r => r?.k === k); if (vStepsOf(v).length < 2 || v.an?.read < .6 || v.an?.rel?.lent) return ''; // rien à mettre en face des repères
-  const me = k => { const r = row(k); return r ? esc(r.txt.split(' · ')[0]) + (rowSure(v, r) ? '' : ' ' + rel(false)) : '–'; };
+  const me = k => { const r = row(k); return k === 'ct' && !ctOk(v) ? CT_NO : r ? esc(r.txt.split(' · ')[0]) + (rowSure(v, r) ? '' : ' ' + rel(false)) : '–'; };
   const T = (head, L, src) => `<table class="tbl wr${head.length > 3 ? ' t4' : ''}"><tr>${head.map((h, i) => `<th${i ? ' class="n"' : ''}>${h}</th>`).join('')}</tr>${L.map(r => `<tr>${r.map((c, i) => `<td${i ? ' class="n"' : ''}>${i ? c.replace(/\d+(?:,\d+)?–\d+(?:,\d+)?(?: ?(?:m|s|\/s))?/g, x => `<span class="nw">${x}</span>`) : c}</td>`).join('')}</tr>`).join('')}</table><p class="tiny dim" style="margin:8px 0 0">${src}</p>`;
   const sure = ctMs(v) <= 10, ct1 = A.steps?.[0]?.ct, ct2 = A.steps?.[1]?.ct, tr4 = A.steps?.[3]?.trunk;
   if (ph === 'depart') return card('Les repères, au départ', T(['', 'repère', 'toi'], [
-    ['Contact au 1er appui', '0,17–0,20 s (meilleurs)<br>0,19–0,23 s (national)', Number.isFinite(ct1) ? fx(ct1, 2) + ' s' + (sure && !(ct1 < .9 * ct2) ? '' : ' ' + rel(false)) : '–'],
+    ['Contact au 1er appui', '0,17–0,20 s (meilleurs)<br>0,19–0,23 s (national)', !sure ? CT_NO : Number.isFinite(ct1) ? fx(ct1, 2) + ' s' + (!(ct1 < .9 * ct2) ? '' : ' ' + rel(false)) : '–'],
     ['Tronc au 1er appui', '40 à 50°', me('trunk1')],
     ['Tronc au 4e appui', '30 à 40°', Number.isFinite(tr4) ? fx(tr4) + '°' + (A.view?.q === 'biais' ? ' ' + rel(false) : '') : '–'],
     ['Pied au 1er appui', 'sous ou derrière la hanche', me('td')]], 'Bissas 2021 · Nagahara 2014 · Bezodis 2017'));
@@ -2473,7 +2474,7 @@ function refCard(v) {
   if (ph !== 'vmax') return '';
   const f = C?.rate || K.fq, l = C?.len?.m || K.len, td = row('td');
   return card('Les repères, à vitesse max', T(['', 'meilleurs', 'national', 'toi'], [
-    ['Contact', '0,08–0,10 s', '0,10–0,11 s', K.ct ? fx(K.ct, 2) + ' s' + (sure ? '' : ' ' + rel(false)) : '–'],
+    ['Contact', '0,08–0,10 s', '0,10–0,11 s', !sure ? CT_NO : K.ct ? fx(K.ct, 2) + ' s' : '–'],
     ['Fréquence', '4,5–5,0 /s', '4,3–4,7 /s', f ? fx(f, 2) : '–'],
     ['Pas', '2,4–2,7 m', '2,2–2,4 m', l ? fx(l, 2) + ' m' : '–'],
     ['Pied devant la hanche', '0,25–0,35 m', '0,30–0,38 m', td && Number.isFinite(+td.v) ? fx(td.v * .49 * (D.profile?.height || 177) / 100, 2) + ' m' + (rowSure(v, td) ? '' : ' ' + rel(false)) : td ? me('td') : '–']], 'Haugen 2019 · Mann 2011 · Hunter 2004 · ta jambe ≈ 49 % de ta taille'));

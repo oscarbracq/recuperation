@@ -42,8 +42,8 @@ function bsZone(l) {
 // et celui aux haltères de Lille ne se comparent pas, « attention à ne pas mélanger les exercices, même sur les variantes »).
 function bsHist(id, g) { const H = exHistory(id, g || null); return !g || /^barre/i.test(exOf(id).eq || '') ? H : H.filter(h => h.gym === g); }
 function bsBest(H) {
-  let r = null; for (const h of H) for (const s of h.it.sets || []) { const kg = +s.kg, n = +s.reps; if (!(kg > 0 && n > 0) || n > 12) continue;
-    const rr = s.rir != null && s.rir !== '' ? +s.rir : s.rpe != null && s.rpe !== '' ? 10 - s.rpe : null, v = e1rm(kg, n + rirOf(s)); if (!r || v > r.v + .01 || v > r.v - .01 && kg > r.kg) r = {v, kg, n, rr, d: h.date}; }
+  let r = null; for (const h of H) for (const s of h.it.sets || []) { const kg = +s.kg, n = +s.reps, ez = setEasy(s); if (!(kg > 0 && n > 0) || n > 12) continue;
+    const rr = s.rir != null && s.rir !== '' ? +s.rir : s.rpe != null && s.rpe !== '' ? 10 - s.rpe : null, v = e1rm(kg, n + rirOf(s)); if (!r || r.ez && !ez || r.ez === ez && (v > r.v + .01 || v > r.v - .01 && kg > r.kg)) r = {v, kg, n, rr, ez, d: h.date}; }
   return r;
 }
 function bsSet(x) { return `${bsKg(x.kg)} kg × ${x.n}${x.rr != null && x.rr <= 6 ? `, ${bsKg(Math.round(x.rr))} en réserve` : ''}`; }
@@ -56,7 +56,7 @@ function bsForce(end) {
       const n = bsEx(it.ex), t = rmTest(it.ex, '', l.gym || null), T = t && +t.kg > 0 && !t.est && (t.date || '') <= end ? t : null, B = {dom: 'force', go: 'ex:' + it.ex, ex: it.ex, gym: l.gym || null, now, old};
       if (T && T.date >= a) { const was = tests().filter(x => x.ex === it.ex && x.date < a && +x.kg > 0).sort((p, q) => q.date.localeCompare(p.date))[0], up = was ? T.kg - was.kg : 0;
         out.push({...B, w: 7 * w, up: up > 0, v: up > 0 ? '+' + bsKg(up) : bsKg(+T.kg), u: 'kg', t: `de max ${bsA(n)}, testé ${bsDay(T.date)}`, ti: up > 0 ? 'Plus fort' : 'Force gardée', why: `Max testé : ${bsKg(+T.kg)} kg${was ? `, contre ${bsKg(+was.kg)} kg avant` : ''}.`}); continue; }
-      if (T) { const r = now.v / T.kg, up = r2(now.v - T.kg);
+      if (T) { if (now.ez) continue; const r = now.v / T.kg, up = r2(now.v - T.kg);
         if (r >= 1.015 && up >= 1) out.push({...B, w: 5 * w + 10 * (r - 1), up: true, v: '+' + bsKg(up), u: 'kg', t: `de max estimé ${bsA(n)}`, ti: 'Plus fort', why: `${bsSet(now)} : ton max estimé passe de ${bsKg(+T.kg)} à ${bsKg(r2(now.v))} kg.`});
         else if (r >= .93) out.push({...B, w: 2 * w * r, v: Math.round(r * 100) + '', u: '%', t: `de ton max ${bsA(n)}, sans forcer`, ti: 'Force gardée', why: `${bsSet(now)}, ton max testé est à ${bsKg(+T.kg)} kg.`});
         continue; }
@@ -80,8 +80,8 @@ function bsVite(end) {
     out.push({...B, go: 'crs:' + R.d, w: 9, up: d >= .01, v: d >= .01 ? '−' + fx(d, 2) : fx(+x.t, 2), u: 's', t: `au ${R.ev}, ${bsDay(R.d)}`, ti: d >= .01 ? 'Plus rapide' : '', why: `${fx(+x.t, 2)} s au ${R.ev}${pb ? `, ton meilleur avant : ${fx(pb, 2)} s` : ''}.`}); }
   for (const l of logs()) { if (l.kind !== 'track' || l.date > end || l.date < from) continue;
     for (const it of l.items || []) { if (it.res || /hill|sled|bandres/.test(it.ex)) continue; const st = it.start === 'fly' || it.ex === 'fly' ? 'fly' : it.start === 'blocks' || it.ex === 'blocks' ? 'blocks' : 'stand';
-      for (const r of it.reps || []) { const t = +r.t, d = +r.dist; if (!(t > 0) || !(d >= 10) || d > 70) continue; const k = [d, st, st === 'fly' ? +it.run || 0 : 0].join('|'), o = T[k] ||= {d, st, run: +it.run || 0, n: 0, L: []}, q = l.date >= a ? 'now' : 'old'; o.L.push({k: l.date, t}); if (q === 'now') o.n++; if (!o[q] || t < o[q].t) o[q] = {t, k: l.date}; } } }
-  for (const o of Object.values(T)) { if (!o.now) continue; B.run = {d: o.d, n: bsRunN(o.d, o.st), run: o.run, L: o.L}; const g = o.old ? o.old.t - o.now.t : 0, n = bsRunN(o.d, o.st), why = `${o.n > 1 ? o.n + ' × ' : ''}${n}${o.run ? `, ${o.run} m d'élan` : ''} : ${fx(o.now.t, 2)} s${o.old ? `. Avant : ${fx(o.old.t, 2)} s, ${bsDay(o.old.k)}` : ''}.`;
+      for (const r of it.reps || []) { const t = +r.t, d = +r.dist; if (!(t > 0) || !(d >= 10) || d > 70) continue; const cel = r.src === 'cel', k = [d, st, st === 'fly' ? +it.run || 0 : 0, cel].join('|'), o = T[k] ||= {d, st, cel, run: +it.run || 0, n: 0, L: []}, q = l.date >= a ? 'now' : 'old'; o.L.push({k: l.date, t}); if (q === 'now') o.n++; if (!o[q] || t < o[q].t) o[q] = {t, k: l.date}; } } }
+  for (const o of Object.values(T)) { if (!o.now) continue; B.run = {d: o.d, n: bsRunN(o.d, o.st), run: o.run, L: o.L}; const g = o.old ? o.old.t - o.now.t : 0, n = bsRunN(o.d, o.st), why = `${o.n > 1 ? o.n + ' × ' : ''}${n}${o.run ? `, ${o.run} m d'élan` : ''} : ${fx(o.now.t, 2)} s ${o.cel ? 'à la cellule' : 'à la main'}${o.old ? `. Avant : ${fx(o.old.t, 2)} s, ${bsDay(o.old.k)}` : ''}.`;
     // v256 : 0,05 s au moins, le plus petit vrai progrès (one-tests.js, XINF). À 0,02 s, c'était le hasard du chrono.
     if (g >= .05 - 1e-9) out.push({...B, w: 5 + 10 * Math.min(.2, g), up: true, v: '−' + fx(g, 2), u: 's', t: `sur ${n}, ${bsDay(o.now.k)}`, ti: 'Plus rapide', why});
     else if (o.st === 'fly') out.push({...B, w: 3 + o.d / 100, v: fx(o.d / o.now.t * 3.6, 1), u: 'km/h', t: `sur ${n}, ${bsDay(o.now.k)}`, ti: o.old && g > -.04 ? 'Vitesse gardée' : '', why});
@@ -140,7 +140,7 @@ function bsForm(end) {
 // Les glucides des jours à deux séances des 14 derniers jours : son menu du moment.
 function bsCarb(end, n = 14) { // en grammes par kilo (repère : 4 à 6, Burke 2019)
   const kg = bsTry(() => bsMean([...Array(14)].map((_, i) => W(addDays(end, -i), 'weight'))), null) || +S.profile?.weight || 0; if (!kg) return null;
-  const L = [...Array(n)].map((_, i) => addDays(end, -i)).filter(k => k < TODAY && kindDone(k, 'gym') && kindDone(k, 'track')).map(k => dayTotals(k)).filter(t => t.kcal > 1200).map(t => t.c); if (L.length < 2) return null;
+  const L = [...Array(n)].map((_, i) => addDays(end, -i)).filter(k => k < TODAY && kindDone(k, 'gym') && kindDone(k, 'track')).filter(k => fuelOk(k)).map(k => dayTotals(k).c); if (L.length < 2) return null;
   const c = bsMean(L); return {c, g: c / kg, kg, n: L.length};
 }
 
@@ -187,7 +187,7 @@ function bsTodo(end, A, N, X, C) {
   else if (up && up <= .7 && (rec == null || rec >= (nr || 50))) add('S', 2.5, 'Tu peux en remettre', `${L} face à ton mois${rec != null ? `, récup ${rec} %` : ''}`, 'load', '');
   else add('S', 1.5, up ? 'Garde ce rythme' : 'Reprends en douceur', up ? `Charge dans ta normale, ${A.gym + A.track} séance${A.gym + A.track > 1 ? 's' : ''}` : 'Pas encore assez de semaines notées', up ? 'load' : '', '');
   // Repas : assez, puis des glucides les jours durs. Pas de repas de course à tester pour un 60 m (Oscar, 29 décembre).
-  const cb = bsTry(() => bsCarb(end), null), g = cb ? Math.min(120, Math.round((4 * cb.kg - cb.c) / 10) * 10) : 0, need = bsTry(() => bsMean(wkDays(end).map(k => dayTotals(k).kcal ? fuelGoal(k).kcal : null)), null), miss = need && A.kcal ? Math.round(need * (1 - A.kcal) / 50) * 50 : 0;
+  const cb = bsTry(() => bsCarb(end), null), g = cb ? Math.min(120, Math.round((4 * cb.kg - cb.c) / 10) * 10) : 0, need = bsTry(() => bsMean(wkDays(end).map(k => fuelOk(k) ? fuelGoal(k).kcal : null)), null), miss = need && A.kcal ? Math.round(need * (1 - A.kcal) / 50) * 50 : 0;
   // La balance a le dernier mot : « mange plus » seulement si le poids baisse vraiment (0,4 kg ou plus en 3 semaines).
   const w0 = bsTry(() => avgN('weight', 7, addDays(end, -21)), null), w1 = bsTry(() => avgN('weight', 7, end), null), dw = w0 && w1 ? w1 - w0 : null;
   // v256 : perdre 0,4 kg en 3 semaines arrive souvent par hasard (eau, sel, glycogène). On ne le dit donc que si les 6 semaines
@@ -203,7 +203,7 @@ function bsTodo(end, A, N, X, C) {
     else if (dH <= -7) add('R', 5, 'Deux jours faciles d\'abord', `VFC ${Math.round(A.hrv)} ms, ta normale est à ${Math.round(N.hrv)}`, 'hrv', '', 'met:hrv');
     else if (sd) add('R', 4.8, `Un ${new Date(sd[0] + 'T12:00').toLocaleDateString('fr-FR', {weekday: 'long'})} plus facile`, `Effort ${sd[1]} entre deux jours à fond`, 'eff', 'Après des sprints et des squats lourds, la force revient en 48 à 72 h (Thomas 2018).', 'met:effort');
     else if (A.b2b >= 2) add('R', 4.4, 'Un jour facile entre deux jours durs', `${A.hard} jours durs cette semaine, dont ${A.b2b + 1} collés`, 'eff', 'Après des sprints et des squats lourds, la force revient en 48 à 72 h (Thomas 2018).', 'met:effort');
-    else if (nv && nk && nv.pc < 85) add('R', 3, 'Rien à fond avant ' + (nk === TODAY ? 'ce soir' : bsDay(nk)), `Influx nerveux à ${Math.round(nv.pc)} %`, 'eff', '', 'met:effort');
+    else if (nv && nk && nv.pc < 85) add('R', 3, 'Rien à fond avant ' + (nk === TODAY ? 'ce soir' : bsDay(nk)), `Fraîcheur à ${Math.round(nv.pc)} %`, 'eff', '', 'met:effort');
     else if (rec != null) add('R', 1, rec >= (nr || 0) + 5 ? 'Tu récupères bien, garde ça' : 'Ta récup suit', `Récup ${rec} %${nr != null ? `, ta normale est à ${nr} %` : ''}`, 'rec', ''); }
   return out.sort((a, b) => b.w - a.w);
 }

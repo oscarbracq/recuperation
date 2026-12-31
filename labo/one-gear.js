@@ -132,7 +132,7 @@ function eqpCard() {
 }
 
 /* ---------- la fiche d'une paire ou d'un vélo : ce qu'il a fait avec, comment il est dedans, quand la mettre ---------- */
-function eqpOpen(id) { const g = eqpAll().find(x => x.id === id); if (!g) { eqpForm(''); return; } openPane({title: eqpS(g), key: 'eqi' + id, render: () => eqpInfo(id)}); }
+function eqpOpen(id) { const g = eqpAll().find(x => x.id === id); if (!g) { eqpForm(''); return; } openPane({title: eqpS(g), inf: 'km', key: 'eqi' + id, render: () => eqpInfo(id)}); }
 // Ses chronos officiels avec cette paire : la paire de course, sauf quand il a dit « pointes normales » pour cette course-là.
 function eqpRuns(g) {
   const L = (S.app?.cap?.chronos || []).filter(c => c.d && c.d <= TODAY && +c.t > 0).map(c => ({d: c.d, t: +c.t, ev: c.ev || '60 m'})), p = S.profile?.sprinter || {};

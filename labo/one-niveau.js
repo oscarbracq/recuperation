@@ -38,7 +38,7 @@ function lvSvg(p100, p60) {
     ${rows}<path d="${rest}" class="lvrest"/>${done ? `<path d="${done}" class="lvdone"/>` : ''}${dots}${mk(p60, 'lvme60', '60 m')}${mk(p100, 'lvme', '100 m')}</svg>`;
 }
 function lvPane() {
-  openPane({title: 'Ton niveau', render: () => {
+  openPane({title: 'Ton niveau', inf: 'ffa', render: () => {
     const sp = S.profile?.sprinter || {}, t100 = hxNum(sp.pb100), t60 = hxNum(sp.pb60), a = lvPos(t100, 100), b = lvPos(t60, 60);
     const box = (d, t, o) => !o ? `<div class="lvbox"><span class="eyebrow">${d}</span><b>–</b><small>pas encore de temps</small></div>` : `<div class="lvbox"><span class="eyebrow">${d} · ${lvT(t)}</span><b>${esc(o.lv)}${o.pts ? ` <small>${o.pts} pts</small>` : ''}</b><small>${o.next ? `${esc(o.next.lv)} en ${lvT(o.next.t)} : encore ${fx(o.next.gap, 2)} s` : 'le plus haut niveau'}</small></div>`;
     const path = (o, c, d) => { if (!o) return ''; const L = FFA_LV.slice(o.i + 1, o.i + 4), t = c === 60 ? t60 : t100; return L.length ? `<div class="lvpath"><span class="eyebrow">Chemin · ${d}</span>${L.map(l => `<div class="lvstep"><b>${l[0]}</b><span>${lvT(l[c === 60 ? 2 : 3])}</span><em>−${fx(t - l[c === 60 ? 2 : 3], 2)} s</em></div>`).join('')}</div>` : ''; };

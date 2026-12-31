@@ -150,10 +150,10 @@ function celNext(any) {
 function celPreset() { const n = celNext(true); if (!n) return; const d = +n.it.reps[n.j].dist; if (n.f) { CEL.mode = 'lance'; const r = +(n.it.p?.run ?? n.it.tg?.run) || 20; CEL.run = [10, 20, 30, 40].reduce((a, b) => Math.abs(b - r) < Math.abs(a - r) ? b : a); if (CEL.d > d) CEL.d = d >= 10 ? 10 : 5; } else { CEL.mode = 'dep'; CEL.dd = d; } }
 function celPut(r) {
   const n = celNext(); if (!n) return; const x = n.it.reps[n.j]; r.in = {i: n.i, j: n.j};
-  if (CEL.mode === 'lance') { x.v = +r.v.toFixed(2); if (+x.dist === CEL.d) x.t = fx(r.t, 2); } else x.t = fx(r.t, 2);
+  if (CEL.mode === 'lance') { x.v = +r.v.toFixed(2); if (+x.dist === CEL.d) x.t = x.cel = fx(r.t, 2); } else x.t = x.cel = fx(r.t, 2);
   x.done = true; x.at = Date.now(); S.live.t0 ||= Date.now(); S.live.t1 = Date.now(); saveLive();
 }
-function celOut() { const r = CEL.R.at(-1), x = r?.in && S.live?.items[r.in.i]?.reps?.[r.in.j]; if (!x) return; x.t = ''; x.done = false; delete x.v; delete x.at; delete r.in; CEL.R.pop(); saveLive(); celHud(); }
+function celOut() { const r = CEL.R.at(-1), x = r?.in && S.live?.items[r.in.i]?.reps?.[r.in.j]; if (!x) return; x.t = ''; x.done = false; delete x.cel; delete x.v; delete x.at; delete r.in; CEL.R.pop(); saveLive(); celHud(); }
 const celIn = r => { const it = r?.in && S.live?.items[r.in.i]; return it ? `<p class="olin">Noté dans ta séance : ${esc(exOf(it.ex).n)}, course ${r.in.j + 1}<button type="button" data-celout>Retirer</button></p>` : ''; };
 function celHit(r) {
   celPut(r); CEL.R.push(r); oBeep(1180, .16); oVib(40); const l = CEL.mode === 'lance'; if (CEL.run0) { CEL.run0.on = false; CEL.run0 = null; } celHud();
@@ -219,7 +219,7 @@ function celHtml() {
     <div style="height:14px"></div>${oGo('celgo', 'Ouvrir la caméra', CEL.cant)}
     ${H.length ? `<div class="sec-label">Mes vitesses lancées</div><div class="card">${xCurve([...H].reverse().slice(-12).map(h => ({d: h.date, v: +h.v, ok: xfFly(h).ok})), v => fx(v, 2))}<div class="list">${H.slice(0, 8).map(h => `<div class="row xhist"><span class="l">${esc(cap(fmtShort(h.date)))}<span class="xsub">${fx(h.d)} m, ${fx(h.run)} m d'élan</span></span>${xfTag(xfFly(h))}<b class="num">${fx(h.v, 2)} m/s</b>${oX(h)}</div>`).join('')}</div></div>` : ''}`;
 }
-function celPane() { celPreset(); CEL.ph = 'idle'; CEL.cant = false; OT.demo = false; openPane({title: 'Cellule photo', onClose: olClose, render: celHtml}); }
+function celPane() { celPreset(); CEL.ph = 'idle'; CEL.cant = false; OT.demo = false; openPane({title: 'Cellule photo', inf: 'cell', onClose: olClose, render: celHtml}); }
 async function celSave() {
   const b = celBest(); if (!b || OT.demo) return;
   if (CEL.mode === 'lance') { if (await oSaveT({type: 'fly', src: 'cell', d: CEL.d, run: CEL.run, t: +b.t.toFixed(3), v: +b.v.toFixed(2), prec: b.prec, fps: b.fps})) olClose(); }
@@ -301,7 +301,7 @@ function posHtml() {
     ${oGo('posgo', 'Ouvrir la caméra', POS.cant)}
     ${H.length ? `<div class="sec-label">Mes positions</div><div class="list">${H.slice(0, 6).map(h => `<div class="row xhist"><span class="l">${esc(cap(fmtShort(h.date)))}<span class="xsub">genoux ${fx(h.kF)}° et ${fx(h.kR)}° · hanches ${fx(h.tr)}°</span></span><b class="num">épaules ${fx(h.sh).replace('-', '−')} %</b>${oX(h)}</div>`).join('')}</div>` : ''}`;
 }
-function posPane() { POS.cant = false; OT.demo = false; openPane({title: 'Position dans les blocs', onClose: olClose, render: posHtml}); }
+function posPane() { POS.cant = false; OT.demo = false; openPane({title: 'Position dans les blocs', inf: 'angles', onClose: olClose, render: posHtml}); }
 
 /* ---------- tout s'arrête quand on quitte ----------
    closeAllPanes() vide la pile de fenêtres sans les prévenir (changement d'onglet, toucher à côté) : un capteur, un

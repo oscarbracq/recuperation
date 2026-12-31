@@ -6,14 +6,14 @@
    v237 : la baisse de charge conseillée est déjà cochée, donc la charge des cases est celle de « Proposé » et de « Visualiser ».
    Un réglage ne touche que les séries pas encore faites, et jamais une charge qu'il a écrite. */
 function formCheck(items) {
-  const sig = [], add = (v, t) => sig.push({v, t}); let sum = 0, top = 'good';
+  const sig = [], add = (v, t) => sig.push({v, t}); let sum = 0, top = 'good', jp = false;
   // Le départ : la forme du jour de Recovery (le même nombre, le même mot). Le reste ne peut que la baisser : la carte de la
   // séance ne dit jamais mieux que Recovery. Ses deux moitiés s'affichent, elles ne sont pas comptées une deuxième fois.
   try {
     const F = formNow();
     if (F && F.k >= addDays(TODAY, -1)) {
       const z = zoneOf(F.score), c = v => ({good: 1, warn: 0, bad: -1})[zoneOf(v)]; sum = z === 'bad' ? -3 : z === 'warn' ? -1 : 1; top = z === 'bad' ? 'low' : z === 'warn' ? 'mid' : 'good';
-      if (F.rec != null) sig.push({v: c(F.rec), t: `Récupération ${F.rec} %`, n: true}); if (F.feel != null) sig.push({v: c(F.feel), t: `Ressenti ${F.feel} %`, n: true});
+      if (F.rec != null) sig.push({v: c(F.rec), t: `Récupération ${F.rec} %`, n: true}); if (F.feel != null) sig.push({v: c(F.feel), t: `Ressenti ${F.feel} %`, n: true}); if (F.jump) { jp = true; sig.push({v: c(F.jump.v), t: `Sauts ${F.jump.d >= 0 ? '+' : '−'}${fx(Math.abs(F.jump.d), 1)} %`, n: true}); }
     }
     const sl = +G(TODAY, 'sleepS') || 0; if (sl) { const h = sl / 3600; if (h < 7) add(-1, `Nuit courte : ${fx(h, 1)} h`); else if (h >= 8.5) sig.push({v: 1, t: `Nuit complète : ${fx(h, 1)} h`, n: true}); }
   } catch (e) { console.error(e); }
@@ -26,7 +26,8 @@ function formCheck(items) {
     const hot = st.map(x => ({n: MUSI[x.k]?.n, p: (x.fatPct || 0) / 100})).filter(x => x.p >= .8).sort((a, b) => b.p - a.p)[0];
     if (hot) add(-1, `${hot.n} encore fatigué (${Math.round(hot.p * 100)} %)`);
   } catch (e) {}
-  try { const ck = cmjCheck(); if (ck && ck.d <= -5) add(-1, `CMJ ${fx(ck.d, 1)} % sous ta moyenne`); else if (ck && ck.d >= 3) add(1, `CMJ +${fx(ck.d, 1)} %`); } catch (e) {}
+  // Le CMJ d'un autre jour de la semaine. Celui d'aujourd'hui est déjà dans la forme : pas compté deux fois.
+  try { const ck = jp ? null : cmjCheck(); if (ck && ck.date >= addDays(TODAY, -7)) { if (ck.d <= -5) add(-1, `CMJ ${fx(ck.d, 1)} % sous ta moyenne`); else if (ck.d >= 5) add(1, `CMJ +${fx(ck.d, 1)} %`); } } catch (e) {}
   if (lightOn()) add(-1, 'Semaine allégée');
   sum += sig.reduce((a, x) => a + (x.n ? 0 : x.v), 0);
   const lv = sum <= -3 ? 'low' : sum <= -1 ? 'mid' : 'good', lvl = top === 'low' || lv === 'low' ? 'low' : top === 'mid' || lv === 'mid' ? 'mid' : 'good';

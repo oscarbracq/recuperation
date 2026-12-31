@@ -188,7 +188,7 @@ function sjForm(F, J, id, hb) {
 const vaPane0 = vaPane; vaPane = (id, opt = {}) => SJT[id] ? sjPane(id, opt) : vaPane0(id, opt);
 function sjPane(id, opt = {}) {
   sjFree(); SJP = {id, opt, step: 'go', side: opt.side || 'G', add: opt.add || 0, drop: +PREFS.sjDrop || 30, run: 0, k: 0, cv: null}; const me = SJP;
-  openPane({title: JT[id].n + (opt.add ? ` · +${opt.add} kg` : ''), onClose: () => { if (SJP === me) sjFree(); opt.free?.(); }, render: () => SJP === me ? sjHtml() : '', after: () => SJP === me && sjAfter()});
+  openPane({title: JT[id].n + (opt.add ? ` · +${opt.add} kg` : ''), inf: id === 'cmju' ? 'gd' : {h: 'saut', rsi: 'rebond', d: 'long'}[JT[id].m], onClose: () => { if (SJP === me) sjFree(); opt.free?.(); }, render: () => SJP === me ? sjHtml() : '', after: () => SJP === me && sjAfter()});
   if (opt.file) sjTake(opt.file);
 }
 function sjFree() { if (!SJP) return; SJP.run++; sjCamOff(); const V = SJP.V; if (V) { V.el.removeAttribute('src'); V.el.load?.(); V.el.remove(); URL.revokeObjectURL(V.url); } louHide(); if (typeof oWake === 'function') oWake(false); SJP = null; }
