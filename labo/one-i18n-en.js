@@ -13367,6 +13367,8 @@ const I18N_EN = {
   "Reste appuyé et vise : le centre est vide.": "Press, hold and aim: the centre is empty.",
   "Ton contour en orange": "Your outline in orange",
   "Touche-toi sur la vidéo : tu vois qui est suivi.": "Tap yourself on the video: you see who is tracked.",
+  "Suivi sur une seule personne": "Tracking just one person",
+  "Quelqu'un te croise ? Le squelette reste sur toi. Caché ou sorti de l'image : plus personne.": "Someone crosses you? The skeleton stays on you. Hidden or out of frame: nobody.",
   // v263 : le petit « i », et les calculs refaits
   "Ta respiration de la nuit sort de ta normale. Journée calme, hydrate-toi, et pas d'intensité tant que ça ne redescend pas.": "Your breathing last night is out of your normal range. Quiet day, drink, and no intensity until it comes back down.",
   "Très stable d'une nuit à l'autre. Une hausse de plus de 1 respiration par minute par rapport à ta moyenne est souvent le premier signe d'une infection.": "Very stable from night to night. A rise of more than 1 breath per minute above your average is often the first sign of an infection.",

@@ -373,8 +373,9 @@ function hxSrc() {
 
 /* ---------- ce qui est nouveau dans la bêta : une ligne par ajout, et un bouton pour y aller ---------- */
 // Le nombre de lignes de la dernière version (en haut de la liste).
-const XNEWS_N = 3;
+const XNEWS_N = 1;
 const XNEWS = [
+  ['Suivi sur une seule personne', 'Quelqu\'un te croise ? Le squelette reste sur toi. Caché ou sorti de l\'image : plus personne.', 'data-xvid'],
   ['Le calcul d\'une donnée, en un toucher', 'Le petit « i » : le calcul, et sa fiabilité en %.', ''],
   ['Ta forme, avec tes sauts', '3 sauts filmés le matin : ta forme du jour est plus juste.', 'data-xo="frais"'],
   ['Moins de chiffres, plus sûrs', 'Ce qui n\'était pas prouvé a disparu.', ''],

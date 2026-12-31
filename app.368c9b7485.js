@@ -25,8 +25,7 @@ const sgn = p => p == null ? '' : Math.abs(p) < .5 ? 'stable' : (p >= 0 ? '+' : 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const mean = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
 const TODAY = key(new Date());
-const SLEEP_NEED = 8.5;
-const S = { db: null, g: {}, w: {}, manual: {}, analysis: null, reports: [], profile: null, hrMax: 195, tab: 'today', gran: 'week', off: 0, status: 'loading', sheet: null };
+const S = { db: null, g: {}, w: {}, manual: {}, analysis: null, reports: [], profile: null, get hrMax() { return +this.profile?.hrMaxT?.v || this._hm || 195; }, set hrMax(v) { this._hm = v; }, tab: 'today', gran: 'week', off: 0, status: 'loading', sheet: null };
 function seasonWeek(k) { const s = S.profile?.seasonStart || '2026-08-31'; return Math.floor((new Date(k + 'T12:00:00') - new Date(s + 'T12:00:00')) / 6048e5) + 1; }
 const GYM_RE = /strength|fitness_equipment|hiit|cardio_training|training/;
 function actOfLog(k, kind, A) { const l = (typeof logsOn === 'function' ? logsOn(k) : []).find(x => x.kind === kind && x.start); if (!l) return null; const d = new Date(l.start), m = d.getHours() * 60 + d.getMinutes();
@@ -43,10 +42,9 @@ sleepH: k => G(k, 'sleepS') != null && G(k, 'sleepS') > 7200 ? G(k, 'sleepS') / 
 sleepPerf: k => VAL.sleepH(k) != null ? clamp(VAL.sleepH(k) / sleepGoal() * 100, 0, 100) : null,
 effort: k => effortDay(k) || null,
 weight: k => W(k, 'weight'), fat: k => W(k, 'fatPct'), muscle: k => W(k, 'muscleKg'),
-vo2: k => { const r = avgN('rhr', 7, k); return r ? 15.3 * S.hrMax / r : null; },
+vo2: k => { const r = avgN('rhr', 7, k); return r ? 15 * S.hrMax / (r + 4) : null; },
 gvo2: k => G(k, 'vo2') ?? null,
 pwv: k => W(k, 'pwv'),
-physio: k => physioAge(k)?.age ?? null,
 ffmi: k => { const h = (S.profile?.height || 0) / 100, w = W(k, 'weight'), f = W(k, 'fatKg'); return h > 1 && w && f != null ? (w - f) / h / h + 6.1 * (1.8 - h) : null; },
 bikeKm: k => G(k, 'bikeKm') || null, runKm: k => runKm(k) || null,
 sprint: k => M(k, 'sprintM') || null, pain: k => maxPain(k),
@@ -101,16 +99,28 @@ return L;
 }
 const toEffort = L => L > 0 ? clamp(21 * Math.log(1 + L / 3) / Math.log(1 + 700 / 3), 0, 21) : 0;
 function effortDay(k) { return toEffort(loadDay(k)); }
+function weekLoad(end = TODAY, roll) {
+const a = roll ? addDays(end, -6) : monday(end), s = (x, y) => sumN2(k => loadDay(k) * 4, y, daysBetween(x, y) + 1), now = s(a, end);
+const A = [1, 2, 3, 4].map(i => s(addDays(a, -7 * i), addDays(a, -7 * i + 6))), mx = Math.max(...A), L = A.filter(x => x > mx * .3); if (L.length < 3) return null;
+const m = mean(L); return {now, m, r: now / m, hi: now > mx * 1.05 && now > m * 1.3};
+}
+function sumN2(f, end, n = 7) { let t = 0; for (let i = 0; i < n; i++) t += f(addDays(end, -i)) || 0; return t; }
 function zOf(v, b) { return v == null || !b ? null : (v - b.m) / b.sd; }
 const sig = z => clamp(.5 + z / 4, 0, 1);
+const iB = (id, o) => typeof infB === 'function' ? infB(id, o) : '';
 function recovery(k, noPain) {
 const B = bodyRec(k); if (!B || noPain) return B;
 return (maxPain(k) ?? 0) >= 3 && B.score > 33 ? {score: 33, ill: B.ill, cap: true} : B;
 }
+const FORM_W = {feel: 45, rec: 30, jump: 25};
+function jumpForm(k) {
+const T = typeof fraD === 'function' ? tests().filter(t => t.type === 'frais' && t.date === k && +t.h > 0) : [], d = (T.length ? fraD(T.at(-1)) : null) ?? cmjCheck(k)?.d ?? null;
+return d == null ? null : {d, v: Math.round(clamp(70 + d * 7.4, 0, 100))};
+}
 function dayForm(k) {
 const r = recovery(k)?.score ?? null, f = feelScore(k).c; if (r == null && f == null) return null;
-const s = r == null ? f : f == null ? r : Math.round((r + f) / 2);
-return {k, score: (maxPain(k) ?? 0) >= 3 ? Math.min(s, 33) : s, rec: r, feel: f};
+const j = jumpForm(k), Q = [[FORM_W.feel, f], [FORM_W.rec, r], [FORM_W.jump, j?.v ?? null]].filter(x => x[1] != null), s = Math.round(Q.reduce((a, x) => a + x[0] * x[1], 0) / Q.reduce((a, x) => a + x[0], 0));
+return {k, score: (maxPain(k) ?? 0) >= 3 ? Math.min(s, 33) : s, rec: r, feel: f, jump: j};
 }
 function formNow() { return dayForm(TODAY) || dayForm(lastKey('hrv') || TODAY); }
 const formZone = () => { const f = formNow(); return f && f.k >= addDays(TODAY, -1) ? zoneOf(f.score) : null; };
@@ -120,10 +130,9 @@ const bH = base('hrv', k, 60), bR = base('rhr', k, 60), bResp = base('resp', k, 
 if (!bH) return null;
 const h7 = avgN('hrv', 7, k);
 const zH = .5 * zOf(hrv, bH) + .5 * zOf(h7, bH);
-const zR = G(k, 'rhr') != null && bR ? zOf(G(k, 'rhr'), bR) : 0;
-const sp = (VAL.sleepPerf(k) ?? 85) / 100;
-let s = 100 * (.45 * sig(zH) + .2 * sig(-zR) + .35 * sp);
-const ill = bResp && G(k, 'resp') != null && G(k, 'resp') - bResp.m > 1 || (G(k, 'skinTempC') ?? 0) > 1;
+const sp = VAL.sleepPerf(k), Q = [[45, sig(zH)], [20, G(k, 'rhr') != null && bR ? sig(-zOf(G(k, 'rhr'), bR)) : null], [35, sp == null ? null : sp / 100]].filter(x => x[1] != null);
+let s = 100 * Q.reduce((a, x) => a + x[0] * x[1], 0) / Q.reduce((a, x) => a + x[0], 0);
+const ill = bResp && G(k, 'resp') != null && G(k, 'resp') - bResp.m > 1;
 if (ill) s -= 15;
 return {score: Math.round(clamp(s, 1, 99)), ill};
 }
@@ -292,7 +301,7 @@ const list = [
 {id: 'recovery', sec: 'none', lab: 'Récupération', icon: 'hrv', c: 'var(--good)', unit: '%', k: kG, bars: true, sum: false,
 value: () => recovery(kG)?.score ?? null, colorFn: v => ZCOL[zoneOf(v)],
 extra: () => 'VFC 45 % · sommeil 35 % · FC repos 20 %',
-sci: 'Calculée chaque matin à partir de tes mesures de la nuit : ta VFC (nuit et moyenne 7 jours) comparée à ta base 60 jours compte pour 45 %, ton sommeil par rapport à ton besoin pour 35 %, ta FC au repos pour 20 %. Une respiration ou une température cutanée anormale retirent 15 points, une douleur de 3 sur 10 ou plus la limite à 33 %. Faible sous 34 %, modérée de 34 à 66 %, élevée à partir de 67 %, comme Whoop.'},
+sci: 'Calculée chaque matin à partir de tes mesures de la nuit : ta VFC (nuit et moyenne 7 jours) comparée à ta base 60 jours compte pour 45 %, ton sommeil par rapport à ton besoin pour 35 %, ta FC au repos pour 20 %. Une respiration au-dessus de ta normale retire 15 points, une douleur de 3 sur 10 ou plus la limite à 33 %. Faible sous 34 %, modérée de 34 à 66 %, élevée à partir de 67 %, comme Whoop.'},
 {id: 'feel', sec: 'none', lab: 'Ressenti', icon: 'heart', c: 'var(--feel)', unit: '%', k: TODAY, bars: true, sum: false,
 value: () => feelScore(TODAY).c, extra: () => 'tes 6 réponses du matin',
 sci: 'La moyenne de tes réponses du matin : sommeil, fatigue, courbatures, stress, humeur et envie de t\'entraîner. Chacune compte pareil : tout à 5 sur 5 donne 100 %, tout à 3 donne 50 %. Chez les athlètes, ces réponses suivent la charge d\'entraînement mieux que les mesures (Saw et coll. 2016, revue de 56 études).'},
@@ -308,7 +317,7 @@ extra: () => { const g = S.g[kG]; return g?.sleepS ? `profond ${Math.round(g.dee
 sci: 'Le facteur de récupération le plus puissant. Recommandation pour les athlètes : 8 à 10 h par nuit. Allonger le sommeil vers 9 h améliore la vitesse de sprint et le temps de réaction ; une nuit courte ralentit les sprints.'},
 {id: 'resp', sec: 'rec', lab: 'Respiration nuit', icon: 'lungs', c: 'var(--teal)', unit: '/min', dec: 1, k: kG,
 zone: (() => { const b = base('resp', kG, 60); return b && {cur: G(kG, 'resp'), lo: b.m - 1, hi: b.m + 1, min: b.m - 3, max: b.m + 3, label: 'ta zone ± 1'}; })(),
-sci: 'Très stable d\'une nuit à l\'autre. Une hausse de plus de 1 respiration par minute par rapport à ta moyenne, surtout avec une température cutanée en hausse, est souvent le premier signe d\'une infection.'},
+sci: 'Très stable d\'une nuit à l\'autre. Une hausse de plus de 1 respiration par minute par rapport à ta moyenne est souvent le premier signe d\'une infection.'},
 {id: 'effort', sec: 'load', lab: 'Effort moyen 7 j', icon: 'load', c: 'var(--blue)', unit: '/21', dec: 1, k: TODAY, bars: true, sum: false, value: () => avgN('effort', 7) ?? 0,
 extra: () => effortLevel(avgN('effort', 7) ?? 0) + ' en moyenne',
 sci: 'Effort de 0 à 21, comme le Strain de Whoop. Il vient de deux sources : la fréquence cardiaque de tes séances enregistrées par la montre (temps passé haut dans ta réserve cardiaque, méthode TRIMP de Banister), et le RPE × durée que tu notes pour la muscu et le sprint (méthode de Foster). L\'échelle est logarithmique : passer de 15 à 18 demande beaucoup plus que de 5 à 8. Léger sous 10, modéré de 10 à 14, soutenu de 14 à 18, maximal au-delà.'},
@@ -322,22 +331,19 @@ sci: 'Après une fracture de fatigue, le volume d\'impact se monte par petites m
 sci: 'Le poids varie de 0,5 à 1 kg par jour (eau, glycogène, repas). La moyenne sur 7 jours est la seule valeur à suivre.'},
 {id: 'fat', sec: 'comp', lab: 'Masse grasse', icon: 'drop', c: 'var(--warn)', unit: '%', dec: 1, k: kW, b: base('fat', kW, 60), avg: true, value: () => avgN('fat', 7),
 sci: 'La balance mesure par impédance : son erreur individuelle est de 3 à 5 % et l\'hydratation la fait varier de 1 à 2 % d\'un jour à l\'autre. Utile en tendance seulement, toujours pesé dans les mêmes conditions.'},
-{id: 'muscle', sec: 'comp', lab: 'Masse musculaire', icon: 'muscle', c: 'var(--good)', unit: 'kg', dec: 1, k: kW, b: base('muscle', kW, 60), avg: true, value: () => avgN('muscle', 7),
+{id: 'muscle', sec: 'comp', lab: 'Masse musculaire', icon: 'muscle', c: 'var(--good)', unit: 'kg', dec: 1, k: kW, b: base('muscle', kW, 60), avg: true, span: 28, value: () => avgN('muscle', 28),
 sci: 'Estimée elle aussi par impédance, donc sensible à l\'eau. Une baisse de plus de 1 kg sur 4 semaines, en moyenne, signale un apport en énergie ou en protéines insuffisant.'},
-{id: 'ffmi', sec: 'comp', lab: 'Indice de masse maigre', icon: 'bolt', c: 'var(--violet)', unit: '', dec: 1, k: kW, avg: true, value: () => avgN('ffmi', 7), hideIf: () => !S.profile?.height,
-extra: () => { const v = avgN('ffmi', 7); return v == null ? '' : v >= 23 ? 'très athlétique' : v >= 21 ? 'athlétique' : v >= 19 ? 'au-dessus de la moyenne' : 'moyen'; },
+{id: 'ffmi', sec: 'comp', lab: 'Indice de masse maigre', icon: 'bolt', c: 'var(--violet)', unit: '', dec: 1, k: kW, avg: true, span: 28, value: () => avgN('ffmi', 28), hideIf: () => !S.profile?.height,
+extra: () => { const v = avgN('ffmi', 28); return v == null ? '' : v >= 23 ? 'très athlétique' : v >= 21 ? 'athlétique' : v >= 19 ? 'au-dessus de la moyenne' : 'moyen'; },
 sci: 'Le FFMI (fat-free mass index) mesure ta masse maigre rapportée à ta taille : c\'est le meilleur chiffre unique pour dire « athlétique ». Repères chez l\'homme : 18 à 20 dans la moyenne, 21 à 22 athlétique, 23 et plus très musclé (Kouri, 1995). Les sprinteurs de haut niveau sont souvent entre 22 et 24. Il monte quand tu gagnes du muscle sans gras, ce qui en fait un bon objectif pour toi.'}
 ];
 list.push(
 {id: 'vo2', sec: 'cond', lab: 'VO2max', icon: 'lungs', c: 'var(--teal)', unit: 'ml/kg/min', dec: 1, k: kG, avg: true, value: () => VAL.vo2(kG),
 extra: () => { const g = lastGarmin('vo2'); return g ? `Garmin estime ${fx(g)}` : 'calculée sur tes FC'; },
-sci: 'Consommation maximale d\'oxygène, le meilleur marqueur de la condition cardiorespiratoire. Calculée ici sur tes mesures brutes avec la méthode d\'Uth (2004) : 15,3 × FC max / FC de repos. C\'est une estimation (± 10 %) : elle bouge surtout quand ta FC de repos change. Garmin utilise une autre méthode (allure et FC en course), affichée pour comparaison.'},
-{id: 'physio', sec: 'cond', lab: 'Âge physiologique', icon: 'heart', c: 'var(--good)', unit: 'ans', dec: 0, k: kG, avg: true, value: () => physioAge(kG)?.age ?? null,
-extra: () => { const p = physioAge(kG); if (!p) return ''; const a = ageOf(); return (a ? `${fx(a)} ans réels · ` : '') + (p.withings ? `Withings dit ${fx(p.withings)}` : ''); },
-sci: 'Moyenne de deux âges calculés sur tes mesures brutes : l\'âge cardiorespiratoire (âge où la VO2max moyenne des hommes égale la tienne, registre FRIEND) et l\'âge vasculaire (âge où la vitesse d\'onde de pouls normale égale la tienne, Reference Values Collaboration 2010). Withings donne son propre « âge métabolique », basé sur ton métabolisme de base : il est affiché pour comparaison. En dessous de 20 ans, le calcul est plafonné à 16.'},
-{id: 'pwv', sec: 'cond', lab: 'Souplesse des artères', icon: 'hrv', c: 'var(--blue)', unit: 'm/s', dec: 1, k: kW, avg: true, value: () => avgOfRange('pwv', addDays(TODAY, -59), TODAY),
-extra: () => 'vitesse d\'onde de pouls, 60 j',
-sci: 'Vitesse d\'onde de pouls mesurée par la Body Scan. Plus elle est basse, plus tes artères sont souples. Elle varie d\'une mesure à l\'autre, d\'où la moyenne sur 60 jours. Elle évolue lentement : c\'est un indicateur de santé à long terme plus qu\'un indicateur de forme du jour.'}
+sci: 'Consommation maximale d\'oxygène, le meilleur marqueur de la condition cardiorespiratoire. Calculée ici sur tes mesures brutes : 15 × ton c\u0153ur maximum ÷ ton c\u0153ur au repos, éveillé (Uth 2004, Castagna 2022). Ta montre le mesure endormi : on ajoute 4 battements (étude de 433 adultes, 2023). C\'est une estimation (± 10 %) : elle bouge surtout quand ta FC de repos change. Garmin utilise une autre méthode (allure et FC en course), affichée pour comparaison.'},
+{id: 'pwv', sec: 'cond', lab: 'Souplesse des artères', icon: 'hrv', c: 'var(--blue)', unit: 'm/s', dec: 1, k: kW, avg: true, value: () => pwvM(TODAY),
+extra: () => 'vitesse d\'onde de pouls, 30 j',
+sci: 'Vitesse d\'onde de pouls mesurée par la Body Scan. Plus elle est basse, plus tes artères sont souples. Elle varie d\'une mesure à l\'autre, d\'où la moyenne sur 30 jours. Elle évolue lentement : c\'est un indicateur de santé à long terme plus qu\'un indicateur de forme du jour.'}
 );
 const T = S.profile?.targets || {};
 for (const m of list) if (T[m.id] != null) m.target = T[m.id];
@@ -355,7 +361,7 @@ function tile(m) {
 const v = mValue(m), shown = m.fmt ? m.fmt(v) : fx(v, m.dec || 0);
 let sub = '';
 if (m.weekly) { const prev = sumN(m.id, 7, addDays(TODAY, -7)); const p = pct(v, prev); sub = p == null ? 'sem. précédente \u2013' : `<span class="${Math.abs(p) > 15 ? 'down' : ''}">${sgn(p)}</span> vs sem. précédente`; }
-else if (m.avg) { const p = pct(v, avgN(m.id, 7, addDays(TODAY, -28))); sub = p == null ? '' : `${sgn(p)} sur 4 semaines`; }
+else if (m.avg) { const p = pct(v, avgN(m.id, m.span || 7, addDays(TODAY, -28))); sub = p == null ? '' : `${sgn(p)} sur 4 semaines`; }
 if (m.extra) sub = m.extra() || sub;
 if (m.target != null && v != null) { const d = m.target - v; sub = `objectif ${fx(m.target, 1)} · ${Math.abs(d) < .05 ? 'atteint' : (d > 0 ? 'encore +' : 'encore \u2212') + fx(Math.abs(d), 1)}`; }
 const viz = m.bars ? mini(series(m.id, 14), m.c) : m.zone !== undefined ? rangeBar(m.zone) : miniLine(series(m.id, 28).map(p => ({k: p.k, v: avgN(m.id, 7, p.k)})), m.c);
@@ -365,19 +371,7 @@ function ageOf(k = TODAY) { const b = S.profile?.birthDate; if (!b) return S.pro
 const lerpAge = (tbl, a) => { a = clamp(a, tbl[0][0], tbl.at(-1)[0]); for (let i = 1; i < tbl.length; i++) if (a <= tbl[i][0]) { const [a0, v0] = tbl[i - 1], [a1, v1] = tbl[i]; return v0 + (v1 - v0) * (a - a0) / (a1 - a0); } return tbl.at(-1)[1]; };
 const VO2_NORM = [[25, 48.0], [35, 42.4], [45, 37.8], [55, 32.6], [65, 28.2]];
 const PWV_NORM = [[25, 6.1], [35, 6.4], [45, 6.7], [55, 7.6], [65, 9.1], [75, 10.4]];
-function ageFor(tbl, v, decreasing) {
-const [a0, v0] = tbl[0], [a1, v1] = tbl[1], slope = (v1 - v0) / (a1 - a0);
-if (decreasing ? v >= v0 : v <= v0) return Math.max(16, a0 + (v - v0) / slope);
-for (let i = 1; i < tbl.length; i++) { const [b0, w0] = tbl[i - 1], [b1, w1] = tbl[i]; if (decreasing ? v >= w1 : v <= w1) return b0 + (v - w0) / (w1 - w0) * (b1 - b0); }
-return tbl.at(-1)[0];
-}
-function physioAge(k) {
-const vo2 = VAL.vo2(k), pw = avgOfRange('pwv', addDays(k, -59), k);
-const parts = [];
-if (vo2) parts.push(['cardio', ageFor(VO2_NORM, vo2, true)]);
-if (pw) parts.push(['vasculaire', ageFor(PWV_NORM, pw, false)]);
-return parts.length ? {age: mean(parts.map(p => p[1])), parts, withings: lastVal('metaAge', k)} : null;
-}
+const pwvM = k => avgOfRange('pwv', addDays(k, -29), k);
 function avgOfRange(f, from, to) { const v = []; for (let k = from; k <= to; k = addDays(k, 1)) { const x = VAL[f]?.(k) ?? W(k, f); if (x != null) v.push(+x); } return v.length ? mean(v) : null; }
 function lastVal(f, k) { for (let i = 0; i < 60; i++) { const x = W(addDays(k, -i), f); if (x != null) return x; } return null; }
 function POP(id) {
@@ -513,16 +507,22 @@ const BACKUP = [
 {ex: 'glutecable', sets: 3, reps: 10, note: 'moyen fessier, excentrique ou isométrique'}, {ex: 'plank', sets: 5, reps: 30, note: 'transverse, avec la respiration'}]}
 ];
 const TEST_5RM = ['squat', 'hipthrust', 'deadlift', 'bench'];
+const SYM_LIM = 15;
 const SYM = [['calf', 'Mollets'], ['tibkb', 'Tibial antérieur'], ['legext', 'Leg extension'], ['legcurl', 'Leg curl'], ['copen', 'Copenhague (s)'], ['glutecable', 'Moyen fessier']];
 const tests = () => S.tset?.tests || [];
 const lastTest = type => tests().filter(t => t.type === type).reverse().sort((a, b) => b.date.localeCompare(a.date))[0] || null;
+function fvOpt(P, h) {
+const g = 9.81; if (!(P > 5 && h > .15 && h < .8)) return null;
+const Z = Math.cbrt(-(g ** 6) * h ** 6 - 18 * g ** 3 * h ** 5 * P * P - 54 * h ** 4 * P ** 4 + 6 * Math.sqrt(3) * Math.sqrt(2 * g ** 3 * h ** 9 * P ** 6 + 27 * h ** 8 * P ** 8));
+return -(g * g) / (3 * P) + (g ** 4 * h ** 4 + 12 * g * h ** 3 * P * P) / (3 * h * h * P * Z) + Z / (3 * h * h * P);
+}
 function fvProfile(t) {
 const m = +t.mass, hpo = +t.hpo, g = 9.81; if (!m || !hpo) return null;
 const pts = (t.jumps || []).filter(j => +j.h > 0).map(j => { const M = m + (+j.add || 0), h = +j.h; return {F: M * g * (h / hpo + 1) / m, V: Math.sqrt(g * h / 2)}; });
 if (pts.length < 2) return null;
 const n = pts.length, mx = pts.reduce((a, p) => a + p.V, 0) / n, my = pts.reduce((a, p) => a + p.F, 0) / n;
 const slope = pts.reduce((a, p) => a + (p.V - mx) * (p.F - my), 0) / pts.reduce((a, p) => a + (p.V - mx) ** 2, 0), F0 = my - slope * mx, V0 = -F0 / slope;
-const opt = +t.opt || -12.65, imb = slope / opt;
+const opt = fvOpt(F0 * V0 / 4, hpo) || -14, imb = slope / opt;
 return {F0, V0, Pmax: F0 * V0 / 4, Sfv: slope, opt, imb, verdict: imb > 1.1 ? 'trop orienté force : priorité à la vitesse' : imb < .9 ? 'trop orienté vitesse : priorité à la force' : 'équilibré'};
 }
 function testsPane() {
@@ -531,12 +531,12 @@ const fv = lastTest('fv'), fvr = fv ? fvProfile(fv) : null, due = t => !t || day
 const w = VAL.weight ? VAL.weight(lastKey('weight') || TODAY) : null;
 return `<p class="small muted" style="margin:16px 4px 8px">Tes tests de référence. Ils mettent à jour tes max, et l'appli te rappelle de les refaire toutes les 8 semaines.</p>
       <div class="sec-label">5RM</div><div class="list">${TEST_5RM.map(ex => { const t = tests().filter(x => x.type === '5rm' && x.ex === ex).sort((a, b) => b.date.localeCompare(a.date))[0]; return `<div class="row"><label for="t5-${ex}">${esc(exOf(ex).n)}<span class="hint${t ? ' dt' : ''}">${t ? 'dernier : ' + t.kg + ' kg le ' + esc(fmtShort(t.date)) + (due(t) ? ' · à refaire' : '') : 'pas encore testé'}</span></label><input id="t5-${ex}" class="mini-in" inputmode="decimal" style="width:80px" placeholder="kg" data-t5="${ex}"></div>`; }).join('')}</div>
-      <div class="sec-label">Symétrie gauche / droite <small>sous 10 % d'écart</small></div><div class="list">${SYM.map(([ex, n]) => { const d = rmTest(ex, '|D')?.kg, gg = rmTest(ex, '|G')?.kg, gap = d && gg ? Math.abs(d - gg) / Math.max(d, gg) * 100 : null; return `<div class="row"><span class="l">${esc(n)}<span class="hint${gap != null ? ' dt' : ''}" style="${gap > 10 ? 'color:var(--bad)' : ''}">${gap != null ? `D ${d} · G ${gg} · écart ${fx(gap, 1)} %${gap > 10 ? ' : à corriger' : ''}` : 'note D et G dans la fiche de l\'exercice'}</span></span><button class="chip" data-tex="${ex}">Noter</button></div>`; }).join('')}</div>
+      <div class="sec-label">Symétrie gauche / droite <small>sous ${SYM_LIM} % d'écart</small></div><div class="list">${SYM.map(([ex, n]) => { const d = rmTest(ex, '|D')?.kg, gg = rmTest(ex, '|G')?.kg, gap = d && gg ? Math.abs(d - gg) / Math.max(d, gg) * 100 : null; return `<div class="row"><span class="l">${esc(n)}<span class="hint${gap != null ? ' dt' : ''}" style="${gap > SYM_LIM ? 'color:var(--bad)' : ''}">${gap != null ? `D ${d} · G ${gg} · écart ${fx(gap, 1)} %${gap > SYM_LIM ? ' : à corriger' : ''}` : 'note D et G dans la fiche de l\'exercice'}</span></span><button class="chip" data-tex="${ex}">Noter</button></div>`; }).join('')}</div>
       <div class="sec-label">Profil force-vitesse <small>squat jump, méthode Samozino</small></div>
       <div class="list"><div class="row"><label>Masse (kg)</label><input class="mini-in" inputmode="decimal" style="width:80px" value="${fv?.mass || (w ? fx(w, 1).replace(',', '.') : '')}" data-fv="mass"></div>
         <div class="row"><label>Distance de poussée (m)<span class="hint dt">jambe tendue \u2212 hauteur de départ</span></label><input class="mini-in" inputmode="decimal" style="width:80px" value="${fv?.hpo || ''}" data-fv="hpo"></div>
         ${[0, 20, 40, 60].map((a, i) => `<div class="row"><label>Saut avec +${a} kg<span class="hint dt">hauteur en m</span></label><input class="mini-in" inputmode="decimal" style="width:80px" value="${fv?.jumps?.[i]?.h || sjAt(a) || ''}" data-fvj="${i}" data-add="${a}"></div>`).join('')}
-        <div class="row"><label>Profil optimal (Sfv)<span class="hint">celui de ta feuille, modifiable</span></label><input class="mini-in" inputmode="decimal" style="width:80px" value="${fv?.opt || -12.65}" data-fv="opt"></div></div>
+      </div>
       ${fvr ? `<div class="card" style="margin-top:10px"><div class="stats"><div><b>${fx(fvr.F0, 1)}</b><span>F0 N/kg</span></div><div><b>${fx(fvr.V0, 2)}</b><span>V0 m/s</span></div><div><b>${fx(fvr.Pmax, 1)}</b><span>Pmax W/kg</span></div></div><p class="small" style="margin:10px 0 0">Profil à ${Math.round(fvr.imb * 100)} % de l'optimal : <b>${esc(fvr.verdict)}</b>.${due(fv) ? ' À refaire.' : ''}</p></div>` : ''}
       <div style="margin-top:12px"><button class="btn" data-tsavetests>Enregistrer les tests</button></div>`;
 }});
@@ -576,12 +576,12 @@ if (m === 'd') return +j.d >= 100 ? `${fx(+j.d / 100, 2)} m` : `${fx(+j.d)} cm`;
 return `${fx(+j.h, 1)} cm${j.side ? ' · ' + (j.side === 'G' ? 'gauche' : 'droite') : ''}`; };
 const jBest = (type, side) => jumps().filter(j => j.type === type && (!side || j.side === side) && jVal(j) > 0).sort((a, b) => jVal(b) - jVal(a))[0] || null;
 const jLast = (type, side) => jumps().filter(j => j.type === type && (!side || j.side === side) && jVal(j) > 0).sort((a, b) => b.date.localeCompare(a.date))[0] || null;
-function cmjCheck() {
-const l = jLast('cmj'); if (!l) return null;
-const prev = jumps().filter(j => j.type === 'cmj' && +j.h > 0 && j.date < l.date && j.date >= addDays(l.date, -28));
-if (prev.length < 2) return null;
-const m = prev.reduce((a, j) => a + +j.h, 0) / prev.length, d = (+l.h - m) / m * 100;
-return {d, txt: d <= -5 ? `CMJ ${fx(d, 1)} % sous ta moyenne : fatigue nerveuse, allège la séance.` : d >= 3 ? `CMJ +${fx(d, 1)} % au-dessus de ta moyenne : tu es frais.` : 'CMJ dans ta moyenne.'};
+function cmjCheck(k) {
+const L = jumps().filter(j => j.type === 'cmj' && +j.h > 0 && !+j.add), d1 = k || L.map(j => j.date).sort().at(-1), by = {}; if (!d1) return null;
+for (const j of L) if (j.date <= d1 && j.date >= addDays(d1, -28)) (by[j.date] ||= []).push(+j.h);
+const now = by[d1], prev = Object.keys(by).filter(x => x !== d1).map(x => mean(by[x])); if (!now || prev.length < 2) return null;
+const m = mean(prev), d = (mean(now) - m) / m * 100;
+return {d, date: d1, txt: d <= -5 ? `CMJ ${fx(d, 1)} % sous ta moyenne : fatigue, allège la séance.` : d >= 5 ? `CMJ +${fx(d, 1)} % au-dessus de ta moyenne : tu es frais.` : 'CMJ dans ta moyenne.'};
 }
 async function saveJumps(list) {
 JUMPS = list.sort((a, b) => b.date.localeCompare(a.date));
@@ -633,14 +633,14 @@ return fresh.length;
 }
 let JF = {type: 'cmj'};
 function jumpsPane() {
-openPane({title: 'Mes max en saut', render: () => {
+openPane({title: 'Mes max en saut', inf: 'saut', render: () => {
 const ck = cmjCheck(), t = JT[JF.type];
 const row = ([id, n, , hint]) => { const sides = id === 'cmju' ? ['G', 'D'] : [null];
 return sides.map(sd => { const b = jBest(id, sd), l = jLast(id, sd);
 return `<div class="row"><span class="l">${esc(n)}${sd ? (sd === 'G' ? ' · gauche' : ' · droite') : ''}<span class="hint${l ? ' dt' : ''}">${l ? 'dernier : ' + esc(jFmt(l)) + ' le ' + esc(fmtShort(l.date)) : esc(hint)}</span></span><b>${b ? esc(jFmt(b).split(' · ')[0]) : '\u2013'}</b></div>`; }).join(''); };
 const f = (k, lab, unit) => `<div class="row"><label for="jf-${k}">${lab}</label><span><input class="mini-in" id="jf-${k}" inputmode="decimal" style="width:80px" data-jf="${k}" value="${esc(JF[k] ?? '')}"> ${unit}</span></div>`;
 const sym = (() => { const g = jBest('cmju', 'G'), d = jBest('cmju', 'D'); if (!g || !d) return ''; const gap = Math.abs(g.h - d.h) / Math.max(g.h, d.h) * 100;
-return `<p class="small" style="margin:8px 4px 0">Écart gauche / droite : <b>${fx(gap, 1)} %</b>${gap > 10 ? ' : au-dessus de 10 %, travaille la jambe faible.' : ' : équilibré.'}</p>`; })();
+return `<p class="small" style="margin:8px 4px 0">Écart gauche / droite : <b>${fx(gap, 1)} %</b>${gap > SYM_LIM ? ' : au-dessus de 15 %, travaille la jambe faible.' : ' : équilibré.'}</p>`; })();
 return `<p class="small muted" style="margin:16px 4px 8px">Tes records. Le chiffre à droite est ton meilleur, le dernier est en dessous.</p>
       <button class="btn" data-tlab style="margin-bottom:12px">Faire un test filmé</button>
       ${ck ? `<div class="card" style="margin-bottom:10px"><span class="eyebrow">Forme du jour</span><p class="small" style="margin:6px 0 0">${esc(ck.txt)}</p></div>` : ''}
@@ -704,7 +704,7 @@ const vtMarks = id => { const m = VT[id].marks; return typeof m === 'string' ? V
 const bodyKg = () => { const w = VAL.weight ? VAL.weight(lastKey('weight') || TODAY) : null; return w || null; };
 let VA = null;
 function testLab() {
-openPane({title: 'Tests pliométriques', render: () => `<p class="small muted" style="margin:16px 4px 8px">Touche un test, puis Commencer : tu poses le téléphone, tu sautes, et tu repères les images de décollage et d'atterrissage. L'appli calcule tout. La vidéo reste sur ton téléphone.</p>
+openPane({title: 'Tests pliométriques', inf: 'saut', render: () => `<p class="small muted" style="margin:16px 4px 8px">Touche un test, puis Commencer : tu poses le téléphone, tu sautes, et tu repères les images de décollage et d'atterrissage. L'appli calcule tout. La vidéo reste sur ton téléphone.</p>
     <div class="list">${Object.entries(VT).filter(([id]) => id !== 'sprint' && id !== 'hfv').map(([id, t]) => { const last = jLast(id === 'sprint' ? 'spr30' : id); return `<button class="rowbtn" data-vatest="${id}"><span><b>${esc(t.n)}</b><span class="meta">${esc(t.what)}</span></span>${ICON.chev}</button>`; }).join('')}</div>
     <div class="card" style="margin-top:12px"><span class="eyebrow">Bien filmer</span><p class="small" style="margin:6px 0 0">${esc(FILM.jump)}</p><p class="small" style="margin:6px 0 0">${esc(FILM.rules)}</p></div>`});
 }
@@ -819,7 +819,7 @@ if (M.st == null) return out;
 const pts = [5, 10, 15, 20, 25, 30].filter(d => M['p' + d] != null && M['p' + d] > M.st).map(d => ({x: d, t: (M['p' + d] - M.st) / cap}));
 if (pts.length < 3) { out.warn.push('Marque au moins 3 passages, idéalement les 6.'); return out; }
 for (let i = 1; i < pts.length; i++) if (pts[i].t <= pts[i - 1].t) { out.warn.push('Les passages doivent être dans l\'ordre.'); return out; }
-const r = hfvCompute(pts, hfvOpt()); hfvRows(r, out);
+const r = hfvCompute(pts, {...hfvOpt(), fps: cap}); hfvRows(r, out);
 out.rec = {type: 'hfv', res: r, splits: pts, split: Object.fromEntries(pts.map(q => [q.x, q.t]))}; return out;
 }
 if (VA.test === 'sprint') {
@@ -922,7 +922,7 @@ const RM_EX = ['squat', 'fsquat', 'deadlift', 'rdl', 'hbdl', 'hipthrust', 'bench
 const rmEst = (kg, r) => r <= 1 ? kg : (kg * (1 + r / 30) + kg * 36 / (37 - r)) / 2;
 const RMR = {};
 function rmTestPane() {
-openPane({title: 'Test de RM', render: () => `<details class="card" style="margin-top:16px"><summary><b>Le protocole</b> <span class="small muted">· touche pour l'ouvrir</span></summary>
+openPane({title: 'Test de RM', inf: 'rmt', render: () => `<details class="card" style="margin-top:16px"><summary><b>Le protocole</b> <span class="small muted">· touche pour l'ouvrir</span></summary>
       <p class="small" style="margin:8px 0 0">Échauffement général 5 à 10 min. Puis 10 répétitions à 50 %, 5 à 70 %, 3 à 80 %, 1 à 90 % de la charge visée. Ensuite des essais à la charge visée, 3 à 5 min de récup, 4 essais au plus : +2,5 à 5 % après une réussite. Choisis le nombre de répétitions du test (1 à 5RM) : plus il est bas, plus le 1RM est exact.</p></details>
     <div class="stack" style="margin-top:12px">${RM_EX.filter(id => EX.some(e => e.id === id)).map(ex => {
 const last = tests().filter(x => x.type === '5rm' && x.ex === ex).reverse().sort((a, b) => b.date.localeCompare(a.date))[0], r = RMR[ex] || last?.reps || 5, one = rmTest(ex)?.kg;
@@ -949,12 +949,10 @@ openPane({title: 'Plus de tests', render: () => `<div class="sec-label" style="m
 }
 function hfvCompute(pts, o) {
 const g = (t, tau) => t + tau * Math.exp(-t / tau) - tau; let best = null;
-for (let tau = .3; tau <= 3; tau += .001) {
-let sxg = 0, sgg = 0; for (const q of pts) { const gv = g(q.t, tau); sxg += q.x * gv; sgg += gv * gv; }
-const vmax = sxg / sgg; let sse = 0; for (const q of pts) { const e = q.x - vmax * g(q.t, tau); sse += e * e; }
-if (!best || sse < best.sse) best = {tau, vmax, sse};
-}
-const {tau, vmax, sse} = best, mx = pts.reduce((a, q) => a + q.x, 0) / pts.length, sst = pts.reduce((a, q) => a + (q.x - mx) ** 2, 0);
+const lam = 25600 * (.005 ** 2 + (.5 / (+o.fps || 60)) ** 2), fit = (tau, d) => { let sxg = 0, sgg = 0; for (const q of pts) { const gv = g(q.t + d, tau); sxg += q.x * gv; sgg += gv * gv; } const vmax = sxg / sgg; let sse = 0; for (const q of pts) { const e = q.x - vmax * g(q.t + d, tau); sse += e * e; } return {tau, d, vmax, sse, c: sse + lam * d * d}; };
+const scan = (a, b, da, u, v, du) => { for (let d = u; d <= v + 1e-9; d += du) for (let tau = a; tau <= b + 1e-9; tau += da) { const r = fit(tau, d); if (!best || r.c < best.c) best = r; } };
+scan(.3, 3, .02, pts.length < 4 ? 0 : -.08, pts.length < 4 ? 0 : .25, .01); { const b0 = best; scan(b0.tau - .02, b0.tau + .02, .002, pts.length < 4 ? 0 : b0.d - .01, pts.length < 4 ? 0 : b0.d + .01, .002); }
+const {tau, vmax, sse, d: dep} = best, mx = pts.reduce((a, q) => a + q.x, 0) / pts.length, sst = pts.reduce((a, q) => a + (q.x - mx) ** 2, 0);
 const m = o.m, ms = o.sled || 0, rho = 1.293 * (o.Pb / 760) * 273 / (273 + o.T), Af = .2025 * o.h ** .725 * m ** .425 * .266, k = .5 * rho * Af * .9;
 const tAt = x => { let a = 0, b = 20; for (let i = 0; i < 60; i++) { const c = (a + b) / 2; if (vmax * g(c, tau) < x) a = c; else b = c; } return (a + b) / 2; };
 const tEnd = tAt(30), S1 = [], S2 = [];
@@ -964,7 +962,7 @@ S1.push([v, FH / m]); if (t >= .3) S2.push([v, FH / Math.sqrt(FH * FH + (m * GRA
 }
 const lin = L => { const n = L.length, ax = L.reduce((s, q) => s + q[0], 0) / n, ay = L.reduce((s, q) => s + q[1], 0) / n; const sl = L.reduce((s, q) => s + (q[0] - ax) * (q[1] - ay), 0) / L.reduce((s, q) => s + (q[0] - ax) ** 2, 0); return [sl, ay - sl * ax]; };
 const [sl, F0] = lin(S1), V0 = -F0 / sl, [dsl] = lin(S2);
-return {tau, vmax, r2: sst ? 1 - sse / sst : null, F0, V0, Pmax: F0 * V0 / 4, Sfv: sl, RFmax: Math.max(...S2.map(q => q[1])) * 100, DRF: dsl * 100, t10: tAt(10), t20: tAt(20), t30: tEnd};
+return {tau, vmax, r2: sst ? 1 - sse / sst : null, F0, V0, Pmax: F0 * V0 / 4, Sfv: sl, RFmax: Math.max(...S2.map(q => q[1])) * 100, DRF: dsl * 100, t10: tAt(10) - dep, t20: tAt(20) - dep, t30: tEnd - dep, dep};
 }
 const hfvOpt = () => ({m: +(VA?.opt?.m || bodyKg() || 75), h: +(VA?.opt?.h || S.profile?.height || 180) / 100, sled: +(VA?.opt?.sled || 0), mu: VA?.opt?.mu ?? .35, T: +(VA?.opt?.T ?? 20), Pb: 760});
 function hfvRows(r, out) {
@@ -977,7 +975,7 @@ let HFW = null;
 function hfvPane() {
 const w = bodyKg();
 HFW = {step: 0, m: w ? +w.toFixed(1) : '', h: S.profile?.height || 180, T: 20, mu: .35, sled: 20, runs: []};
-openPane({title: 'Profil force-vitesse en sprint', onClose: () => clearInterval(PREST.t), render: hfvRender});
+openPane({title: 'Profil force-vitesse en sprint', inf: 'hfv', onClose: () => clearInterval(PREST.t), render: hfvRender});
 }
 function hfvGrab() { document.querySelectorAll('#pane-body [data-hfw]').forEach(i => { HFW[i.dataset.hfw] = +String(i.value).replace(',', '.') || ''; }); }
 function hfvLV() {
@@ -1051,7 +1049,7 @@ function t5Pane(ex) {
 ex ||= T5?.ex || 'squat';
 const one = rmTest(ex)?.kg, exp = one ? r25(one / (1 + 5 / 30)) : null;
 T5 = {ex, exp: T5?.ex === ex ? T5.exp : exp, done: T5?.ex === ex ? T5.done : [], tries: T5?.ex === ex ? T5.tries : []};
-if (!P.stack.at(-1)?.t5) openPane({title: 'Test 5RM', t5: true, onClose: () => clearInterval(PREST.t), render: t5Render}); else paneRender();
+if (!P.stack.at(-1)?.t5) openPane({title: 'Test 5RM', inf: 'rmt', t5: true, onClose: () => clearInterval(PREST.t), render: t5Render}); else paneRender();
 }
 function t5Next() { const ok = T5.tries.filter(t => t.ok), last = T5.tries.at(-1), up = UPPER.has(T5.ex) ? .025 : .05;
 if (!last) return r25(T5.exp); if (last.ok) return r25(last.kg * (1 + up)); return r25((ok.at(-1)?.kg ?? last.kg) + (ok.length ? (last.kg - ok.at(-1).kg) / 2 : -last.kg * up)); }
@@ -1067,7 +1065,7 @@ return `<div class="chipsx" style="margin-top:14px">${TEST_5RM.map(x => `<button
     <div class="list">${T5.tries.map((t, i) => `<div class="row"><span class="l">Essai ${i + 1} · ${fx(t.kg, 1)} kg</span><b style="color:${t.ok ? 'var(--good)' : 'var(--bad)'}">${t.ok ? 'Réussi' : 'Échoué'}</b></div>`).join('')}
       ${stop ? '' : `<div class="row"><label for="t5-try">Essai ${T5.tries.length + 1}</label><span><input id="t5-try" class="mini-in" inputmode="decimal" style="width:80px" value="${t5Next()}" data-t5try> kg</span></div>
       <div class="row" style="gap:8px"><button class="btn" data-t5ok="1" style="flex:1">5 réussies</button><button class="btn ghost" data-t5ok="0" style="flex:1">Échec</button></div>`}</div>
-    ${best ? `<div class="card" style="margin-top:12px"><div class="vares"><div><span>Ton 5RM</span><b>${fx(best, 1)} kg</b></div><div><span>Ton 1RM estimé (Epley)</span><b>${fx(r25(e1rm(best, 5)), 1)} kg</b></div></div></div>
+    ${best ? `<div class="card" style="margin-top:12px"><div class="vares"><div><span>Ton 5RM</span><b>${fx(best, 1)} kg</b></div><div><span>Ton 1RM estimé</span><b>${fx(r25(e1rm(best, 5)), 1)} kg</b></div></div></div>
       <div style="margin-top:12px"><button class="btn" data-t5save>Enregistrer ${fx(best, 1)} kg</button></div>` : ''}` : '<p class="small muted" style="margin:10px 4px">Indique ton 5RM attendu pour calculer l\'échauffement.</p>'}`;
 }
 async function t5Save() {
@@ -1081,11 +1079,11 @@ let SYMD = null;
 function symPane() {
 SYMD = {};
 for (const [ex] of SYM) SYMD[ex] = {D: rmTest(ex, '|D')?.kg || '', G: rmTest(ex, '|G')?.kg || ''};
-openPane({title: 'Symétrie gauche / droite', render: () => `<p class="small muted" style="margin:16px 4px 10px">Pour chaque exercice : échauffe les deux côtés, commence par ta jambe la plus faible, même technique et même amplitude, 2 min entre les côtés. Au-dessus de 10 % d'écart, c'est à corriger.</p>
+openPane({title: 'Symétrie gauche / droite', inf: 'gd', render: () => `<p class="small muted" style="margin:16px 4px 10px">Pour chaque exercice : échauffe les deux côtés, commence par ta jambe la plus faible, même technique et même amplitude, 2 min entre les côtés. Au-dessus de 15 % d'écart, c'est à corriger.</p>
     <div class="stack">${SYM.map(([ex, n]) => { const d = +SYMD[ex].D, g = +SYMD[ex].G, gap = d && g ? Math.abs(d - g) / Math.max(d, g) * 100 : null, unit = ex === 'copen' ? 's' : ex === 'tibkb' ? 'répétitions' : 'kg';
 return `<div class="card symc"><div class="rmh"><b>${esc(n)}</b><span>${esc(SYM_HOW[ex] || '')}</span></div>
         <div class="symg">${[['D', 'Droite'], ['G', 'Gauche']].map(([sd, l]) => `<label><span>${l}</span><input class="mini-in big" inputmode="decimal" value="${SYMD[ex][sd]}" data-symv="${ex}.${sd}" aria-label="${esc(n)} ${l}"><small>${unit}</small></label>`).join('')}</div>
-        <div class="symgap${gap > 10 ? ' bad' : ''}">${gap != null ? `Écart ${fx(gap, 1)} %${gap > 10 ? ' · ' + (d < g ? 'droite' : 'gauche') + ' plus faible' : ' · équilibré'}` : 'Écart \u2013'}</div></div>`; }).join('')}</div>
+        <div class="symgap${gap > SYM_LIM ? ' bad' : ''}">${gap != null ? `Écart ${fx(gap, 1)} %${gap > SYM_LIM ? ' · ' + (d < g ? 'droite' : 'gauche') + ' plus faible' : ' · équilibré'}` : 'Écart \u2013'}</div></div>`; }).join('')}</div>
     <div class="list" style="margin-top:14px"><button class="rowbtn" data-vatest="cmju"><span><b>CMJ sur une jambe, filmé</b><span class="meta">l'asymétrie d'explosivité, en plus de la force</span></span>${ICON.chev}</button></div>
     <div style="margin-top:14px"><button class="btn" data-symsave>Enregistrer le test</button></div>`});
 }
@@ -1099,14 +1097,14 @@ if (await dbSet('settings/training', S.tset)) { toast('Symétrie enregistrée');
 let FVW = null;
 function fvPane() {
 const prev = lastTest('fv'), w = bodyKg();
-FVW = {step: 0, mass: prev?.mass || (w ? +w.toFixed(1) : ''), L: prev?.L || '', H: prev?.H || '', opt: prev?.opt || -12.65, loads: [0, 20, 40, 60, 80], best: {}, tries: {}};
-openPane({title: 'Profil force-vitesse', onClose: () => clearInterval(PREST.t), render: fvRender});
+FVW = {step: 0, mass: prev?.mass || (w ? +w.toFixed(1) : ''), L: prev?.L || '', H: prev?.H || '', loads: [0, 20, 40, 60, 80], best: {}, tries: {}};
+openPane({title: 'Profil force-vitesse', inf: 'fvs', onClose: () => clearInterval(PREST.t), render: fvRender});
 }
 const fvHpo = () => { const L = +FVW.L, H = +FVW.H; return L > H && H > 0 ? +((L - H) / 100).toFixed(3) : null; };
 function fvGrab() { document.querySelectorAll('#pane-body [data-fvw]').forEach(i => { FVW[i.dataset.fvw] = +String(i.value).replace(',', '.') || ''; }); }
 function fvResult() { const hpo = fvHpo(); if (!hpo || !FVW.mass) return null;
 const jumps = FVW.loads.filter(a => FVW.best[a]).map(a => ({add: a, h: +(FVW.best[a] / 100).toFixed(3)}));
-return {t: {type: 'fv', date: TODAY, mass: +FVW.mass, hpo, L: +FVW.L, H: +FVW.H, opt: +FVW.opt || -12.65, jumps}, r: fvProfile({mass: +FVW.mass, hpo, opt: +FVW.opt || -12.65, jumps})}; }
+return {t: {type: 'fv', date: TODAY, mass: +FVW.mass, hpo, L: +FVW.L, H: +FVW.H, jumps}, r: fvProfile({mass: +FVW.mass, hpo, jumps})}; }
 function fvRender() {
 const st = FVW.step, hpo = fvHpo();
 const steps = ['Matériel', 'Mesures', 'Échauffement', 'Sauts chargés', 'Résultat'];
@@ -1135,7 +1133,6 @@ return bar + `<div class="card"><div class="stats"><div><b>${fx(r.F0, 1)}</b><sp
     <div class="vares" style="margin-top:12px"><div><span>Pente du profil (Sfv)</span><b>${fx(r.Sfv, 2)}</b></div><div><span>Profil optimal</span><b>${fx(r.opt, 2)}</b></div><div><span>Ton profil / l'optimal</span><b>${Math.round(r.imb * 100)} %</b></div>${fit != null ? `<div><span>Qualité de la droite (R²)</span><b style="${fit < .95 ? 'color:var(--warn)' : ''}">${fx(fit, 2)}</b></div>` : ''}</div>
     <p class="small" style="margin:12px 0 0"><b>${esc(cap(r.verdict))}.</b> ${r.imb > 1.1 ? 'Travaille la vitesse : sauts légers et rapides, sprints, charges légères explosives.' : r.imb < .9 ? 'Travaille la force : squats lourds, charges à 80-90 %, sauts chargés.' : 'Garde l\'équilibre entre force et vitesse ; continue à faire monter la puissance.'}</p>
     ${fit != null && fit < .95 ? '<p class="small" style="margin:8px 0 0;color:var(--warn)">Les points sont peu alignés : un essai est sûrement raté (contre-mouvement, mauvais repère). Refais la charge qui s\'écarte.</p>' : ''}</div>
-    <div class="list" style="margin-top:10px"><div class="row"><label>Profil optimal (Sfv)<span class="hint">celui de ta feuille, modifiable</span></label><input class="mini-in" inputmode="decimal" style="width:80px" value="${FVW.opt}" data-fvw="opt" data-fvopt></div></div>
     <div class="stack" style="margin-top:14px"><button class="btn" data-fvsave>Enregistrer mon profil</button><button class="btn ghost" data-fvstep="3">Retour aux sauts</button></div>`;
 }
 function fvAdd(a, h) { if (!(h > 0)) return; (FVW.tries[a] ||= []).push(+h.toFixed(1)); FVW.best[a] = Math.max(...FVW.tries[a]); }
@@ -1197,11 +1194,10 @@ function trainingDiag() {
 const out = [], mon = monday(TODAY), a = weekIntensity(addDays(mon, -7)), b = weekIntensity(addDays(mon, -14));
 if (a.int && b.int && a.int - b.int > 3) out.push(['mid', `Intensité moyenne +${fx(a.int - b.int, 1)} points la semaine dernière : ta limite est +2,5 à 3 %.`]);
 if (a.reps && b.reps && (a.reps - b.reps) / b.reps > .08) out.push(['mid', `Volume +${Math.round((a.reps - b.reps) / b.reps * 100)} % la semaine dernière : ta limite est +4 à 8 %.`]);
-const e7 = avgN('effort', 7), e28 = avgN('effort', 28);
-if (e7 && e28 && e7 / e28 > 1.3) out.push(['bad', `Charge qui monte trop vite : effort 7 jours ${Math.round((e7 / e28 - 1) * 100)} % au-dessus de ta moyenne 28 jours.`]);
+const WL = weekLoad(); if (WL?.hi) out.push(['mid', `Semaine la plus chargée depuis un mois : ${Math.round((WL.r - 1) * 100)} % de plus que la moyenne de tes 4 dernières.`]);
 for (const id of MAIN_LIFTS) {
 const h = exHistory(id).filter(x => x.it.sets); if (h.length < 4) continue;
-const best = d => Math.max(0, ...h.filter(x => x.date <= d).flatMap(x => x.it.sets.map(st => e1rm(+st.kg, +st.reps))));
+const best = d => Math.max(0, ...h.filter(x => x.date <= d).flatMap(x => x.it.sets.map(setMax)));
 if (daysBetween(h.at(-1).date, h[0].date) >= 21 && best(TODAY) <= best(addDays(TODAY, -21)) * 1.005) out.push(['mid', `${exOf(id).n} : pas de progrès depuis 3 semaines. Change de stimulus (tempo, méthode, charge).`]);
 }
 let vmax = 0; for (let i = 0; i < 7; i++) for (const l of logsOn(addDays(TODAY, -i))) for (const it of l.items || []) if (it.reps && exOf(it.ex).cat === 'Vitesse max') vmax += it.reps.reduce((x, r) => x + (+r.dist || 0), 0);
@@ -1260,12 +1256,12 @@ function bodyCard() {
 const gran = S.mgran || 'week', per = musPeriod(gran), sel = S.msel, al = musAlerts();
 if (!MUS.some(([k]) => per[k].load) && !logs().length) return '';
 const d = sel ? per[sel] : null;
-return `<div class="card"><div class="chead"><span class="eyebrow">Ton corps</span></div>
+return `<div class="card"><div class="chead"><span class="eyebrow">Ton corps${iB('muscle')}</span></div>
     ${msrcSeg()}
     <div class="seg" role="group" aria-label="Période" style="margin-top:8px">${[['day', 'Jour'], ['week', 'Semaine'], ['month', 'Mois'], ['year', 'Année'], ['all', 'Tout']].map(([v, l]) => `<button type="button" data-mgran="${v}" aria-pressed="${gran === v}">${l}</button>`).join('')}</div>
     <div class="mbody">${musFigure('front', per, sel)}${musFigure('back', per, sel)}</div>
     <div class="mlegend">${[[0, 'sous 50 %'], [50, '50 à 70 %'], [70, '70 à 100 %'], [100, 'au-delà']].map(([v, t]) => `<span><i style="background:${musCol(v)}"></i>${t}</span>`).join('')}</div>
-    ${d ? `<p class="small" style="margin:10px 4px 0"><b>${esc(MUSI[sel].n)}</b> · ${Math.round(d.pct)} % de ta limite${d.ex.length ? ' · ' + d.ex.slice(0, 4).map(e => esc(exOf(e).n)).join(', ') : ' · pas travaillé sur la période'}</p>` : '<p class="small muted" style="margin:10px 4px 0;text-align:center">Touche un muscle pour le détail.</p>'}
+    ${d ? `<p class="small" style="margin:10px 4px 0"><b>${esc(MUSI[sel].n)}</b> · ${Math.round(d.pct)} % de ta limite${d.ex.length ? ' · ' + d.ex.slice(0, 4).map(e => esc(exOf(e).n)).join(', ') : ' · pas travaillé sur la période'}${soreMap()[sel] ? ` · gêne notée : ${fx(soreMap()[sel], 0)}/10` : ''}</p>` : '<p class="small muted" style="margin:10px 4px 0;text-align:center">Touche un muscle pour le détail.</p>'}
     ${al.slice(0, 3).map(a => a.rq ? rqBtn(a.rq) : `<p class="malert ${a.z}">${esc(a.t)}</p>`).join('')}</div>`;
 }
 function homeLines() {
@@ -1276,7 +1272,7 @@ const p = planFor(TODAY), done = logsOn(TODAY), high = highDay(TODAY), tgt = eff
 const g = fuelGoal(TODAY), t = dayTotals(TODAY), d = fday(TODAY), wL = (d.water || 0) * .25, wG = g.water * .25;
 const L = [];
 L.push(['État', rec ? `Récupération ${rec.score} %${sl != null ? `, nuit de ${fx(sl, 1)} h` : ''}${hrv != null && hb ? (hrv < hb.m - hb.sd * .5 ? ', VFC sous ta norme' : hrv > hb.m + hb.sd * .5 ? ', VFC au-dessus de ta norme' : ', VFC dans ta norme') : ''}.` : 'Récupération en calibrage : encore quelques nuits.',
-rec ? `VFC ${hrv ?? '\u2013'} ms (ta base ${hb ? fx(hb.m) : '\u2013'} ms), sommeil ${sl != null ? fx(sl, 1) : '\u2013'} h sur ${fx(SLEEP_NEED, 1)} h visées, FC repos ${G(kG, 'rhr') ?? '\u2013'}. La récupération pèse VFC 45 %, sommeil 35 %, FC repos 20 %.` : 'Il faut au moins 7 nuits de mesures pour avoir ta base.']);
+rec ? `VFC ${hrv ?? '\u2013'} ms (ta base ${hb ? fx(hb.m) : '\u2013'} ms), sommeil ${sl != null ? fx(sl, 1) : '\u2013'} h sur ${fx(sleepGoal(), 1)} h visées, FC repos ${G(kG, 'rhr') ?? '\u2013'}. La récupération pèse VFC 45 %, sommeil 35 %, FC repos 20 %.` : 'Il faut au moins 7 nuits de mesures pour avoir ta base.']);
 const trend = eff7 != null && eff28 ? (eff7 - eff28) / eff28 * 100 : null;
 let run = 0; for (let i = 1; i < 6; i++) { if (highDay(addDays(TODAY, -i)) && (effortDay(addDays(TODAY, -i)) || 0) >= 10) run++; else break; }
 L.push(['Charge', `${effY != null ? `Hier ${fx(effY, 1)}/21` : 'Hier rien de mesuré'}${trend != null ? `, semaine ${trend > 15 ? 'plus lourde' : trend < -15 ? 'plus légère' : 'dans ta moyenne'} (${trend > 0 ? '+' : ''}${Math.round(trend)} %)` : ''}${run >= 2 ? `, ${run} jours intenses d'affilée` : ''}.`,
@@ -1321,8 +1317,8 @@ const tm = addDays(TODAY, 1), tmT = planForK(tm, 'track'), tmG = planForK(tm, 'g
 if (comp2) C.push({s: 88, c: ['T', 'N', 'R'], t: `Compétition ${comp2 === tm ? 'demain' : fmtShort(comp2)} : aujourd'hui léger, tout ton plan de glucides, et coucher à ${bed}.`});
 else if (tmT && !done.some(l => l.kind === 'track')) C.push({s: 54, c: ['T', 'R'], t: `Demain, ${tmT.name.split(' · ').pop().toLowerCase()} : rien de lourd sur les jambes ce soir${tight ? `, et 10 min sur ${MUSI[tight.k].n.toLowerCase()}` : ''}.`});
 else if (tmG && high && effT >= 12) C.push({s: 45, c: ['T', 'N'], t: `Muscu demain après une grosse journée : protéines au complet ce soir, c'est là que le muscle se reconstruit.`});
-const wNowL = waterOf(TODAY).L, wGoal = g.waterL || 2;
-if (h >= 15 && h < 21 && wNowL < wGoal * (h - 8) / 14 - .4) C.push({s: 52, c: ['N', 'T'], t: `Eau : ${fx(wNowL, 1)} L sur ${fx(wGoal, 1)} à ${h} h, tu es en retard d'environ ${fx(wGoal * (h - 8) / 14 - wNowL, 1)} L ; déshydraté, tu perds de la force et de la puissance.`});
+const wNow0 = waterOf(TODAY), wNowL = wNow0.L, wGoal = g.waterL || 2;
+if (!wNow0.na && h >= 15 && h < 21 && wNowL < wGoal * (h - 8) / 14 - .4) C.push({s: 52, c: ['N', 'T'], t: `Eau : ${fx(wNowL, 1)} L sur ${fx(wGoal, 1)} à ${h} h, tu es en retard d'environ ${fx(wGoal * (h - 8) / 14 - wNowL, 1)} L ; déshydraté, tu perds de la force et de la puissance.`});
 const scrNow = typeof scrTot === 'function' ? scrTot(TODAY) : null;
 if (h >= 20 && scrNow != null && scrNow > 360) C.push({s: 48, c: ['R'], t: `Déjà ${durTxt(Math.round(scrNow))} d'écran aujourd'hui : coupe le téléphone 30 min avant ${bed}, la lumière et l'éveil retardent l'endormissement.`});
 try { const top = carences().list[0]; if (top && top.s >= 80) C.push({s: 50, c: ['N'], t: `À corriger dans l'assiette : ${top.n.toLowerCase()}. ${top.fix.split('. ')[0]}.`}); } catch (e) {}
@@ -1333,7 +1329,7 @@ const debt = [0, 1, 2].map(i => VAL.sleepH(addDays(kG || TODAY, -i))).filter(x =
 if (owe >= 1.5 && h >= 17) lines.push({c: ['R'], t: `Il te manque ${hmH(owe)} de sommeil sur 3 nuits : ${care ? care + ', puis ' : ''}coucher à ${bed}, pas plus tard.`});
 else if (care && h >= 17) lines.push({c: ['R'], t: `Ce soir : ${care}.`});
 const why = [
-rec ? `Récupération ${rec.score} % : VFC ${hrv ?? '\u2013'} ms contre ta base de ${hb ? fx(hb.m) : '\u2013'} ms (45 %), sommeil ${sl != null ? hmH(sl) : '\u2013'} sur ton besoin de ${hmH(need)} (35 %), FC au repos ${G(kG, 'rhr') ?? '\u2013'} bpm (20 %).${F?.feel != null ? ` Ressenti ${F.feel} %. Forme du jour ${F.score} % : la moyenne des deux.` : ''}` : 'La récupération a besoin de 7 nuits de mesures pour avoir ta base.',
+rec ? `Récupération ${rec.score} % : VFC ${hrv ?? '\u2013'} ms contre ta base de ${hb ? fx(hb.m) : '\u2013'} ms (45 %), sommeil ${sl != null ? hmH(sl) : '\u2013'} sur ton besoin de ${hmH(need)} (35 %), FC au repos ${G(kG, 'rhr') ?? '\u2013'} bpm (20 %).${F?.feel != null ? ` Ressenti ${F.feel} %. Forme du jour ${F.score} % : tes réponses pour 60 %, ta récupération pour 40 %${F.jump ? ', avec tes sauts du matin' : ''}.` : ''}` : 'La récupération a besoin de 7 nuits de mesures pour avoir ta base.',
 `Charge : effort moyen ${eff7 != null ? fx(eff7, 1) : '\u2013'} sur 7 jours contre ${eff28 != null ? fx(eff28, 1) : '\u2013'} sur 28 jours, et ta séance du jour dans ${modName('T')}.`,
 `Nutrition : ${g.fromPlan ? 'les totaux de ton plan' : 'ta dépense de la semaine'}, ${fx(g.kcal)} kcal et ${fx(g.p)} g de protéines ; mangé aujourd'hui ${fx(t.kcal)} kcal et ${fx(t.p)} g.`,
 'Ordre : douleur, récupération, sommeil et énergie passent avant le reste ; chaque point joint les parties qu\'il touche (rouge Training, vert Nutrition, bleu Recovery).'];
@@ -1379,9 +1375,9 @@ if (rec != null) add(rec < 50 || red >= 2 ? 3 : rec < 67 ? 2 : 1, `Récupératio
 if (sl != null) add(short >= 3 ? 3 : sl < need - .5 ? 2 : 1, `Sommeil : ${hmH(sl)} en moyenne pour ${hmH(need)} visées${short ? `, ${short} nuit${short > 1 ? 's' : ''} à plus d'une heure de moins` : ''}.`, 'R');
 const B = bucketStats([{a: s0, b: e}, {a: addDays(s0, -7), b: addDays(s0, -1)}]), w = B[0], wp = B[1];
 const due = ks.filter(k => planHas(k, 'muscu') || planHas(k, 'athle')).length, done = ks.filter(k => kindDone(k, 'gym') || kindDone(k, 'track')).length;
-const eff7 = avg(ks, k => effortDay(k)), eff28 = avg(pk, k => effortDay(k)), acwr = eff7 != null && eff28 ? eff7 / eff28 : null;
+const WL = weekLoad(e, true), acwr = WL?.r ?? null, hiL = !!WL?.hi;
 if (due || done) add(due && done < due ? 2 : 1, `Séances : ${done} faite${done > 1 ? 's' : ''}${due ? ` sur ${due} prévue${due > 1 ? 's' : ''}` : ''} · ${fx(w.ton / 1000, 1)} t de muscu, ${fx(w.m)} m de sprint${wp.ton + wp.m ? ` (semaine d'avant : ${fx(wp.ton / 1000, 1)} t, ${fx(wp.m)} m)` : ''}.`, 'T');
-if (acwr != null) add(acwr > 1.3 ? 3 : acwr < .8 ? 2 : 1, `Charge : effort moyen ${fx(eff7, 1)} sur 21 contre ${fx(eff28, 1)} sur tes 4 semaines d'avant (rapport ${fx(acwr, 2)}). ${acwr > 1.3 ? 'Hausse trop rapide : au-dessus de 1,3 le risque de blessure monte (Gabbett 2016).' : acwr < .8 ? 'Semaine bien plus légère : normal en semaine de décharge, sinon tu perds du rythme.' : 'Dans la zone sûre, entre 0,8 et 1,3.'}`, 'T');
+if (WL) add(hiL ? 2 : 1, `Charge : ${fx(WL.now)} points (effort × minutes), contre ${fx(WL.m)} en moyenne sur tes 4 semaines d'avant${Math.abs(acwr - 1) >= .05 ? ` (${acwr > 1 ? '+' : '\u2212'}${Math.round(Math.abs(acwr - 1) * 100)} %)` : ''}. ${hiL ? 'C\'est ta semaine la plus chargée du mois.' : acwr < .8 ? 'Semaine plus légère.' : 'Comme d\'habitude.'}`, 'T');
 const PZ = {}; for (const k of ks) for (const [l, v] of Object.entries(pains(k))) if (+v > 0) { const x = PZ[l] ||= {max: 0, n: 0}; x.max = Math.max(x.max, +v); x.n++; }
 const pz = Object.entries(PZ).sort((a, b) => b[1].max - a[1].max);
 add(pz.some(([, x]) => x.max >= 3) ? 3 : pz.length ? 2 : 1, pz.length ? `Douleurs : ${pz.slice(0, 3).map(([l, x]) => `${painTxt(l)} ${x.max}/10 (${x.n} jour${x.n > 1 ? 's' : ''})`).join(', ')}.` : 'Aucune douleur notée cette semaine.', 'R');
@@ -1390,7 +1386,7 @@ const items = WELL.map(([id, n]) => [n, avg(ks, k => M(k, 'well')?.[id])]).filte
 if (wd.length) add(wl < 50 ? 3 : wlP != null && wl < wlP - 10 ? 2 : 1, `Ressenti moyen ${Math.round(wl)} %${wlP != null ? ` (avant : ${Math.round(wlP)} %)` : ''}, rempli ${wd.length} jour${wd.length > 1 ? 's' : ''} sur 7${items.length ? `. Le plus bas : ${items[0][0].toLowerCase()} ${fx(items[0][1], 1)}` : ''}.`, 'R');
 else add(2, 'Ressenti du matin jamais rempli cette semaine : c\'est le signal le plus sensible à la fatigue.', 'R');
 const nu = ks.map(k => M(k, 'nutrition')).filter(x => x != null), onPlan = nu.filter(x => x === 0).length, big = nu.filter(x => x >= 2).length;
-const wa = avg(ks, k => waterOf(k).L), wg = fuelGoal(e).waterL || 2;
+const wa = avg(ks, k => { const x = waterOf(k); return x.na ? null : x.L; }), wg = fuelGoal(e).waterL || 2;
 const wk = ks.filter(k => W(k, 'weight') != null), dW = wk.length > 1 ? W(wk.at(-1), 'weight') - W(wk[0], 'weight') : null;
 if (nu.length) add(big >= 2 ? 2 : 1, `Alimentation : ${onPlan} jour${onPlan > 1 ? 's' : ''} au plan sur ${nu.length}${big ? `, ${big} écart${big > 1 ? 's' : ''} ou repas libre${big > 1 ? 's' : ''}` : ''}${wa != null ? ` · eau ${fx(wa, 1)} L par jour pour ${fx(wg, 1)} L` : ''}.`, 'N');
 if (dW != null) add(Math.abs(dW) > 1 ? 2 : 1, `Poids : ${dW >= 0 ? '+' : '\u2212'}${fx(Math.abs(dW), 1)} kg sur la semaine (${fx(W(wk.at(-1), 'weight'), 1)} kg).`, 'N');
@@ -1406,7 +1402,7 @@ const painTop = pz.find(([, x]) => x.max >= 3), wDown = dW != null && dW < -.6;
 const fact = [];
 if (painTop) fact.push([5, `La priorité, c'est ${painWords(painTop[0])} : ${painTop[1].max}/10, notée ${painTop[1].n} jour${painTop[1].n > 1 ? 's' : ''}${loadUp ? ', alors que ta charge montait' : ''}`]);
 if (rec != null) fact.push([recDown || red >= 2 ? 4 : short >= 3 ? 3 : sleepLow ? 2 : 1, `ta récupération a tourné à ${Math.round(rec)} %${recP != null && Math.abs(rec - recP) >= 1 ? ` (${rec >= recP ? '+' : '\u2212'}${Math.round(Math.abs(rec - recP))} points sur tes 4 semaines d'avant)` : ''}${sleepLow ? `, freinée surtout par le sommeil (${hmH(sl)} pour ${hmH(need)} visées${short ? `, ${short} nuit${short > 1 ? 's' : ''} courte${short > 1 ? 's' : ''}` : ''})` : sl != null ? `, avec un sommeil correct (${hmH(sl)})` : ''}${hrv != null && hrvP != null ? `, et une VFC ${hrv < hrvP * .95 ? 'en baisse' : hrv > hrvP * 1.05 ? 'en hausse' : 'stable'}` : ''}`]);
-if (acwr != null || done || due) fact.push([acwr > 1.3 ? 4 : due && done < due ? 3 : 1, `côté entraînement, ${done} séance${done > 1 ? 's' : ''} sur ${due || done}${w.m ? `, ${fx(w.m)} m de sprint` : ''}${w.ton ? `, ${fx(w.ton / 1000, 1)} t soulevées` : ''}${acwr != null ? ` et une charge ${acwr > 1.3 ? 'qui a monté trop vite' : acwr < .8 ? 'nettement plus basse que d\'habitude' : 'dans ta zone sûre'} (rapport ${fx(acwr, 2)})` : ''}${recDown && loadUp ? ' : c\'est la charge qui a pris le dessus sur la récupération' : ''}`]);
+if (acwr != null || done || due) fact.push([hiL ? 4 : due && done < due ? 3 : 1, `côté entraînement, ${done} séance${done > 1 ? 's' : ''} sur ${due || done}${w.m ? `, ${fx(w.m)} m de sprint` : ''}${w.ton ? `, ${fx(w.ton / 1000, 1)} t soulevées` : ''}${acwr != null ? ` et une charge ${hiL ? 'plus haute que tes 4 dernières semaines' : acwr < .8 ? 'nettement plus basse que d\'habitude' : 'comme d\'habitude'}` : ''}${recDown && loadUp ? ' : c\'est la charge qui a pris le dessus sur la récupération' : ''}`]);
 if (nu.length || dW != null) fact.push([wDown && recDown ? 4 : big >= 2 ? 3 : wa != null && wa < wg * .85 ? 2 : 1, `dans l'assiette, ${nu.length ? `${onPlan} jour${onPlan > 1 ? 's' : ''} au plan sur ${nu.length}` : 'alimentation jamais notée le soir'}${big ? ` et ${big} écart${big > 1 ? 's' : ''}` : ''}${wa != null ? `, ${fx(wa, 1)} L d'eau par jour pour ${fx(wg, 1)}` : ''}${dW != null ? `, poids ${dW >= 0 ? '+' : '\u2212'}${fx(Math.abs(dW), 1)} kg` : ''}${wDown && recDown ? ' : tu manques probablement d\'énergie pour ta charge' : ''}`]);
 if (wd.length && wl != null) fact.push([wl < 3 ? 3 : 1, `ton ressenti du matin est à ${fx(wl, 1)} sur 5${items.length && items[0][1] < 3 ? `, plombé par ${items[0][0].toLowerCase()}` : ''}`]);
 fact.sort((a, b) => b[0] - a[0]);
@@ -1414,7 +1410,7 @@ const first = fact[0]; if (!first) return '';
 let txt = cap(first[1]) + '. ' + fact.slice(1).map((f, i) => (i === 0 ? 'Ensuite, ' : i === fact.length - 2 ? 'Enfin, ' : '') + f[1]).join('. ') + '.';
 const todo = [];
 if (painTop) todo.push(`pas de sprint maximal ni de pliométrie sur ${painWords(painTop[0])} tant qu'elle dépasse 3/10`);
-if (acwr > 1.3) todo.push('garde le même volume au lieu de l\'augmenter');
+if (hiL) todo.push('garde le même volume au lieu de l\'augmenter');
 if (sleepLow) todo.push(`coucher à ${bedGoal().replace(':', ' h ')} les veilles de séance`);
 if (wDown && recDown) todo.push('ajoute 200 à 300 kcal de glucides autour des séances');
 if (wa != null && wa < wg * .85) todo.push('finis tes deux gourdes avant 18 h');
@@ -1523,7 +1519,7 @@ L.push([k, t(() => recovery(k)?.score), t(() => feelScore(k).c), t(() => VAL.sle
 t(() => W(k, 'weight')), t(() => Math.round(dayTotals(k).kcal) || ''), t(() => Math.round(dayTotals(k).p) || ''), t(() => VAL.sprint(k) || ''),
 t(() => Object.entries(pains(k) || {}).filter(([, v]) => v > 0).map(([a, v]) => a + ' ' + v).join(' '))].join(';')); if (i % 12 === 0) yield; }
 if (typeof btDay === 'function') {
-L.push('\n## Batteries (de 0 à 100 : un calcul de l\'appli, à dix points près)\nJours passés : au réveil. Aujourd\'hui : maintenant. Jours à venir : prévu au réveil. « Demandé » = ce que la journée enlève, prévu compris.\ndate;influx nerveux;alactique;lactique;aérobie;demandé nerveux;demandé alactique;demandé lactique;demandé aérobie');
+L.push('\n## Batteries (de 0 à 100 : un calcul de l\'appli, à dix points près)\nJours passés : au réveil. Aujourd\'hui : maintenant. Jours à venir : prévu au réveil. « Demandé » = ce que la journée enlève, prévu compris.\ndate;fraîcheur;alactique;lactique;aérobie;demandé nerveux;demandé alactique;demandé lactique;demandé aérobie');
 for (let i = -6; i <= 3; i++) { const k = addDays(TODAY, i); t(() => { const D = btDay(k); L.push([k, ...(D.have || ['', '', '', '']).map(v => v === '' ? v : Math.round(v)), ...BTN.map(([q]) => Math.round(D.need[q].d + D.need[q].p))].join(';')); }); if (i % 2 === 0) yield; }
 }
 L.push('\n## Séances faites (60 jours)'); t(() => logs().filter(l => l.date >= addDays(TODAY, -60)).forEach(l => L.push(`${l.date} · ${l.name} · ${l.min} min · RPE ${l.rpe}${l.sprintM ? ' · ' + l.sprintM + ' m de sprint' : ''}${l.tonnage ? ' · ' + Math.round(l.tonnage) + ' kg soulevés' : ''}`)));
@@ -1643,11 +1639,12 @@ return `<div class="card"><span class="eyebrow">Récup conseillée</span>
     <p class="small muted" style="margin:8px 0 0">${esc(hot)}. Temps libre : ${esc(anti[1].toLowerCase())} (${esc(anti[0])}).</p>${sleepLine()}</div>`;
 }
 const hm2min = t => { const m = String(t || '').match(/(\d{1,2}):(\d{2})/); if (!m) return null; let v = +m[1] * 60 + +m[2]; if (v < 12 * 60) v += 24 * 60; return v; };
+function sleepDebt(end = TODAY) { let net = 0, n = 0, sum = 0; for (let i = 0; i < 7; i++) { const v = VAL.sleepH(addDays(end, -i)); if (v != null) { net += sleepGoal() - v; sum += v; n++; } } return {n, avg: n ? sum / n : null, net, debt: Math.max(0, net)}; }
 function sleepLine() {
 const kG = lastKey('sleepH'), goal = bedGoal(), gv = hm2min(goal), bed = kG ? hm2min(G(kG, 'bed')) : null;
-let debt = 0, n = 0; for (let i = 0; i < 7; i++) { const v = VAL.sleepH(addDays(TODAY, -i)); if (v != null) { debt += Math.max(0, sleepGoal() - v); n++; } }
+const {n, debt} = sleepDebt();
 const gap = bed != null && gv != null ? bed - gv : null;
-return `<p class="small muted" style="margin:10px 0 0">Coucher prévu ${esc(tfr(goal))}${gap != null ? ` · cette nuit ${gap > 0 ? '+' : ''}${gap} min` : ''}${n ? ` · dette 7 j : ${hmH(debt)} sur tes ${fx(sleepGoal(), 0)} h` : ''}</p>`;
+return `<p class="small muted" style="margin:10px 0 0">Coucher prévu ${esc(tfr(goal))}${gap != null ? ` · cette nuit ${gap > 0 ? '+' : ''}${gap} min` : ''}${n ? ` · dette 7 j : ${debt < .1 ? 'aucune' : hmH(debt)}` : ''}</p>`;
 }
 function routineCard() {
 const k = TODAY, L = routineOf(k), d = routineDone(k), n = L.filter(x => d[x]).length;
@@ -1762,7 +1759,7 @@ if (back) Object.assign(back, {oa: back.oa || back.a, b: tstr(Math.min(1440, B +
 return out.filter(x => !x.drop).sort((p, q) => p.a.localeCompare(q.a));
 }
 function tripsPane() {
-openPane({title: 'Mes trajets', render: () => `<p class="small muted" style="margin:16px 4px 10px">Écris le temps que Google Maps annonce. L'appli le corrige : à vélo, tu vas 1,6 fois plus vite ; en voiture, elle ajoute les bouchons de Lille selon l'heure. Puis une marge de ${TRIP_MARGIN.bike} min à vélo et ${TRIP_MARGIN.car} min en voiture (garer la voiture), pour arriver toujours un peu en avance.</p>
+openPane({title: 'Mes trajets', inf: 'trajets', render: () => `<p class="small muted" style="margin:16px 4px 10px">Écris le temps que Google Maps annonce. L'appli le corrige : à vélo, tu vas 1,6 fois plus vite ; en voiture, elle ajoute les bouchons de Lille selon l'heure. Puis une marge de ${TRIP_MARGIN.bike} min à vélo et ${TRIP_MARGIN.car} min en voiture (garer la voiture), pour arriver toujours un peu en avance.</p>
     ${Object.keys(TRIP_DEF).map(id => { const t = tripOf(id), at = id === 'athle' ? 18 * 60 : 10 * 60, x = tripMin(id, 1, at - 20);
 return `<div class="card trc"><div class="chead" style="margin-bottom:10px"><b>${esc(t.n)}</b><div class="seg segsm" role="group" aria-label="Moyen de transport">${[['bike', 'Vélo'], ['car', 'Voiture']].map(([m, l]) => `<button type="button" data-trmode="${id}|${m}" aria-pressed="${(t.mode || 'bike') === m}">${l}</button>`).join('')}</div></div>
         <div class="list"><div class="row"><label for="tr-${id}-b">Google Maps à vélo<span class="hint dt">minutes</span></label><input id="tr-${id}-b" class="mini-in" inputmode="numeric" style="width:70px" data-trv="${id}|bike" value="${t.bike || ''}"></div>
@@ -2721,7 +2718,7 @@ return `<div class="card"><span class="eyebrow">Par jour${pts.length > 60 ? ' ·
 const SCR_PER = [['1', 'Jour'], ['7', '7 jours'], ['30', 'Mois'], ['365', 'An'], ['all', 'Tout']];
 function scrPane(dev) {
 SCRP.dev = dev || 'all'; SCRP.open = true;
-openPane({title: 'Temps d\'écran', onClose: () => { SCRP.open = false; }, render: () => {
+openPane({title: 'Temps d\'écran', inf: 'ecran', onClose: () => { SCRP.open = false; }, render: () => {
 const all = new Set([...Object.keys(S.screen || {}), ...Object.keys(S.manual || {}).filter(k => M(k, 'screen') != null)]);
 const from = SCRP.per === 'all' ? [...all].sort()[0] || TODAY : addDays(TODAY, -(+SCRP.per - 1));
 const devs = SCRP.dev === 'all' ? ['ph', 'pc'] : [SCRP.dev], rows = {}, sites = {};
@@ -2788,7 +2785,7 @@ return `
       </article>
       ${past ? '' : coachRecovery(rec, tgt, kG)}${!past && typeof xMatin === 'function' ? xMatin() : ''}
       ${recParts(kG)}${sleepParts(kG)}${past ? '' : effortParts()}
-      ${rec?.ill ? '<div class="card ill"><b>Possible début d\'infection</b><p class="small" style="margin:6px 0 0">Ta respiration ou ta température de peau de la nuit sortent de ta normale. Journée calme, hydrate-toi, et pas d\'intensité tant que ça ne redescend pas.</p></div>' : ''}
+      ${rec?.ill ? '<div class="card ill"><b>Possible début d\'infection</b><p class="small" style="margin:6px 0 0">Ta respiration de la nuit sort de ta normale. Journée calme, hydrate-toi, et pas d\'intensité tant que ça ne redescend pas.</p></div>' : ''}
       ${past ? '' : diagHtml(recDiag(), 'Tendances')}
     </div>
     <details class="slow"><summary><h2>Mesures de fond <small>condition physique</small></h2></summary>
@@ -2870,13 +2867,13 @@ const id = r.a?.id; if (id && !(id in GACT)) gactGet(id).then(() => { if (P.stac
 function actBody(r) {
 const a = r.a || {}, C = a.id ? GACT[a.id] : null, run = /run|walk|hik/.test(a.type || '') || r.kind === 'track', bike = /cycl|bik/.test(a.type || '');
 const ic = r.kind === 'gym' ? 'gym' : r.kind === 'track' ? 'bolt' : r.ic || ACT[a.type]?.[1] || 'load';
-const tile = (v, u, l) => v == null || v === '' || v === 0 ? '' : `<div><b>${v}${u ? `<small>${u}</small>` : ''}</b><span>${l}</span></div>`;
+const tile = (v, u, l, q) => v == null || v === '' || v === 0 ? '' : `<div><b>${v}${u ? `<small>${u}</small>` : ''}</b><span>${l}${q ? iB(q) : ''}</span></div>`;
 const min = r.log ? r.dur : a.min || r.dur || r.tot?.min, l = r.log, km = a.km || r.tot?.km, spd = (a.min || r.tot?.min) && km ? km / ((a.mov || a.min || r.tot.min) / 60) : null;
 const rpe = r.rpe || M(r.k, 'actRpe')?.[a.start], bt = typeof btActOf === 'function' ? btActOf(r) : null, kc = bt ? bt.fuel.kcal : a.kcal;
 let h = `<div class="ahead"><span class="ic">${ICON[ic] || ICON.load}</span><span><b>${esc(r.name)}</b><span>${esc(cap(fmtDay(r.k)))}${r.t ? ' · ' + esc(tfr(r.t)) : ''}</span></span></div>
-    <div class="atl">${tile(min ? durTxt(Math.round(min)) : null, '', 'Durée')}${l ? tile(rpe, '/10', 'RPE') + tile(r.eff ? fx(r.eff, 1) : null, '/21', 'Effort') + tile(l.tonnage ? fx(l.tonnage / 1000, 1) : null, ' t', 'Soulevées') + tile(r.sm ? fx(r.sm) : null, ' m', 'Sprint') : ''}${tile(km ? fx(km, 1) : null, ' km', 'Distance')}${tile(spd && r.kind !== 'track' ? (run ? paceOf(spd).replace(' /km', '') : fx(spd, 1)) : null, run ? ' /km' : ' km/h', run ? 'Allure moy.' : 'Vitesse moy.')}
-      ${tile(a.avgHr, ' bpm', 'FC moy.')}${tile(a.maxHr, ' bpm', 'FC max')}${tile(a.elev, ' m', 'Dénivelé +')}${tile(run && a.cad < 60 || r.kind === 'track' ? null : a.cad, run ? ' pas/min' : ' tr/min', 'Cadence')}${tile(kc >= 1 ? fx(kc) : null, ' kcal', 'Calories')}
-      ${l ? '' : tile(rpe, '/10', 'RPE') + tile(r.eff ? fx(r.eff, 1) : null, '/21', 'Effort') + tile(r.sm ? fx(r.sm) : null, ' m', 'Sprint')}</div>${l ? logItems(l) : ''}${bike && typeof rideLine === 'function' ? rideLine(r) : ''}${bt ? btActCard(r, bt) : ''}${l && typeof wtCard === 'function' ? wtCard(l) : ''}`;
+    <div class="atl">${tile(min ? durTxt(Math.round(min)) : null, '', 'Durée')}${l ? tile(rpe, '/10', 'RPE') + tile(r.eff ? fx(r.eff, 1) : null, '/21', 'Effort', 'effort') + tile(l.tonnage ? fx(l.tonnage / 1000, 1) : null, ' t', 'Soulevées', 'tonnage') + tile(r.sm ? fx(r.sm) : null, ' m', 'Sprint', 'sprint') : ''}${tile(km ? fx(km, 1) : null, ' km', 'Distance', 'runKm')}${tile(spd && r.kind !== 'track' ? (run ? paceOf(spd).replace(' /km', '') : fx(spd, 1)) : null, run ? ' /km' : ' km/h', run ? 'Allure moy.' : 'Vitesse moy.')}
+      ${tile(a.avgHr, ' bpm', 'FC moy.')}${tile(a.maxHr, ' bpm', 'FC max')}${tile(a.elev, ' m', 'Dénivelé +')}${tile(run && a.cad < 60 || r.kind === 'track' ? null : a.cad, run ? ' pas/min' : ' tr/min', 'Cadence')}${tile(kc >= 1 ? fx(kc) : null, ' kcal', 'Calories', bt ? 'depense' : 'kcalM')}
+      ${l ? '' : tile(rpe, '/10', 'RPE') + tile(r.eff ? fx(r.eff, 1) : null, '/21', 'Effort', 'effort') + tile(r.sm ? fx(r.sm) : null, ' m', 'Sprint', 'sprint')}</div>${l ? logItems(l) : ''}${bike && typeof rideLine === 'function' ? rideLine(r) : ''}${bt ? btActCard(r, bt) : ''}${l && typeof wtCard === 'function' ? wtCard(l) : ''}`;
 const zRows = z => { const t = z.reduce((x, y) => x + y, 0) || 1; return HRZ.map((q, j) => [q, j]).filter(([, j]) => j > 0 || z[0] > 0).map(([q, j]) => `<div class="azone"><span>${q[0]}</span><span style="background:var(--card2);border-radius:5px"><i style="--c:${q[2]};width:${Math.max(z[j] ? 2 : 0, z[j] / t * 100)}%"></i></span><em>${hms(z[j])} · ${Math.round(z[j] / t * 100)} %</em></div>`).join(''); };
 if (a.z && a.zf && a.maxHr <= S.hrMax + 5 && !C?.hr?.some(v => v)) h += `<div class="card" style="margin-top:12px"><div class="chead"><span class="eyebrow">Temps par zone cardiaque</span><span class="small muted">zones de ta montre</span></div>${zRows([Math.max(0, Math.round((a.min || 0) * 60) - a.z.reduce((x, y) => x + y, 0)), ...a.z])}</div>`;
 if (C && C.t?.length > 2) {
@@ -2993,20 +2990,29 @@ const t1 = d == null ? 'Pas encore de période d\'avant pour comparer.' : Math.a
 const t2 = inZone == null ? '' : inZone >= 80 ? ` Tu es resté dans ta zone ${inZone} % du temps : c'est solide.` : inZone >= 50 ? ` Dans ta zone ${inZone} % du temps : il y a de la marge pour être plus régulier.` : ` Dans ta zone seulement ${inZone} % du temps : c'est le point à travailler.`;
 return t1 + t2; })();
 return `
-    <div class="dhead"><div class="eyebrow" style="color:${m.c}">${m.lab}${day ? '' : ' · ' + (m.weekly ? 'total' : 'moyenne') + ' · ' + esc(P.title.toLowerCase())}</div><div class="big num">${day ? (VAL[m.id](P.from) == null ? '\u2013' : f(VAL[m.id](P.from))) : f(tot)}<small>${m.fmt ? '' : m.unit}</small></div>${m.extra && day && !S.off ? `<div class="small muted">${m.extra()}</div>` : ''}</div>
+    <div class="dhead"><div class="eyebrow" style="color:${m.c}">${m.lab}${day ? '' : ' · ' + (m.weekly ? 'total' : 'moyenne') + ' · ' + esc(P.title.toLowerCase())}${iB(day && {hrv: 'hrv1', fat: 'fat1', weight: 'weight1', muscle: 'pesee'}[id] || (id === 'muscle' ? 'muscle28' : id))}</div><div class="big num">${day ? (VAL[m.id](P.from) == null ? '\u2013' : f(VAL[m.id](P.from))) : f(tot)}<small>${m.fmt ? '' : m.unit}</small></div>${m.extra && day && !S.off ? `<div class="small muted">${m.extra()}</div>` : ''}</div>
     <div style="margin:12px 0 10px">${granSeg()}</div>
     <div class="card">${periodNav(P)}${html}${!day ? `<div class="legend">${zone ? `<span><i style="background:var(--good)"></i>${m.trend ? 'Ta zone (base 60 j ± 0,5 écart-type)' : 'Zone ' + esc(z.label)}</span>` : ''}${m.trend && S.gran === 'week' ? `<span><i style="background:${m.c}"></i>Moyenne 7 j</span><span><i style="background:${m.c};opacity:.35"></i>Nuits</span>` : ''}</div>` : ''}</div>
     ${stats}
-    ${id === 'sleepH' ? sleepNeed() : ''}
+    ${id === 'sleepH' ? sleepNeed() : id === 'rhr' ? hrMaxCard() : ''}
     ${popBlock(id, id === 'hrv' || id === 'rhr' ? avgN(id, 7) : v)}
     ${note ? `<h2>Analyse${nT && String(nA.date).slice(0, 10) !== TODAY ? ' · hier' : ''}</h2><div class="card why">${esc(note)}</div>` : ''}
     <h2>Pourquoi ça compte</h2><div class="card sci">${esc(m.sci)}</div>`;
 }
+function hrMaxCard() {
+const t = S.profile?.hrMaxT;
+return `<div class="card sneed"><div class="chead" style="margin:0"><span class="eyebrow">Ton c\u0153ur maximum${iB('hrmax')}</span><b class="num">${S.hrMax} bpm</b></div>
+    <p class="small" style="margin:8px 0 0">${t ? `Mesuré à la ceinture le ${esc(fmtShort(t.d))}.` : 'Le plus haut battement vu par ta montre.'} Réserve : ${fx(S.hrMax - restHr())} bpm.</p>
+    <div class="hmr"><label for="hm-v">Mesuré avec une ceinture</label><span><input class="mini-in" id="hm-v" inputmode="numeric" maxlength="3" data-hmax value="${t?.v || ''}" placeholder="\u2013"> bpm</span></div></div>`;
+}
+document.addEventListener('change', e => {
+const t = e.target; if (!t.matches?.('[data-hmax]')) return; const v = Math.round(parseFloat(t.value)), p = {...(S.profile || {}), updatedAt: new Date().toISOString()};
+if (t.value.trim() === '') delete p.hrMaxT; else if (v >= 150 && v <= 230) p.hrMaxT = {v, d: TODAY}; else { toast('Entre 150 et 230 battements.'); return; }
+S.profile = p; dbSet('profile/main', p); if (S.sheet?.kind === 'detail') { const y = sheetScroll.scrollTop; $('#sheet-body').innerHTML = detailBody(S.sheet.arg); initCharts($('#sheet-body')); sheetScroll.scrollTop = y; } render(); toast(p.hrMaxT ? 'C\u0153ur maximum enregistré' : 'Retour au maximum de la montre');
+});
 function sleepNeed() {
-const g = sleepGoal(); let debt = 0, n = 0, sum = 0;
-for (let i = 0; i < 7; i++) { const v = VAL.sleepH(addDays(TODAY, -i)); if (v != null) { debt += g - v; sum += v; n++; } }
-const avg = n ? sum / n : null;
-return `<div class="card sneed"><div class="chead" style="margin:0"><span class="eyebrow">Ton besoin de sommeil</span>
+const g = sleepGoal(), {n, avg, net: debt} = sleepDebt();
+return `<div class="card sneed"><div class="chead" style="margin:0"><span class="eyebrow">Ton besoin de sommeil${iB('dette')}</span>
       <span class="stepper"><button type="button" data-sneed="-0.25" aria-label="Moins 15 minutes">\u2212</button><b class="num">${hmH(g)}</b><button type="button" data-sneed="0.25" aria-label="Plus 15 minutes">+</button></span></div>
     ${n ? `<p class="small" style="margin:8px 0 0">Sur 7 nuits : ${hmH(avg)} en moyenne, ${debt > .1 ? `il te manque <b>${hmH(debt / n)} par nuit</b>, soit ${hmH(debt)} sur ${n} nuit${n > 1 ? 's' : ''}` : debt < -.1 ? `<b>${hmH(-debt / n)} par nuit</b> en plus de ton besoin` : 'pile ton besoin'}.</p>` : ''}
     <p class="small muted" style="margin:6px 0 0">Coucher prévu à ${tfr(bedGoal())} dans ton planning.</p></div>`;
@@ -3035,27 +3041,10 @@ fat: 'Estimée par impédance par la Body Scan : regarde la tendance, pas le jou
 muscle: 'Estimée par impédance par la Body Scan.',
 ffmi: 'Masse maigre (poids \u2212 masse grasse) divisée par ta taille au carré.',
 pain: 'La douleur la plus forte que tu as notée chaque jour.',
-vo2: 'Calculée sur tes FC brutes : 15,3 × FC max / FC de repos (Uth 2004).',
-physio: 'Moyenne de ton âge cardiorespiratoire (VO2max) et de ton âge vasculaire (onde de pouls).',
+vo2: 'Calculée avec ton c\u0153ur maximum et ton c\u0153ur au repos (Uth 2004).',
 pwv: 'Vitesse d\'onde de pouls mesurée par la Body Scan. Plus bas = artères plus souples.'
 };
 let TESTO_OPEN = false;
-const testoAbst = d => d == null ? 1 : d <= 5 ? 1 : d === 6 ? 1.15 : d === 7 ? 1.45 : d === 8 ? 1.15 : 1;
-const testoDay = h => 1 - .2 * (1 - Math.cos(2 * Math.PI * (h - 8) / 24)) / 2;
-function testoCurve(last) {
-if (!last) return '';
-const base = +last.vals.testo, solo = []; for (let i = 0; i < 60; i++) { const k = addDays(TODAY, -i); if (M(k, 'mast')) solo.push(k); }
-const pts = []; let peak = null;
-for (let i = -7; i <= 7; i++) for (const h of [2, 8, 14, 20]) {
-const k = addDays(TODAY, i), lastSolo = solo.find(x => x <= k && (x < k || h >= 22)), d = lastSolo ? daysBetween(lastSolo, k) : null, v = +(base * testoDay(h) * testoAbst(d)).toFixed(1);
-const p = {k: k + 'T' + h, lab: short(k), v, tip: `${cap(fmtShort(k))} ${h} h${i > 0 ? ' (prévision)' : ''}`}; pts.push(p); if (i >= 0 && (!peak || v > peak.v)) peak = {...p, d, k};
-}
-const nowI = pts.findIndex(p => p.k >= TODAY + 'T' + (Math.floor(new Date().getHours() / 6) * 6 + 2));
-return `<span class="eyebrow" style="display:block;margin-top:16px">Ta courbe estimée · 7 jours avant, 7 jours après</span>
-    <div style="margin-top:4px">${chart(pts, {color: '#E0A030', dec: 1, unit: 'nmol/L'})}</div>
-    <p class="tpk">Pic prévu : <b>${esc(peak.tip.replace(' (prévision)', ''))}, \u2248 ${fx(peak.v, 1)} nmol/L</b>${peak.d === 7 ? ' (7e jour sans moment solo)' : peak.d != null && peak.d < 7 ? ` : si tu n'as pas de moment solo d'ici là, le pic arrive au 7e jour, le ${fmtShort(addDays(solo[0], 7))}` : ' (le matin, rythme du jour)'}.</p>
-    <p class="small muted" style="margin:8px 0 0">Estimation à partir de ta prise de sang (${bfx(base)} nmol/L le matin), du rythme de la journée (environ 20 % plus bas le soir, Brambilla et coll. 2009) et des jours depuis ton dernier moment solo (Jiang et coll. 2003 : rien du 2e au 5e jour, pic vers 145 % le 7e jour, puis retour à la normale). Ce n'est pas une mesure : seule une prise de sang le dit vraiment.</p>`;
-}
 function testoCard() {
 const L = bloodList().filter(b => b.vals?.testo != null).slice().reverse(), last = L.at(-1);
 const r = last ? bioRef(last, 'testo') : [8.6, 29];
@@ -3063,22 +3052,23 @@ const sl7 = avgN('sleepH', 7), w = avgN('weight', 7), w3 = avgN('weight', 7, add
 const mast = [...Array(7)].reduce((a, _, i) => a + (M(addDays(TODAY, -i), 'mast') || 0), 0);
 const pos = last && r[0] != null && r[1] != null ? clamp((last.vals.testo - r[0]) / (r[1] - r[0]), 0, 1) * 100 : null;
 const f = (ok, t) => `<li class="${ok == null ? '' : ok ? 'ok' : 'warn'}">${t}</li>`;
-return `<div class="card testo"><div class="chead" style="margin-bottom:6px"><span class="eyebrow" style="color:#E0A030">Testostérone totale</span><b class="num">${last ? bfx(last.vals.testo) + ' nmol/L' : '\u2013'}</b></div>
+return `<div class="card testo"><div class="chead" style="margin-bottom:6px"><span class="eyebrow" style="color:#E0A030">Testostérone totale${iB('testo')}</span><b class="num">${last ? bfx(last.vals.testo) + ' nmol/L' : '\u2013'}</b></div>
     <p class="small muted" style="margin:0 0 10px">${last ? `Prise de sang du ${fmtShort(last.date)} · norme du labo ${bfx(r[0])} à ${bfx(r[1])} nmol/L` : 'Aucune prise de sang avec la testostérone pour l\'instant.'}</p>
     ${pos != null ? `<div class="trange"><i style="left:${pos}%"></i></div><div class="trl"><span>${bfx(r[0])}</span><span>${bfx(r[1])}</span></div>` : ''}
     ${L.length >= 2 ? chart(L.map(b => ({k: b.date, v: b.vals.testo, tip: fmtShort(b.date)})), {color: '#E0A030', dec: 1, unit: 'nmol/L'}) : `<p class="small" style="margin:10px 0 0">Une seule mesure : la tendance apparaîtra avec la prochaine. Pour comparer, fais-la le matin entre 7 h et 10 h, à jeun, loin d'une séance dure.</p>`}
-    ${testoCurve(last)}
     <p class="small muted" style="margin:10px 0 0">La testostérone n'est pas l'hormone de croissance : ce sont deux hormones différentes. Toutes deux montent avec le sommeil profond et l'entraînement en force.</p></div>`;
 }
 const arrowOf = (v, m, better, eps) => v == null || m == null ? '' : Math.abs(v - m) < eps ? '<i class="ar eq">\u25cf</i>' : `<i class="ar ${(v > m) === (better === 'high') ? 'up' : 'dn'}">${v > m ? '\u25b2' : '\u25bc'}</i>`;
 const lowFirst = x => /^\p{Lu}{2}/u.test(x) ? x : x.charAt(0).toLowerCase() + x.slice(1);
+const NOISE0 = {hrv: 7, rhr: 2.5, resp: .4}, NOISE_LO = {hrv: 5, rhr: 2, resp: .3};
+function nightNoise(f, k) { const v = series(f, 60, k).map(p => p.v), D = []; for (let i = 1; i < v.length; i++) if (v[i] != null && v[i - 1] != null) D.push((v[i] - v[i - 1]) ** 2); return D.length < 20 ? NOISE0[f] : Math.max(NOISE_LO[f], Math.sqrt(mean(D) / 2)); }
 function recParts(kG) {
 if (!kG) return '';
 const byId = Object.fromEntries(METRICS().map(m => [m.id, m]));
 const p30 = f => mean(series(f, 30, addDays(kG, -1)).map(x => x.v).filter(v => v != null));
 const ss = sleepScore(kG), sl = byId.sleepH;
-const R = [['hrv', 'VFC', G(kG, 'hrv'), p30('hrv'), 'high', 2, v => fx(v) + ' ms'], ['rhr', 'FC au repos', G(kG, 'rhr'), p30('rhr'), 'low', 1, v => fx(v) + ' bpm'],
-['resp', 'Respiration', G(kG, 'resp'), p30('resp'), 'low', .3, v => fx(v, 1) + ' /min'], ['sleepH', 'Performance du sommeil', ss?.score, mean([...Array(30)].map((_, i) => sleepScore(addDays(kG, -1 - i))?.score).filter(v => v != null)), 'high', 2, v => fx(v) + ' %']];
+const R = [['hrv', 'VFC', G(kG, 'hrv'), p30('hrv'), 'high', nightNoise('hrv', kG), v => fx(v) + ' ms'], ['rhr', 'FC au repos', G(kG, 'rhr'), p30('rhr'), 'low', nightNoise('rhr', kG), v => fx(v) + ' bpm'],
+['resp', 'Respiration', G(kG, 'resp'), p30('resp'), 'low', nightNoise('resp', kG), v => fx(v, 1) + ' /min'], ['sleepH', 'Performance du sommeil', ss?.score, mean([...Array(30)].map((_, i) => sleepScore(addDays(kG, -1 - i))?.score).filter(v => v != null)), 'high', 5, v => fx(v) + ' %']];
 const up = R.filter(r => r[2] != null && r[3] != null && Math.abs(r[2] - r[3]) >= r[5]), good = up.filter(r => (r[2] > r[3]) === (r[4] === 'high')), bad = up.filter(r => !good.includes(r));
 const low = lowFirst, list = a => a.map((r, i) => i ? low(r[1]) : r[1]).join(', ').replace(/, ([^,]*)$/, ' et $1');
 const txt = !up.length ? 'Tout est dans tes valeurs habituelles : ton corps est stable.' : `${good.length ? list(good) + (good.length > 1 ? ' vont' : ' va') + ' dans le bon sens' : ''}${good.length && bad.length ? ', mais ' : ''}${bad.length ? (good.length ? low(list(bad)) : list(bad)) + (bad.length > 1 ? ' sont moins bonnes' : ' est moins bonne') + ' que d\'habitude' : ''}.`;
@@ -3087,7 +3077,7 @@ const sub = id => id === 'sleepH' ? `${hmH(VAL.sleepH(kG))} dormies${sl?.extra?.
 return `<div class="card parts rparts"><span class="eyebrow">Ta récupération</span>${R.filter(r => r[2] != null).map(r => { const m = byId[r[0]] || {}; return `<button type="button" class="pbtn" data-metric="${r[0]}" style="--c:${m.c || 'var(--accent)'}">
       <span class="pic">${ICON[m.icon] || ''}</span><span class="pn">${r[1]}<small>${esc(sub(r[0]))}</small></span><b>${r[6](r[2])}</b>${arrowOf(r[2], r[3], r[4], r[5])}<span class="pch">${ICON.chev}</span>
       <span class="pz">${rangeBar(zoneOfRow(r[0]))}</span></button>`; }).join('')}
-    <p class="pfoot">\u25b2\u25bc cette nuit par rapport à tes 30 derniers jours · vert = dans le bon sens · touche une ligne pour son historique</p><p class="small" style="margin:8px 0 0">${esc(txt.charAt(0).toUpperCase() + txt.slice(1))}</p></div>`;
+    <p class="pfoot">\u25b2\u25bc cette nuit contre tes 30 derniers jours, quand l'écart dépasse le hasard · vert = dans le bon sens</p><p class="small" style="margin:8px 0 0">${esc(txt.charAt(0).toUpperCase() + txt.slice(1))}</p></div>`;
 }
 function sleepScore(k) {
 const h = VAL.sleepH(k); if (h == null) return null;
@@ -3096,18 +3086,18 @@ const bs = [], ws = []; for (let i = 0; i < 7; i++) { const d = addDays(k, -i), 
 const mad = a => { if (a.length < 3) return null; const m = mean(a); return mean(a.map(x => Math.abs(x - m))); };
 const mb = mad(bs), mw = mad(ws), reg = mb != null && mw != null ? clamp(100 - (mb + mw) / 2 * 1.2, 0, 100) : null;
 const aw = G(k, 'awakeS'), eff = aw != null ? clamp(G(k, 'sleepS') / (G(k, 'sleepS') + aw) * 100, 0, 100) : null;
-const parts = [[hrs, .5], [reg, .25], [eff, .25]].filter(x => x[0] != null), w = parts.reduce((a, x) => a + x[1], 0);
+const parts = [[hrs, 2], [reg, 1]].filter(x => x[0] != null), w = parts.reduce((a, x) => a + x[1], 0);
 return {score: Math.round(parts.reduce((a, x) => a + x[0] * x[1], 0) / w), hrs, reg, eff, mb, mw};
 }
 const lvl3 = v => v == null ? '' : v >= 85 ? 'opt' : v >= 70 ? 'ok' : 'low';
 function sleepParts(kG) {
 const s = kG ? sleepScore(kG) : null; if (!s) return '';
 const row = (n, v, hint, id) => v == null ? '' : `<button type="button" class="prow" data-part="${id}" data-partk="${kG}"><span>${n}<small>${hint}</small></span><i class="lv ${lvl3(v)}"><s></s><s></s><s></s></i><b>${Math.round(v)} %</b></button>`;
-const weak = [['les heures', s.hrs], ['la régularité', s.reg], ['l\'efficacité', s.eff]].filter(x => x[1] != null).sort((a, b) => a[1] - b[1])[0];
+const weak = [['les heures', s.hrs], ['la régularité', s.reg]].filter(x => x[1] != null).sort((a, b) => a[1] - b[1])[0];
 return `<div class="card parts" data-part="score" role="button"><button type="button" class="chead" data-part="score" style="width:100%"><span class="eyebrow">Performance du sommeil</span><b class="num">${s.score} %</b></button>
-    ${row('Heures par rapport au besoin', s.hrs, `${hmH(VAL.sleepH(kG))} sur ${hmH(sleepGoal())}`, 'hrs')}${row('Régularité', s.reg, s.mb != null ? `coucher ±${Math.round(s.mb)} min, lever ±${Math.round(s.mw)} min sur 7 nuits` : '', 'reg')}${row('Efficacité', s.eff, 'temps endormi sur temps au lit', 'eff')}
+    ${row('Heures par rapport au besoin', s.hrs, `${hmH(VAL.sleepH(kG))} sur ${hmH(sleepGoal())}`, 'hrs')}${row('Régularité', s.reg, s.mb != null ? `coucher ±${Math.round(s.mb)} min, lever ±${Math.round(s.mw)} min sur 7 nuits` : '', 'reg')}
     <div class="lvleg"><span><i class="low"></i>Insuffisant</span><span><i class="ok"></i>Suffisant</span><span><i class="opt"></i>Optimal</span></div>
-    <p class="small" style="margin:8px 0 0">${s.score >= 85 ? 'Excellente nuit : continue exactement comme ça.' : `Ta nuit est ${s.score >= 70 ? 'suffisante' : 'insuffisante'}. Le levier le plus simple : ${weak[0]}${weak[0] === 'la régularité' ? ', te coucher et te lever à la même heure chaque jour' : weak[0] === 'les heures' ? ', te coucher un peu plus tôt' : ', moins d\'écran et une chambre fraîche'}.`}</p></div>`;
+    <p class="small" style="margin:8px 0 0">${s.score >= 85 ? 'Excellente nuit : continue exactement comme ça.' : `Ta nuit est ${s.score >= 70 ? 'suffisante' : 'insuffisante'}. Le levier le plus simple : ${weak[0]}${weak[0] === 'la régularité' ? ', te coucher et te lever à la même heure chaque jour' : ', te coucher un peu plus tôt'}.`}</p></div>`;
 }
 function effParts(d) { let lo = 0, hi = 0; const src = {lo: {}, hi: {}}, add = (w, n, m) => { src[w][n] = (src[w][n] || 0) + (m || 0); }, tA = trackAct(d), tl = logsOn(d).find(l => l.kind === 'track'), nm = a => a === tA && (M(d, 'trackRpe') || tl) ? tl?.name || 'Séance de piste' : a.name || ACT[a.type]?.[0] || 'Activité';
 for (const a of G(d, 'acts') || []) { if (GYM_RE.test(a.type)) continue; const q = actHr(a, .6), m = a.min || 0, H = Array.isArray(q) ? q.reduce((t, [x, n]) => t + (x >= .79 ? n : 0), 0) : q >= .8 ? m : 0; if (H >= 1) { hi += H; add('hi', nm(a), H); } if (m - H >= 1) { lo += m - H; add('lo', nm(a), m - H); } }
@@ -3130,10 +3120,11 @@ return `<div class="card parts"><div class="chead" data-metric="effort" role="bu
 }
 const hmM = m => m == null ? '\u2013' : hmH(m / 60);
 const PART = {
-score: ['Performance du sommeil', 'var(--violet)', '%', k => sleepScore(k)?.score, v => fx(v) + ' %', 'La moitié vient de tes heures par rapport à ton besoin, un quart de ta régularité, un quart de ton efficacité. Sous 70 % : insuffisant, de 70 à 85 % : suffisant, au-dessus : optimal.'],
+score: ['Performance du sommeil', 'var(--violet)', '%', k => sleepScore(k)?.score, v => fx(v) + ' %', 'Deux tiers viennent de tes heures par rapport à ton besoin, un tiers de ta régularité. Sous 70 % : insuffisant, de 70 à 85 % : suffisant, au-dessus : optimal.'],
 hrs: ['Heures par rapport au besoin', 'var(--violet)', '%', k => sleepScore(k)?.hrs, v => fx(v) + ' %', 'Ton temps de sommeil divisé par ton besoin. Des basketteurs ont dormi presque 2 h de plus par nuit (8 h 30) pendant 5 à 7 semaines : leur sprint de 86 m est passé de 16,2 à 15,5 s, et leurs réactions sont devenues plus vives (Mah et al., 2011).'],
 reg: ['Régularité', 'var(--violet)', '%', k => sleepScore(k)?.reg, v => fx(v) + ' %', 'L\'écart moyen de tes heures de coucher et de lever sur 7 nuits. 61 étudiants ont été suivis 30 jours : ceux aux heures irrégulières avaient une horloge interne en retard et de moins bons résultats, sans dormir moins que les autres (Phillips et al., 2017).'],
-eff: ['Efficacité', 'var(--violet)', '%', k => sleepScore(k)?.eff, v => fx(v) + ' %', 'Le temps passé endormi divisé par le temps passé au lit. Ce qui le fait baisser le plus souvent : écran au lit, caféine après 15 h, chambre trop chaude.'],
+eff: ['Efficacité, hors calcul', 'var(--violet)', '%', k => sleepScore(k)?.eff, v => fx(v) + ' %', 'Le temps passé endormi divisé par le temps passé au lit. Ce qui le fait baisser le plus souvent : écran au lit, caféine après 15 h, chambre trop chaude.'],
+raw: ['Effort × minutes', 'var(--blue)', 'pts', k => Math.round(loadDay(k) * 4), v => fx(v), 'Le chiffre brut, sans l\'échelle sur 21 : effort ressenti × minutes, additionné sur la journée. Deux fois plus de travail, deux fois plus de points. Sur 21, ça n\'ajoute que 2 à 3 points.'],
 lo: ['Activité modérée', 'var(--blue)', 'min', k => effParts(k).lo, hmM, 'Minutes d\'activité sous 80 % de ta fréquence cardiaque maximale : vélo, marche, footing, trajets. Elle entretient ton c\u0153ur sans fatiguer tes jambes.'],
 hi: ['Activité intense', 'var(--blue)', 'min', k => effParts(k).hi, hmM, 'Minutes au-dessus de 80 % de ta fréquence cardiaque maximale. C\'est elle qui pèse le plus dans ton effort du jour : un jour intense est suivi d\'un jour calme.'],
 gym: ['Musculation', 'var(--blue)', 'min', k => effParts(k).gym, hmM, 'Durée de tes séances de musculation, notées dans Training ou dans ton questionnaire.'],
@@ -3141,7 +3132,7 @@ sp: ['Sprint', 'var(--blue)', 'm', k => effParts(k).sp, v => fx(v) + ' m', 'Mèt
 for (const id in PART) VAL['p_' + id] ??= PART[id][3];
 VAL.p_sleepH ??= k => VAL.sleepH(k);
 const EFF_AGE = 'Chez les 20 à 30 ans en bonne santé, l\'efficacité du sommeil tourne autour de 94 % (Ohayon et coll. 2004, 65 études). Au-dessus de 85 %, c\'est bon à tout âge.';
-const GROUPS = {sleep: ['Performance du sommeil', 'score', ['hrs', 'reg', 'eff', 'sleepH']], eff: ['Effort', 'effort', ['lo', 'hi', 'gym', 'sp']]};
+const GROUPS = {sleep: ['Performance du sommeil', 'score', ['hrs', 'reg', 'sleepH', 'eff']], eff: ['Effort', 'effort', ['raw', 'lo', 'hi', 'gym', 'sp']]};
 const partOf = id => id === 'sleepH' ? ['Heures dormies', 'var(--violet)', 'h', k => VAL.sleepH(k), v => hmH(v), 'Ton temps de sommeil réel. Pour un sprinteur, 8 à 10 h : ton besoin est réglé dans ton profil.'] : id === 'effort' ? ['Effort du jour', 'var(--blue)', '/21', k => effortDay(k), v => fx(v, 1) + ' /21', 'Ta charge de la journée sur 21, comme Whoop : activités mesurées par ta montre et séances notées (RPE × durée).'] : PART[id];
 function periodVal(id, P) { const f = id === 'effort' ? (k => effortDay(k)) : VAL['p_' + id]; if (P.from === P.to) return f(P.from); const v = []; for (let k = P.from; k <= P.to && k <= TODAY; k = addDays(k, 1)) { const x = f(k); if (x != null) v.push(+x); } return v.length ? mean(v) : null; }
 function groupPane(g) {
@@ -3152,10 +3143,10 @@ const mk = id => { const [n, c, u, , fmt] = partOf(id); return {id: id === 'effo
 const ch = id => { if (day) return ''; const m = mk(id), {pts} = agg(m, S.gran, S.off); return chart(pts, {color: m.c, dec: 0, fmt: m.fmt, min0: m.bars, max: partOf(id)[2] === '%' ? 100 : null}); };
 const M0 = partOf(main), v0 = periodVal(main, P), pv = periodVal(main, Pp);
 return `<div style="margin:14px 0 10px">${granSeg()}</div><div class="card">${periodNav(P)}</div>
-      <div class="dhead"><div class="eyebrow">${day ? esc(cap(fmtShort(P.from))) : 'Moyenne par jour · ' + esc(P.title.toLowerCase())}</div><div class="big num">${v0 == null ? '\u2013' : M0[4](v0)}</div>${pv != null && v0 != null && !day ? `<div class="small muted">${v0 > pv * 1.03 ? 'en hausse' : v0 < pv * .97 ? 'en baisse' : 'stable'} par rapport à la période d'avant (${M0[4](pv)})</div>` : ''}</div>
+      <div class="dhead"><div class="eyebrow">${day ? esc(cap(fmtShort(P.from))) : 'Moyenne par jour · ' + esc(P.title.toLowerCase())}${iB(main)}</div><div class="big num">${v0 == null ? '\u2013' : M0[4](v0)}</div>${pv != null && v0 != null && !day ? `<div class="small muted">${v0 > pv * 1.03 ? 'en hausse' : v0 < pv * .97 ? 'en baisse' : 'stable'} par rapport à la période d'avant (${M0[4](pv)})</div>` : ''}</div>
       ${day ? '' : `<div class="card">${ch(main)}</div>`}${g === 'eff' && typeof en3Cards === 'function' ? en3Cards(P, S.gran) : ''}
-      <div class="card gp">${parts.map(id => { const [n, , , , fmt, txt] = partOf(id), v = periodVal(id, P); return `<details><summary><div class="gr"><span><b>${esc(n)}</b><small>${day ? 'ce jour-là' : 'moyenne par jour'} · touche pour le détail</small></span><b class="num">${v == null ? '\u2013' : fmt(v)}</b></div></summary>${ch(id)}<p class="small" style="margin:8px 0 12px">${esc(txt)}</p></details>`; }).join('')}</div>
-      ${g === 'sleep' ? `${popBlock('sleepH', periodVal('sleepH', P))}<div class="card"><span class="eyebrow">Repère pour ton âge</span><p class="small" style="margin:6px 0 0">${esc(EFF_AGE)}</p></div>${sleepNeed()}` : `<div class="card"><span class="eyebrow">Ce que ça veut dire</span><p class="small" style="margin:6px 0 0">${esc(partOf('effort')[5])} Un jour intense est suivi d'un jour calme : c'est ce qui te fait progresser sans te blesser.</p><p class="small" style="margin:8px 0 0">Filières et influx nerveux : ta séance recalculée seconde par seconde, avec tes distances, tes charges et tes repos (réglé sur 12 études). Ce sont des estimations, à une dizaine de points près. Touche une batterie pour voir ses sources.</p></div>`}`;
+      <div class="card gp">${parts.map(id => { const [n, , , , fmt, txt] = partOf(id), v = periodVal(id, P); return `<details><summary><div class="gr"><span><b>${esc(n)}</b><small>${day ? 'ce jour-là' : 'moyenne par jour'} · touche pour le détail</small></span><b class="num">${v == null ? '\u2013' : fmt(v)}</b></div></summary>${ch(id)}<p class="small" style="margin:8px 0 12px">${esc(txt)}${iB(id)}</p></details>`; }).join('')}</div>
+      ${g === 'sleep' ? `${popBlock('sleepH', periodVal('sleepH', P))}${sleepNeed()}` : `<div class="card"><span class="eyebrow">Ce que ça veut dire</span><p class="small" style="margin:6px 0 0">${esc(partOf('effort')[5])} Un jour intense est suivi d'un jour calme : c'est ce qui te fait progresser sans te blesser.</p><p class="small" style="margin:8px 0 0">Filières et influx nerveux : ta séance recalculée seconde par seconde, avec tes distances, tes charges et tes repos (réglé sur 12 études). Ce sont des estimations, à une dizaine de points près. Touche une batterie pour voir ses sources.</p></div>`}`;
 }});
 setTimeout(() => initCharts($('#pane-body') || document), 60);
 }
@@ -3197,7 +3188,7 @@ const hist = `<div class="card"><div class="seg" role="group" aria-label="Pério
       <div class="pnav lpn">${Pd.all ? '<span></span>' : '<button type="button" data-lpo="1" aria-label="Période précédente">\u2039</button>'}<b>${esc(Pd.title)}</b>${Pd.all ? '<span></span>' : `<button type="button" data-lpo="-1" aria-label="Période suivante" ${LP.off ? '' : 'disabled'}>\u203a</button>`}</div>
       <div class="lpa"><b class="num">${a == null ? '\u2013' : f(a)}</b><small>${eff ? 'par jour, en moyenne' : 'en moyenne'}</small></div>${a != null && b != null ? `<div class="small muted lpc">${a > b * 1.03 ? 'en hausse' : a < b * .97 ? 'en baisse' : 'stable'} par rapport à la période d'avant (${f(b)})</div>` : ''}
       ${chart(pts, {color: c, dec: 0, fmt: f, min0: eff, ...(id === 'hrs' ? {target: sleepGoal(), tlab: 'ton besoin'} : id === 'reg' || id === 'eff' ? {max: 100} : {})})}</div>`;
-return `<div class="dhead"><div class="eyebrow">${id === 'reg' ? k === lastKey('sleepH') ? 'Sur 7 nuits' : `7 nuits, jusqu'au ${esc(fmtShort(k))}` : k === TODAY ? eff ? 'Aujourd\'hui' : 'Cette nuit' : esc(cap(fmtDay(k)))}</div><div class="big num">${get(k) == null ? '\u2013' : fmt(get(k))}</div>${sub ? `<div class="small muted">${sub}</div>` : ''}</div>
+return `<div class="dhead"><div class="eyebrow">${id === 'reg' ? k === lastKey('sleepH') ? 'Sur 7 nuits' : `7 nuits, jusqu'au ${esc(fmtShort(k))}` : k === TODAY ? eff ? 'Aujourd\'hui' : 'Cette nuit' : esc(cap(fmtDay(k)))}${iB(id)}</div><div class="big num">${get(k) == null ? '\u2013' : fmt(get(k))}</div>${sub ? `<div class="small muted">${sub}</div>` : ''}</div>
     ${top}${hist}${more}<div class="card"><span class="eyebrow">Ce que ça veut dire</span><p class="small" style="margin:6px 0 0">${esc(txt)}</p></div>`;
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-lpg],[data-lpo]'); if (!b || b.disabled) return; if (b.dataset.lpg) { LP.gran = b.dataset.lpg; LP.off = 0; } else LP.off = Math.max(0, LP.off + +b.dataset.lpo); paneRender(); });
@@ -3208,28 +3199,32 @@ document.addEventListener('click', e => { if (!e.target.closest('[data-impsolo]'
 function impactCard() {
 const B = [['Coucher avant 23 h 30', k => { const b = hm2min(G(addDays(k, 1), 'bed')); return b == null ? null : b <= 23 * 60 + 30; }],
 ['Nuit de 8 h 30 ou plus', k => { const h = VAL.sleepH(addDays(k, 1)); return h == null ? null : h >= 8.5; }],
-['Eau : objectif atteint', k => S.manual[k] ? waterOf(k).L >= 2 : null], ['Écart alimentaire', k => S.manual[k] ? M(k, 'nutrition') > 0 : null],
+['Eau : objectif atteint', k => S.manual[k] && !waterOf(k).na ? waterOf(k).L >= 2 : null], ['Écart alimentaire', k => S.manual[k] ? M(k, 'nutrition') > 0 : null],
 ['Effort de 14 ou plus', k => { const e = effortDay(k); return e == null ? null : e >= 14; }], ['Séance de musculation', k => !!(M(k, 'gymRpe') || logsOn(k).some(l => l.kind === 'gym'))],
 ['Séance de sprint', k => !!(M(k, 'trackRpe') || logsOn(k).some(l => l.kind === 'track'))], ['Douleur notée', k => S.manual[k] ? (maxPain(k) || 0) > 0 : null],
 ...(impSolo() ? [['Moment solo', k => S.manual[k] ? !!M(k, 'mast') : null]] : [])];
 const PP = periodOf(S.gran, S.off), last = PP.to < TODAY ? PP.to : addDays(TODAY, -1), N = Math.max(0, daysBetween(PP.from, last) + 1), END = addDays(last, 1);
 const items = new Set(); for (let i = 1; i <= N; i++) Object.keys(routineDone(addDays(END, -i))).forEach(x => items.add(x));
 for (const x of items) B.push([x, k => S.manual[k] ? !!routineDone(k)[x] : null]);
-const out = [], DAYS = [];
+const out = [], flou = [], DAYS = [];
 for (let i = 1; i <= N; i++) { const k = addDays(END, -i), k1 = addDays(k, 1), r = recovery(k1, true)?.score; if (r != null) DAYS.push({k, r, h: G(k1, 'hrv'), sh: VAL.sleepH(k1)}); }
 for (const [n, f] of B) {
 const yes = [], no = [], hy = [], hn = [], sy = [], sn = [];
 for (const {k, r, h, sh} of DAYS) { const v = f(k); if (v == null) continue;
 (v ? yes : no).push(r); if (h != null) (v ? hy : hn).push(h); if (sh != null) (v ? sy : sn).push(sh); }
-if (yes.length >= 3 && no.length >= 3) out.push([n, (mean(yes) / mean(no) - 1) * 100, yes.length, {ry: mean(yes), rn: mean(no), ny: yes.length, nn: no.length, hy: mean(hy), hn: mean(hn), sy: mean(sy), sn: mean(sn)}]);
+if (yes.length < 3 || no.length < 3) continue;
+const va = a => { const m = mean(a); return a.reduce((t, x) => t + (x - m) ** 2, 0) / (a.length - 1) / a.length; }, D = mean(yes) - mean(no);
+if (yes.length < 10 || no.length < 10 || Math.abs(D) < 2 * Math.sqrt(va(yes) + va(no))) { flou.push(n); continue; }
+out.push([n, (mean(yes) / mean(no) - 1) * 100, yes.length, {ry: mean(yes), rn: mean(no), ny: yes.length, nn: no.length, hy: mean(hy), hn: mean(hn), sy: mean(sy), sn: mean(sn)}]);
 }
-const seg = '', head = `<div class="chead"><span class="eyebrow">Impact de tes habitudes sur ta récupération</span>${out.length ? `<button type="button" class="eyebrow impsolo" data-impsolo aria-pressed="${impSolo()}">${impSolo() ? 'Masquer' : 'Afficher'}</button>` : ''}</div>`;
-if (!out.length) return `<div class="card impact">${head}${seg}<p class="small muted dt" style="margin:6px 0 0">Pas assez de jours pour comparer. Choisis ${S.gran === 'day' ? 'Mois ou Année' : S.gran === 'week' ? 'Mois ou Année' : 'une période plus longue'}.</p></div>`;
+const pasSur = flou.length ? `<p class="impns"><b>Pas sûr</b> : ${flou.map(n => esc(lowFirst(n))).join(', ')}.</p>` : '';
+const seg = '', head = `<div class="chead"><span class="eyebrow">Impact de tes habitudes sur ta récupération${out.length ? '' : iB('habitudes')}</span>${out.length ? `<button type="button" class="eyebrow impsolo" data-impsolo aria-pressed="${impSolo()}">${impSolo() ? 'Masquer' : 'Afficher'}</button>` : ''}</div>`;
+if (!out.length) return `<div class="card impact">${head}${seg}<p class="small muted dt" style="margin:6px 0 0">Rien de sûr sur cette période.${S.gran === 'year' ? '' : ' Choisis Année.'}</p>${pasSur}</div>`;
 out.sort((a, b) => b[1] - a[1]); IMP_LAST = out; const mx = Math.max(10, ...out.map(x => Math.abs(x[1])));
 return `<div class="card impact">${head}<p class="small muted" style="margin:2px 0 8px">${esc(PP.title)} · touche une habitude pour le détail</p>
     <div class="impl"><span class="neg">\u25bc N'aide pas</span><span>% d'impact</span><span class="pos">Aide \u25b2</span></div>
     ${out.map(([n, v, c], i) => `<div class="imp" data-imp="${i}" role="button" tabindex="0"><div class="imh"><span>${esc(n)}</span><b class="${v >= 0 ? 'pos' : 'neg'}">${v >= 0 ? '+' : '\u2212'}${fx(Math.abs(v))} %</b></div><div class="imb"><i class="${v >= 0 ? 'pos' : 'neg'}" style="${v >= 0 ? 'left:50%' : 'right:50%'};width:${(Math.abs(v) / mx * 50).toFixed(1)}%"></i><s></s></div></div>`).join('')}
-    ${detailsBox('Pour chaque habitude : ta récupération moyenne le lendemain des jours où tu l\'as faite, comparée aux lendemains des jours sans. Il faut au moins 3 jours de chaque. C\'est un lien observé sur tes données, pas une preuve : une séance intense et une nuit courte arrivent souvent ensemble.')}</div>`;
+    ${pasSur}${detailsBox('Pour chaque habitude : ta récupération moyenne le lendemain des jours où tu l\'as faite, comparée aux lendemains des jours sans. Il faut au moins 10 jours de chaque, et un écart plus grand que le hasard. C\'est un lien observé sur tes données, pas une preuve : une séance intense et une nuit courte arrivent souvent ensemble.')}</div>`;
 }
 let IMP_LAST = [];
 const IMP_TXT = {'Coucher avant 23 h 30': 'Ton horloge interne fabrique le sommeil le plus profond en début de nuit. Se coucher tôt et à heure fixe en garde plus.',
@@ -3244,18 +3239,18 @@ const IMP_TXT = {'Coucher avant 23 h 30': 'Ton horloge interne fabrique le somme
 function impPane(i) {
 const [n, v, , d] = IMP_LAST[i] || []; if (!n) return;
 const r = (a, b, f) => `<div class="row impr"><span class="l">${a}</span><b class="num">${b}</b></div>`;
-openPane({title: n, render: () => `<div class="dhead"><div class="eyebrow">Effet sur ta récupération du lendemain</div><div class="big num" style="color:${v >= 0 ? 'var(--good)' : 'var(--warn)'}">${v >= 0 ? '+' : '\u2212'}${fx(Math.abs(v))} %</div></div>
+openPane({title: n, inf: 'habitudes', render: () => `<div class="dhead"><div class="eyebrow">Effet sur ta récupération du lendemain</div><div class="big num" style="color:${v >= 0 ? 'var(--good)' : 'var(--warn)'}">${v >= 0 ? '+' : '\u2212'}${fx(Math.abs(v))} %</div></div>
     <div class="list impdl">${r(`Récupération après un jour avec (${d.ny} jours)`, fx(d.ry) + ' %')}${r(`Récupération après un jour sans (${d.nn} jours)`, fx(d.rn) + ' %')}
       ${d.hy != null && d.hn != null ? r('VFC le lendemain, avec / sans', `${fx(d.hy)} / ${fx(d.hn)} ms`) : ''}${d.sy != null && d.sn != null ? r('Sommeil la nuit suivante, avec / sans', `${hmH(d.sy)} / ${hmH(d.sn)}`) : ''}</div>
     ${IMP_TXT[n] ? `<div class="card"><span class="eyebrow">Pourquoi</span><p class="small" style="margin:6px 0 0">${esc(IMP_TXT[n])}</p></div>` : ''}
-    <p class="note" style="text-align:left">${d.ny + d.nn < 20 ? 'Encore peu de jours : le chiffre va bouger. ' : ''}C'est un lien observé sur tes données, pas une preuve : une séance intense et une nuit courte arrivent souvent ensemble.</p>`});
+    <p class="note" style="text-align:left">C'est un lien observé sur tes données, pas une preuve : une séance intense et une nuit courte arrivent souvent ensemble.</p>`});
 }
 document.addEventListener('click', e => {
 const w = e.target.closest('[data-impw]'); if (w) { S.impW = w.dataset.impw === 'all' ? 'all' : +w.dataset.impw; render(); return; }
 const b = e.target.closest('[data-imp]'); if (b) impPane(+b.dataset.imp);
 });
 function vTrends() {
-const ORDER = ['hrv', 'rhr', 'sleepH', 'recovery', 'feel', 'effort', 'sprint', 'resp', 'pain', 'runKm', 'bikeKm', 'vo2', 'pwv', 'physio', 'gvo2'];
+const ORDER = ['hrv', 'rhr', 'sleepH', 'recovery', 'feel', 'effort', 'sprint', 'resp', 'pain', 'runKm', 'bikeKm', 'vo2', 'pwv', 'gvo2'];
 const ms = METRICS().filter(m => m.sec !== 'comp' && !(m.id === 'sprint' && !sumN('sprint', 90))).sort((a, b) => (ORDER.indexOf(a.id) + 1 || 99) - (ORDER.indexOf(b.id) + 1 || 99)).map(m => ({...m, src: SRC[m.id]}));
 const P = periodOf(S.gran, S.off), day = S.gran === 'day', ti = ms.findIndex(m => m.id === 'effort') + 1;
 const card = m => {
@@ -3274,7 +3269,7 @@ return `
 function screenCard(P) {
 const pts = []; for (let k = P.from; k <= P.to && k <= TODAY; k = addDays(k, 1)) { const m = scrTot(k); pts.push({k, v: m != null ? m / 60 : null, lab: DOW[(dow(k) + 6) % 7], tip: cap(fmtShort(k))}); }
 const v = pts.map(p => p.v).filter(x => x != null); if (!v.length) return `<div class="card"><span class="eyebrow" style="color:#A3A3A3">Temps d'écran</span><p class="small muted" style="margin:6px 0 0">Note ton temps d'écran le soir dans le questionnaire du jour (Réglages du téléphone, Bien-être numérique) : il s'affichera ici.</p></div>`;
-return `<div class="card"><div class="chead" style="margin-bottom:6px"><span class="eyebrow" style="color:#A3A3A3">Temps d'écran · moyenne</span><b class="num">${durTxt(Math.round(mean(v) * 60))}</b></div><p class="small muted" style="margin-bottom:30px">Téléphone et ordinateur. Le soir, les écrans retardent l'endormissement et raccourcissent le sommeil (Hale et Guan 2015, revue de 67 études).</p>${S.gran === 'day' ? '' : chart(pts, {color: '#A3A3A3', dec: 1, min0: true, fmt: x => durTxt(Math.round(x * 60))})}</div>`;
+return `<div class="card"><div class="chead" style="margin-bottom:6px"><span class="eyebrow" style="color:#A3A3A3">Temps d'écran · moyenne${iB('ecran')}</span><b class="num">${durTxt(Math.round(mean(v) * 60))}</b></div><p class="small muted" style="margin-bottom:30px">Téléphone et ordinateur. Le soir, les écrans retardent l'endormissement et raccourcissent le sommeil (Hale et Guan 2015, revue de 67 études).</p>${S.gran === 'day' ? '' : chart(pts, {color: '#A3A3A3', dec: 1, min0: true, fmt: x => durTxt(Math.round(x * 60))})}</div>`;
 }
 document.addEventListener('click', e => { if (!e.target.closest('[data-testo]')) return; TESTO_OPEN = !TESTO_OPEN; render(); });
 function list(items) { return Array.isArray(items) && items.length ? `<ul>${items.map(i => `<li>${esc(i)}</li>`).join('')}</ul>` : ''; }
@@ -3739,7 +3734,7 @@ return `
     <p class="small muted" id="pf-st" style="margin:8px 4px 0">Enregistré automatiquement à chaque modification.</p>
     <h2>Les calculs</h2>
     <div class="card small muted stack">
-      <p><b style="color:var(--fg)">Récupération</b> : VFC de la nuit et moyenne 7 jours comparées à ta base 60 jours (45 %), sommeil par rapport à ton besoin de ${fx(sleepGoal(), 1)} h (35 %), FC au repos (20 %). Moins 15 points si la respiration ou la température cutanée signalent une infection ; 33 % au plus avec une douleur de 3 sur 10 ou plus. Seuils faible / modérée / élevée à 34 et 67 %, comme Whoop.</p>
+      <p><b style="color:var(--fg)">Récupération</b> : VFC de la nuit et moyenne 7 jours comparées à ta base 60 jours (45 %), sommeil par rapport à ton besoin de ${fx(sleepGoal(), 1)} h (35 %), FC au repos (20 %). Moins 15 points si la respiration signale une infection ; 33 % au plus avec une douleur de 3 sur 10 ou plus. Seuils faible / modérée / élevée à 34 et 67 %, comme Whoop.</p>
       <p><b style="color:var(--fg)">Ressenti</b> : la moyenne de tes réponses du matin (sommeil, fatigue, courbatures, stress, humeur, envie), chacune comptant pareil.</p>
       <p><b style="color:var(--fg)">Forme du jour</b> : la moyenne de la récupération et du ressenti. Elle règle l'effort conseillé et les charges proposées.</p>
       <p><b style="color:var(--fg)">Tes zones</b> : VFC et FC repos = moyenne 7 jours comparée à ta base 60 jours ± 0,5 écart-type (le plus petit changement qui a un sens, Plews et Buchheit). Sommeil = 8 à 10 h, la recommandation pour les athlètes. Respiration = ta moyenne ± 1 par minute. Le poids et la composition n'ont pas de zone : leur tendance suffit.</p>
@@ -3957,7 +3952,7 @@ let hid = true; try { hid = localStorage.getItem('wt-open') !== '1'; } catch (e)
 return `<div class="list"><div class="row col"><div class="wtop"><b class="num">${fx(w.L, 1)} L</b><span class="small muted">sur ${fx(g.waterL, 1)} L</span><button type="button" class="wtog" data-wtog aria-expanded="${!hid}">${hid ? 'Afficher les gourdes' : 'Masquer'}</button></div>
     <div class="wbody"${hid ? ' hidden' : ''}><div class="bottles4">${[['b1', 'Gourde 1'], ['b2', 'Gourde 2']].map(([x, l]) => { const v = wnum(wb[x]); return `<div class="btl2 q${v ? ' on' : ''}" data-jq="${x}" role="slider" aria-label="${l} : glisse le doigt pour la remplir" aria-valuenow="${v * 100}">${BOTTLE(v)}<b>${l}</b><small><span class="qv">${v === 1 ? '1 L' : v ? Math.round(v * 100) + ' cl' : 'vide'}</span></small></div>`; }).join('')}</div>
     <div class="rbtl">${tr.map((v, i) => `<div class="rq q${v ? ' on' : ''}" data-jq="tr${i}" role="slider" aria-label="Gourde récup ${i + 1} : glisse le doigt pour la remplir" aria-valuenow="${v * 100}">${BOTTLE2(v)}<span>Récup ${i + 1}</span><small><span class="qv">${trTxt(v)}</span></small></div>`).join('')}</div>
-    <span class="hint">Toutes les gourdes : garde le doigt dessus et monte ou descends, par quart. Gourdes 1 et 2 : 25, 50, 75 cl ou 1 L. Gourdes récup : 20, 40, 60 ou 80 cl.${w.auto ? ' Tes 2 gourdes de 1 L sont remplies d\'office : change seulement si tu ne les as pas bues.' : ''}</span></div></div></div>`;
+    <span class="hint">Toutes les gourdes : garde le doigt dessus et monte ou descends, par quart. Gourdes 1 et 2 : 25, 50, 75 cl ou 1 L. Gourdes récup : 20, 40, 60 ou 80 cl.</span></div></div></div>`;
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-wtog]'); if (!b) return; const w = b.closest('.row').querySelector('.wbody'), open = w.hidden; w.hidden = !open; b.textContent = open ? 'Masquer' : 'Afficher les gourdes'; b.setAttribute('aria-expanded', open); try { localStorage.setItem('wt-open', open ? '1' : '0'); } catch (err) {} });
 (() => {
@@ -3978,11 +3973,11 @@ function feelScore(k) {
 const w = M(k, 'well') || {}, C = WELL.filter(([id]) => +w[id] > 0).map(([id, n]) => ({w: 1, v: clamp((+w[id] - 1) / 4, 0, 1), n, d: w[id] + ' sur 5'}));
 return {C, c: C.length ? Math.round(mean(C.map(x => x.v)) * 100) : null};
 }
-function dayScores(k) { const F = feelScore(k), B = recovery(k); return {c: F.c, u: B ? B.score : null, C: F.C, U: B ? bodyParts(k) : []}; }
+function dayScores(k) { const F = feelScore(k), B = recovery(k); return {c: F.c, u: B ? B.score : null, j: jumpForm(k), C: F.C, U: B ? bodyParts(k) : []}; }
 function bodyParts(k) {
 const bH = base('hrv', k, 60), bR = base('rhr', k, 60), h = G(k, 'hrv'), r = G(k, 'rhr'), sl = VAL.sleepH(k);
-return [{w: 45, v: sig(.5 * zOf(h, bH) + .5 * zOf(avgN('hrv', 7, k), bH)), n: 'VFC', d: `${fx(h)} ms, ta normale ${fx(bH.m)}`}, {w: 35, v: (VAL.sleepPerf(k) ?? 85) / 100, n: 'Sommeil', d: sl != null ? `${hmH(sl)} sur ${hmH(sleepGoal())}` : 'pas mesuré'},
-{w: 20, v: sig(-(r != null && bR ? zOf(r, bR) : 0)), n: 'FC de repos', d: r != null && bR ? `${fx(r)} bpm, ta normale ${fx(bR.m)}` : 'pas mesurée'}];
+return [{w: 45, v: sig(.5 * zOf(h, bH) + .5 * zOf(avgN('hrv', 7, k), bH)), n: 'VFC', d: `${fx(h)} ms, ta normale ${fx(bH.m)}`}, sl == null ? null : {w: 35, v: VAL.sleepPerf(k) / 100, n: 'Sommeil', d: `${hmH(sl)} sur ${hmH(sleepGoal())}`},
+r == null || !bR ? null : {w: 20, v: sig(-zOf(r, bR)), n: 'FC de repos', d: `${fx(r)} bpm, ta normale ${fx(bR.m)}`}].filter(Boolean);
 }
 const scoreRing = (v, col, size = 'lg') => ring(v, 100, col, size);
 function dayTotal(k) { return !S.manual?.[k]?.closed && !M(k, 'mornAt') ? null : dayForm(k)?.score ?? null; }
@@ -3996,7 +3991,7 @@ return `<div class="sct-i" style="--c:${col};--v:${v}%;--d:${i * 70}ms"><div cla
 let STG = 'day', SCK = null;
 function scorePane(k0) {
 STG = STG || 'day'; SCK = k0 || [...Array(14)].map((_, i) => addDays(TODAY, -i)).find(d => dayTotal(d) != null) || TODAY;
-openPane({title: 'Forme du jour', side: true, render: () => {
+openPane({title: 'Forme du jour', side: true, inf: 'forme', render: () => {
 const k = SCK, D = dayScores(k), tot = dayForm(k)?.score, rz = ZCOL[zoneOf(D.u)];
 const avgOf = a => { a = a.filter(x => x != null); return a.length ? Math.round(a.reduce((x, y) => x + y, 0) / a.length) : null; };
 const closed = d => !!S.manual?.[d]?.closed, ring3 = d => { const x = dayScores(d); return [dayTotal(d), x.c, x.u]; };
@@ -4006,7 +4001,7 @@ if (STG === 'day') {
 top = `<div class="card">${seg}
         <div class="scday"><button type="button" class="nav" data-sck="-1" aria-label="Jour d'avant">\u2039</button><span class="eyebrow">${esc(cap(fmtShort(k)))}${closed(k) ? '' : ' · en cours'}</span><button type="button" class="nav" data-sck="1" aria-label="Jour d'après"${k >= TODAY ? ' disabled' : ''}>\u203a</button></div>
         <div class="scbig"><div class="dg"><svg viewBox="0 0 64 64">${[[28, D.u, rz], [20.5, D.c, SC_C]].map(([r, v, c]) => { const C = 2 * Math.PI * r; return `<circle cx="32" cy="32" r="${r}" fill="none" stroke="var(--card2)" stroke-width="5"/>${v == null ? '' : `<circle class="scarc" style="--c0:${C}" cx="32" cy="32" r="${r}" fill="none" stroke="${c}" stroke-width="5" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - v / 100)}" transform="rotate(-90 32 32)"/>`}`; }).join('')}</svg><b>${tot ?? '\u2013'}</b></div>
-          <div class="sc3"><div><b style="color:${rz}">${D.u ?? '\u2013'}</b><span>récupération</span></div><div><b style="color:${SC_C}">${D.c ?? '\u2013'}</b><span>ressenti</span></div></div></div></div>`;
+          <div class="sc3"><div><b style="color:${rz}">${D.u ?? '\u2013'}</b><span>récupération</span></div><div><b style="color:${SC_C}">${D.c ?? '\u2013'}</b><span>ressenti</span></div>${D.j ? `<div><b>${D.j.v}</b><span>sauts</span></div>` : ''}</div></div></div>`;
 } else {
 const pts = [], hab = [], phy = [];
 const push = (key, days, lab, tip) => { const R = days.filter(closed).map(ring3); const t = avgOf(R.map(r => r[0])), c = avgOf(R.map(r => r[1])), u = avgOf(R.map(r => r[2])); pts.push({k: key, v: t, lab, tip: tip + (t != null ? ` · récupération ${u ?? '\u2013'} · ressenti ${c ?? '\u2013'}` : '')}); hab.push(c); phy.push(u); };
@@ -4021,13 +4016,14 @@ top = `<div class="card"><div class="chead" style="margin-bottom:8px"><span clas
         <p class="small muted" style="margin:6px 0 0">Moyenne des journées enregistrées de chaque ${STG === 'week' ? 'semaine' : STG === 'month' ? 'mois' : 'année'}. Le détail ci-dessous est celui du ${esc(dotD(k))}</p></div>`;
 }
 return `<div class="stack">${top}
-      <div class="card"><div class="chead" style="margin-bottom:6px"><span class="eyebrow" style="color:${rz}">Récupération · ${D.u != null ? D.u + ' %' : '\u2013'}</span></div>${scoreTable(D.U, rz)}</div>
-      <div class="card"><div class="chead" style="margin-bottom:6px"><span class="eyebrow" style="color:${SC_C}">Ressenti · ${D.c != null ? D.c + ' %' : '\u2013'}</span></div>${D.C.length ? scoreTable(D.C, SC_C) : `<p class="small muted" style="margin:6px 0">Pas de réponse ce matin-là.</p>`}</div>
+      <div class="card"><div class="chead" style="margin-bottom:6px"><span class="eyebrow" style="color:${rz}">Récupération · ${D.u != null ? D.u + ' %' : '\u2013'}${iB('recovery')}</span></div>${scoreTable(D.U, rz)}</div>
+      <div class="card"><div class="chead" style="margin-bottom:6px"><span class="eyebrow" style="color:${SC_C}">Ressenti · ${D.c != null ? D.c + ' %' : '\u2013'}${iB('feel')}</span></div>${D.C.length ? scoreTable(D.C, SC_C) : `<p class="small muted" style="margin:6px 0">Pas de réponse ce matin-là.</p>`}</div>
+      ${D.j ? `<div class="card"><div class="chead" style="margin-bottom:6px"><span class="eyebrow">Sauts du matin · ${D.j.v} %${iB('frais')}</span><b class="num">${D.j.d >= 0 ? '+' : '\u2212'}${fx(Math.abs(D.j.d), 1)} %</b></div><p class="small muted" style="margin:0">Face à ta normale des dernières semaines.</p></div>` : ''}
       <details class="hidebox"><summary><span class="o">D'où viennent ces nombres</span><span class="c">Masquer</span></summary><div class="small" style="text-align:left;line-height:1.5">
-        <p><b>Récupération</b> · ce que dit ta montre : VFC contre ta normale de 60 jours (45 %, Plews et coll. 2013), sommeil contre ton besoin (35 %, Craven et coll. 2022 : une nuit écourtée = \u22127,6 % de performance), FC de repos (20 %, Buchheit 2014). Moins 15 points si la respiration ou la température sort de ta normale. 33 % au plus avec une douleur de 3 sur 10 ou plus.</p>
+        <p><b>Récupération</b> · ce que dit ta montre : VFC contre ta normale de 60 jours (45 %, Plews et coll. 2013), sommeil contre ton besoin (35 %, Craven et coll. 2022 : une nuit écourtée = \u22127,6 % de performance), FC de repos (20 %, Buchheit 2014). Moins 15 points si la respiration monte au-dessus de ta normale. 33 % au plus avec une douleur de 3 sur 10 ou plus.</p>
         <p><b>Ressenti</b> · la moyenne de tes 6 réponses du matin, chacune comptant pareil (Hooper et Mackinnon 1995). Chez les athlètes, ces réponses suivent la charge mieux que les mesures (Saw et coll. 2016, revue de 56 études).</p>
-        <p><b>Forme du jour</b> · la moyenne des deux. Chez 54 sprinteurs, la VFC du matin et la récupération ressentie étaient toutes les deux liées au chrono du jour sur 20 m, avec presque la même force (Alecu et Onea 2026). S'il manque l'un des deux, c'est l'autre qui compte.</p>
-        <p class="muted">Aucune étude ne donne un partage plus précis que moitié-moitié.</p></div></details></div>`;
+        <p><b>Forme du jour</b> · tes réponses comptent pour 60 %, ta récupération pour 40 %. Si tu fais tes 3 sauts le matin : réponses 45 %, récupération 30 %, sauts 25 %. S'il manque quelque chose, le reste compte. Chez 54 sprinteurs, la VFC du matin et la récupération ressentie étaient toutes les deux liées au chrono du jour sur 20 m (Alecu et Onea 2026).</p>
+        <p class="muted">Aucune étude ne donne un partage exact : c'est un choix, qui donne plus de poids au plus fiable.</p></div></details></div>`;
 }});
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-sck]'); if (!b || b.disabled) return; const n = addDays(SCK, +b.dataset.sck); if (n <= TODAY) { SCK = n; paneRender(); } });
@@ -4118,7 +4114,7 @@ const ed = noteEditable(k), pMax = P.length ? Math.max(...P.map(([, v]) => +v)) 
 return `<div class="recap"><div class="list" style="margin-top:16px"><div class="row"><label for="e-date">Date</label><input type="date" id="e-date" value="${k}" max="${TODAY}"></div></div>${scoresHtml(k)}
     ${M(k, 'mornAt') ? mornSyn(k, true) + (ed ? '<button type="button" class="btn ghost qmod" data-qm="matin">Modifier le matin</button>' : '') : ''}
     <div class="card msyn ${pMax >= 3 ? 'mid' : 'good'}"><div class="chead" style="margin:0 0 8px"><span class="eyebrow">Synthèse du soir</span><span class="small muted">${d.closedAuto ? 'enregistrée à 23 h 59' : 'journée enregistrée'}</span></div>
-      <div class="list">${row('Séances', esc(ses.join(' ; ') || 'aucune'))}${acts.length ? row('Autres activités', esc(acts.join(', '))) : ''}${row('Eau', `${fx(w.L, 1)} L sur ${fx(fuelGoal(k).waterL, 1)} L`)}${row('Alimentation', esc(NUTRITION[d.nutrition ?? 0][0]))}${d.eve?.dstr ? row('Stress', STR[d.eve.dstr] || '') : ''}${row('Douleur', P.length ? esc(P.map(([l, v]) => painTxt(l) + ' ' + v + '/10').join(', ')) : 'aucune')}${d.notes ? row('Note', '« ' + esc(d.notes) + ' »') : ''}</div></div>
+      <div class="list">${row('Séances', esc(ses.join(' ; ') || 'aucune'))}${acts.length ? row('Autres activités', esc(acts.join(', '))) : ''}${row('Eau', w.na ? 'pas notée' : `${fx(w.L, 1)} L sur ${fx(fuelGoal(k).waterL, 1)} L`)}${row('Alimentation', esc(NUTRITION[d.nutrition ?? 0][0]))}${d.eve?.dstr ? row('Stress', STR[d.eve.dstr] || '') : ''}${row('Douleur', P.length ? esc(P.map(([l, v]) => painTxt(l) + ' ' + v + '/10').join(', ')) : 'aucune')}${d.notes ? row('Note', '« ' + esc(d.notes) + ' »') : ''}</div></div>
     ${ed ? '<button type="button" class="btn ghost qmod" data-qm="soir">Modifier le soir</button>' : ''}
     <p class="small muted" style="margin:12px 4px 0">${ed ? 'Modifiable jusqu\'au lendemain 23 h 59.' : 'Elle n\'est plus modifiable.'}</p></div>`;
 }
@@ -4731,7 +4727,7 @@ const KBW = [4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 32, 36, 40, 44, 48
 const isKB = ex => (EXI[ex]?.eq || '') === 'Kettlebell';
 const kbSnap = x => KBW.reduce((b, w) => Math.abs(w - x) < Math.abs(b - x) - 1e-9 ? w : b, KBW[0]);
 const wKg = (ex, x) => isKB(ex) ? kbSnap(x) : r25(x);
-const e1rm = (kg, reps) => kg > 0 && reps > 0 ? kg * (1 + Math.min(reps, 10) / 30) : 0;
+const e1rm = (kg, reps) => kg > 0 && reps > 0 ? rmEst(kg, Math.min(reps, 10)) : 0;
 const dow = k => new Date(k + 'T12:00:00').getDay();
 const NAMES = {en: {T: 'Training', N: 'Nutrition', R: 'Recovery'}, fr: {T: 'Entraînement', N: 'Nutrition', R: 'Récupération'}};
 const modName = m => NAMES.en[m];
@@ -5241,7 +5237,7 @@ function rmOf(ex, side = '', g = curGym()) {
 const t = rmTest(ex, side, g) || (side ? rmTest(ex, '', g) : null), mg = machineEx(ex) ? g : null;
 if (t) { const no = S.tset?.rmNo?.[ex + side + (mg ? '@' + mg : '')] || '', up = bestE1rm(ex, g, no > (t.date || '') ? no : t.date, true);
 return up > +t.kg ? {kg: up, src: 'auto', since: t.date, g: mg} : {kg: +t.kg, src: t.est ? 'auto' : 'test', date: t.date, g: mg}; }
-const a = bestE1rm(ex, g); return a ? {kg: a, src: 'auto', g: mg} : null;
+const a = bestE1rm(ex, g) || bestE1rm(ex, g, '', false, true); return a ? {kg: a, src: 'auto', g: mg} : null;
 }
 const pctFor = (reps, rpe) => { const n = reps + (10 - rpe); return n <= 1 ? 1 : 1 / (1 + n / 30); };
 const loadFor = (ex, reps, rpe, side = '') => { const r = rmOf(ex, side); return r ? r25(r.kg * pctFor(reps, rpe)) : null; };
@@ -5323,6 +5319,11 @@ return out;
 const MSRC = [['gym', 'Muscu'], ['track', 'Sprint'], ['both', 'Les deux'], ['all', 'Toutes activités']];
 const msrcSeg = () => `<div class="seg msrc" role="group" aria-label="Activités comptées">${MSRC.map(([v, l]) => `<button type="button" data-msrc="${v}" aria-pressed="${(S.msrc || 'all') === v}">${l}</button>`).join('')}</div>`;
 document.addEventListener('click', e => { const b = e.target.closest('[data-msrc]'); if (!b) return; S.msrc = b.dataset.msrc; renderMod(); });
+const SORE_NO = /genou|rotul|cheville|mall|tendon|achille|tibia|périost|hanche|pubi|coude|poignet|disque|isthme|sacro|joint|talon|pied/i;
+function soreMap(end = TODAY) {
+const o = {}; for (let i = 0; i < 3; i++) for (const [l, v] of Object.entries(pains(addDays(end, -i)) || {})) if (+v > 0 && !SORE_NO.test(l)) for (const [re, ks] of PAIN_MUS) if (re.test(l)) for (const k of ks) o[k] = Math.max(o[k] || 0, +v * (1 - .25 * i));
+return o;
+}
 function musState(end = TODAY) {
 const from = addDays(end, -6), week = {}, fat = {};
 for (const l of musEvents(addDays(end, -20), end)) {
@@ -5333,17 +5334,24 @@ const F = l.f?.[k] ?? m[k], pp = l.p?.[k] != null && F ? Math.min(.65, Math.max(
 fat[k] = (fat[k] || 0) + F * ((1 - pp) * Math.exp(-d / .5) + pp * Math.exp(-d / MUSI[k].t));
 }
 }
-return MUS.map(([k, n]) => { const w = week[k] || 0, lim = musLimit(k); return {k, n, week: w, lim, pct: w / lim * 100, fat: fat[k] || 0, fatPct: (fat[k] || 0) / (lim / 3) * 100}; });
+const so = soreMap(end); return MUS.map(([k, n]) => { const w = week[k] || 0, lim = musLimit(k); return {k, n, week: w, lim, pct: w / lim * 100, fat: fat[k] || 0, fatPct: Math.max((fat[k] || 0) / (lim / 3) * 100, (so[k] || 0) * 12)}; });
 }
 function musCol(pct) { return pct >= 100 ? '#FF453A' : pct >= 70 ? '#FF8A00' : pct >= 50 ? '#FFD60A' : '#30D158'; }
 const musZone = pct => pct >= 100 ? 'bad' : pct >= 75 ? 'mid' : 'good';
 const MPAIRS = [['Ischios / quadriceps', ['hams'], ['quads'], .6, 99], ['Fessiers / psoas', ['glutes'], ['psoas'], .8, 99], ['Adducteurs / moyen fessier', ['adduct'], ['gmed'], .8, 1.8],
 ['Mollets / tibial antérieur', ['calves', 'soleus'], ['tib'], 1, 99], ['Lombaires / abdominaux', ['erect', 'ql'], ['abs', 'obl', 'transv'], .6, 1.6], ['Dos / pectoraux', ['lats', 'rhomb', 'traps'], ['pecs'], .8, 2.5],
 ['Biceps / triceps', ['bi'], ['tri'], .5, 1.5]];
+const MPSETS = ['Dos / pectoraux', 'Biceps / triceps'];
+function musSets(end = TODAY) {
+const o = {}, a = addDays(end, -27); for (const l of logs()) if (l.date >= a && l.date <= end && l.kind !== 'track') for (const it of l.items || []) if (Array.isArray(it.sets)) {
+const c = musCoef(it.ex) || {}, n = it.sets.reduce((x, y) => x + (y.side ? .5 : 1), 0), g = ks => { const v = Math.max(0, ...ks.map(k => c[k] || 0)); return v >= .75 ? n : v >= .4 ? n / 2 : 0; };
+for (const [nm, A, B] of MPAIRS) if (MPSETS.includes(nm)) { const q = o[nm] ||= [0, 0]; q[0] += g(A); q[1] += g(B); } }
+return o;
+}
 function musBalance(st = musState()) {
 const v = Object.fromEntries(st.map(x => [x.k, x.week])), sum = ks => ks.reduce((a, k) => a + (v[k] || 0), 0);
-const pairs = MPAIRS.map(([n, a, b, lo, hi]) => [n, sum(a), sum(b), lo, hi]);
-return pairs.filter(([, a, b]) => a + b > 20).map(([n, a, b, lo, hi]) => { const r = b ? a / b : 9; return {n, r, off: r < lo || r > hi}; });
+const Q = musSets(), pairs = MPAIRS.map(([n, a, b, lo, hi]) => MPSETS.includes(n) ? [n, ...(Q[n] || [0, 0]), lo, hi, 10] : [n, sum(a), sum(b), lo, hi, 20]);
+return pairs.filter(([, a, b, , , min]) => a + b >= min).map(([n, a, b, lo, hi, min]) => { const r = b ? a / b : 9; return {n, r, off: r < lo || r > hi, ...(min === 10 ? {s: [a, b]} : {})}; });
 }
 function planCheck(items) {
 let sets = 0, reps = 0, sec = 0, iw = 0, ir = 0;
@@ -5484,7 +5492,17 @@ return a + (n * (isUni(it) ? 2 : 1) * setSec(it, it.reps) + rest + ramp * 75) / 
 return Math.round(v / 5) * 5;
 }
 const dTx = t => String(t || '').replace(/,?\s*~\s?\d+\s?min(?:\.|$)/g, m => m[0] === ',' ? '.' : '').trim();
-function estMin(p) { if (p.kind === 'gym') return estGym(p); return Math.round(((p.warm ? warmMin(p.warm) : 0) + (p.cool?.min || 0) + (p.tech ? 15 : 0) + p.items.reduce((s, it) => s + (it.min || 0) + (restSum(it) + (+(it.sets || it.reps || 0) || 0) * (it.dist ? it.dist / 6 : 40)) / 60 + (it.seq?.length > 1 && it.brest ? (it.brest - (it.rest || 60)) * ((it.blocks || 1) - 1) / 60 : 0), 0)) / 5) * 5; }
+function estTrk(p) {
+const L = p.items || [], tw = L.some(i => /^tw_/.test(i.ex) && +i.min); let s = ((p.warm ? warmMin(p.warm) : 0) + (p.cool?.min || 0) + (p.tech && !tw ? 15 : 0)) * 60;
+for (const it of L) {
+if (+it.min) { s += it.min * 60; continue; }
+if (!it.seq?.length && !(+it.dist > 0)) { s += restSum(it) + (+(it.sets || it.reps || 0) || 0) * 40; continue; }
+const Q = it.seq?.length ? it.seq : [+it.dist], n = it.seq?.length ? Math.max(1, +it.blocks || 1) : (+it.reps || 1) * Math.max(1, +it.sets || 1), one = Q.length < 2, q = d => clamp(d * ((+it.pct || 95) >= 88 ? 5 : 2.5), 60, 480);
+for (let b = 0; b < n; b++) Q.forEach((x, i) => { const d = +x || 0; s += d / 6 + (!one && i === Q.length - 1 ? +it.brest || +it.rest || q(d) : +it.rest || (one && +it.brest) || q(d)); });
+}
+return Math.round(s / 300) * 5;
+}
+function estMin(p) { return p.kind === 'gym' ? estGym(p) : estTrk(p); }
 const SVER = [['full', 'Complète'], ['light', 'Allégée'], ['flash', 'Flash']];
 function trkCut(L, full, k) {
 const T = L.filter(it => exOf(it.ex).t === 'track'), one = it => it.seq || [+it.dist || 0], sum = q => q.reduce((a, b) => a + (+b || 0), 0), nb = it => it.seq ? +it.blocks || 1 : +it.reps || 0, m = it => nb(it) * sum(one(it));
@@ -5589,11 +5607,14 @@ const here = !m || l.gym === g, wrong = !here && !!l.gym && !!GYM_EQ[l.gym] && !
 }
 return out.length ? out : lost;
 }
-const rirOf = s => { const n = v => v !== undefined && v !== null && v !== '' && !isNaN(+v) ? +v : null, rir = n(s.rir), rpe = n(s.rpe); const r = rir ?? (rpe != null ? 10 - rpe : 0); return r > 6 ? 0 : Math.max(0, Math.min(4, r)); };
-function bestE1rm(id, g = curGym(), from = '', strict = false) {
+const rirRaw = s => { const n = v => v !== undefined && v !== null && v !== '' && !isNaN(+v) ? +v : null, rir = n(s.rir), rpe = n(s.rpe); return rir ?? (rpe != null ? 10 - rpe : null); };
+const rirOf = s => { const r = rirRaw(s) ?? 0; return r > 6 ? 0 : Math.max(0, Math.min(4, r)); };
+const setEasy = s => { const r = rirRaw(s); return r != null && r > 3 && r <= 6; };
+const setMax = s => setEasy(s) ? 0 : e1rm(+s.kg, +s.reps + rirOf(s));
+function bestE1rm(id, g = curGym(), from = '', strict = false, easy = false) {
 let lo = 0, hi = 0;
 for (const {it, date} of exHistory(id, g)) if (date > from && unitOf(it) === 'reps') for (const s of it.sets || []) {
-const kg = +s.kg, r = +s.reps; if (!(kg > 0 && r > 0)) continue;
+const kg = +s.kg, r = +s.reps; if (!(kg > 0 && r > 0) || setEasy(s) && !easy) continue;
 const v = e1rm(kg, r + rirOf(s));
 if (r <= 5) lo = Math.max(lo, v); else if (r <= 12) hi = Math.max(hi, v);
 }
@@ -5817,10 +5838,12 @@ if (typeof OL !== 'undefined' && OL.on) L.push('camera');
 if (over) L.push(...sh);
 if (typeof ACS !== 'undefined' && ACS.on) L.push('actus');
 if (on('.xdate.on,.xsel.on')) L.push('choix');
+if (on('.infp.on')) L.push('info');
 return L;
 }
 function bkShut(k) {
-if (k === 'choix') [...document.querySelectorAll('.xdate.on,.xsel.on')].at(-1)?.click();
+if (k === 'info') infClose();
+else if (k === 'choix') [...document.querySelectorAll('.xdate.on,.xsel.on')].at(-1)?.click();
 else if (k === 'actus') acClose();
 else if (k === 'sheet') { if (!(S.sheet?.kind === 'note' && typeof qpgBack === 'function' && qpgBack())) closeSheet(); }
 else if (k === 'camera') olClose();
@@ -6436,13 +6459,12 @@ await dbSet('settings/app', {...S.app, updatedAt: new Date().toISOString()});
 function coachCard() {
 const L = [], gw = weekKind(monday(TODAY), 'gym'), tw = weekKind(monday(TODAY), 'track'), n = gw.n + tw.n, d = gw.done + tw.done;
 const left = [...gw.days, ...tw.days].filter(x => x.planned && !x.done && x.k >= TODAY).length;
-const e7 = avgN('effort', 7), e28 = avgN('effort', 28), r = e7 != null && e28 ? e7 / e28 : null;
-const nf = noteFx('T'), free = nf.light || nf.noGym || nf.swap || nf.travel || nf.sick;
+const WL = weekLoad(), nf = noteFx('T'), free = nf.light || nf.noGym || nf.swap || nf.travel || nf.sick;
 if (nf.L.length) L.push([nf.sick ? 'bad' : 'mid', nf.sick ? `Priorité à la guérison : aucune séance réclamée, on reprend quand ça va, avec une séance plus légère.` : nf.light || nf.noGym ? `Je m'aligne : je ne compte aucune séance comme manquée, et si tu en fais une, toutes les charges proposées sont baissées de 10 %. Garde un rappel de vitesse court pour ne pas perdre le nerveux.` : nf.swap ? `Je suis ton nouvel ordre : je ne compte rien comme manqué. Laisse au moins 48 h entre la muscu lourde et le sprint à pleine vitesse.` : nf.travel ? `Je ne réclame pas de séance pendant ce temps : si tu peux, 20 min de gainage et de pliométrie légère suffisent à garder le fil.` : `J'ai ta note ${nf.q} : je la prends en compte dans mes conseils.`]);
 if (S.app?.light && S.app.light >= TODAY) L.push(['mid', `Semaine allégée jusqu'au ${fmtShort(S.app.light)} : toutes les charges proposées sont baissées de 10 %.`, '<button type="button" class="chip" data-light="off">Revenir au plan normal</button>']);
 else if (hrvLowDays() >= 10) L.push(['bad', 'Ton coach Recovery voit ta VFC sous ta normale depuis deux semaines. Je te propose une semaine allégée : \u221210 % sur toutes les charges pendant 7 jours. C\'est toi qui décides.', '<button type="button" class="chip" data-light="on">Prendre la semaine allégée</button>']);
 const pc = painCoach(); if (pc) L.push(pc);
-if (r != null && r > 1.3) L.push(['bad', `Ta charge de la semaine dépasse de ${Math.round((r - 1) * 100)} % ta moyenne du mois. Au-delà de 30 %, le risque de blessure grimpe : on lève le pied sur le volume.`]);
+if (WL?.hi) L.push(['mid', `Ta semaine est la plus chargée depuis un mois : ${Math.round((WL.r - 1) * 100)} % de plus que la moyenne de tes 4 dernières. Si ce n'était pas prévu, enlève un peu de volume.`]);
 for (const x of musState().filter(x => x.pct >= 100).slice(0, 1)) L.push(['bad', `${x.n} à ${Math.round(x.pct)} % de sa limite sur 7 jours. On l'épargne à la prochaine séance.`]);
 for (const [z, t] of methodCoach().filter(([, t]) => !/VFC/.test(t))) L.push([z, t]);
 const nxs = nextSess('gym'), nx = nxs?.p;
@@ -6454,7 +6476,7 @@ return coachBox('T', L);
 function coachRecovery(rec, tgt, kG) {
 const L = [], sl = kG ? VAL.sleepH(kG) : null, need = sleepGoal(), hb = kG ? base('hrv', kG, 60) : null, nf = noteFx('R');
 if (nf.L.length) L.push([nf.sick ? 'bad' : 'mid', nf.sick ? `Le corps répare d'abord : nuits longues, beaucoup d'eau, pas d'effort intense tant que la fréquence au repos n'est pas revenue à ta normale.` : nf.light || nf.noGym ? `Avec ta note ${nf.q}, c'est le moment de recharger : vise tes ${hmH(need)} de sommeil chaque nuit et une mobilité douce, ta VFC devrait remonter dans la semaine.` : nf.travel ? `En déplacement, garde ton heure de coucher et bois plus que d'habitude : c'est ce qui protège le mieux ta récupération.` : `J'ai ta note ${nf.q} : je surveille ta récupération en conséquence.`]);
-if (rec?.ill) L.push(['bad', 'Ta respiration ou ta température de cette nuit sortent de ta normale. Ton corps se défend peut-être contre quelque chose : journée douce, bois bien, couche-toi tôt.']);
+if (rec?.ill) L.push(['bad', 'Ta respiration de cette nuit sort de ta normale. Ton corps se défend peut-être contre quelque chose : journée douce, bois bien, couche-toi tôt.']);
 if (rec) L.push([zoneOf(rec.score) === 'bad' ? 'bad' : zoneOf(rec.score) === 'warn' ? 'mid' : 'good', zoneOf(rec.score) === 'bad' ? `Récupération à ${rec.score} % : ton corps te demande du repos. Marche, mobilité douce, rien de plus.` : zoneOf(rec.score) === 'warn' ? `Récupération à ${rec.score} % : tu peux t'entraîner, mais écoute tes sensations et garde de la marge.` : `Récupération à ${rec.score} % : tu es frais. Profites-en, tu as bien dormi pour ça.`]);
 if (hb && hrvLowDays() >= 10) L.push(['bad', lightOn() ? 'Ta VFC est sous ta normale depuis deux semaines. Ta semaine allégée est en cours : garde aussi des nuits longues, c\'est ce qui la fera remonter.' : 'Ta VFC est sous ta normale depuis deux semaines : la fatigue s\'accumule. Ton coach Training est prévenu et te propose une semaine plus légère.']);
 if (sl != null) L.push([sl < need - 1 ? 'bad' : sl < need - .3 ? 'mid' : 'good', sl < need - .3 ? `Nuit de ${hmH(sl)} pour ${hmH(need)} visées. ${(() => { const n = dayPlan(TODAY).find(x => /sieste/i.test(x.n)), now = new Date().getHours() * 60 + new Date().getMinutes(); return n && now < tmin(n.a) ? `Ne saute pas ta sieste de ${tfr(n.a)} et vise` : n && now < tmin(n.b) ? 'Profite de ta sieste et vise' : 'Vise'; })()} le lit à ${bedGoal().replace(':', ' h ')} ce soir.` : `Nuit de ${hmH(sl)} : ton besoin de sommeil est couvert, c'est la base de tout le reste.`]);
@@ -6984,24 +7006,24 @@ const bk = tBuckets(gran), B = bucketStats(bk), last = B.at(-1), p0 = bk.at(-2),
 const V = {all: ['vol', 'int', 'unités de charge', 1, 'Muscu et sprint ensemble, avec ta charge par muscle.'], gym: ['ton', 'gI', 't', 1000, 'Tonnage, et intensité = charge moyenne en % de ton max.'], track: ['m', 'sI', 'm', 1, 'Mètres de sprint, et intensité = % moyen de ta vitesse.']}[view];
 const kv = (lab, a, b, n, u) => `<div><b>${a == null ? '\u2013' : fx(a, n) + (u ? ' ' + u : '')}</b><span>${lab}${a != null && b ? ' · ' + sgn(pct(a, b)) : ''}</span></div>`;
 const bests = {};
-for (const l of L) for (const it of l.items) if (it.reps) it.reps.forEach((r, j) => { if (!(+r.t > 0) || !(+r.dist > 0)) return; const kk = it.ex + '|' + r.dist; if (!bests[kk] || +r.t < bests[kk].t) bests[kk] = {ex: it.ex, dist: +r.dist, t: +r.t, date: l.date, shoes: typeof shoeOfRun === 'function' ? shoeOfRun(l, it, j) : '', cond: l.cond}; });
+for (const l of L) for (const it of l.items) if (it.reps) it.reps.forEach((r, j) => { if (!(+r.t > 0) || !(+r.dist > 0)) return; const kk = it.ex + '|' + r.dist; if (!bests[kk] || +r.t < bests[kk].t) bests[kk] = {ex: it.ex, dist: +r.dist, t: +r.t, src: r.src, date: l.date, shoes: typeof shoeOfRun === 'function' ? shoeOfRun(l, it, j) : '', cond: l.cond}; });
 const musRows = musTrend(S.gran === 'all' ? 'year' : gran, typeof oneTo === 'function' ? oneTo() : TODAY).map(x => { const y = x.v.at(-2); return `<div class="mrow"><span>${esc(x.n)}</span>${spark(x.v)}<b><i class="mdot" style="background:${musCol(x.pct)}"></i>${Math.round(x.pct)} %</b><small>${y ? sgn(pct(x.v.at(-1), y)) : '\u2013'}</small></div>`; }).join('');
 return `
     <header class="top"><div class="sub">Intensité et volume</div><h1>Tendance</h1></header>
     ${seg}
     <div class="stack" style="margin-top:12px">
-      <div class="card pc6"><div class="chead" style="margin-bottom:8px"><span class="eyebrow">Intensité et volume</span></div>
+      <div class="card pc6"><div class="chead" style="margin-bottom:8px"><span class="eyebrow">Intensité et volume${iB('vi')}</span></div>
         <div class="seg" role="group" aria-label="Vue">${[['all', 'Tout'], ['gym', 'Musculation'], ['track', 'Sprint']].map(([v, l]) => `<button type="button" data-tview="${v}" aria-pressed="${view === v}">${l}</button>`).join('')}</div>
         <div style="margin-top:12px">${dualChart(B, V[0], V[1], V[2], V[3])}</div>
         <div class="legend"><span><i style="background:var(--accent)"></i>Volume</span><span><i style="background:var(--fg)"></i>Intensité</span></div>
         <div class="stats" style="margin-top:10px">${kv('volume', last[V[0]] / V[3], prev ? prev[V[0]] / V[3] : null, V[3] > 1 ? 1 : 0, V[2] === 'unités de charge' ? '' : V[2])}${kv('intensité', last[V[1]], prev?.[V[1]], 0, '%')}</div>
         ${view === 'all' ? `<p class="small" style="margin:10px 0 0">${last.gL + last.sL ? `Part de la charge : musculation ${Math.round(last.gL / (last.gL + last.sL) * 100)} %, sprint ${Math.round(last.sL / (last.gL + last.sL) * 100)} %.` : 'Rien sur cette période.'}</p>` : ''}
         <p class="small muted" style="margin:6px 0 0">${V[4]}</p></div>
-      <div class="pc6 tsx2"><div class="card"><span class="eyebrow">Tonnage en musculation</span><p class="small muted" style="margin:4px 0 0">Charge × répétitions de toutes tes séries, en tonnes.</p>${chart(B.map(b => ({k: b.a, v: b.ton / 1000, lab: b.lab, tip: b.tip})), {color: 'var(--accent)', bars: true, dec: 1, unit: 't', w: typeof isPC === 'function' && isPC() ? 340 : 180})}</div>
-      <div class="card"><span class="eyebrow">Sprint</span><p class="small muted" style="margin:4px 0 0">Mètres de sprint, sans les gammes ni l'échauffement. Règle : pas plus de +15 % d'une semaine à l'autre.</p>${chart(B.map(b => ({k: b.a, v: b.m, lab: b.lab, tip: b.tip})), {color: 'var(--accent)', bars: true, dec: 0, unit: 'm', w: typeof isPC === 'function' && isPC() ? 340 : 180})}</div></div>
+      <div class="pc6 tsx2"><div class="card"><span class="eyebrow">Tonnage en musculation${iB('tonnage')}</span><p class="small muted" style="margin:4px 0 0">Charge × répétitions de toutes tes séries, en tonnes.</p>${chart(B.map(b => ({k: b.a, v: b.ton / 1000, lab: b.lab, tip: b.tip})), {color: 'var(--accent)', bars: true, dec: 1, unit: 't', w: typeof isPC === 'function' && isPC() ? 340 : 180})}</div>
+      <div class="card"><span class="eyebrow">Sprint${iB('sprint')}</span><p class="small muted" style="margin:4px 0 0">Mètres de sprint, sans les gammes ni l'échauffement. Règle : pas plus de +15 % d'une semaine à l'autre.</p>${chart(B.map(b => ({k: b.a, v: b.m, lab: b.lab, tip: b.tip})), {color: 'var(--accent)', bars: true, dec: 0, unit: 'm', w: typeof isPC === 'function' && isPC() ? 340 : 180})}</div></div>
       ${typeof mobTrend === 'function' ? mobTrend(B) : ''}
-      ${musRows ? `<div class="card pc6"><div class="chead"><span class="eyebrow">Chaque muscle</span><span class="small muted">% de ta limite · évolution</span></div><div class="mrows">${musRows}</div></div>` : ''}
-      ${Object.keys(bests).length ? `<div class="card"><span class="eyebrow">Meilleurs chronos</span><ul class="exl">${Object.values(bests).sort((a, b) => a.dist - b.dist).map(b => `<li><span>${esc(exOf(b.ex).n)} ${b.dist} m</span><span>${fx(b.t, 2)} s · ${fx(b.dist / b.t * 3.6, 1)} km/h${b.shoes ? ' · ' + esc(b.shoes) : ''}${b.cond ? ' · ' + esc(b.cond) : ''}</span></li>`).join('')}</ul></div>` : ''}
+      ${musRows ? `<div class="card pc6"><div class="chead"><span class="eyebrow">Chaque muscle${iB('muscle')}</span><span class="small muted">% de ta limite · évolution</span></div><div class="mrows">${musRows}</div></div>` : ''}
+      ${Object.keys(bests).length ? `<div class="card"><span class="eyebrow">Meilleurs chronos${iB('chronos')}</span><ul class="exl">${Object.values(bests).sort((a, b) => a.dist - b.dist).map(b => `<li><span>${esc(exOf(b.ex).n)} ${b.dist} m</span><span>${fx(b.t, 2)} s ${b.src === 'cel' ? 'à la cellule' : 'à la main'} · ${fx(b.dist / b.t * 3.6, 1)} km/h${b.shoes ? ' · ' + esc(b.shoes) : ''}${b.cond ? ' · ' + esc(b.cond) : ''}</span></li>`).join('')}</ul></div>` : ''}
       ${view === 'gym' || typeof eqpCard !== 'function' ? '' : eqpCard()}
     </div>`;
 }
@@ -7036,7 +7058,7 @@ const R = P.map(x => { const [f, s] = x.b && C[x.b] > C[x.a] ? [x.b, x.a] : [x.a
 return [off, `<details class="cpair"><summary>${bar(f)}${s ? bar(s) : ''}${r != null ? `<p class="small" style="margin:2px 0 0">${esc(x.a.replace(' (haut du corps)', ''))} / ${esc(x.b.replace(' (haut du corps)', '').toLowerCase())} <b>${fx(r, 2)}</b>${x.lo != null ? ` · <em class="${off ? 'bad' : 'ok'}">${off ? 'à rééquilibrer' : 'correct'}</em>` : ''} <span class="o">· détails</span></p>` : `<p class="small muted" style="margin:2px 0 0">Chaîne de stabilité, sans antagoniste <span class="o">· détails</span></p>`}</summary>
         <p class="small">${esc(CHAIN_TXT[f])}</p>${s ? `<p class="small">${esc(CHAIN_TXT[s])}</p>` : ''}${x.a === 'Latérale' ? '<p class="small muted">Pas de norme : la chaîne latérale compte 5 muscles contre 1. Compare-la à toi-même d\'une période à l\'autre.</p>' : ''}${x.lo != null ? `<p class="small muted">Repère : entre ${fx(x.lo, 2)} et ${x.hi > 50 ? 'plus' : fx(x.hi, 1)}.</p>` : ''}</details>`]; });
 const L = [...R.filter(r => r[0]), ...R.filter(r => !r[0])];
-return `<div class="card balc"><div class="chead"><span class="eyebrow">Équilibre des chaînes · ${GRAN_TXT[S.mgran || 'week']}</span>${foldBtn('chain')}</div>${foldBox('chain', '<p class="small muted" style="margin:4px 0 6px">Chaque chaîne face à son antagoniste.</p>' + L.map(r => r[1]).join(''))}</div>`.replace(/<p class="small muted"/g, '<p data-tip="1" class="small muted"');
+return `<div class="card balc"><div class="chead"><span class="eyebrow">Équilibre des chaînes · ${GRAN_TXT[S.mgran || 'week']}${iB('chaines')}</span>${foldBtn('chain')}</div>${foldBox('chain', '<p class="small muted" style="margin:4px 0 6px">Chaque chaîne face à son antagoniste.</p>' + L.map(r => r[1]).join(''))}</div>`.replace(/<p class="small muted"/g, '<p data-tip="1" class="small muted"');
 }
 function tBody() {
 const st = musPer(), bal = musBalance(st), v = Object.fromEntries(st.map(x => [x.k, x]));
@@ -7045,10 +7067,10 @@ const sym = SYM.map(([ex, n]) => { const d = rmTest(ex, '|D')?.kg, g = rmTest(ex
 return `
     <header class="top"><div class="sub">Charge, équilibres et symétrie</div><h1>Mon corps</h1></header>
     <div class="stack bcols"><div class="bcol pc3">${bodyCard() || '<div class="card empty"><b>Ton corps se colorera ici</b>Dès ta première séance enregistrée.</div>'}
-      ${sym.length ? `<div class="card"><span class="eyebrow">Gauche / droite</span>${sym.map(x => `<div class="musrow"><span>${esc(x.n)}</span><span class="small">D ${x.d} · G ${x.g}</span><b style="${x.gap > 10 ? 'color:var(--bad)' : ''}">${fx(x.gap, 1)} %</b></div>`).join('')}<p class="small muted" style="margin-top:6px">Au-delà de 10 % d'écart, travaille d'abord le côté faible. Tes tests se notent dans la page Tests, à gauche de l\u2019Accueil.</p></div>` : ''}
+      ${sym.length ? `<div class="card"><span class="eyebrow">Gauche / droite${iB('gd')}</span>${sym.map(x => `<div class="musrow"><span>${esc(x.n)}</span><span class="small">D ${x.d} · G ${x.g}</span><b style="${x.gap > SYM_LIM ? 'color:var(--bad)' : ''}">${fx(x.gap, 1)} %</b></div>`).join('')}<p class="small muted" style="margin-top:6px">Au-delà de 15 % d'écart, travaille d'abord le côté faible. Tes tests se notent dans la page Tests, à gauche de l\u2019Accueil.</p></div>` : ''}
       ${chainCard(st)}
-      ${bal.length ? `<div class="card balc"><div class="chead"><span class="eyebrow">Équilibres · ${GRAN_TXT[S.mgran || 'week']} · ${esc(MSRC.find(x => x[0] === (S.msrc || 'all'))[1].toLowerCase())}</span>${bal.some(b => !b.off) ? foldBtn('bal') : ''}</div>${(() => { const F = b => { const [a, c] = sides[b.n], T = BAL_TXT[b.n]; return `<details class="bald${b.off ? ' off' : ''}"><summary><span>${esc(b.n)}</span><b>${fx(b.r, 2)}</b><em>${b.off ? 'à rééquilibrer' : 'correct'}</em></summary>
-        <p class="small">${esc(T[0].replace('{P}', PER_TXT[S.mgran || 'week']))}</p><p class="small muted">${a.map(k => esc(v[k].n) + ' ' + fx(v[k].week)).join(' · ')} <b>contre</b> ${c.map(k => esc(v[k].n) + ' ' + fx(v[k].week)).join(' · ')}</p>${b.off ? `<p class="small"><b>Que faire :</b> ${esc(T[1])}</p>` : ''}</details>`; };
+      ${bal.length ? `<div class="card balc"><div class="chead"><span class="eyebrow">Équilibres · ${GRAN_TXT[S.mgran || 'week']} · ${esc(MSRC.find(x => x[0] === (S.msrc || 'all'))[1].toLowerCase())}${iB('reeq')}</span>${bal.some(b => !b.off) ? foldBtn('bal') : ''}</div>${(() => { const F = b => { const [a, c] = sides[b.n], T = BAL_TXT[b.n]; return `<details class="bald${b.off ? ' off' : ''}"><summary><span>${esc(b.n)}</span><b>${fx(b.r, 2)}</b><em>${b.off ? 'à rééquilibrer' : 'correct'}</em></summary>
+        <p class="small">${esc(T[0].replace('{P}', b.s ? 'sur 4 semaines' : PER_TXT[S.mgran || 'week']))}</p><p class="small muted">${b.s ? `${fx(b.s[0], b.s[0] % 1 ? 1 : 0)} séries <b>contre</b> ${fx(b.s[1], b.s[1] % 1 ? 1 : 0)}` : `${a.map(k => esc(v[k].n) + ' ' + fx(v[k].week)).join(' · ')} <b>contre</b> ${c.map(k => esc(v[k].n) + ' ' + fx(v[k].week)).join(' · ')}`}</p>${b.off ? `<p class="small"><b>Que faire :</b> ${esc(T[1])}</p>` : ''}</details>`; };
 return (bal.filter(b => b.off).map(F).join('') + foldBox('bal', bal.filter(b => !b.off).map(F).join(''))).replace(/<p class="small muted"/g, '<p data-tip="1" class="small muted"'); })()}</div>` : ''}</div>
       <div class="bcol pc3">${plyoCard()}${musCard(st)}</div>
     </div>`;
@@ -7100,10 +7122,11 @@ function paneGone() { const el = $('#pane'), v = P.stack.at(-1); clearTimeout(PA
 const end = () => { clearTimeout(PANE_T); P.pop = null; el.classList.add('drag'); if (P.stack.at(-1) === v) closePane(); el.style.setProperty('--sy', '0px'); $('#scrim').style.opacity = ''; void el.offsetWidth; el.classList.remove('drag'); paneUnder(false); };
 P.pop = {v, end}; PANE_T = setTimeout(end, 470); bkSoon(); }
 function paneFade() { const c = $('#pane .sheet-card'); if (!c) return; c.classList.remove('pfade'); void c.offsetWidth; c.classList.add('pfade'); }
+function paneInf(v) { const t = $('#pane-title'), h = v?.inf ? iB(typeof v.inf === 'function' ? v.inf() : v.inf) : ''; t.querySelector('.infb')?.remove(); if (h) t.insertAdjacentHTML('beforeend', h); }
 function paneShow() {
 const v = P.stack.at(-1); if (!v) return;
 P.live = !!v.live;
-$('#pane-title').textContent = v.title || '';
+$('#pane-title').textContent = v.title || ''; paneInf(v);
 const l = $('#pn-left'); l.textContent = v.left?.label || ''; $('#pn-foot').hidden = !v.left;
 const x = $('#pn-close'); x.hidden = !v.fixed; x.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>';
 $('#pane').classList.toggle('fixed', !!v.fixed);
@@ -7264,7 +7287,7 @@ if (!same) { toast(`Séance à ${gymName(g)}`); await saveTset({gymPlan: {...(S.
 function verSeg(kd, q, cv = verOf(kd)) {
 const rc = verReco(), ban = sesOf(q, cv).ban || [], vl = v => SVER.find(x => x[0] === v)[1];
 return `<div class="seg sver" role="group" aria-label="Version de la séance">${SVER.map(([v, l]) => `<button type="button" data-sver="${kd}|${v}" aria-pressed="${v === cv || v === 'flash' && cv === 'flashx'}"><span>${l}${v === rc.v ? '<i class="rdot" aria-label="conseillée"></i>' : ''}</span><small>${estMin(sesOf(q, v === 'flash' && cv === 'flashx' ? cv : v))} min</small></button>`).join('')}</div>${typeof flSeg === 'function' ? flSeg(kd, cv) : ''}
-        <p class="small muted sverw">Conseillé : <b>${vl(rc.v)}</b> · ${esc(rc.why)}</p>
+        <p class="small muted sverw">Conseillé : <b>${vl(rc.v)}</b> · ${esc(rc.why)}${iB('version')}</p>
         ${ban.length && typeof banTxt === 'function' ? banTxt(ban) : ban.length ? `<p class="small sverb">${[...new Set(ban.map(x => x.to ? `${exOf(x.ex).n} remplacé par ${exOf(x.to).n}` : x.cap ? `${exOf(x.ex).n} à 80 % au plus` : `${exOf(x.ex).n} retiré`))].map(esc).join(' · ')} (${esc(ban[0].why)})</p>` : ''}`;
 }
 function planView(id, n, from) {
@@ -7274,7 +7297,7 @@ const tk = planForK(TODAY, p.kind)?.id === p.id && !kindDone(TODAY, p.kind) ? p.
 const day = tk ? TODAY : Object.entries(S.tset?.dated || {}).filter(([d, x]) => x === caleRef(p) && d.slice(0, 10) >= TODAY).map(([d]) => d.slice(0, 10)).sort()[0] || TODAY;
 GYM_CTX = q.gym;
 const mine = !BUILTIN.includes(p), CB = p.kind === 'track' && typeof sp4Of === 'function' ? sp4Of(q, day) : null;
-return `<div class="dhead"><span class="chiptag">${p.kind === 'gym' ? 'Musculation' : 'Sprint'} · ${estMin(q)} min</span>${CB ? shoeTop(q, day, CB) : ''}<div class="bigname" style="font-size:1.75rem">${esc(p.name)}</div>${p.title ? `<p style="margin:4px 0 0;font-weight:600">Objectif : ${esc(p.title)}</p>` : ''}<p class="small muted">${esc(dTx(p.desc))}</p></div>
+return `<div class="dhead"><span class="chiptag">${p.kind === 'gym' ? 'Musculation' : 'Sprint'} · ${estMin(q)} min</span>${iB(p.kind === 'gym' ? 'durM' : 'durP')}${CB ? shoeTop(q, day, CB) : ''}<div class="bigname" style="font-size:1.75rem">${esc(p.name)}</div>${p.title ? `<p style="margin:4px 0 0;font-weight:600">Objectif : ${esc(p.title)}</p>` : ''}<p class="small muted">${esc(dTx(p.desc))}</p></div>
       ${gymLine(p, day, v)}${tk && !sk ? verSeg(tk, p, v) : ''}
       ${q.warm?.sel?.length ? `<div class="card wtxt"><span class="eyebrow">Échauffement · ${warmMin(q.warm)} min</span>${warmTable(q.warm, false, null, CB?.warm)}</div>` : ''}
       ${typeof xSesCard === 'function' ? xSesCard(p) : ''}
@@ -8440,7 +8463,7 @@ async function saveLive2() {
 const L = S.live; if (!L) return;
 const rpe = +($('#fin-rpe')?.value || 7), min = parseDur($('#fin-min')?.value) || 1, note = ($('#fin-note')?.value || '').trim();
 for (const it of L.items) if (it.sets) it.sets.forEach((s, j) => { if (s.done) effFill(it, j); });
-const items = L.items.filter(it => !it.test).map(it => it.reps ? {ex: it.ex, pct: (it.p?.pct ?? it.tg?.pct) || null, ...(it.p?.res ? {res: it.p.res} : {}), ...(it.p?.res === 'sled' && +it.p.kg ? {kg: +it.p.kg} : {}), ...(it.p?.res === 'band' && +it.p.rpct ? {rpct: +it.p.rpct} : {}), ...(+it.p?.run ? {run: +it.p.run, runp: +it.p.runp || 70} : {}), ...(exOf(it.ex).u === 'min' ? {min: it.reps.filter(r => r.done).reduce((a, r) => a + (+r.min || +it.tg?.min || 0), 0)} : {}), ...((it.rest ?? it.tg?.rest) ? {rest: it.rest ?? it.tg.rest} : {}), ...(it.p?.start && !it.tg?.tw ? {start: it.p.start} : {}), ...(it.p?.shoe ? {shoe: it.p.shoe, ...(it.p.gid ? {gid: it.p.gid} : {})} : {}), ...(+it.p?.cb && it.p.shoe !== 'carbon' ? {cb: it.reps.slice(0, +it.p.cb).filter(r => r.done).length} : {}), ...(it.tg?.tw ? {tw: it.tg.tw, ...(+it.tg.feet ? {feet: +it.tg.feet, ...(+it.tg.cones ? {cones: +it.tg.cones} : {})} : {}), ...(+it.tg.hn ? {hn: +it.tg.hn, hh: +it.tg.hh || null, ...(it.ex === 'h_rhythm' ? {hsp: +it.tg.hsp || null, hstep: +it.tg.hstep || null} : {})} : {}), ...(it.tg.focus?.length ? {focus: it.tg.focus} : {})} : {}), reps: it.reps.filter(r => r.done).map(r => ({dist: +r.dist || 0, t: +r.t || null, ...(+r.v ? {v: +r.v} : {}), ...(r.rpe !== undefined && r.rpe !== '' && !isNaN(+r.rpe) ? {rpe: +r.rpe} : {})}))}
+const items = L.items.filter(it => !it.test).map(it => it.reps ? {ex: it.ex, pct: (it.p?.pct ?? it.tg?.pct) || null, ...(it.p?.res ? {res: it.p.res} : {}), ...(it.p?.res === 'sled' && +it.p.kg ? {kg: +it.p.kg} : {}), ...(it.p?.res === 'band' && +it.p.rpct ? {rpct: +it.p.rpct} : {}), ...(+it.p?.run ? {run: +it.p.run, runp: +it.p.runp || 70} : {}), ...(exOf(it.ex).u === 'min' ? {min: it.reps.filter(r => r.done).reduce((a, r) => a + (+r.min || +it.tg?.min || 0), 0)} : {}), ...((it.rest ?? it.tg?.rest) ? {rest: it.rest ?? it.tg.rest} : {}), ...(it.p?.start && !it.tg?.tw ? {start: it.p.start} : {}), ...(it.p?.shoe ? {shoe: it.p.shoe, ...(it.p.gid ? {gid: it.p.gid} : {})} : {}), ...(+it.p?.cb && it.p.shoe !== 'carbon' ? {cb: it.reps.slice(0, +it.p.cb).filter(r => r.done).length} : {}), ...(it.tg?.tw ? {tw: it.tg.tw, ...(+it.tg.feet ? {feet: +it.tg.feet, ...(+it.tg.cones ? {cones: +it.tg.cones} : {})} : {}), ...(+it.tg.hn ? {hn: +it.tg.hn, hh: +it.tg.hh || null, ...(it.ex === 'h_rhythm' ? {hsp: +it.tg.hsp || null, hstep: +it.tg.hstep || null} : {})} : {}), ...(it.tg.focus?.length ? {focus: it.tg.focus} : {})} : {}), reps: it.reps.filter(r => r.done).map(r => ({dist: +r.dist || 0, t: +r.t || null, ...(+r.t > 0 && r.cel && String(r.cel) === String(r.t) ? {src: 'cel'} : {}), ...(+r.v ? {v: +r.v} : {}), ...(r.rpe !== undefined && r.rpe !== '' && !isNaN(+r.rpe) ? {rpe: +r.rpe} : {})}))}
 : {ex: it.ex, ...(it.tg?.tw ? {tw: it.tg.tw} : {}), ...(it.u === 's' ? {u: 's'} : {}), ...(it.ct ? {ct: it.ct} : {}), ...(it.cn ? {cn: it.cn} : {}), sets: it.sets.filter(s => s.done).map(s => ({kg: +s.kg || 0, reps: +s.reps || 0, ...(s.rpe !== undefined && s.rpe !== '' ? {rpe: +s.rpe} : s.rir !== undefined && s.rir !== '' ? {rpe: 10 - +s.rir, rir: +s.rir} : {}), ...(s.side ? {side: s.side} : {})})),
 ...(rampOf(it).some(x => x.done) ? {ramp: rampOf(it).filter(x => x.done).map(x => ({kg: +x.kg || 0, reps: +x.reps || 0}))} : {}),
 ...(it.rests?.some(v => v != null) ? {rests: [...Array(Math.max(0, nSets(it) - 1))].map((_, n) => restAt(it, n))} : {})}).filter(it => (it.reps || it.sets).length);
@@ -8487,7 +8510,7 @@ const logEnd = l => `${l.kind === 'gym' ? `<div class="card" style="margin-top:1
 function rmBlockGyms(id) {
 const r = g => rmOf(id, '', g), row = ([g, n]) => { const t = rmTest(id, '', g), x = r(g); return `<div class="row"><span class="l">${esc(n)}<span class="hint dt">${x ? (x.src === 'test' ? 'test du ' + esc(fmtShort(x.date)) : 'estimé avec tes séances dans cette salle') : 'pas encore de donnée ici'}</span></span><input class="mini-in" inputmode="decimal" placeholder="${x ? fx(x.kg, x.kg % 1 ? 1 : 0) : 'kg'}" value="${t ? t.kg : ''}" data-rmset="${id}@${g}" style="width:84px;text-align:right"></div>`; };
 const old = bestE1rm(id, null) && !GYMS.some(([g]) => r(g)) ? bestE1rm(id, null) : null;
-return `<div class="card" style="margin-top:12px"><span class="eyebrow">Ton max, salle par salle</span><p class="small muted" style="margin:4px 0 8px">Une machine ne pèse pas pareil d'une salle à l'autre : chaque salle garde son max. Pas encore de max ici ? La charge proposée part de celui d'une autre salle, et l'appli te le dit.</p>
+return `<div class="card" style="margin-top:12px"><span class="eyebrow">Ton max, salle par salle${iB('rme')}</span><p class="small muted" style="margin:4px 0 8px">Une machine ne pèse pas pareil d'une salle à l'autre : chaque salle garde son max. Pas encore de max ici ? La charge proposée part de celui d'une autre salle, et l'appli te le dit.</p>
     <div class="list">${GYMS.map(row).join('')}</div>${old ? `<p class="small muted" style="margin:8px 2px 0">Avant le suivi par salle : ${fx(old, old % 1 ? 1 : 0)} kg estimés, salle non notée.</p>` : ''}</div>`;
 }
 function rmBlock(id) {
@@ -8495,10 +8518,10 @@ if (machineEx(id)) return rmBlockGyms(id);
 const sides = UNI.includes(id) ? ['', ' D', ' G'] : [''];
 const row = sd => { const t = rmTest(id, sd.trim() ? '|' + sd.trim() : ''); return `<label>${sd ? 'Jambe ' + (sd.trim() === 'D' ? 'droite' : 'gauche') : 'Test (1RM)'}<input class="mini-in" inputmode="decimal" placeholder="kg" value="${t ? t.kg : ''}" data-rmset="${id}${sd.trim() ? '|' + sd.trim() : ''}"></label>`; };
 const r = rmOf(id), reps = [1, 2, 3, 4, 5, 6, 8, 10, 12, 15], rpes = [10, 9.5, 9, 8.5, 8, 7.5, 7, 6];
-return `<div class="card" style="margin-top:12px"><div class="chead"><span class="eyebrow">Ton max</span><b class="num">${r ? fx(r.kg, r.kg % 1 ? 1 : 0) + ' kg' : '\u2013'}</b></div>
+return `<div class="card" style="margin-top:12px"><div class="chead"><span class="eyebrow">Ton max${r ? iB(r.src === 'test' ? 'rmt' : 'rme') : ''}</span><b class="num">${r ? fx(r.kg, r.kg % 1 ? 1 : 0) + ' kg' : '\u2013'}</b></div>
     <p class="small muted" style="margin:4px 0 0">${r ? (r.src === 'test' ? 'Ton test du ' + esc(fmtShort(r.date)) : 'Estimé à partir de ta meilleure série') : 'Fais une séance avec cet exercice ou note ton test.'}</p>
     <div class="rmcalc" style="grid-template-columns:repeat(${sides.length},1fr)">${sides.map(row).join('')}</div>
-    ${r ? `<span class="eyebrow" style="display:block;margin-top:14px">Charge pour</span><div class="rmcalc"><label>Répétitions<select class="mini-in" data-rmc="${id}" id="rmc-r">${reps.map(n => `<option${n === 5 ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
+    ${r ? `<span class="eyebrow" style="display:block;margin-top:14px">Charge pour${iB('chargeP')}</span><div class="rmcalc"><label>Répétitions<select class="mini-in" data-rmc="${id}" id="rmc-r">${reps.map(n => `<option${n === 5 ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
       <label>RPE<select class="mini-in" data-rmc="${id}" id="rmc-p">${rpes.map(n => `<option value="${n}"${n === 8 ? ' selected' : ''}>${fx(n, n % 1 ? 1 : 0)}</option>`).join('')}</select></label><output id="rmc-o">${fx(loadFor(id, 5, 8))} kg</output></div>
       <p class="small muted" style="margin:6px 0 0">RPE 8 = il te reste 2 répétitions. Ta récupération du jour peut baisser la charge proposée en séance.</p>` : ''}</div>`;
 }
@@ -8533,7 +8556,7 @@ const by = {}; for (const l of L) if (l.date >= from && l.date <= TODAY) { const
 const n = Object.values(by).reduce((a, x) => a + x, 0), lim = g === 'day' ? PLYO_DAY : Math.round(PLYO_WEEK * days / 7), pct = n / lim * 100;
 const ds = Object.keys(by).sort(), close = ds.some((d, i) => i && daysBetween(ds[i - 1], d) < 2), over = Object.entries(by).filter(([, c]) => c > PLYO_DAY);
 const col = musCol(pct);
-return `<div class="card"><span class="eyebrow">Charge de pliométrie max · ${GRAN_TXT[g]}</span>
+return `<div class="card"><span class="eyebrow">Charge de pliométrie max · ${GRAN_TXT[g]}${iB('contacts')}</span>
     <div class="musrow"><span>Appuis au sol</span><span class="bar"><i style="width:${Math.min(100, pct).toFixed(0)}%;background:${col}"></i></span><b>${Math.round(pct)} %</b></div>
     <p class="small" style="margin:4px 0 0">${fx(n)} appuis sur ${fx(lim)} au maximum · ${ds.length} jour${ds.length > 1 ? 's' : ''} de pliométrie</p>
     ${over.length ? `<p class="small" style="margin:4px 0 0;color:var(--bad)">Plus de ${PLYO_DAY} appuis en une journée : ${over.map(([d, c]) => esc(fmtShort(d)) + ' (' + c + ')').join(', ')}.</p>` : ''}
@@ -8543,13 +8566,13 @@ return `<div class="card"><span class="eyebrow">Charge de pliométrie max · ${G
 function musCard(st = musPer()) {
 const any = st.some(x => x.week > 0); if (!any) return '';
 const bal = musBalance(st);
-return `<div class="card"><div class="chead"><span class="eyebrow">Charge par muscle · ${GRAN_TXT[S.mgran || 'week']} · % de ta limite</span><button class="small" style="color:var(--accent);font-weight:600" data-mlims>Limites</button></div>
+return `<div class="card"><div class="chead"><span class="eyebrow">Charge par muscle · ${GRAN_TXT[S.mgran || 'week']} · % de ta limite${iB('muscle')}</span><button class="small" style="color:var(--accent);font-weight:600" data-mlims>Limites</button></div>
     ${st.slice().sort((a, b) => b.pct - a.pct || a.n.localeCompare(b.n)).map(x => `<div class="musrow"><span>${esc(x.n)}</span><span class="bar"><i style="width:${Math.min(100, x.pct).toFixed(0)}%;background:${musCol(x.pct)}"></i></span><b>${Math.round(x.pct)} %</b></div>`).join('')}
     ${bal.length ? `<div class="sec-label" style="margin-top:8px">Équilibre</div>${bal.map(b => `<p class="small" style="margin:4px 0;${b.off ? 'color:var(--bad)' : ''}">${esc(b.n)} : ${fx(b.r, 2)} ${b.off ? '· déséquilibré' : '· correct'}</p>`).join('')}` : ''}
     ${detailsBox('Chaque muscle est comparé à sa propre limite : un petit muscle à 70 % a moins travaillé, en tout, qu\'un gros à 50 %. Muscu : répétitions × intensité × proximité de l\'échec × part du muscle (un muscle d\'appoint compte environ la moitié, Pelland 2024) ; une série d\'un seul côté compte pour moitié. Sauts : par appui. Sprint : par appui, avec la vitesse (Dorn 2012, Schache 2012). Autres activités : fréquence cardiaque ou RPE × minutes (Foster 2001). Les limites viennent d\'une semaine type de sprint et de muscu : c\'est notre modèle, pas une norme.')}</div>`;
 }
 function musLimits() {
-openPane({title: 'Limites par muscle', render: () => `<p class="small muted" style="margin:16px 4px 6px">Charge maximale sur 7 jours pour chaque muscle. Au-delà, l'appli te prévient.</p>
+openPane({title: 'Limites par muscle', inf: 'limites', render: () => `<p class="small muted" style="margin:16px 4px 6px">Charge maximale sur 7 jours pour chaque muscle. Au-delà, l'appli te prévient.</p>
     <div class="list">${MUS.map(([k, n, l]) => `<div class="row"><label for="ml-${k}">${esc(n)}<span class="hint dt">par défaut ${l}</span></label><input id="ml-${k}" class="mini-in" inputmode="numeric" style="width:90px" value="${musLimit(k)}" data-mlim="${k}"></div>`).join('')}</div>`});
 }
 function musTiers(id) {
@@ -8565,7 +8588,7 @@ document.addEventListener('change', async e => { const i = e.target.closest?.('[
 function exView(id) {
 openPane({title: 'Exercice', key: id, render: () => {
 const e = exOf(id), h = exHistory(id), b = bestE1rm(id);
-const pts = h.slice().reverse().map(({date, it}) => ({k: date, v: it.sets ? Math.max(0, ...it.sets.map(s => e1rm(+s.kg, +s.reps))) || null : Math.min(...it.reps.map(r => +r.t || 99)) < 99 ? Math.min(...it.reps.map(r => +r.t || 99)) : null, tip: cap(fmtShort(date))}));
+const pts = h.slice().reverse().map(({date, it}) => ({k: date, v: it.sets ? Math.max(0, ...it.sets.map(setMax)) || null : Math.min(...it.reps.map(r => +r.t || 99)) < 99 ? Math.min(...it.reps.map(r => +r.t || 99)) : null, tip: cap(fmtShort(date))}));
 const IMG = 'https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/';
 return `<div class="dhead"><div class="eyebrow" style="color:var(--accent)">${esc(e.cat)}</div><div class="bigname" style="font-size:1.75rem">${esc(e.n)}</div><p class="small muted">${esc([e.en && e.en !== e.n ? e.en : '', e.eq, e.m].filter(Boolean).join(' · '))}</p></div>
       ${EX_CLIP[e.id] ? `<video class="exclip" src="labo/clips/${EX_CLIP[e.id]}.webm" muted loop autoplay playsinline preload="metadata" aria-label="Le mouvement en vidéo"></video>` : EX_VID[e.id] ? `<button type="button" class="exvid" data-vid="${esc(EX_VID[e.id])}" aria-label="Lancer la vidéo"><img src="https://i.ytimg.com/vi/${esc(EX_VID[e.id])}/hqdefault.jpg" alt="" loading="lazy"><span class="play"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor"/></svg></span></button>` : e.img ? `<div class="demo" data-demo><img src="${IMG}${e.img}/0.jpg" alt="" loading="lazy"><img class="b" src="${IMG}${e.img}/1.jpg" alt="" loading="lazy"><button class="play" aria-label="Lancer ou arrêter la démonstration"><svg class="ip" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor"/></svg><svg class="is" viewBox="0 0 24 24"><path d="M7 5h4v14H7zM13 5h4v14h-4z" fill="currentColor"/></svg></button></div>` : ''}
@@ -8804,6 +8827,11 @@ if (k >= FUEL_PLAN_FROM && t.kcal) for (const [id, , , , mac] of suppList()) if 
 return t;
 }
 const trainDay = k => !!planFor(k) || logsOn(k).length > 0 || highDay(k);
+const FOK_FROM = '2026-12-31';
+function fuelOk(k) { const d = S.manual?.[k]; return dayTotals(k).kcal >= 1200 && (k < FOK_FROM || !!(d?.closed && !d.closedAuto)); }
+const NUT_ADD = [0, 90, 325, 750];
+function fuelGap(k) { const n = M(k, 'nutrition') || 0; return n > 0 ? Math.max(0, NUT_ADD[n] - extraOf(k).kcal) : 0; }
+const kcalEat = k => dayTotals(k).kcal + fuelGap(k);
 function fuelSoFar(k) {
 if (k !== TODAY) return {...dayTotals(k), next: null};
 const now = new Date().getHours() * 60 + new Date().getMinutes(), at = m => { const a = mealBlk(m, k)?.a; return a ? tmin(a) : null; };
@@ -8857,7 +8885,7 @@ if (EW.c[ws]) return EW.c[ws];
 const B = bodyWk(k), {w, age, bmr} = B, r0 = bmr * 1.4, tr = [], rs = [], P = [], D = [];
 for (let i = 1; i <= 42; i++) {
 const d = addDays(ws, -i), kg = W(d, 'weight'); if (kg > 0) P.push([-i, kg]); if (!S.g[d]) continue;
-const a = activeKcal(d, w, age, bmr), t = dayTotals(d).kcal; if (i <= 28) (trainDay(d) ? tr : rs).push(a); if (t >= 1200) D.push([t, r0 + a, i]);
+const a = activeKcal(d, w, age, bmr), t = fuelOk(d) ? kcalEat(d) : 0; if (i <= 28) (trainDay(d) ? tr : rs).push(a); if (t >= 1200) D.push([t, r0 + a, i]);
 }
 const far = D.length ? D.at(-1)[2] + 1 : 0, F = D.length >= far * .6 ? engFit(P.filter(p => -p[0] <= far), D, w * (B.fp ?? 12) / 100) : null, rest = Math.round(clamp(r0 + (F?.cor || 0), bmr * 1.3, bmr * 1.65));
 const x = [...rs].sort((a, b) => a - b), aT = Math.round(tr.length >= 2 ? mean(tr) : 450), aR = Math.round(x.length >= 2 ? (x[(x.length - 1) >> 1] + x[x.length >> 1]) / 2 : 100), aM = Math.round(x.length >= 2 ? mean(x) : 150);
@@ -8895,16 +8923,17 @@ const d = fday(k);
 if (d.wb) return {L: wnum(d.wb.b1) + wnum(d.wb.b2) + (d.wb.t || 0) * TB_L, wb: d.wb, auto: false};
 if (d.bottles) { const b = d.bottles; return {L: (b[0] ? 1 : 0) + (b[1] ? 1 : 0) + (b[2] ? TB_L : 0), wb: {b1: !!b[0], b2: !!b[1], t: b[2] ? 1 : 0}, auto: false}; }
 if (d.water) return {L: d.water * .25, wb: null, auto: false};
+if (k >= FOK_FROM) return {L: 0, wb: {b1: 0, b2: 0, t: 0}, auto: true, na: true};
 if (k >= '2026-11-11') return {L: 2, wb: {b1: 1, b2: 1, t: 0}, auto: true};
 const t = trainDay(k) ? 1.5 : 0;
 return {L: 2 + t * TB_L, wb: {b1: true, b2: true, t}, auto: true};
 }
 function waterCard(k, g) {
 const w = waterOf(k), wb = w.wb || {b1: false, b2: false, t: 0}, tr = trainDay(k);
-return `<div class="card"><div class="chead" style="margin:0"><span class="eyebrow">Eau</span><b class="num">${fx(w.L, 1)} L <span class="small muted">/ ${fx(g.waterL, 1)} L</span></b></div>
+return `<div class="card"><div class="chead" style="margin:0"><span class="eyebrow">Eau${iB('eau')}</span><b class="num">${fx(w.L, 1)} L <span class="small muted">/ ${fx(g.waterL, 1)} L</span></b></div>
     <div class="bottles">${[['b1', 'Gourde 1 · 1 L'], ['b2', 'Gourde 2 · 1 L']].map(([x, l]) => `<button data-fwb="${x}" aria-pressed="${!!wb[x]}"><span class="bt"></span>${l}</button>`).join('')}
       <div class="tbottle"><span class="bt${wb.t ? ' on' : ''}"></span><span>Entraînement · 0,8 L</span><span class="stepper"><button type="button" data-fwt="-0.5" aria-label="Moins une demi-gourde">\u2212</button><b class="num">${fx(wb.t, 1)}</b><button type="button" data-fwt="0.5" aria-label="Plus une demi-gourde">+</button></span></div></div>
-    <p class="small muted" style="margin-top:8px">${w.auto ? `Rempli tout seul : tes 2 gourdes${tr ? ' et 1,5 gourde d\'entraînement' : ''}. Change seulement si ce n'est pas le cas.` : 'Noté par toi.'}</p></div>`;
+    <p class="small muted" style="margin-top:8px">${w.na ? 'Touche ce que tu as bu.' : w.auto ? `Rempli tout seul : tes 2 gourdes${tr ? ' et 1,5 gourde d\'entraînement' : ''}. Change seulement si ce n'est pas le cas.` : 'Noté par toi.'}</p></div>`;
 }
 function setWater(k, patch) { const d = structuredClone(fday(k)); d.items ||= []; const w = waterOf(k); d.wb = {...(w.wb || {b1: false, b2: false, t: 0}), ...patch}; delete d.bottles; if (patch.tr) d.wb.t = patch.tr.reduce((a, b) => a + b, 0); d.water = Math.round((wnum(d.wb.b1) + wnum(d.wb.b2) + d.wb.t * TB_L) * 4); saveDay(k, d); }
 document.addEventListener('click', e => {
@@ -8920,8 +8949,10 @@ return trfMark() + body;
 const SEGS = [['ra', 'Bras droit', 53, 152, 11, 50], ['la', 'Bras gauche', 147, 152, 11, 50], ['tr', 'Tronc', 100, 140, 30, 52], ['rl', 'Jambe droite', 79, 290, 15, 70], ['ll', 'Jambe gauche', 121, 290, 15, 70]];
 const SEGM = {fm: ['Masse grasse', '#E8900A'], mm: ['Masse musculaire', '#E0352B']};
 const WBM = [['weight', 'Poids', 'kg', 1, '#64D2FF', 0], ['fatPct', 'Masse grasse', '%', 1, '#E8900A', 1], ['fatKg', 'Masse grasse', 'kg', 1, '#E8900A', 1], ['muscleKg', 'Masse musculaire', 'kg', 1, '#E0352B', -1],
-['lean', 'Masse maigre', 'kg', 1, '#30D158', -1], ['waterKg', 'Eau corporelle', 'kg', 1, '#2F7BF5', 0], ['pwv', 'Vitesse de l\'onde de pouls', 'm/s', 1, '#BF5AF2', 1], ['metaAge', 'Âge métabolique', 'ans', 0, '#A3A3A3', 1]];
+['lean', 'Masse maigre', 'kg', 1, '#30D158', -1], ['waterKg', 'Eau corporelle', 'kg', 1, '#2F7BF5', 0], ['pwv', 'Vitesse de l\'onde de pouls', 'm/s', 1, '#BF5AF2', 1]];
 const wbVal = (k, f) => f === 'lean' ? (W(k, 'weight') != null && W(k, 'fatKg') != null ? W(k, 'weight') - W(k, 'fatKg') : null) : W(k, f) ?? null;
+const WB_SPAN = {muscleKg: 28, lean: 28, waterKg: 28};
+function wbMean(f, k, own) { const v = []; for (let i = own ? 0 : 1; i <= (WB_SPAN[f] || 7); i++) { const x = wbVal(addDays(k, -i), f); if (x != null) v.push(x); } return v.length ? mean(v) : null; }
 function wbSeries(P, get) {
 const raw = []; for (let k = P.from; k <= P.to && k <= TODAY; k = addDays(k, 1)) { const v = get(k); if (v != null) raw.push({k, v}); }
 if (S.gran !== 'year' && S.gran !== 'all') return raw.map(x => ({k: x.k, v: x.v, tip: cap(fmtShort(x.k))}));
@@ -8951,7 +8982,7 @@ return head + `<div class="stack" style="margin-top:12px">
       <div class="segw"><svg viewBox="0 0 200 392" role="img" aria-label="${lab} par segment">${silBase('front', 'sg')}<g clip-path="url(#silcsg)" pointer-events="none">${ell}</g></svg>
       <div class="segl">${SEGS.map(([id, n]) => V[id] != null ? `<button type="button" data-segjump="${id}"><span>${n}</span><b>${fx(V[id], 2)} kg${delta(id) != null ? dTxt(delta(id)) : ''}</b></button>` : '').join('')}</div></div>
       <div class="segleg"><span>moins dense</span><i style="background:linear-gradient(90deg,${col}2e,${col})"></i><span>plus dense</span></div>
-      <p class="small muted" style="margin:8px 0 0">Couleur : densité du segment, sa part de ton total comparée à la part habituelle de ce segment. Touche un segment pour voir sa tendance. Écart gauche / droite : bras ${sA != null ? fx(sA, 1) + ' %' : '\u2013'}, jambes ${sL != null ? fx(sL, 1) + ' %' : '\u2013'} ; au-delà de 10 % sur les jambes, un déséquilibre de force est probable.</p></div>
+      <p class="small muted" style="margin:8px 0 0">Couleur : densité du segment, sa part de ton total comparée à la part habituelle de ce segment. Touche un segment pour voir sa tendance. Écart gauche / droite : bras ${sA != null ? fx(sA, 1) + ' %' : '\u2013'}, jambes ${sL != null ? fx(sL, 1) + ' %' : '\u2013'}. Sous 3 %, la balance ne sait pas voir l'écart. Et ce n'est pas un écart de force.</p></div>
       ${SEGS.filter(([id]) => id === 'ra' || id === 'la').map(card).join('')}
       ${card(SEGS.find(x => x[0] === 'tr'))}
       ${SEGS.filter(([id]) => id === 'rl' || id === 'll').map(card).join('')}
@@ -8961,17 +8992,17 @@ return head + `<div class="stack" style="margin-top:12px">
 let SGV = null;
 function segSheet(id) {
 const n = SEGS.find(x => x[0] === id)?.[1] || ''; SGV = {id, gran: S.gran === 'day' ? 'month' : S.gran, off: 0};
-openPane({title: n, onClose: () => { SGV = null; }, render: () => { if (!SGV) return '';
+openPane({title: n, inf: 'seg', onClose: () => { SGV = null; }, render: () => { if (!SGV) return '';
 const m = S.nseg || 'mm', [lab, col] = SEGM[m], P = periodOf(SGV.gran, SGV.off), raw = [];
 for (let k = P.from; k <= P.to && k <= TODAY; k = addDays(k, 1)) { const v = W(k, 'seg')?.[m]?.[id]; if (v != null) raw.push({k, v}); }
 let pts = raw.map(x => ({k: x.k, v: x.v, tip: cap(fmtShort(x.k))}));
 if (SGV.gran === 'year' || SGV.gran === 'all') { const by = {}; for (const x of raw) (by[monday(x.k)] ||= []).push(x.v); pts = Object.keys(by).sort().map(w => ({k: w, v: mean(by[w]), tip: 'Semaine du ' + fmtShort(w)})); }
-const last = raw.at(-1), d = raw.length > 1 ? last.v - raw[0].v : null, good = d == null ? null : d >= 0;
+const last = raw.at(-1), n3 = raw.length >= 6 ? 3 : 0, d = n3 ? mean(raw.slice(-3).map(x => x.v)) - mean(raw.slice(0, 3).map(x => x.v)) : raw.length > 1 ? last.v - raw[0].v : null, good = d == null ? null : d >= 0;
 return `<div class="seg" role="group" aria-label="Période" style="margin-top:14px">${[['week', 'Semaine'], ['month', 'Mois'], ['year', 'Année'], ['all', 'Tout']].map(([v, l]) => `<button type="button" data-sgg="${v}" aria-pressed="${SGV.gran === v}">${l}</button>`).join('')}</div>
       <div class="card" style="margin-top:12px"><div class="chead"><span class="eyebrow" style="color:${col}">${esc(lab)}</span><b class="num">${last ? fx(last.v, 2) + ' kg' : '\u2013'}</b></div>
         <div class="sbnav" style="justify-content:space-between;width:100%;margin:6px 0 10px"><button type="button" data-sgo="1" aria-label="Période d'avant"${SGV.gran === 'all' ? ' disabled' : ''}>\u2039</button><small>${esc(P.title)}</small><button type="button" data-sgo="-1" aria-label="Période d'après"${SGV.off <= 0 ? ' disabled' : ''}>\u203a</button></div>
         ${pts.length > 1 ? chart(pts, {color: col, dec: 2, unit: 'kg', ...(raw.length > pts.length ? {slots: true, raw: raw.map(x => [pts.findIndex(p => p.k === monday(x.k)) + (daysBetween(monday(x.k), x.k) - 3) / 7, x.v])} : {})}) : '<p class="small muted" style="margin:0">Pas assez de pesées sur cette période.</p>'}
-        ${d != null ? `<p class="small" style="margin:10px 0 0"><b style="color:${good ? '#30D158' : '#FF453A'}">${d >= 0 ? '+' : '\u2212'}${fx(Math.abs(d), 2)} kg</b> entre le ${esc(fmtShort(raw[0].k))} et le ${esc(fmtShort(last.k))} · ${raw.length} pesées</p>` : ''}</div>`; }});
+        ${d != null ? `<p class="small" style="margin:10px 0 0"><b style="color:${good ? '#30D158' : '#FF453A'}">${d >= 0 ? '+' : '\u2212'}${fx(Math.abs(d), 2)} kg</b> ${n3 ? 'des 3 premières aux 3 dernières pesées' : `entre le ${esc(fmtShort(raw[0].k))} et le ${esc(fmtShort(last.k))}`} · ${raw.length} pesées</p>` : ''}</div>`; }});
 }
 document.addEventListener('click', e => { let b;
 if ((b = e.target.closest('[data-segjump]'))) { segSheet(b.dataset.segjump); return; }
@@ -9006,7 +9037,7 @@ if (typeof repPane === 'function') return `<section class="mtl-i ${st}"><button 
 return `<section class="mtl-i ${st}"><div class="mtl-h"><span class="mtl-dot" aria-hidden="true"></span><span class="mtl-t">${a ? tfr(a) : ''}</span><b>${esc(lab)}</b><small>${kc ? fx(kc) + ' kcal' : ''}</small></div>
           <div class="list meal">${its.map(it => `<button class="rowbtn" data-fitem="${it.i}"><span><b>${esc(it.n)}</b><span class="meta">${fx(it.g)} g · P ${fx(it.p)} · G ${fx(it.c)} · L ${fx(it.f)}</span></span><span class="kc">${fx(it.kcal)}</span></button>`).join('')}
           <button class="addbtn" data-fadd="${m}">+ Ajouter un aliment</button>${!its.length && hasP ? `<button class="addbtn" data-fplanmeal="${m}" style="color:var(--fg2);font-weight:500">Remettre ${mealThe(lab)} du plan</button>` : ''}${!its.length && hasY ? `<button class="addbtn" data-fcopy="${m}" style="color:var(--fg2);font-weight:500">Reprendre ${mealThe(lab)} de la veille</button>` : ''}</div></section>`; }).join('')}</div>`; })()}
-      <div class="card"><span class="eyebrow">Carences possibles <small style="text-transform:none;letter-spacing:0;font-weight:500">de la plus à la moins importante</small></span>${carenceHtml()}</div>
+      <div class="card"><span class="eyebrow">Carences possibles <small style="text-transform:none;letter-spacing:0;font-weight:500">de la plus à la moins importante</small>${iB('carences')}</span>${carenceHtml()}</div>
       <div class="card wfood"><div><span class="eyebrow">Aliment de la semaine</span><p style="margin:6px 0 0"><b>${esc(weekFood()[0])}</b></p><p class="small muted" style="margin:4px 0 0">${esc(weekFood()[1])}.</p></div><button type="button" class="chip on" data-fweek>+ Ajouter</button></div>
     </div>
     ${detailsBox(g.fromPlan ? 'Objectifs = les totaux de ton plan alimentaire, identiques chaque jour. Le calcul de ta dépense est dans Objectifs.' : `Objectif = ta journée normale (poids ${fx(g.w, 1)} kg) + ce que coûtent tes séances du jour. En rouge : ce que tes séances ajoutent.`)}${footer()}`;
@@ -9039,12 +9070,12 @@ return `<div class="chead${sm ? ' vt' : ''}" style="margin:0"><span class="eyebr
 const big = m => `<button class="card tcard pc3" data-metric="${m.open}">${head(m)}<div style="margin-top:22px">${metricChart(m).html}</div></button>`;
 const small = m => { const pts = []; for (let k = P.from; k <= P.to && k <= TODAY; k = addDays(k, 1)) pts.push({k, v: VAL[m.id](k)}); return `<button class="card tcard" data-metric="${m.open}">${head(m, true)}<div style="margin-top:10px">${miniLine(pts, m.c)}</div></button>`; };
 const days = []; for (let k = P.from; k <= P.to && k <= TODAY; k = addDays(k, 1)) days.push({k, lab: DOW[(dow(k) + 6) % 7], tip: cap(fmtShort(k)), ...dayTotals(k)});
-const wk = Object.keys(S.w || {}).filter(k => k <= TODAY && W(k, 'weight') != null).sort(), lk = wk.at(-1), pk = wk.at(-2);
-const tile = ([f, n, u, dec, c, dir]) => { const b = lk ? wbVal(lk, f) : null; if (b == null) return ''; const a = pk ? wbVal(pk, f) : null, d = a != null ? b - a : null, cls = d == null || !dir || Math.abs(d) < .05 ? '' : (d * dir < 0 ? 'up' : 'down');
+const lk = Object.keys(S.w || {}).filter(k => k <= TODAY && W(k, 'weight') != null).sort().at(-1);
+const tile = ([f, n, u, dec, c, dir]) => { const mo = f === 'pwv', b = lk ? mo ? pwvM(lk) : wbVal(lk, f) : null; if (b == null) return ''; const a = mo ? pwvM(addDays(lk, -30)) : wbMean(f, lk), d = a != null ? b - a : null, cls = d == null || !dir || Math.abs(d) < .05 ? '' : (d * dir < 0 ? 'up' : 'down');
 return `<div class="wbt"><span style="color:${c}">${n}${u === '%' ? ' (%)' : ''}</span><b>${fx(b, dec)}<small> ${u}</small></b>${d != null ? `<small class="${cls}">${d >= 0 ? '+' : '\u2212'}${fx(Math.abs(d), dec)} ${u}</small>` : ''}</div>`; };
-const lastCard = lk ? `<div class="card pc6 tcard" data-metric="weight"><div class="chead" style="margin-bottom:10px"><span class="eyebrow">Dernière pesée · ${esc(cap(fmtShort(lk)))}${W(lk, 'time') ? ' · ' + esc(W(lk, 'time')) : ''}</span><span class="small muted">écart avec la pesée d'avant</span></div><div class="wbts">${WBM.map(tile).join('')}</div></div>` : '';
-const extra = S.gran === 'day' ? '' : WBM.filter(([f]) => ['waterKg', 'pwv', 'metaAge'].includes(f)).map(([f, n, u, dec, c]) => { const L = wbSeries(P, k => wbVal(k, f)); if (L.length < 2) return '';
-return `<div class="card pc3 tcard" data-metric="${({pwv: 'pwv', metaAge: 'physio'})[f] || 'weight'}"><div class="chead" style="margin-bottom:22px"><span class="eyebrow" style="color:${c}">${n}</span><b class="num">${fx(L.at(-1).v, dec)} ${u}</b></div>${chart(L, {color: c, dec, unit: u})}</div>`; }).join('');
+const lastCard = lk ? `<div class="card pc6 tcard" data-metric="weight"><div class="chead" style="margin-bottom:10px"><span class="eyebrow">Dernière pesée · ${esc(cap(fmtShort(lk)))}${W(lk, 'time') ? ' · ' + esc(W(lk, 'time')) : ''}${iB('pesee')}</span><span class="small muted">écart avec ta moyenne</span></div><div class="wbts">${WBM.map(tile).join('')}</div></div>` : '';
+const extra = S.gran === 'day' ? '' : WBM.filter(([f]) => ['waterKg', 'pwv'].includes(f)).map(([f, n, u, dec, c]) => { const L = wbSeries(P, k => f === 'pwv' ? wbVal(k, f) == null ? null : pwvM(k) : wbVal(k, f)); if (L.length < 2) return '';
+return `<div class="card pc3 tcard" data-metric="${f === 'pwv' ? 'pwv' : 'weight'}"><div class="chead" style="margin-bottom:22px"><span class="eyebrow" style="color:${c}">${n}${f === 'pwv' ? '' : iB('eauc')}</span><b class="num">${fx(f === 'pwv' ? L.at(-1).v : wbMean(f, L.at(-1).k, true) ?? L.at(-1).v, dec)} ${u}</b></div>${chart(L, {color: c, dec, unit: u})}</div>`; }).join('');
 return `
     <header class="top tophead"><div><div class="sub">Ton corps et ton assiette</div><h1>Tendances</h1></div><div class="seg unitseg" role="group" aria-label="Unité">${[['kg', 'kg'], ['pct', '%']].map(([v, l]) => `<button type="button" data-nunit="${v}" aria-pressed="${(S.nunit || 'kg') === v}">${l}</button>`).join('')}</div></header>
     ${granSeg()}
@@ -9060,12 +9091,12 @@ return `
 try { S.bloodAll = localStorage.getItem('fl-blood') === '1'; } catch (e) {}
 document.addEventListener('click', e => { if (!e.target.closest('[data-fbtog]')) return; S.bloodAll = !S.bloodAll; try { localStorage.setItem('fl-blood', S.bloodAll ? '1' : '0'); } catch (err) {} renderMod(); });
 function macroPane() {
-openPane({title: 'Macros mangées', render: () => {
-const P = periodOf(S.gran, S.off), D = []; for (let k = P.from; k <= P.to && k <= TODAY; k = addDays(k, 1)) { const t = dayTotals(k); if (t?.kcal) D.push({k, t, g: fuelGoal(k)}); }
+openPane({title: 'Macros mangées', inf: 'kcal', render: () => {
+const P = periodOf(S.gran, S.off), D = []; for (let k = P.from; k <= P.to && k <= TODAY; k = addDays(k, 1)) { const t = dayTotals(k); if (fuelOk(k)) D.push({k, t: {...t, kcal: kcalEat(k)}, g: fuelGoal(k), x: fuelGap(k)}); }
 if (!D.length) return '<div class="card empty" style="margin-top:14px"><b>Rien de noté sur cette période</b>Change de période.</div>';
 const avg = f => mean(D.map(d => d.t[f] || 0)), goal = f => mean(D.map(d => d.g?.[f] || 0));
 const row = (f, n, c, u = 'g') => { const a = avg(f), g = goal(f), r = g ? a / g : null;
-return `<div class="row col"><div class="chead" style="margin:0"><span class="mcol" style="--c:${c}">${n}</span><b class="num">${fx(Math.round(a))} ${u}${g ? ` <small class="muted">/ ${fx(Math.round(g))}</small>` : ''}</b></div>${r != null ? `<div class="range" style="margin-top:8px"><i style="left:${clamp(r * 50, 2, 98)}%;--cur:${r > .9 && r < 1.1 ? 'var(--good)' : 'var(--warn)'}"></i></div><div class="rlab"><span>0</span><span>objectif</span><span>× 2</span></div>` : ''}</div>`; };
+return `<div class="row col"><div class="chead" style="margin:0"><span class="mcol" style="--c:${c}">${n}${iB(f)}</span><b class="num">${fx(Math.round(a))} ${u}${g ? ` <small class="muted">/ ${fx(Math.round(g))}</small>` : ''}</b></div>${r != null ? `<div class="range" style="margin-top:8px"><i style="left:${clamp(r * 50, 2, 98)}%;--cur:${r > .9 && r < 1.1 ? 'var(--good)' : 'var(--warn)'}"></i></div><div class="rlab"><span>0</span><span>objectif</span><span>× 2</span></div>` : ''}</div>`; };
 return `<div class="dhead"><div class="eyebrow" style="color:var(--accent)">Moyenne par jour · ${esc(P.title.toLowerCase())}</div><div class="big num">${fx(Math.round(avg('kcal')))}<small> kcal</small></div><p class="small muted">${D.length} jour${D.length > 1 ? 's' : ''} noté${D.length > 1 ? 's' : ''} · objectif moyen ${fx(Math.round(goal('kcal')))} kcal</p></div>
       <div class="list" style="margin-top:12px">${row('p', 'Protéines', '#E0352B')}${row('c', 'Glucides', '#F07A1A')}${row('f', 'Lipides', '#F2C200')}</div>
       ${detailsBox('Protéines : 1,6 à 2,2 g par kg de poids de corps pour garder et construire du muscle (Morton 2018, méta-analyse de 49 études). Glucides : 5 à 7 g/kg les jours d\'entraînement de vitesse (ISSN). Le reste en lipides, au moins 20 % des calories.')}`; }});
@@ -9082,14 +9113,14 @@ const band = last.r[0] != null && last.r[1] != null ? `<rect x="0" y="${Y(last.r
 const svg = `<svg viewBox="0 0 120 30" width="120" height="30" aria-hidden="true">${band}${pts.length > 1 ? `<polyline fill="none" stroke="var(--fg2)" stroke-width="1.5" points="${pts.map(q => X(q.d) + ',' + Y(q.v)).join(' ')}"/>` : ''}${pts.map(q => `<circle cx="${X(q.d)}" cy="${Y(q.v)}" r="3" fill="${bioFlag(q.v, q.r) === 'ok' ? 'var(--accent)' : 'var(--warn)'}"/>`).join('')}</svg>`;
 return {ok: f === 'ok', h: `<div class="btr${f === 'ok' && !S.bloodAll ? ' hid' : ''}"><span class="l">${esc(x.n)}<span class="hint dt">${pts.map(q => bfx(q.v)).join(' \u2192 ')} ${x.u}</span></span>${svg}<b class="${f === 'ok' ? '' : 'warn'}">${bfx(last.v)}</b></div>`}; });
 const off = rows.filter(r => !r.ok).length;
-return `<div class="card"><div class="chead" style="margin-bottom:4px"><span class="eyebrow">Prises de sang</span><button class="chip" data-fblood>Voir les bilans</button></div><p class="small muted" style="margin:0 0 8px">${L.length} bilan${L.length > 1 ? 's' : ''} : ${L.map(b => esc(fmtShort(b.date))).join(', ')} · zone verte = norme du labo</p>${S.bloodAll ? '' : `<p class="small" style="margin:0 0 6px">${off ? off + ' valeur' + (off > 1 ? 's' : '') + ' hors norme, affichée' + (off > 1 ? 's' : '') + ' ci-dessous.' : 'Toutes tes valeurs sont dans la norme du labo.'}</p>`}${rows.map(r => r.h).join('')}<button class="linkbtn" data-fbtog style="margin-top:8px">${S.bloodAll ? 'Masquer les valeurs normales' : `Afficher les ${rows.length} valeurs`}</button></div>`;
+return `<div class="card"><div class="chead" style="margin-bottom:4px"><span class="eyebrow">Prises de sang${iB('sang')}</span><button class="chip" data-fblood>Voir les bilans</button></div><p class="small muted" style="margin:0 0 8px">${L.length} bilan${L.length > 1 ? 's' : ''} : ${L.map(b => esc(fmtShort(b.date))).join(', ')} · zone verte = norme du labo</p>${S.bloodAll ? '' : `<p class="small" style="margin:0 0 6px">${off ? off + ' valeur' + (off > 1 ? 's' : '') + ' hors norme, affichée' + (off > 1 ? 's' : '') + ' ci-dessous.' : 'Toutes tes valeurs sont dans la norme du labo.'}</p>`}${rows.map(r => r.h).join('')}<button class="linkbtn" data-fbtog style="margin-top:8px">${S.bloodAll ? 'Masquer les valeurs normales' : `Afficher les ${rows.length} valeurs`}</button></div>`;
 }
 function macroChart(D) {
 const W0 = typeof isPC === 'function' && isPC() ? 560 : 340, H = 150, L = 30, R = 8, T = 10, B = 20, keys = [['p', '#E0352B'], ['f', '#F2C200'], ['c', '#F07A1A']];
 const mx = Math.max(50, ...D.flatMap(d => keys.map(([k]) => d[k] || 0))), x = i => L + i * (W0 - L - R) / Math.max(1, D.length - 1), y = v => T + (H - T - B) * (1 - v / mx);
 if (!D.some(d => d.kcal)) return '<div class="empty small">Pas encore de repas notés.</div>';
 const grid = [0, .5, 1].map(f => `<line x1="${L}" x2="${W0 - R}" y1="${y(mx * f)}" y2="${y(mx * f)}" stroke="var(--line)"/><text x="${L - 4}" y="${y(mx * f) + 3}" text-anchor="end" font-size="9" fill="var(--fg2)">${Math.round(mx * f)}</text>`).join('');
-const lines = keys.map(([k, c]) => { const pts = D.map((d, i) => d.kcal ? [x(i), y(d[k] || 0)] : null).filter(Boolean); return pts.length ? `<polyline fill="none" stroke="${c}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" points="${pts.map(p => p.join(',')).join(' ')}"/>${pts.map(p => `<circle cx="${p[0]}" cy="${p[1]}" r="2.2" fill="${c}"/>`).join('')}` : ''; }).join('');
+const lines = keys.map(([k, c]) => { const pts = D.map((d, i) => d.kcal ? [x(i), y(d[k] || 0), d.k && !fuelOk(d.k)] : null).filter(Boolean); return pts.length ? `<polyline fill="none" stroke="${c}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" points="${pts.map(p => p[0] + ',' + p[1]).join(' ')}"/>${pts.map(p => `<circle cx="${p[0]}" cy="${p[1]}" r="2.2" fill="${p[2] ? 'var(--card)' : c}"${p[2] ? ` stroke="${c}" stroke-width="1.2"` : ''}/>`).join('')}` : ''; }).join('');
 const MO = ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'], n = D.length, tx = (i, t, a = 'middle') => `<text x="${x(i)}" y="${H - 5}" text-anchor="${a}" font-size="9" fill="var(--fg2)">${esc(t)}</text>`;
 let labs = '';
 if (n <= 14) labs = D.map((d, i) => n > 8 && i % 2 ? '' : tx(i, d.lab)).join('');
@@ -9522,7 +9553,7 @@ const g = per > 0 ? Math.max(5, Math.round(it[k] / per * 100 / 5) * 5) : it.g;
 return {item: itemOf(food, g, it.meal), k, kept: it[k]};
 }
 async function saveMenu(items) { await saveFset({menu: items.map(x => ({...x})), menuFrom: TODAY}); }
-function menuPane() { openPane({title: 'Mon menu', render: menuHtml}); }
+function menuPane() { openPane({title: 'Mon menu', inf: 'menu', render: menuHtml}); }
 function menuHtml() {
 {
 const items = edItems(), own = !MEDIT && !!S.fset.menu?.length;
@@ -9620,7 +9651,7 @@ let BL = null;
 function bloodPane(date) {
 const L = bloodList(), b = L.find(x => x.date === date) || L[0];
 BL = b ? structuredClone(b) : {date: TODAY, vals: {}, isNew: true};
-openPane({title: 'Prises de sang', render: bloodBody, onClose: () => { BL = null; }});
+openPane({title: 'Prises de sang', inf: 'sang', render: bloodBody, onClose: () => { BL = null; }});
 }
 function bloodBody() {
 if (!BL) return '';
@@ -9740,66 +9771,54 @@ function vitdEst(m) {
 const t = daysBetween(m.date, TODAY), I = intakeSince(m.date), s = suppOf('d3');
 const iu = s.on ? (+(String(s.dose || '').match(/(\d[\d\s  ]*)\s*UI/i)?.[1] || '1000').replace(/\D/g, '') || 1000) : 0;
 const sun = mean([...Array(60)].map((_, i) => SUN_NORD[+addDays(TODAY, -i).slice(5, 7) - 1]));
-const diet = I.per.fish * 7 * 1 + I.per.egg * 7 * .2, css = 12 + diet + sun + Math.min(iu, 4000) / 100;
-return {est: css + (m.v - css) * Math.exp(-t / 30), css, iu, sun, diet, fishW: I.per.fish * 7, t, days: I.days};
+const diet = I.per.fish * 7 * 1 + I.per.egg * 7 * .2, css = 12 + diet + sun + Math.min(iu, 4000) / 100 * .7;
+return {est: css + (m.v - css) * Math.exp(-t / 30), css, iu, d3: Math.min(iu, 4000) / 100 * .7, sun, diet, fishW: I.per.fish * 7, t, days: I.days};
 }
-const EST_P = {fol: {rate: .4, tau: 40, conf: 40, w: 'légumes verts, légumineuses, agrumes'}, ferr: {rate: .25, tau: 90, conf: 120, w: 'viande rouge, lentilles, boudin'},
-mg: {rate: .2, tau: 60, conf: 90, w: 'oléagineux, légumineuses, céréales complètes'}, b12: {rate: .2, tau: 120, conf: 180, w: 'viande, poisson, \u0153ufs, laitages'}};
-function trendEst(k, m) {
-const P = EST_P[k], t = daysBetween(m.date, TODAY), I = intakeSince(m.date), per = I.per[k] || 0;
-const f = clamp((per - .5) * P.rate, -.2, .4) * (1 - Math.exp(-t / P.tau));
-return {est: m.v * (1 + f), per, t, days: I.days, conf: Math.round(100 * Math.exp(-t / P.conf))};
-}
-const efx = v => fx(v, v < 2 ? 2 : v < 20 ? 1 : 0);
+const RICH_W = {fol: 'légumes verts, légumineuses, agrumes', ferr: 'viande rouge, lentilles, boudin', mg: 'oléagineux, légumineuses, céréales complètes', b12: 'viande, poisson, \u0153ufs, laitages'};
+const BIO_LIM = {fol: 4, ferr: 35, mg: .85};
 const ageTxt = t => t < 1 ? 'aujourd\'hui' : t < 2 ? 'hier' : t < 45 ? `il y a ${t} jours` : `il y a ${Math.round(t / 30.4)} mois`;
-const confTxt = c => c >= 60 ? 'encore fiable' : c >= 30 ? 'moyennement fiable' : 'peu fiable, refais-en une pour confirmer';
 function carences() {
 const out = [], menu = planItems().map(x => x.n.toLowerCase()).join(' '), mo = +TODAY.slice(5, 7), winter = mo >= 10 || mo <= 4;
-const was = (k, x) => { const p = bioLatest(k, x.date); return p ? ` (${bfx(p.v)} le ${fmtShort(p.date)}${p.v < x.v ? ', en hausse' : p.v > x.v ? ', en baisse' : ''})` : ''; };
-const pos = (v, r) => r[0] != null && r[1] != null ? (v - r[0]) / (r[1] - r[0]) : null;
-const noFish0 = noGo().some(x => /poisson|saumon|sardine/.test(x));
-const estLine = (k, m, e, u) => ` Prise de sang ${ageTxt(e.t)}, ${confTxt(e.conf)} (${e.conf} %). Depuis, ${fx(e.per, 1)} portion${e.per >= 2 ? 's' : ''} par jour d'aliments riches (${EST_P[k].w}) sur ${e.days} jour${e.days > 1 ? 's' : ''} noté${e.days > 1 ? 's' : ''} : estimée aujourd'hui à \u2248 ${efx(e.est)} ${u}.`;
-const fo = bioLatest('fol');
-if (fo) { const r = bioRef(fo.b, 'fol'), e = trendEst('fol', fo), low = r[0] != null && fo.v < r[0], near = r[0] != null && fo.v < r[0] * 1.6, eLow = r[0] != null && e.est < r[0], eNear = r[0] != null && e.est < r[0] * 1.6;
-if (low || near) out.push({s: Math.round((eLow ? 90 : eNear ? 62 : 28) * (.5 + e.conf / 200)), n: 'Folates (vitamine B9)' + (!eNear ? ' · en voie de correction' : ''), why: `${low ? 'Sous la norme' : 'Dans le bas de la norme'} : ${bfx(fo.v)} ng/mL le ${fmtShort(fo.date)}${was('fol', fo)}.${estLine('fol', fo, e, 'ng/mL')} Elles servent à fabriquer les globules rouges et à réparer les tissus.`, fix: noFish0 ? 'Pois chiches, haricots rouges ou verts, petits pois, champignons, et des légumes verts dans ta ratatouille : une portion par jour.' : 'Légumes verts à feuilles (épinards, mâche, brocoli), lentilles ou pois chiches, avocat, agrumes : une portion par jour.'}); }
-const vd = bioLatest('vitd'), ve = vd ? vitdEst(vd) : null, vConf = ve ? Math.round(100 * Math.exp(-ve.t / 45)) : 0;
-if (!vd || vd.v < 30 || ve.est < 30) out.push({s: ve ? Math.round((ve.est < 20 ? 95 : ve.est < 30 ? 75 : 30) * (.6 + vConf / 250)) : winter ? 70 : 40, n: 'Vitamine D' + (ve && vd.v < 30 && ve.est >= 30 ? ' · en voie de correction' : ''),
-why: vd ? `${bfx(vd.v)} ng/mL le ${fmtShort(vd.date)}${vd.v < 30 ? ' : sous 30' : ''}. Prise de sang ${ageTxt(ve.t)}, ${confTxt(vConf)} (${vConf} %). Depuis : ${ve.iu ? `D3 ${fx(ve.iu)} UI par jour (+${fx(Math.min(ve.iu, 4000) / 100)} ng/mL visés), ` : 'pas de D3, '}${ve.sun < 3 ? 'presque pas de soleil utile dans le Nord en ce moment' : `soleil des deux derniers mois \u2248 +${fx(ve.sun)} ng/mL`}, poisson gras ${fx(ve.fishW, 1)} fois par semaine. Estimée aujourd'hui à \u2248 ${fx(ve.est)} ng/mL, en route vers ${fx(ve.css)}.`
-: 'Jamais mesurée dans tes bilans. Dans le Nord, d\'octobre à mars le soleil est trop bas pour que la peau en fabrique : le manque est fréquent chez les sportifs du Nord, même jeunes.',
-fix: `${noGo().some(x => /poisson|saumon|sardine/.test(x)) ? '\u0152ufs entiers, champignons exposés au soleil, laitages enrichis.' : 'Poissons gras (sardines, maquereau, saumon) 2 fois par semaine, \u0153ufs entiers.'} ${suppOf('d3').on ? 'Tu prends déjà de la D3 : garde-la jusqu\'en avril.' : 'L\'hiver, l\'alimentation seule suffit rarement : la D3 est un des rares compléments prouvés.'} Demande la 25-OH vitamine D au prochain bilan.`});
-const fe = bioLatest('ferr');
-if (!fe) out.push({s: 45, n: 'Fer', why: 'Ferritine jamais mesurée.', fix: 'Demande-la au prochain bilan.'});
-else if (fe.v < 35) { const e = trendEst('ferr', fe); out.push({s: Math.round((e.est < 30 ? 95 : e.est < 35 ? 75 : 30) * (.5 + e.conf / 200)), n: 'Fer' + (e.est >= 35 ? ' · en voie de correction' : ''), why: `Ferritine ${bfx(fe.v)} ng/mL le ${fmtShort(fe.date)}${was('ferr', fe)}.${estLine('ferr', fe, e, 'ng/mL')} Chez le sportif, sous 35 la performance peut baisser avant l'anémie.`, fix: 'Viande rouge 2 fois par semaine, lentilles avec un kiwi ou une orange (la vitamine C aide l\'absorption), pas de thé ni de café pendant le repas.'}); }
+const was = (k, x) => { const p = bioLatest(k, x.date); return p ? ` (${bfx(p.v)} le ${fmtShort(p.date)})` : ''; };
 const noFish = noGo().some(x => /poisson|saumon|sardine/.test(x));
+const see = (k, u, n, why, fix) => { const x = bioLatest(k); if (!x) return;
+const r = bioRef(x.b, k), low = r[0] != null && x.v < r[0], lim = BIO_LIM[k], near = lim != null && x.v < lim; if (!low && !near) return;
+const t = daysBetween(x.date, TODAY), I = intakeSince(x.date), per = I.per[k] || 0;
+out.push({s: Math.round((low ? 92 : 62) * (t > 365 ? .7 : t > 180 ? .85 : 1)), n, why: `${bfx(x.v)} ${u} le ${fmtShort(x.date)}${was(k, x)} : ${low ? `sous la norme du labo (${bfx(r[0])})` : `dans la norme du labo, mais sous ${bfx(lim)}`}. Mesuré ${ageTxt(t)}${t > 180 ? ', à refaire' : ''}.${per ? ` Depuis, ${fx(per, 1)} portion${per >= 2 ? 's' : ''} par jour d'aliments riches (${RICH_W[k]}).` : ''} ${why}`, fix}); };
+see('fol', 'ng/mL', 'Folates (vitamine B9)', 'Elles servent à fabriquer les globules rouges et à réparer les tissus.', noFish ? 'Pois chiches, haricots rouges ou verts, petits pois, champignons, et des légumes verts dans ta ratatouille : une portion par jour.' : 'Légumes verts à feuilles (épinards, mâche, brocoli), lentilles ou pois chiches, avocat, agrumes : une portion par jour.');
+const vd = bioLatest('vitd'), ve = vd ? vitdEst(vd) : null;
+if (!vd || vd.v < 30 || ve.est < 30) out.push({s: ve ? vd.v < 20 ? 95 : vd.v < 30 ? 75 : 40 : winter ? 70 : 40, n: 'Vitamine D',
+why: vd ? `${bfx(vd.v)} ng/mL le ${fmtShort(vd.date)}${vd.v < 30 ? ' : sous 30' : ''}. Mesuré ${ageTxt(ve.t)}${ve.t > 180 ? ', à refaire' : ''}. Depuis : ${ve.iu ? `D3 ${fx(ve.iu)} UI par jour (+ ${fx(ve.d3)} ng/mL), ` : 'pas de D3, '}${ve.sun < 3 ? 'presque pas de soleil utile dans le Nord en ce moment' : `soleil des deux derniers mois \u2248 + ${fx(ve.sun)} ng/mL`}, poisson gras ${fx(ve.fishW, 1)} fois par semaine. Elle se dirige vers \u2248 ${fx(ve.css)} ng/mL.`
+: 'Jamais mesurée dans tes bilans. Dans le Nord, d\'octobre à mars le soleil est trop bas pour que la peau en fabrique. 56 % des sportifs en manquent, surtout l\'hiver (Farrokhyar 2015, 23 études).',
+fix: `${noFish ? '\u0152ufs entiers, champignons exposés au soleil, laitages enrichis.' : 'Poissons gras (sardines, maquereau, saumon) 2 fois par semaine, \u0153ufs entiers.'} ${suppOf('d3').on ? 'Tu prends déjà de la D3 : garde-la jusqu\'en avril.' : 'L\'hiver, l\'alimentation seule suffit rarement : la D3 est un des rares compléments prouvés.'} Demande la 25-OH vitamine D au prochain bilan.`});
+if (!bioLatest('ferr')) out.push({s: 45, n: 'Fer', why: 'Ferritine jamais mesurée.', fix: 'Demande-la au prochain bilan.'});
+else see('ferr', 'ng/mL', 'Fer', 'Chez le sportif, les réserves sont dites basses sous 35 (Sim 2019).', 'Viande rouge 2 fois par semaine, lentilles avec un kiwi ou une orange (la vitamine C aide l\'absorption), pas de thé ni de café pendant le repas.');
 if (!/saumon|sardine|maquereau|hareng|truite|anchois/.test(menu) && !suppOf('omega3').on) out.push({s: 50, n: 'Oméga-3 (EPA et DHA)', why: 'Pas de poisson gras dans ton menu. Les noix apportent des oméga-3 végétaux, mais le corps en tire très peu d\'EPA et de DHA.', fix: noFish ? 'Comme tu ne manges pas de poisson : noix, graines de lin moulues ou de chia, huile de colza ; et, c\'est le cas où un complément se justifie, un oméga-3 d\'algues (EPA + DHA, 250 à 500 mg par jour).' : 'Sardines, maquereau ou saumon 2 fois par semaine, à la place d\'une portion de poulet.'});
-const mg = bioLatest('mg');
-if (mg) { const r = bioRef(mg.b, 'mg'), q = pos(mg.v, r), e = trendEst('mg', mg), qe = pos(e.est, r); if (mg.v < r[0] || (q != null && q < .25)) out.push({s: Math.round((e.est < r[0] ? 80 : qe != null && qe < .25 ? 34 : 20) * (.5 + e.conf / 200)), n: 'Magnésium' + (qe != null && qe >= .25 ? ' · en voie de correction' : ''), why: `${bfx(mg.v)} mmol/L le ${fmtShort(mg.date)} : ${mg.v < r[0] ? 'sous la norme' : 'dans le bas de la norme'}.${estLine('mg', mg, e, 'mmol/L')} La sueur en fait perdre, et la prise de sang le mesure mal (presque tout est dans les cellules).`, fix: 'Amandes et noix, chocolat noir, légumes secs, céréales complètes, une eau riche en magnésium.'}); }
-const b12 = bioLatest('b12');
-if (b12) { const r = bioRef(b12.b, 'b12'), e = trendEst('b12', b12); if (b12.v < r[0] || b12.v < 300) out.push({s: Math.round((e.est < r[0] ? 85 : e.est < 300 ? 40 : 20) * (.5 + e.conf / 200)), n: 'Vitamine B12' + (e.est >= 300 ? ' · en voie de correction' : ''), why: `${bfx(b12.v)} pg/mL le ${fmtShort(b12.date)}${was('b12', b12)}.${estLine('b12', b12, e, 'pg/mL')}`, fix: 'Viande, poisson, \u0153ufs, laitages.'}); }
+see('mg', 'mmol/L', 'Magnésium', 'Des chercheurs proposent 0,85 au lieu de la norme des labos (Rosanoff 2022). La sueur en fait perdre, et la prise de sang le mesure mal : presque tout est dans les cellules.', 'Amandes et noix, chocolat noir, légumes secs, céréales complètes, une eau riche en magnésium.');
+see('b12', 'pg/mL', 'Vitamine B12', '', 'Viande, poisson, \u0153ufs, laitages.');
 const wNow = avgN('weight', 7), w3 = avgN('weight', 7, addDays(TODAY, -21));
 if (wNow && w3 && w3 - wNow > .8) out.push({s: 88, n: 'Énergie', why: `${fx(w3 - wNow, 1)} kg perdus en 3 semaines en t'entraînant. Manger trop peu pour sa charge (RED-S) freine la récupération, les hormones et l'os.`, fix: 'Ajoute 200 à 300 kcal par jour, surtout en glucides autour des séances.'});
 if (!/skyr|yaourt|fromage|lait/.test(menu)) out.push({s: 45, n: 'Calcium', why: 'Peu de laitages dans ton menu.', fix: 'Laitages, eau riche en calcium, sardines avec les arêtes, amandes.'});
-const ok = ['hb', 'ferr', 'b12', 'tsh', 'glu'].filter(k => { const x = bioLatest(k); if (!x) return false; const r = bioRef(x.b, k), f = bioFlag(x.v, r); return f === 'ok' && !out.some(o => o.n.toLowerCase().includes(BIOX[k].n.toLowerCase().split(' ')[0])); }).map(k => lowFirst(BIOX[k].n.split(' (')[0]));
-const avoid = noGo(); out.forEach(o => { o.fix = o.fix.split(/, | ou /).length > 1 && avoid.length ? o.fix : o.fix; });
-out.forEach(o => { o.why = o.why.replace(/\.\./g, '.'); });
+const ok = ['hb', 'ferr', 'b12', 'fol', 'tsh', 'glu'].filter(k => { const x = bioLatest(k); if (!x) return false; return bioFlag(x.v, bioRef(x.b, k)) === 'ok' && !(BIO_LIM[k] != null && x.v < BIO_LIM[k]); }).map(k => lowFirst(BIOX[k].n.split(' (')[0]));
+out.forEach(o => { o.why = o.why.replace(/\.\./g, '.').trim(); });
 return {list: out.sort((a, b) => b.s - a.s), ok};
 }
 function carenceHtml(max) {
 const C = carences(), L = max ? C.list.slice(0, max) : C.list;
 if (!bloodList().length && !L.length) return '<p class="small muted" style="margin:8px 0 0">Ajoute ta prise de sang (Objectifs \u203a Prises de sang) pour voir tes carences possibles.</p>';
-return `<ul class="carl">${L.map((c, i) => `<li><b class="z${c.s >= 80 ? 'bad' : c.s >= 55 ? 'mid' : 'ok'}">${i + 1}</b><details class="cdet"><summary><strong>${esc(c.n)}</strong><span class="o">Détails</span><span class="c">Masquer</span></summary><span class="small muted">${esc(c.why)}</span><span class="small cfix">${esc(c.fix)}</span></details></li>`).join('')}</ul>
+return `<ul class="carl">${L.map((c, i) => `<li><b class="z${c.s >= 80 ? 'bad' : c.s >= 55 ? 'mid' : 'ok'}">${i + 1}</b><details class="cdet"><summary><strong>${esc(c.n)}</strong><span class="o">Détails</span><span class="c">Masquer</span></summary><span class="small muted">${esc(c.why)}</span><span class="small cfix">${esc(c.fix)}${/^Vitamine D/.test(c.n) && !bioLatest('vitd') ? iB('vitd') : ''}</span></details></li>`).join('')}</ul>
     ${C.ok.length ? `<p class="small muted" style="margin:8px 0 0">Bien couverts d'après ta dernière prise de sang : ${esc(C.ok.join(', '))}.</p>` : ''}
-    ${bloodList().length ? detailsBox('Le classement part de ta dernière prise de sang, puis tient compte de ce que tu as mangé depuis (ton journal, ou ton plan les jours non notés), de tes compléments et, pour la vitamine D, du soleil du Nord : presque rien d\'octobre à mars dans le Nord. Plus la prise de sang est ancienne, moins elle pèse. Une carence que ton alimentation corrige descend dans la liste, puis passe « en voie de correction ». Ce sont des estimations : seule une nouvelle prise de sang confirme.') : ''}`;
+    ${bloodList().length ? detailsBox('Le classement part de ta dernière prise de sang et de ton menu. Limites : folates 4 ng/mL (OMS), ferritine 35 chez le sportif (Sim 2019), magnésium 0,85 mmol/L (Rosanoff 2022), vitamine D 30 ng/mL ; pour le reste, la norme de ton labo. Seule une nouvelle prise de sang confirme.') : ''}`;
 }
 const noGo = () => [...(S.fset.allergies || []), ...(S.fset.dislikes || [])].map(x => x.toLowerCase()).filter(Boolean);
 const okFood = f => { const n = (f.n || '').toLowerCase(); return !noGo().some(x => n.includes(x)); };
 function fuelDiag() {
 const out = []; let pLow = 0, cLow = 0, hiDays = 0, n = 0, wLow = 0;
 for (let i = 1; i <= 7; i++) {
-const k = addDays(TODAY, -i), d = fday(k), t = dayTotals(k), g = fuelGoal(k); if (!t.kcal) continue; n++;
+const k = addDays(TODAY, -i), t = dayTotals(k), g = fuelGoal(k), wt = waterOf(k); if (!fuelOk(k)) continue; n++;
 if (t.p < g.p * .9) pLow++;
 if (trainDay(k)) { hiDays++; if (t.c < g.c * .85) cLow++; }
-if (waterOf(k).L < g.waterL * .75) wLow++;
+if (!wt.na && wt.L < g.waterL * .75) wLow++;
 }
 if (!n) return out;
 if (pLow >= 3) out.push(['mid', `Protéines sous l'objectif ${pLow} jours sur ${n} : ajoute une source au repas le plus léger.`]);
@@ -10739,7 +10758,7 @@ say: hi(`On commence par ta récup : ${rec} pour cent ce matin${recY != null && 
 (dH != null ? `Ta VFC est à ${acSay(dH)} pour cent de ta base${dR != null ? `, ta fréquence cardiaque au repos à ${acSay(dR)} battements` : ''}. ` : '') + (tg ? tg.text : '')});
 }
 if (sl != null) {
-const n7 = acT(() => series('sleepH', 7, kG).map(p => p.v).filter(v => v != null), []), avg = n7.length ? mean(n7) : null, debt = n7.reduce((s, v) => s + Math.max(0, need - v), 0), gap = sl - need;
+const {avg, debt} = acT(() => sleepDebt(kG), {avg: null, debt: 0}), gap = sl - need;
 const verdict = gap >= -.3 ? 'Nuit complète' : gap >= -1 ? 'Un peu courte' : 'Nuit trop courte';
 L.push({c: AC.R[1], c2: AC.R[2], w: 'NUIT', k: 'SOMMEIL · ' + acT(() => fmtShort(kG).toUpperCase(), ''), big: hmH(sl), t: verdict,
 g: [[hmH(need), 'ton besoin'], [(gap >= 0 ? '+' : '\u2212') + hmH(Math.abs(gap)), 'écart'], [avg != null ? hmH(avg) : '\u2013', 'moy. 7 nuits'], [debt > .1 ? hmH(debt) : '0 h', 'dette 7 nuits']],
@@ -11074,7 +11093,7 @@ const D = {mm: span(P, 'mm'), fm: span(P, 'fm')};
 if (!D.mm.length && !D.fm.length) { const any = Object.values(S.w || {}).some(d => d?.seg);
 const pu = U === 'pct', tm = bodyPer(pu ? VAL.musPct : VAL.muscle, P), tf = bodyPer(pu ? VAL.fat : VAL.fatKgV, P), uu = pu ? ' %' : ' kg';
 const sg1 = d => d == null ? '' : ` <small class="${d >= 0 ? 'up' : 'down'}">${d >= 0 ? '+' : '\u2212'}${fx(Math.abs(d), 1)}</small>`;
-if (tm.v != null || tf.v != null) return head + `<div class="card" style="margin-top:12px"><span class="eyebrow">${day ? 'Pesée du jour' : 'Composition · ' + esc(P.title.toLowerCase())}</span>
+if (tm.v != null || tf.v != null) return head + `<div class="card" style="margin-top:12px"><span class="eyebrow">${day ? 'Pesée du jour' : 'Composition · ' + esc(P.title.toLowerCase())}${iB(day ? 'pesee' : 'muscle28')}</span>
       <div class="stats" style="margin-top:10px"><div><b>${tm.v == null ? '\u2013' : fx(tm.v, 1) + uu}${sg1(tm.d)}</b><span>masse musculaire</span></div><div><b>${tf.v == null ? '\u2013' : fx(tf.v, 1) + uu}${sg1(tf.d)}</b><span>masse grasse</span></div></div>
       <p class="small muted" style="margin:8px 2px 0">Pas de segments sur cette pesée, seulement les totaux.</p><p class="small muted" style="margin:2px 2px 0">${bodyRule()}</p></div>`;
 return head + `<div class="card empty" style="margin-top:12px"><b>${any ? 'Pas de pesée sur cette période' : 'Tes segments arrivent avec la prochaine pesée'}</b>${any ? 'Change de période, ou monte sur ta balance demain matin.' : 'Ta Body Scan mesure la masse grasse et la masse musculaire de chaque bras, de chaque jambe et du tronc.'}</div>`; }
@@ -11105,7 +11124,7 @@ const leg = X => X ? `<div class="segleg"><span>moins dense</span><i style="back
 const sym = (a, b) => a && b ? Math.abs(a - b) / ((a + b) / 2) * 100 : null;
 const sA = A && sym(A.V.ra, A.V.la), sL = A && sym(A.V.rl, A.V.ll);
 return head + `<div class="stack" style="margin-top:12px">
-    <div class="card pc6"><span class="eyebrow">Composition · ${day ? esc(cap(fmtShort((A || B).last.k))) : esc(P.title.toLowerCase())}</span>
+    <div class="card pc6"><span class="eyebrow">Composition · ${day ? esc(cap(fmtShort((A || B).last.k))) : esc(P.title.toLowerCase())}${iB('seg')}</span>
       <div class="one-2body b3n">${A ? A.fig : '<div></div>'}${B ? B.fig : '<div></div>'}</div>
       <div class="segleg2">${leg(A)}${leg(B)}</div>
       <p class="small muted" style="margin:8px 0 0">Couleur : la part de chaque segment dans ton total, comparée à la part habituelle de ce segment. Écart gauche / droite (muscle) : bras ${sA != null ? fx(sA, 1) + ' %' : '\u2013'}, jambes ${sL != null ? fx(sL, 1) + ' %' : '\u2013'}.</p></div>
@@ -11133,9 +11152,9 @@ const eff = D.map(k => wkSafe(() => effortDay(k)) || 0); R.load = eff.reduce((a,
 R.b2b = eff.slice(1).filter((x, i) => x >= 14 && eff[i] >= 14).length; R.rest = eff.filter(x => x < 6).length;
 R.gym = D.filter(k => wkSafe(() => logsOn(k).some(l => l.kind === 'gym') || !!M(k, 'gymRpe'))).length;
 R.track = D.filter(k => wkSafe(() => logsOn(k).some(l => l.kind === 'track') || !!M(k, 'trackRpe'))).length;
-const food = D.map(k => wkSafe(() => { const t = dayTotals(k); if (!t.kcal) return null; const g = fuelGoal(k); return {k: t.kcal / g.kcal, p: t.p, gp: g.p}; })).filter(Boolean);
+const food = D.map(k => wkSafe(() => { const t = dayTotals(k); if (!fuelOk(k)) return null; const g = fuelGoal(k); return {k: kcalEat(k) / g.kcal, p: t.p, gp: g.p}; })).filter(Boolean);
 R.foodN = food.length; R.kcal = food.length ? mean(food.map(x => x.k)) : null; R.prot = food.length ? mean(food.map(x => x.p)) : null; R.protG = food.length ? mean(food.map(x => x.gp)) : null;
-R.water = D.filter(k => wkSafe(() => S.manual[k] && waterOf(k).L >= 2)).length; R.waterN = D.filter(k => S.manual?.[k]).length;
+const WD = D.filter(k => wkSafe(() => S.manual[k] && !waterOf(k).na)); R.water = WD.filter(k => waterOf(k).L >= 2).length; R.waterN = WD.length;
 const pn = D.map(k => wkSafe(() => maxPain(k)) || 0); R.pain = pn.filter(x => x > 0).length; R.painMax = Math.max(0, ...pn);
 R.zones = [...new Set(D.flatMap(k => wkSafe(() => Object.entries(pains(k)).filter(([, v]) => +v > 0).map(([l]) => l)) || []))];
 R.recov = D.reduce((a, k) => a + (S.manual?.[k]?.recov || []).reduce((b, x) => b + (+x.min || 0), 0), 0);
@@ -11162,6 +11181,8 @@ const rcSetCfg = p => { try { localStorage.setItem('tnr-react', JSON.stringify({
 const rcRnd = (a, b) => +a + Math.random() * Math.max(0, +b - +a);
 const rcWait = s => new Promise(r => setTimeout(r, s * 1000));
 const rcMs = v => v == null ? '\u2013' : (Math.round(v) < 0 ? '\u2212' : '') + Math.abs(Math.round(v)) + ' ms';
+const reacMid = L => { const s = [...L].sort((a, b) => a - b), n = s.length; return n ? n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2 : null; };
+const reacMed = t => t.med ?? reacMid((t.tries || []).filter(x => x > 0)) ?? t.best;
 let RCA = null;
 function rcAudio() {
 if (!RCA) { const C = window.AudioContext || window.webkitAudioContext; RCA = new C({latencyHint: 'interactive'}); }
@@ -11439,7 +11460,7 @@ return `<details class="card rcset"><summary class="eyebrow">Réglages du dépar
 function rcTryChip(r) { return `<span class="rctry${r.fs ? ' fs' : ''}">${r.none ? 'pas de départ vu' : r.early ? 'faux départ' + (r.ms != null ? ' · ' + rcMs(-r.ms) + ' trop tôt' : '') : rcMs(r.ms) + (r.fs ? ' · faux départ' : '')}</span>`; }
 function rcBody() {
 queueMicrotask(rcMount);
-const m = RCT.mode, tr = RCT.tries[m], ok = tr.filter(r => !r.fs && r.ms != null), best = ok.length ? Math.min(...ok.map(r => r.ms)) : null, last = tr.at(-1);
+const m = RCT.mode, tr = RCT.tries[m], ok = tr.filter(r => !r.fs && r.ms != null), mid = ok.length >= 3 ? reacMid(ok.map(r => r.ms)) : null, left = 3 - ok.length, last = tr.at(-1);
 const hist = tests().filter(t => t.type === 'react' && t.mode === m).sort((a, b) => a.date.localeCompare(b.date));
 let main = '';
 if (m === 'son') main = `${rcSettings(false)}
@@ -11468,19 +11489,19 @@ main = `<label class="btn ghost rcfile">${V ? 'Choisir une autre vidéo' : 'Impo
     ${RCT.last?.mode === 'video' ? rcAnalysis() : ''}`; }
 return `<div class="rcwrap"><div class="seg" style="margin-top:14px">${RC_MODES.map(([v, l]) => `<button type="button" data-rcmode="${v}" aria-pressed="${m === v}">${l}</button>`).join('')}</div>
     ${main}
-    <div class="card" style="margin-top:12px"><div class="chead"><span class="eyebrow">Cette session · ${tr.length} essai${tr.length > 1 ? 's' : ''}</span>${best != null ? `<b class="num">${rcMs(best)}</b>` : ''}</div>
+    <div class="card" style="margin-top:12px"><div class="chead"><span class="eyebrow">${mid != null ? `Le milieu de tes ${ok.length} essais` : `Cette session · ${tr.length} essai${tr.length > 1 ? 's' : ''}`}</span>${mid != null ? `<b class="num">${rcMs(mid)}</b>` : ''}</div>
       ${tr.length ? `<div class="rctries">${tr.map(rcTryChip).join('')}</div>${rcChart(tr.map(r => r.fs ? null : r.ms), {label: 'Essais de la session'})}` : '<p class="small muted" style="margin:6px 0 0">Tes essais s\'ajoutent ici, avec leur courbe.</p>'}
-      ${tr.length ? `<div class="btnrow two" style="margin-top:12px"><button class="btn" data-rcsave${best == null ? ' disabled' : ''}>Enregistrer${best != null ? ' ' + rcMs(best) : ''}</button><button class="btn ghost" data-rcclear>Nouvelle session</button></div>` : ''}</div>
-    ${hist.length ? `<div class="card" style="margin-top:12px"><span class="eyebrow">Tendance · meilleure de chaque session</span>${rcChart(hist.map(h => h.best), {label: 'Tendance'})}
-      <div class="list" style="margin-top:6px">${hist.slice(-6).reverse().map(h => `<div class="row"><span class="l">${esc(cap(fmtShort(h.date)))}</span><span class="small muted">${h.n || 0} essai${h.n > 1 ? 's' : ''} · moyenne ${rcMs(h.avg)}</span><b class="num">${rcMs(h.best)}</b></div>`).join('')}</div></div>` : ''}</div>`;
+      ${tr.length ? `<div class="btnrow two" style="margin-top:12px"><button class="btn" data-rcsave${mid == null ? ' disabled' : ''}>${mid != null ? 'Enregistrer ' + rcMs(mid) : `Encore ${left} essai${left > 1 ? 's' : ''}`}</button><button class="btn ghost" data-rcclear>Nouvelle session</button></div>` : ''}</div>
+    ${hist.length ? `<div class="card" style="margin-top:12px"><span class="eyebrow">Tendance · le milieu de chaque session</span>${rcChart(hist.map(reacMed), {label: 'Tendance'})}
+      <div class="list" style="margin-top:6px">${hist.slice(-6).reverse().map(h => `<div class="row"><span class="l">${esc(cap(fmtShort(h.date)))}</span><span class="small muted">${h.n || 0} essai${h.n > 1 ? 's' : ''} · meilleur ${rcMs(h.best)}</span><b class="num">${rcMs(reacMed(h))}</b></div>`).join('')}</div></div>` : ''}</div>`;
 }
 function rcAnalysis() { const L = RCT.last, ms = L.i != null ? rcResult(L.F, L.tb, L.i) : null;
 const fr = L.F.filter(f => f.t > L.tb - 300 && f.t < L.tb + 600), dt = fr.length > 2 ? (fr.at(-1).t - fr[0].t) / (fr.length - 1) : null, pr = dt ? dt / 2 + 2 : null;
 return `<div class="card" style="margin-top:12px"><span class="eyebrow">Dernier départ</span><div class="rcbig num">${ms == null ? 'Pas de départ vu' : rcMs(ms)}</div>
     ${ms != null && pr ? `<p class="rcprecl">Précision ± ${fx(pr, 0)} ms · ${fx(Math.max(0, 100 - pr / Math.max(ms, 100) * 100), 0)} % · une image toutes les ${fx(dt, 1)} ms</p>` : ''}
     ${rcReplay(L)}${rcMotionChart(L)}${L.i != null ? `<div class="btnrow two" style="margin-top:8px"><button class="btn ghost" data-rcstep="-1">\u2190 Une image avant</button><button class="btn ghost" data-rcstep="1">Une image après \u2192</button></div>` : '<p class="small muted">Rien n\'a bougé assez fort dans le cadre : agrandis-le ou rapproche le téléphone.</p>'}</div>`; }
-function reactPane() { openPane({title: 'Test de réaction', render: rcBody, onClose: () => { if (RCT.run) rcStop(RCT.run); rcCamClose(); rcSetLast(null); }}); }
-const rcLastTxt = () => { const t = tests().filter(x => x.type === 'react').sort((a, b) => b.date.localeCompare(a.date))[0]; return t ? `${rcMs(t.best)} le ${fmtShort(t.date)} · ` : ''; };
+function reactPane() { openPane({title: 'Test de réaction', inf: 'reac', render: rcBody, onClose: () => { if (RCT.run) rcStop(RCT.run); rcCamClose(); rcSetLast(null); }}); }
+const rcLastTxt = () => { const t = tests().filter(x => x.type === 'react').sort((a, b) => b.date.localeCompare(a.date))[0]; return t ? `${rcMs(reacMed(t))} le ${fmtShort(t.date)} · ` : ''; };
 document.addEventListener('click', async e => {
 const at = q => e.target.closest?.(q); let b;
 if (at('[data-treact]')) { reactPane(); return; }
@@ -11497,9 +11518,9 @@ if (at('[data-rcvidgo]')) { RCT.roiOn = false; rcVidAnalyze(); return; }
 if ((b = at('[data-rcstep]'))) { rcStep(+b.dataset.rcstep); return; }
 if (at('[data-rcclear]')) { RCT.tries[RCT.mode] = []; rcSetLast(null); paneRender(); return; }
 if (at('[data-rcsave]')) {
-const m = RCT.mode, ok = RCT.tries[m].filter(r => !r.fs && r.ms != null); if (!ok.length) return; const v = ok.map(r => r.ms);
-await saveTset({tests: [...tests(), {type: 'react', mode: m, date: TODAY, best: Math.min(...v), avg: Math.round(mean(v)), n: RCT.tries[m].length, tries: RCT.tries[m].map(r => r.fs ? null : r.ms), start: rcCfg().start}]});
-RCT.tries[m] = []; rcSetLast(null); toast('Meilleure de la session enregistrée'); paneRender(); return;
+const m = RCT.mode, ok = RCT.tries[m].filter(r => !r.fs && r.ms != null); if (ok.length < 3) return; const v = ok.map(r => r.ms);
+await saveTset({tests: [...tests(), {type: 'react', mode: m, date: TODAY, med: Math.round(reacMid(v)), best: Math.min(...v), avg: Math.round(mean(v)), n: RCT.tries[m].length, tries: RCT.tries[m].map(r => r.fs ? null : r.ms), start: rcCfg().start}]});
+RCT.tries[m] = []; rcSetLast(null); toast('Enregistré : le milieu de tes essais'); paneRender(); return;
 }
 });
 document.addEventListener('change', e => {
@@ -11769,7 +11790,7 @@ const no = it.from && gy && !gymHas(gy, it.from);
 const sub = [it.from && !no ? 'à la place de : ' + exLow(it.from) : '', it.rpct ? 'retenu à ' + it.rpct + ' %' : '', it.pct && !(e.t === 'track' || trk) ? it.pct + ' % du max' : '', it.ct && it.ct !== 'iso' ? ctName(it.ct) : it.ct === 'iso' ? 'isométrique' : '', it.link ? 'enchaîné avec le précédent' : '', !trk && it.shoe && it.shoe !== 'carbon' && typeof shoeTxt === 'function' ? shoeTxt(it.shoe) : '', typeof planAim === 'function' ? planAim(it, trk, true) : ''].filter(Boolean).join(' · ');
 const cam = FO?.i !== i ? '' : FO.cel ? `<button type="button" class="flb on" data-xo="cel">${xIc('cell')}<b>Cellule photo</b></button>` : `<button type="button" class="flb on" data-flblk="${esc('|' + day + '|' + (flmSpec(it)?.lb || ''))}">${FLM_CAM}<b>À filmer</b></button>`;
 return `<div class="ptab${it.link ? ' plink' : ''}"><button type="button" class="ptab-h" data-tex="${it.ex}">${lab}<b>${esc(e.n)}</b><span class="ptab-go" aria-hidden="true">\u203a</span></button>
-      ${SH[i] || cam ? `<div class="ptab-x">${shoeBlkP(p, i, SH[i], day)}${cam}</div>` : ''}${trk ? motHtml(MW[i], p, i) + (it.note ? `<p class="cn">${esc(it.note)}</p>` : '') : cnHtml(it, p, day)}${sub ? `<p class="ptab-s">${esc(sub)}</p>` : ''}${no ? `<p class="ptab-s no">à la place de : ${esc(exLow(it.from))}</p>` : gy && gymNo(it, gy) ? '<p class="ptab-s no">pas de matériel ici</p>' : ''}
+      ${SH[i] || cam ? `<div class="ptab-x">${shoeBlkP(p, i, SH[i], day)}${cam}</div>` : ''}${trk ? motHtml(MW[i], p, i) + (it.note ? `<p class="cn">${esc(it.note)}</p>` : '') : cnHtml(it, p, day)}${sub ? `<p class="ptab-s">${esc(sub)}${trk && /Temps visé/.test(sub) ? iB('vise') : ''}</p>` : ''}${no ? `<p class="ptab-s no">à la place de : ${esc(exLow(it.from))}</p>` : gy && gymNo(it, gy) ? '<p class="ptab-s no">pas de matériel ici</p>' : ''}
       <div class="ptbr hd${head.split('<span').length - 1 === 2 ? ' p2' : ''}">${head}</div>${rows}
       ${own ? GRIP_BTN : ''}</div>`;
 };
@@ -12003,7 +12024,7 @@ return `<div class="card bgsum"><span class="eyebrow">Tes déficits</span>${minu
     ${plus.length ? `<span class="eyebrow" style="display:block;margin-top:14px">Tes points forts</span><div class="list">${plus.slice(0, 5).map(li).join('')}</div>` : ''}</div>`;
 }
 function baroPane() {
-openPane({title: 'Max haltérophilie', render: () => {
+openPane({title: 'Max haltérophilie', inf: 'rmt', render: () => {
 const o = bgData(), T = bgTotal(), rows = bgRows();
 const inp = (n, ph) => `<input class="mini-in bgin" inputmode="decimal" placeholder="${ph}" value="${o.done?.[n] ? bgNum(+o.done[n], +o.done[n] % 1 ? 1 : 0) : ''}" data-bgset="${n}" aria-label="Ton max">`;
 const app = EX.filter(e => e.t === 'gym' && e.u === 'kg' && e.cat === 'Haltérophilie' && rmOf(e.id, '', null));
@@ -12174,12 +12195,12 @@ document.addEventListener('pointerup', () => { DUB = null; });
 document.addEventListener('pointercancel', () => { DUB = null; });
 document.addEventListener('pointerout', e => { if (e.pointerType !== 'mouse') return; const b = e.target.closest?.('.dualbox'); if (b && !b.contains(e.relatedTarget)) chOff(b); });
 function formCheck(items) {
-const sig = [], add = (v, t) => sig.push({v, t}); let sum = 0, top = 'good';
+const sig = [], add = (v, t) => sig.push({v, t}); let sum = 0, top = 'good', jp = false;
 try {
 const F = formNow();
 if (F && F.k >= addDays(TODAY, -1)) {
 const z = zoneOf(F.score), c = v => ({good: 1, warn: 0, bad: -1})[zoneOf(v)]; sum = z === 'bad' ? -3 : z === 'warn' ? -1 : 1; top = z === 'bad' ? 'low' : z === 'warn' ? 'mid' : 'good';
-if (F.rec != null) sig.push({v: c(F.rec), t: `Récupération ${F.rec} %`, n: true}); if (F.feel != null) sig.push({v: c(F.feel), t: `Ressenti ${F.feel} %`, n: true});
+if (F.rec != null) sig.push({v: c(F.rec), t: `Récupération ${F.rec} %`, n: true}); if (F.feel != null) sig.push({v: c(F.feel), t: `Ressenti ${F.feel} %`, n: true}); if (F.jump) { jp = true; sig.push({v: c(F.jump.v), t: `Sauts ${F.jump.d >= 0 ? '+' : '\u2212'}${fx(Math.abs(F.jump.d), 1)} %`, n: true}); }
 }
 const sl = +G(TODAY, 'sleepS') || 0; if (sl) { const h = sl / 3600; if (h < 7) add(-1, `Nuit courte : ${fx(h, 1)} h`); else if (h >= 8.5) sig.push({v: 1, t: `Nuit complète : ${fx(h, 1)} h`, n: true}); }
 } catch (e) { console.error(e); }
@@ -12192,7 +12213,7 @@ const st = musState().filter(x => mus.has(x.k));
 const hot = st.map(x => ({n: MUSI[x.k]?.n, p: (x.fatPct || 0) / 100})).filter(x => x.p >= .8).sort((a, b) => b.p - a.p)[0];
 if (hot) add(-1, `${hot.n} encore fatigué (${Math.round(hot.p * 100)} %)`);
 } catch (e) {}
-try { const ck = cmjCheck(); if (ck && ck.d <= -5) add(-1, `CMJ ${fx(ck.d, 1)} % sous ta moyenne`); else if (ck && ck.d >= 3) add(1, `CMJ +${fx(ck.d, 1)} %`); } catch (e) {}
+try { const ck = jp ? null : cmjCheck(); if (ck && ck.date >= addDays(TODAY, -7)) { if (ck.d <= -5) add(-1, `CMJ ${fx(ck.d, 1)} % sous ta moyenne`); else if (ck.d >= 5) add(1, `CMJ +${fx(ck.d, 1)} %`); } } catch (e) {}
 if (lightOn()) add(-1, 'Semaine allégée');
 sum += sig.reduce((a, x) => a + (x.n ? 0 : x.v), 0);
 const lv = sum <= -3 ? 'low' : sum <= -1 ? 'mid' : 'good', lvl = top === 'low' || lv === 'low' ? 'low' : top === 'mid' || lv === 'mid' ? 'mid' : 'good';
@@ -12438,7 +12459,7 @@ const CAP_AXES = () => [
 {id: 'tete', n: 'Tête relevée dès le départ', imp: 6, rap: 4, m: 'Regard au sol sur les 5 premiers mètres', subs: ['Filmer un départ de côté', 'Départs avec un repère au sol à 3 m']},
 {id: 'talons', n: 'Talons-fesses au départ', imp: 5, rap: 4, m: 'Genou devant dès le 1er appui', subs: ['A-skip et marche genou haut', 'Filmer un départ de côté']},
 {id: 'ligne', n: 'Épaules en avant de la ligne aux blocs', imp: 4, rap: 2, m: 'Épaules juste au-dessus de la ligne', subs: ['Photo de ma position de blocs', 'Régler les blocs avec le coach']},
-{id: 'fv', n: 'Profil force-vitesse : la vitesse à développer', imp: 7, rap: 5, m: 'Profil de saut proche de 100 % de l\'optimal (167 % en février)', subs: ['Charges légères déplacées vite', 'Refaire le profil force-vitesse au saut']}
+{id: 'fv', n: 'Profil force-vitesse : la vitesse à développer', imp: 7, rap: 5, m: 'Profil de saut proche de 100 % de ton optimal', subs: ['Charges légères déplacées vite', 'Refaire le profil force-vitesse au saut']}
 ].map(a => ({...a, st: 'todo', subs: a.subs.map(t => ({t, done: false}))}));
 const capDef = () => {
 const pb = parseFloat(String(S.profile?.sprinter?.pb60 || '7.60').replace(',', '.')) || 7.6;
@@ -12572,19 +12593,22 @@ const el = $('#home-view'); if (el && S.homeP === 'ideas') { el.innerHTML = idea
 await dbSet('settings/app', {...S.app, updatedAt: new Date().toISOString()});
 if (st[id] === 'yes') toast('Noté : à construire');
 });
-const STR = {on: false, t: null, beep: 0, last: null, best: null};
+const STR = {on: false, t: null, tv: null, beep: 0, last: null, L: []};
 function starterPane() {
-openPane({title: 'Le starter', onClose: () => { clearTimeout(STR.t); STR.on = false; try { speechSynthesis.cancel(); } catch (e) {} }, render: () => `
+STR.L = []; STR.last = null;
+openPane({title: 'Le starter', onClose: () => { clearTimeout(STR.t); clearTimeout(STR.tv); STR.on = false; try { speechSynthesis.cancel(); } catch (e) {} }, render: () => { const n = STR.L.length, go = STR.beep && performance.now() >= STR.beep - 2; return `
     <p class="small muted" style="margin:14px 4px 10px">Mets-toi en position. « À vos marques », 5 secondes, « prêt », puis le bip entre 1,2 et 2,5 secondes après. Touche le grand bouton au bip.</p>
-    <button type="button" class="strbig${STR.on ? ' on' : ''}" data-strgo>${STR.on ? (STR.beep ? 'TOUCHE !' : 'Attends le bip\u2026') : 'Lancer le départ'}</button>
-    ${STR.last != null ? `<div class="strres"><b class="num">${STR.last < 0 ? 'Faux départ' : STR.last + ' ms'}</b><span>${STR.last < 0 ? 'tu es parti avant le bip' : STR.last < 100 ? 'moins de 100 ms : en compétition, c\'est un faux départ' : 'temps de réaction'}${STR.best ? ` · meilleur ${STR.best} ms` : ''}</span></div>` : ''}`});
+    <button type="button" class="strbig${STR.on ? ' on' : ''}" data-strgo>${STR.on ? (go ? 'TOUCHE !' : 'Attends le bip\u2026') : 'Lancer le départ'}</button>
+    ${STR.last != null ? `<div class="strres"><b class="num">${STR.last < 0 ? 'Faux départ' : STR.last + ' ms'}</b><span>${STR.last < 0 ? 'tu es parti avant le bip' : STR.last < 100 ? 'moins de 100 ms : en compétition, c\'est un faux départ' : 'temps de réaction'}${n >= 3 ? ` · milieu de tes ${n} essais : ${Math.round(oMed(STR.L))} ms` : n ? ` · encore ${3 - n} essai${n < 2 ? 's' : ''}` : ''}</span></div>` : ''}`; }});
 }
-function strBeep() { try { const A = STR.ac ||= new (window.AudioContext || window.webkitAudioContext)(), o = A.createOscillator(), g = A.createGain(); o.frequency.value = 1000; g.gain.value = .5; o.connect(g).connect(A.destination); o.start(); o.stop(A.currentTime + .25); } catch (e) {} }
+function strBeep() { try { const A = rcAudio(), T = A.currentTime + .08, o = A.createOscillator(), g = A.createGain(); o.frequency.value = 1000; g.gain.value = .5; o.connect(g).connect(A.destination); o.start(T); o.stop(T + .25); return rcPerf(T) + (+rcCfg().lat || 0); } catch (e) { return performance.now(); } }
 function strSay(t) { try { const u = new SpeechSynthesisUtterance(t); u.lang = 'fr-FR'; u.rate = .95; speechSynthesis.speak(u); } catch (e) {} }
-document.addEventListener('click', e => { if (!e.target.closest?.('[data-strgo]')) return;
-if (!STR.on) { STR.on = true; STR.beep = 0; STR.last = null; try { (STR.ac ||= new (window.AudioContext || window.webkitAudioContext)()).resume(); } catch (er) {} strSay('À vos marques'); paneRender();
-STR.t = setTimeout(() => { strSay('Prêt'); STR.t = setTimeout(() => { strBeep(); STR.beep = performance.now(); paneRender(); STR.t = setTimeout(() => { if (STR.on) { STR.on = false; STR.last = null; paneRender(); } }, 3000); }, 1200 + Math.random() * 1300); }, 5000); return; }
-clearTimeout(STR.t); const r = STR.beep ? Math.round(performance.now() - STR.beep) : -1; STR.on = false; STR.last = r; if (r >= 100 && (!STR.best || r < STR.best)) STR.best = r; oneHap?.(12); paneRender(); });
+function strHit(t) { clearTimeout(STR.t); clearTimeout(STR.tv); const r = STR.beep ? Math.round(t - STR.beep) : -1; STR.on = false; STR.last = r < 0 ? -1 : r; if (r >= 100) STR.L.push(r); oneHap?.(12); paneRender(); }
+document.addEventListener('pointerdown', e => { if (!STR.on || !e.target.closest?.('[data-strgo]')) return; STR.skip = true; setTimeout(() => { STR.skip = false; }, 700); strHit(e.timeStamp); }, true);
+document.addEventListener('click', e => { if (!e.target.closest?.('[data-strgo]')) return; if (STR.skip) { STR.skip = false; return; }
+if (STR.on) { strHit(performance.now()); return; }
+STR.on = true; STR.beep = 0; STR.last = null; try { rcAudio(); } catch (er) {} strSay('À vos marques'); paneRender();
+STR.t = setTimeout(() => { strSay('Prêt'); STR.t = setTimeout(() => { STR.beep = strBeep(); STR.tv = setTimeout(paneRender, Math.max(0, STR.beep - performance.now())); STR.t = setTimeout(() => { if (STR.on) { STR.on = false; STR.last = null; paneRender(); } }, 3000); }, 1200 + Math.random() * 1300); }, 5000); });
 S.homeP = null;
 const VDB = {db: null};
 function vdb() { return VDB.db ||= new Promise((ok, ko) => { const r = indexedDB.open('tnr-videos', 1); r.onupgradeneeded = () => r.result.createObjectStore('v'); r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error); }); }
@@ -12856,7 +12880,7 @@ return o;
 const vaPane0 = vaPane; vaPane = (id, opt = {}) => SJT[id] ? sjPane(id, opt) : vaPane0(id, opt);
 function sjPane(id, opt = {}) {
 sjFree(); SJP = {id, opt, step: 'go', side: opt.side || 'G', add: opt.add || 0, drop: +PREFS.sjDrop || 30, run: 0, k: 0, cv: null}; const me = SJP;
-openPane({title: JT[id].n + (opt.add ? ` · +${opt.add} kg` : ''), onClose: () => { if (SJP === me) sjFree(); opt.free?.(); }, render: () => SJP === me ? sjHtml() : '', after: () => SJP === me && sjAfter()});
+openPane({title: JT[id].n + (opt.add ? ` · +${opt.add} kg` : ''), inf: id === 'cmju' ? 'gd' : {h: 'saut', rsi: 'rebond', d: 'long'}[JT[id].m], onClose: () => { if (SJP === me) sjFree(); opt.free?.(); }, render: () => SJP === me ? sjHtml() : '', after: () => SJP === me && sjAfter()});
 if (opt.file) sjTake(opt.file);
 }
 function sjFree() { if (!SJP) return; SJP.run++; sjCamOff(); const V = SJP.V; if (V) { V.el.removeAttribute('src'); V.el.load?.(); V.el.remove(); URL.revokeObjectURL(V.url); } louHide(); if (typeof oWake === 'function') oWake(false); SJP = null; }
@@ -13303,7 +13327,7 @@ const L = [...rows.filter(r => r.lvl !== 'warn').map(it),
 const U = L.filter(x => !x.sure).map(x => ({...x, h: x.h.replace('<small>', anPill + '<small>')}));
 const boxes = anaTwo(L.filter(x => x.sure && x.l === 'good'), L.filter(x => x.sure && x.l === 'bad'), U, 'Filmé un peu de biais : ces angles peuvent être faux de quelques degrés. Refilme bien de côté pour les confirmer.');
 const K = A?.key || {}, kv = (l, x) => `<div><span>${l}</span><b>${x}</b></div>`;
-const keys = k === 'run' ? `<div class="vres">${kv('Temps de contact', K.ct ? Math.round(K.ct * 1000) + ' ms' : '\u2013')}${kv('Fréquence', K.fq ? fx(K.fq, 2) + ' pas/s' : '\u2013')}${kv('Longueur de pas', K.len ? fx(K.len, 2) + ' m' : '\u2013')}${K.spd ? kv('Vitesse', fx(K.spd, 1) + ' m/s') : ''}</div>`
+const keys = k === 'run' ? `<div class="vres">${kv('Temps de contact', !K.ct ? '\u2013' : +A?.prec > 10 ? 'à filmer en 240' : Math.round(K.ct * 1000) + ' ms')}${kv('Fréquence', K.fq ? fx(K.fq, 2) + ' pas/s' : '\u2013')}${kv('Longueur de pas', K.len ? fx(K.len, 2) + ' m' : '\u2013')}${K.spd ? kv('Vitesse', fx(K.spd, 1) + ' m/s') : ''}</div>`
 : A?.reps?.length ? `<div class="vres">${kv('Répétitions', A.reps.length)}${kv('Descente', fx(anMean(A.reps.map(r => r.desc)), 2) + ' s')}${kv('Montée', fx(anMean(A.reps.map(r => r.asc)), 2) + ' s')}</div>` : '';
 const tab = A?.kind === 'run' && A.steps?.length ? `<details class="anadet"><summary>Appui par appui (${A.steps.length})</summary><table class="anat"><tr><th>#</th><th>Pied</th><th>Contact</th><th>Pied-hanche</th><th>Tibia</th><th>Tronc</th><th>Genou</th><th>Cheville</th><th>Hanche</th></tr>${A.steps.map(s => `<tr><td>${s.n}</td><td>${s.s}</td><td>${s.ct != null ? Math.round(s.ct * 1000) + ' ms' : '\u2013'}</td><td>${Math.round(s.td * 100)} %</td><td>${s.shin}°</td><td>${s.trunk}°</td><td>${s.knee ?? '\u2013'}°</td><td>${Number.isFinite(s.ank) ? s.ank + '°' : '\u2013'}</td><td>${Number.isFinite(s.hipx) ? s.hipx + '°' : '\u2013'}</td></tr>`).join('')}</table></details>`
 : A?.reps?.length ? `<details class="anadet"><summary>Répétition par répétition (${A.reps.length})</summary><table class="anat"><tr><th>#</th><th>Descente</th><th>Montée</th><th>Genou</th><th>Tronc</th></tr>${A.reps.map(r => `<tr><td>${r.n}</td><td>${fx(r.desc, 2)} s</td><td>${fx(r.asc, 2)} s</td><td>${r.knee}°</td><td>${r.trunk}°</td></tr>`).join('')}</table></details>` : '';
@@ -13826,7 +13850,7 @@ return `<svg viewBox="0 0 340 ${H}" class="lvsvg" role="img" aria-label="Courbe 
     ${rows}<path d="${rest}" class="lvrest"/>${done ? `<path d="${done}" class="lvdone"/>` : ''}${dots}${mk(p60, 'lvme60', '60 m')}${mk(p100, 'lvme', '100 m')}</svg>`;
 }
 function lvPane() {
-openPane({title: 'Ton niveau', render: () => {
+openPane({title: 'Ton niveau', inf: 'ffa', render: () => {
 const sp = S.profile?.sprinter || {}, t100 = hxNum(sp.pb100), t60 = hxNum(sp.pb60), a = lvPos(t100, 100), b = lvPos(t60, 60);
 const box = (d, t, o) => !o ? `<div class="lvbox"><span class="eyebrow">${d}</span><b>\u2013</b><small>pas encore de temps</small></div>` : `<div class="lvbox"><span class="eyebrow">${d} · ${lvT(t)}</span><b>${esc(o.lv)}${o.pts ? ` <small>${o.pts} pts</small>` : ''}</b><small>${o.next ? `${esc(o.next.lv)} en ${lvT(o.next.t)} : encore ${fx(o.next.gap, 2)} s` : 'le plus haut niveau'}</small></div>`;
 const path = (o, c, d) => { if (!o) return ''; const L = FFA_LV.slice(o.i + 1, o.i + 4), t = c === 60 ? t60 : t100; return L.length ? `<div class="lvpath"><span class="eyebrow">Chemin · ${d}</span>${L.map(l => `<div class="lvstep"><b>${l[0]}</b><span>${lvT(l[c === 60 ? 2 : 3])}</span><em>\u2212${fx(t - l[c === 60 ? 2 : 3], 2)} s</em></div>`).join('')}</div>` : ''; };
@@ -13861,7 +13885,7 @@ async function osSaveApp(patch) {
 S.app = {...(S.app || {}), ...patch}; osApply(); render(); try { renderMod(true); } catch (e) {} if (P.stack.length) paneRender();
 await dbSet('settings/app', {...S.app, updatedAt: new Date().toISOString()});
 }
-const OS_VER = '262'; let OS_CHK = 0;
+const OS_VER = '264'; let OS_CHK = 0;
 async function osFresh() {
 if (window.TNR_LEGER) return TNR_LEGER.fresh();
 if (document.hidden || !/^\d+$/.test(OS_VER) || Date.now() - OS_CHK < 6e4) return; OS_CHK = Date.now();
@@ -13977,6 +14001,7 @@ const mnLvl = n => n >= 80 ? ['Solide', 'good'] : n >= 65 ? ['Bien, à surveille
 function mnConc(r, prev) {
 const {sc, raw, note} = r, al = [];
 if (raw.phq >= 3 || raw.gad >= 3) al.push(`${raw.phq >= 3 ? 'Humeur basse' : 'Anxiété'} au-dessus du seuil (${raw.phq >= 3 ? 'PHQ-2 ' + raw.phq : 'GAD-2 ' + raw.gad} sur 6, seuil 3) : prends rendez-vous avec ton médecin pour en parler. Ce n'est pas une faiblesse, c'est un réglage comme un autre.`);
+else if (raw.phq >= 2 || raw.gad >= 2) al.push(`${raw.phq >= 2 ? 'Humeur' : 'Anxiété'} à surveiller (${raw.phq >= 2 ? 'PHQ-2 ' + raw.phq : 'GAD-2 ' + raw.gad} sur 6) : refais ces 4 questions dans 2 semaines. Si c'est pareil, parles-en à ton médecin.`);
 if (raw.apsq >= 17) al.push(`Tension mentale à ${raw.apsq} sur 50 : au-dessus du seuil du CIO (17). Le CIO conseille d'en parler à un professionnel (médecin, psychologue du sport).`);
 if (raw.pee >= 3) al.push(`Épuisement physique et émotionnel à ${fx(raw.pee, 1)} sur 5 (« souvent ») : vois avec ton coach pour alléger une semaine.`);
 if (raw.sd >= 3) al.push(`L'envie baisse (${fx(raw.sd, 1)} sur 5) : c'est le signe d'épuisement à surveiller en premier (Raedeke 2001). Parles-en avec ton coach.`);
@@ -13993,7 +14018,7 @@ return {al, best, low, act: ACT[low], d,
 head: `${mnLvl(note)[0]}${d != null ? ` · ${d >= 0 ? '+' : '\u2212'}${Math.abs(d)} depuis le mois dernier` : ''}`,
 txt: `Ton point fort ce mois-ci : ${MN_TXT[best].toLowerCase()} (${sc[best]}/100). Ce qui te coûte le plus : ${MN_TXT[low].toLowerCase()} (${sc[low]}/100).`};
 }
-function mnOpen() { MN = {i: 0, a: {}, res: mnDone() ? mnAll()[mnMonth()] : null}; openPane({title: 'Bilan mental du mois', full: true, render: mnRender, onClose: () => { MN.res = null; }}); }
+function mnOpen() { MN = {i: 0, a: {}, res: mnDone() ? mnAll()[mnMonth()] : null}; openPane({title: 'Bilan mental du mois', inf: 'mental', full: true, render: mnRender, onClose: () => { MN.res = null; }}); }
 function mnRender() {
 if (MN.res) return mnResult(MN.res);
 if (!MN.on) {
@@ -14032,6 +14057,7 @@ const top = $('#pane-scroll')?.scrollTop; paneRender(); if (top != null) $('#pan
 const nx = [...document.querySelectorAll('#pane .mn-q:not(.done)')][0]; if (nx) setTimeout(() => nx.scrollIntoView({behavior: 'smooth', block: 'center'}), 120); return; }
 if (b.dataset.mnstart != null) { MN.on = 1; MN.i = 0; paneRender(); $('#pane-scroll')?.scrollTo(0, 0); return; }
 if (b.dataset.mngo) { const d = +b.dataset.mngo;
+const hole = d > 0 && MN.i === MN_SEC.length - 1 ? MN_SEC.findIndex(x => x[4].some(q => MN.a[q[0]] == null)) : -1; if (hole >= 0) { MN.i = hole; paneRender(); toast('Il manque une réponse ici'); return; }
 if (d > 0 && MN.i === MN_SEC.length - 1) { const r = {...mnScore(MN.a), a: {...MN.a}, at: new Date().toISOString()};
 S.app = {...(S.app || {}), mental: {...mnAll(), [mnMonth()]: r}}; MN.res = {...r, m: mnMonth()}; MN.on = 0; paneRender(); $('#pane-scroll')?.scrollTo(0, 0);
 try { await dbSet('settings/app', {...S.app, updatedAt: new Date().toISOString()}); toast('Bilan enregistré'); } catch (er) { toast('Pas enregistré : réessaie avec du réseau'); } return; }
@@ -14077,12 +14103,12 @@ const L = [5, 4, 3, 2, 1, 0].map(i => ({k: addDays(C.end, -7 * i), v: i ? wkStat
 return ['Ta charge, semaine par semaine', chart(L.map(x => ({k: x.k, v: Math.round(x.v), lab: bpWk(addDays(x.k, -6)), tip: `${bpWk(addDays(x.k, -6))} \u2013 ${bpWk(x.k)}`})), {bars: true, noTrend: true, unit: 'points', color: BP_RED, band: C.N.load ? [C.N.load * .85, C.N.load * 1.15] : null}), [['Cette semaine', fx(C.A.load)], ['Ta normale', bf(C.N.load)], ['Jours durs', `${C.A.hard}`]]]; },
 eff(C) { const D = bpDays(C.end, 14), E = D.map(k => Math.round((effortDay(k) || 0) * 10) / 10);
 return ['Ton effort, jour par jour', chart(D.map((k, i) => ({k, v: E[i], tip: `${fmtShort(k)}${E[i] >= 14 ? ' · jour dur' : ''}`})), {bars: true, noTrend: true, dec: 1, color: BP_BLU, colorFn: v => v >= 14 ? BP_RED : v >= 10 ? '#FF9F0A' : BP_BLU}), [['Jours durs', `${C.A.hard}`], ['D\'habitude', bf(C.N.hard, 1)], ['Collés', C.A.b2b ? `${C.A.b2b + 1} de suite` : 'aucun']]]; },
-carb(C) { const cb = bsCarb(C.end), D = bpDays(C.end, 28).filter(k => k < TODAY && kindDone(k, 'gym') && kindDone(k, 'track')).map(k => ({k, t: dayTotals(k)})).filter(x => x.t.kcal > 1200).slice(-8); if (!cb || D.length < 2) return null;
+carb(C) { const cb = bsCarb(C.end), D = bpDays(C.end, 28).filter(k => k < TODAY && kindDone(k, 'gym') && kindDone(k, 'track')).filter(k => fuelOk(k)).map(k => ({k, t: dayTotals(k)})).slice(-8); if (!cb || D.length < 2) return null;
 const g = Math.max(0, Math.round((4 * cb.kg - cb.c) / 10) * 10), al = g ? [['En riz cuit', `+ ${Math.round(g / .28 / 10) * 10} g`], ['Ou en pain', `+ ${Math.round(g / .55 / 10) * 10} g`]] : [];
 return ['Tes glucides, les jours à deux séances', chart(D.map(x => ({k: x.k, v: Math.round(x.t.c / cb.kg * 10) / 10, lab: bpWk(x.k), tip: `${fmtShort(x.k)} · ${Math.round(x.t.c)} g`})), {bars: true, noTrend: true, dec: 1, unit: 'g par kilo', color: BP_GRN, band: [4, 6]}), [['Ton menu', `${Math.round(cb.c)} g`], ...(al.length ? al : [['Repère', '4 à 6 g par kilo']])]]; },
-kcal(C) { const D = bpDays(C.end, 14).filter(k => k <= TODAY), T = D.map(k => dayTotals(k)), G0 = D.map(k => wkSafe(() => fuelGoal(k).kcal)); if (T.filter(t => t.kcal).length < 3) return null;
+kcal(C) { const D = bpDays(C.end, 14).filter(k => k <= TODAY), T = D.map(k => fuelOk(k) ? {kcal: kcalEat(k)} : {}), G0 = D.map(k => wkSafe(() => fuelGoal(k).kcal)); if (T.filter(t => t.kcal).length < 3) return null;
 return ['Ce que tu manges, face à ton besoin', chart(D.map((k, i) => ({k, v: T[i].kcal ? Math.round(T[i].kcal) : null, tip: `${fmtShort(k)} · besoin ${G0[i] ? fx(G0[i]) : '\u2013'}`})), {bars: true, noTrend: true, unit: 'kcal', color: BP_GRN, lines: [{vals: G0, color: 'var(--fg)'}]}), [['Mangé', bf(C.A.kcal != null ? C.A.kcal * 100 : null, 0, ' % du besoin')], ['Protéines', bf(C.A.prot, 0, ' g par jour')], ['Jours notés', `${C.A.foodN} sur 7`]]]; },
-prot(C) { const D = bpDays(C.end, 14), T = D.map(k => dayTotals(k)); return ['Tes protéines, jour par jour', chart(D.map((k, i) => ({k, v: T[i].kcal ? Math.round(T[i].p) : null})), {bars: true, noTrend: true, unit: 'g', color: BP_GRN, target: C.A.weight ? Math.round(C.A.weight * 1.8) : null, tlab: '1,8 g par kilo'}), [['Par jour', bf(C.A.prot, 0, ' g')]]]; },
+prot(C) { const D = bpDays(C.end, 14), T = D.map(k => fuelOk(k) ? dayTotals(k) : {}); return ['Tes protéines, jour par jour', chart(D.map((k, i) => ({k, v: T[i].kcal ? Math.round(T[i].p) : null})), {bars: true, noTrend: true, unit: 'g', color: BP_GRN, target: C.A.weight ? Math.round(C.A.weight * 1.8) : null, tlab: '1,8 g par kilo'}), [['Par jour', bf(C.A.prot, 0, ' g')]]]; },
 rec(C) { const D = bpDays(C.end, 21), V0 = D.map(k => wkSafe(() => recovery(k)?.score) ?? null); if (V0.filter(v => v != null).length < 4) return null;
 return ['Ta récup, matin par matin', chart(D.map((k, i) => ({k, v: V0[i]})), {bars: true, noTrend: true, unit: '%', color: BP_BLU, max: 100, colorFn: v => v >= 67 ? 'var(--good)' : v >= 34 ? '#FF9F0A' : 'var(--bad)'}), [['Cette semaine', bf(C.A.rec, 0, ' %')], ['Ta normale', bf(C.N.rec, 0, ' %')], ['Matins verts', `${C.A.green} sur ${C.A.recN}`]]]; },
 hrv: C => bpVit(C, 'hrv', 'Ta VFC, nuit par nuit', 'ms', BP_BLU), rhr: C => bpVit(C, 'rhr', 'Ton pouls au repos', 'bpm', BP_RED),
@@ -14125,7 +14151,7 @@ return `<div class="bln">
     <div class="sec-label">Tes chiffres <small>face aux 4 semaines d'avant · touche une ligne pour sa courbe</small></div>${blnRows(A, N, end)}
     <div class="sec-label">Les 4 dernières semaines</div>
     <div class="bln-t bln-4"><div class="bln-r bln-hd"><span></span>${W4.map(w => `<b>${esc(fmtShort(addDays(w.e, -6)).replace(/\.$/, ''))}</b>`).join('')}</div>
-      ${[['Récup', w => bf(w.rec, 0, ' %')], ['Sommeil', w => w.sleep != null ? wkH(w.sleep) : '\u2013'], ['Charge', w => bf(w.load, 0)], ['Séances', w => `${w.gym + w.track}`], ['Douleur', w => w.pain ? `${w.pain} j` : '0'], ['Poids', w => bf(w.weight, 1)]].map(([l, f]) => `<div class="bln-r"><span>${l}</span>${W4.map(w => `<b>${f(w.s)}</b>`).join('')}</div>`).join('')}</div>
+      ${[['Récup', w => bf(w.rec, 0, ' %')], ['Sommeil', w => w.sleep != null ? wkH(w.sleep) : '\u2013'], ['Charge', w => bf(w.load, 0)], ['Séances', w => `${w.gym + w.track}`], ['Douleur', w => w.pain ? `${w.pain} j` : '0'], ['Poids', w => bf(w.weight, 1)]].map(([l, f]) => `<div class="bln-r"><span>${l}${l === 'Charge' ? iB('charge') : ''}</span>${W4.map(w => `<b>${f(w.s)}</b>`).join('')}</div>`).join('')}</div>
     ${blnMonthHtml()}</div>`;
 }
 const moDays = m => { const L = []; for (let k = m + '-01'; k.startsWith(m) && k <= TODAY; k = addDays(k, 1)) L.push(k); return L; };
@@ -14133,7 +14159,7 @@ function moDay(k) {
 const s = f => wkSafe(f), t = s(() => dayTotals(k)), g = s(() => fuelGoal(k)), w = M(k, 'well') || {};
 return {k, rec: s(() => recovery(k)?.score), hrv: s(() => G(k, 'hrv')), rhr: s(() => G(k, 'rhr')), sl: s(() => VAL.sleepH(addDays(k, 1))), bed: s(() => G(addDays(k, 1), 'bed')),
 eff: s(() => effortDay(k)), gym: s(() => logsOn(k).some(l => l.kind === 'gym')) || !!M(k, 'gymRpe'), trk: s(() => logsOn(k).some(l => l.kind === 'track')) || !!M(k, 'trackRpe'),
-grpe: M(k, 'gymRpe'), trpe: M(k, 'trackRpe'), kcal: t?.kcal || null, kg: g?.kcal || null, p: t?.p || null, water: s(() => waterOf(k).L),
+grpe: M(k, 'gymRpe'), trpe: M(k, 'trackRpe'), kcal: s(() => fuelOk(k) ? kcalEat(k) : null), kg: g?.kcal || null, p: s(() => fuelOk(k)) ? t?.p || null : null, water: s(() => { const x = waterOf(k); return x.na ? null : x.L; }),
 pain: s(() => maxPain(k)) || 0, zones: s(() => Object.entries(pains(k)).filter(([, v]) => +v > 0).map(([z, v]) => `${painTxt(z)} ${v}`).join(', ')) || '',
 well: w, str: M(k, 'eve')?.dstr || null, wt: s(() => W(k, 'weight'))};
 }
@@ -14953,7 +14979,7 @@ if (n) { toast(`${n} séance${n > 1 ? 's' : ''} de piste du coach : une ligne pa
 })();
 document.querySelectorAll('.one-hmen, .one-hcap').forEach(b => b.remove());
 const WQ_CL = [.1, .1, .2], WQ_FROM = '2026-12-05';
-const wq206Comp = (wb, k) => Array.isArray(wb?.c) ? wb.c : k >= WQ_FROM ? [1, 1, 1] : [0, 0, 0];
+const wq206Comp = (wb, k) => Array.isArray(wb?.c) ? wb.c : k >= WQ_FROM && k < FOK_FROM ? [1, 1, 1] : [0, 0, 0];
 const wL206 = (wb, k) => wnum(wb.b1) + wnum(wb.b2) + (+wb.t || 0) * TB_L + wq206Comp(wb, k).reduce((a, v, i) => a + (v ? WQ_CL[i] : 0), 0);
 const waterOf206 = waterOf;
 waterOf = function (k) { const w = waterOf206(k); if (k < WQ_FROM) return w; const wb = w.wb || {b1: 0, b2: 0, t: 0}; return {...w, wb, L: wL206(wb, k)}; };
@@ -14968,19 +14994,24 @@ const WQ_GLASS = (on, h) => `<svg class="bsvg" viewBox="0 0 30 40" width="26" he
 const wq206B1 = v => v === 1 ? '1 L' : v ? '50 cl' : 'vide';
 waterRow = function (k) {
 const w = waterOf(k), wb = w.wb || {b1: 0, b2: 0, t: 0}, g = fuelGoal(k), tr = wtr(wb), c = wq206Comp(wb, k);
-let hid = true; try { hid = localStorage.getItem('wt-open') !== '1'; } catch (e) {}
-return `<div class="list"><div class="row col"><div class="wtop"><b class="num">${fx(w.L, 1)} L</b><span class="small muted">sur ${fx(g.waterL, 1)} L</span><button type="button" class="wtog" data-wtog aria-expanded="${!hid}">${hid ? 'Afficher les gourdes' : 'Masquer'}</button></div>
+let hid = true; try { hid = !w.na && localStorage.getItem('wt-open') !== '1'; } catch (e) {}
+return `<div class="list"><div class="row col"><div class="wtop"><b class="num">${fx(w.L, 1)} L</b><span class="small muted">sur ${fx(g.waterL, 1)} L</span><button type="button" class="wtog" data-wtog aria-expanded="${!hid}">${hid ? 'Afficher les gourdes' : 'Masquer'}</button></div>${w.na ? '<button type="button" class="btn ghost wqall" data-wqall>Tout bu, comme d\'habitude</button>' : ''}
     <div class="wbody"${hid ? ' hidden' : ''}><div class="bottles4">${[['b1', 'Gourde 1'], ['b2', 'Gourde 2']].map(([x, l]) => { const v = wnum(wb[x]); return `<button type="button" class="btl2 wtap${v ? ' on' : ''}" data-wq="${x}" aria-label="${l} : ${wq206B1(v)}. Touche pour changer.">${BOTTLE(v)}<b>${l}</b><small>${wq206B1(v)}</small></button>`; }).join('')}</div>
     <div class="rbtl">${tr.map((v, i) => `<button type="button" class="rq wtap${v ? ' on' : ''}" data-wq="tr${i}" aria-label="Gourde d'entraînement ${i + 1} : ${trTxt(v)}. Touche pour ajouter 20 cl.">${BOTTLE2(v)}<span>Entraînement ${i + 1}</span><small>${trTxt(v)}</small></button>`).join('')}</div>
     <div class="rbtl wglass">${c.map((v, i) => `<button type="button" class="rq wtap${v ? ' on' : ''}" data-wq="c${i}" aria-pressed="${!!v}" aria-label="Verre des compléments ${i + 1}, ${Math.round(WQ_CL[i] * 100)} cl : ${v ? 'bu' : 'pas bu'}">${WQ_GLASS(v, 34)}<span>${i === 2 ? 'Compléments soir' : 'Compléments ' + (i + 1)}</span><small>${v ? Math.round(WQ_CL[i] * 100) + ' cl' : 'pas bu'}</small></button>`).join('')}</div>
-    <span class="hint">Touche une gourde pour la remplir. Gourdes 1 et 2 : pleines d'office, puis vide, moitié, pleine. Gourdes d'entraînement : 20 cl de plus à chaque appui. Verres des compléments (10, 10 et 20 cl) : comptés d'office, touche si tu ne les as pas bus.</span></div></div></div>`;
+    <span class="hint">Touche ce que tu as bu. Gourdes 1 et 2 : pleine, puis moitié, puis vide. Gourdes d'entraînement : 20 cl de plus à chaque appui. Verres des compléments : 10, 10 et 20 cl.</span></div></div></div>`;
 };
+document.addEventListener('click', e => {
+if (!e.target.closest?.('[data-wqall]')) return; e.preventDefault();
+setWater($('#e-date')?.value || TODAY, {b1: 1, b2: 1, c: [1, 1, 1]}); if (PREFS.haptic) navigator.vibrate?.(6);
+const box = $('#e-water'); if (box) box.innerHTML = waterRow($('#e-date')?.value || TODAY);
+});
 document.addEventListener('click', e => {
 const el = e.target.closest?.('[data-wq]'); if (!el) return; e.preventDefault();
 const k = $('#e-date')?.value || TODAY, q = el.dataset.wq, wb = waterOf(k).wb || {b1: 0, b2: 0, t: 0};
 if (/^tr/.test(q)) { const tr = wtr(wb).slice(), i = +q.slice(2); tr[i] = tr[i] >= 1 ? 0 : Math.min(1, Math.round((tr[i] + .25) * 4) / 4); setWater(k, {tr}); }
 else if (/^c/.test(q)) { const c = wq206Comp(wb, k).slice(), i = +q.slice(1); c[i] = c[i] ? 0 : 1; setWater(k, {c}); }
-else { const v = wnum(wb[q]); setWater(k, {[q]: v >= 1 ? 0 : v > 0 ? 1 : .5}); }
+else { const v = wnum(wb[q]); setWater(k, {[q]: k < FOK_FROM ? v >= 1 ? 0 : v > 0 ? 1 : .5 : v >= 1 ? .5 : v > 0 ? 0 : 1}); }
 if (PREFS.haptic) navigator.vibrate?.(6);
 const box = $('#e-water'); if (box) box.innerHTML = waterRow(k);
 $('#e-water [data-wq="' + q + '"]')?.focus({preventScroll: true});
@@ -15353,14 +15384,19 @@ FOLD.bal = st.bal !== false;
 document.addEventListener('click', e => { const b = e.target.closest?.('[data-fold]'); if (b?.dataset.fold !== 'bal') return;
 setTimeout(() => { st[b.dataset.fold] = !!FOLD[b.dataset.fold]; try { localStorage.setItem(K, JSON.stringify(st)); } catch (e) {} }, 0); });
 })();
-const SPR_STEP = .5, SPR_WEEK = 600;
+const SPR_STEP = .55, SPR_WEEK = 650;
+const sprSteps = d => Math.min(d, 10) * .7 + Math.max(0, Math.min(d, 30) - 10) / 1.9 + Math.max(0, d - 30) / 2.2;
+function sprStepsOn(k) {
+let n = 0, m = 0; for (const l of logsOn(k)) if (+l.sprintM) for (const it of l.items || []) if (Array.isArray(it.reps) && SPRINT_CATS.includes(exOf(it.ex).cat) && (it.pct ?? 100) >= 90) for (const r of it.reps) { const d = +r.dist || 0; m += d; n += sprSteps(d + (it.start === 'fly' || it.ex === 'fly' ? +it.run || 20 : 0)); }
+const all = +sprMOf(k) || 0; return Math.round(m ? n * Math.max(1, all / m) : all * SPR_STEP);
+}
 const sprMOf = k => M(k, 'sprintM') || logsOn(k).reduce((s, l) => s + (+l.sprintM || 0), 0);
 plyoCard = function () {
 const L = logs(), g = S.mgran || 'week', first = L.at(-1)?.date || TODAY;
 const days = g === 'all' ? Math.max(7, daysBetween(first, TODAY) + 1) : {day: 1, week: 7, month: 30, year: 365}[g] || 7, from = addDays(TODAY, -(days - 1));
 const J = {}, R = {};
 for (const l of L) if (l.date >= from && l.date <= TODAY) { const c = plyoContacts(l); if (c) J[l.date] = (J[l.date] || 0) + c; }
-for (let i = 0; i < days && i < 400; i++) { const k = addDays(TODAY, -i); const m = sprMOf(k); if (m) R[k] = Math.round(m * SPR_STEP); }
+for (let i = 0; i < days && i < 400; i++) { const k = addDays(TODAY, -i); const n = sprStepsOn(k); if (n) R[k] = n; }
 const nJ = Object.values(J).reduce((a, x) => a + x, 0), nR = Object.values(R).reduce((a, x) => a + x, 0);
 if (!nJ && !nR) return '';
 const limJ = g === 'day' ? PLYO_DAY : Math.round(PLYO_WEEK * days / 7), limR = g === 'day' ? Math.round(SPR_WEEK / 2) : Math.round(SPR_WEEK * days / 7), lim = limJ + limR;
@@ -15384,10 +15420,11 @@ return `${em.toUpperCase()} visé : ${u.length === 1 ? u[0] : V.join(' · ')}`;
 }
 function effAim(it) { const s = effAimTxt(it, it.tg, typeof nSets === 'function' ? nSets(it) : (it.sets || []).length); return s ? `<p class="aim">${esc(s)}</p>` : ''; }
 const SPR_TAU = 1.2, SPR_RT = .15;
+function sprTau() { const h = tests().filter(t => t.type === 'hfv' && +t.tau > 0 && !(+t.sled > 0) && (t.r2 == null || +t.r2 >= .995) && t.date >= addDays(TODAY, -180)).sort((a, b) => b.date.localeCompare(a.date))[0]; return h ? clamp(+h.tau, .9, 1.7) : SPR_TAU; }
 const sprNum = v => { const x = parseFloat(String(v ?? '').replace(/[\u2033"]/g, '.').replace(',', '.')); return x > 0 ? x : null; };
 function sprModel() {
 const sp = S.profile?.sprinter || {}, t60 = sprNum(sp.pb60) || 7.6, t100 = sprNum(sp.pb100);
-const a = Math.max(5.5, t60 - SPR_RT), f = t => t - SPR_TAU * (1 - Math.exp(-t / SPR_TAU)), vmax = 60 / f(a);
+const tau = sprTau(), a = Math.max(5.5, t60 - SPR_RT), f = t => t - tau * (1 - Math.exp(-t / tau)), vmax = 60 / f(a);
 const tAt = d => { let lo = 0, hi = 40; for (let i = 0; i < 50; i++) { const m = (lo + hi) / 2; if (vmax * f(m) < d) lo = m; else hi = m; } return (lo + hi) / 2; };
 const b100 = t100 ? Math.max(t100 - SPR_RT, tAt(100)) : tAt(100) + .35;
 return {vmax, t: d => d <= 60 ? tAt(d) : d <= 100 ? a + (b100 - a) * (d - 60) / 40 : b100 * Math.pow(d / 100, 1.08)};
@@ -15436,7 +15473,7 @@ const pct = runPct(it), ds = [...new Set((it.reps || []).map(r => +r.dist).filte
 const L = ds.map(d => { const v = runAim1(it, d); return v ? `${d} m en ${fx(v, 2)} s` : ''; }).filter(Boolean);
 return L.length ? `Temps visé à ${pct} % : ${L.join(' · ')}` : '';
 }
-function runAim(it) { const s = runAimTxt(it); return s ? `<p class="aim">${esc(s)}</p>` : ''; }
+function runAim(it) { const s = runAimTxt(it); return s ? `<p class="aim">${esc(s)}${iB('vise')}</p>` : ''; }
 function planAim(it, trk, raw) {
 const e = exOf(it.ex); if (e.t === 'test' || it.ex === 'warmup' || it.min) return '';
 let s = '';
@@ -15760,6 +15797,7 @@ return card('Ce que tu as ressenti', `<textarea class="field" data-tvnote placeh
 }
 ACT.tvAsk = async () => { try { await navigator.clipboard.writeText(anaPrompt(VP.cur)); toast('Demande copiée : colle-la dans Claude avec l\'image'); } catch (e) { toast('Copie impossible'); return; } try { await anaSheet(VP.cur); } catch (e) { toast('L\'image n\'a pas pu être faite'); } };
 const CSS = `
+.infb{position:relative;display:inline-grid;place-items:center;width:20px;height:20px;margin:-5px 0 -5px 7px;padding:0;border:0;background:none;color:var(--ink2);vertical-align:middle;flex:none;cursor:pointer;touch-action:manipulation;transition:transform .12s ease-out}.infb::after{content:"";position:absolute;inset:-12px}.infb svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round}.infb:active{transform:scale(.86)}.infb:focus-visible{outline:2px solid var(--acc);outline-offset:3px;border-radius:50%}
 :host{--ink:#f5f5f7;--ink2:#b4b4bc;--ink3:#8e8e96;--ok:#57c78a;--fix:#e9b949;--bad:#ff7a6b;--T:#ff5a4e;--acc:#ff5a4e;--s1:#1c1c1e;--ln:rgba(255,255,255,.08);--ln2:rgba(255,255,255,.14);--r:20px;
   display:block;color:var(--ink);font:17px/1.48 system-ui,-apple-system,"SF Pro Text","Segoe UI",Roboto,sans-serif;padding:12px 0 24px}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -16057,29 +16095,73 @@ f.p = bad >= 3 ? null : bad ? p : f.p; if (!f.p) f.w = null; f.x = 1; }
 if (f.p) l = f; });
 }
 function anaSlow(P, sure) {
-const F = P.F.filter(f => f.p); if (F.length < 8) return sure ? false : 1; const leg = anMed(F.map(f => Math.max(anDist(f.p[23], f.p[27]), anDist(f.p[24], f.p[28])))), hx = f => (f.p[23][0] + f.p[24][0]) / 2, dt = F.at(-1).t - F[0].t, dx = Math.abs(hx(F.at(-1)) - hx(F[0])) / leg; if (!(dt > 0) || dx < 2) return sure ? false : 1;
+const F = P.F.filter(f => f.p && !f.i); if (F.length < 8) return sure ? false : 1; const leg = anMed(F.map(f => Math.max(anDist(f.p[23], f.p[27]), anDist(f.p[24], f.p[28])))), hx = f => (f.p[23][0] + f.p[24][0]) / 2, dt = F.at(-1).t - F[0].t, dx = Math.abs(hx(F.at(-1)) - hx(F[0])) / leg; if (!(dt > 0) || dx < 2) return sure ? false : 1;
 const s = F.map(f => Math.abs(f.p[27][0] - f.p[28][0]) / leg), X = []; let m = null, up = false; F.forEach((f, i) => { if (s[i] > .75) { if (m && up) X.push(m[1]); m = null; up = true; } else if (s[i] < .3 && (!m || s[i] < m[0])) m = [s[i], f.t]; });
 const v = dx / dt, r = X.length > 1 ? (X.length - 1) / (X.at(-1) - X[0]) : 0; if (sure) return r > 2.9 && v > 3.4;
 if (r ? r > 2.9 && v > 3.4 : v > 4.6) return 1; const e = k => (r ? 1.2 * Math.abs(Math.log(r * k / 4.3)) : 0) + Math.abs(Math.log(v * k / 9)), k = [1, 2, 4, 8].sort((a, b) => e(a) - e(b))[0]; return k;
 }
-function anaPick(C, W, H, seedBox, course, SG, ref, gm = 10) {
+const lockK = p => anDist(anMid(p[11], p[12]), anMid(p[23], p[24])) + Math.max(anDist(p[23], p[25]), anDist(p[24], p[26])) + Math.max(anDist(p[25], p[27]), anDist(p[26], p[28]));
+const lockC = p => [(p[11][0] + p[12][0] + p[23][0] + p[24][0]) / 4, (p[11][1] + p[12][1] + p[23][1] + p[24][1]) / 4];
+const lineOf = Q => { const mt = anMean(Q.map(q => q[0])), mx = anMean(Q.map(q => q[1])); let u = 0, w = 0; for (const q of Q) { u += (q[0] - mt) * (q[1] - mx); w += (q[0] - mt) ** 2; } return w ? u / w : 0; };
+function anaLock(B, T, W, i0, seed, mid, o) {
+const n = B.length, M = {k: lockK(seed.p), h: seed.b.h, lo: .72, hi: 1.38, line: null, D: 0, v: 0, c: .45}, kOf = x => x.k ??= lockK(x.p), cOf = x => x.c ??= lockC(x.p);
+const dev = x => M.line ? (x.b.foot - M.line(x.b.cx)) / M.h : 0, col = x => mid && x.g ? sigD(mid, x.g) : null;
+const loin = (x, i) => { if (!o.pick || !o.z || x === seed) return false; const e = Math.abs(x.b.cx - o.z(T[i])); return e > .75 * o.hh || (o.AU || []).some(g => { const u = g(T[i]); return u != null && Math.abs(x.b.cx - u) + .1 * o.hh < e; }); };
+const same = x => { const q = kOf(x) / M.k, d = dev(x), c = col(x); return q > M.lo && q < M.hi && d < .1 && d > -.24 && !(c != null && c > M.c); };
+let slow = o.slow || 1;
+const go = () => { const out = Array(n).fill(null); out[i0] = seed;
+for (const dir of [1, -1]) { let last = seed, tl = T[i0], Q = [[tl, cOf(seed)[0]]]; const D = M.D * dir;
+for (let i = i0 + dir; i >= 0 && i < n; i += dir) { const dt = Math.abs(T[i] - tl); let a = 0; while (a < Q.length - 8 && Math.abs(Q.at(-1)[0] - Q[a][0]) > .15 * slow) a++; if (a) Q = Q.slice(a);
+const v = Q.length > 5 ? dir * lineOf(Q) : 0, lc = cOf(last), px = lc[0] + v * dt;
+if (px < -.1 * M.h || px > W + .1 * M.h || Math.abs(px - lc[0]) > 2.6 * M.h || dt > 2.5 * slow) break;
+let pick = null, pc = 1e9; for (const x of B[i]) { if (!same(x) || loin(x, i)) continue; const xc = cOf(x), dx = xc[0] - lc[0]; if (Math.abs(xc[1] - lc[1]) > (.2 + Math.min(.25, dt)) * M.h) continue;
+if (o.fix && D) { const u = dx * D; if (u < -.22 * M.h || u > .3 * M.h + (1.5 * Math.abs(v) + 1.2 * M.h / slow) * dt) continue; if (Q.length > 5 && Math.abs(dx - v * dt) > .2 * M.h + (.3 * Math.abs(v) + .8 * M.h / slow) * dt) continue; if (dt > .1 * slow && Math.abs(v) > .4 * M.v && u < .3 * Math.abs(v) * dt) continue; }
+else if (Math.abs(dx - v * dt) > (.35 + .6 * Math.min(1, 2 * dt / slow)) * M.h) continue;
+const c = Math.abs(dx - v * dt) / M.h + 1.5 * Math.abs(Math.log(kOf(x) / M.k)) + 1.5 * (col(x) ?? .2) + Math.max(0, Math.abs(dev(x)) - .08); if (c < pc) { pc = c; pick = x; } }
+if (pick) { out[i] = pick; last = pick; Q.push([T[i], cOf(pick)[0]]); tl = T[i]; } } }
+return out; };
+let out = go();
+const learn = () => { const L = out.map((x, i) => x && [i, x]).filter(Boolean); if (L.length < 8) return false; const w = Math.max(2, L.filter(q => Math.abs(T[q[0]] - T[L[0][0]]) < .1 * slow).length), V = L.map((q, j) => { const a = L[Math.max(0, j - w)], b = L[Math.min(L.length - 1, j + w)]; return (cOf(b[1])[0] - cOf(a[1])[0]) / Math.max(1e-3, T[b[0]] - T[a[0]]); });
+const vm = V.map(Math.abs).sort((a, b) => a - b)[Math.floor(V.length * .8)], S = L.filter((q, j) => Math.abs(V[j]) > .45 * vm).map(q => q[1]); if (S.length < 6) return false;
+const X = S.map(x => x.b.cx), sp = Math.max(...X) - Math.min(...X); { const G = S.map(x => x.g).filter(Boolean); if (G.length > 5) { mid = sigMid(G.filter((_, j) => j % Math.ceil(G.length / 40) === 0)); M.c = clamp(spdPct(S.map(col).filter(c => c != null), .85) + .15, .45, .7); } }
+M.k = anMed(S.map(kOf)); M.h = anMed(S.map(x => x.b.h)); if (sp < 1.2 * M.h) return false; M.lo = .8; M.hi = 1.24; M.v = vm; slow = Math.max(slow, clamp(4.5 * M.h / vm, 1, 10));
+if (o.fix) { M.D = Math.sign(anMed(V.filter(v => Math.abs(v) > .45 * vm))); const mx = anMean(X), my = anMean(S.map(x => x.b.foot)), sx = X.reduce((a, x) => a + (x - mx) ** 2, 0), m = sp > 2 * M.h ? clamp(S.reduce((a, x) => a + (x.b.cx - mx) * (x.b.foot - my), 0) / sx, -.12, .12) : 0, R = S.map(x => x.b.foot - my - m * (x.b.cx - mx)).sort((a, b) => a - b), q = R[Math.floor(R.length * .7)]; M.line = x => my + q + m * (x - mx); }
+return true; };
+const vAt = P => { const L = []; let a = 0, b = 0; for (const q of P) { while (P[a][0] < q[0] - .2 * slow) a++; while (b < P.length && P[b][0] <= q[0] + .2 * slow) b++; L.push([q[0], b - a > 5 ? lineOf(P.slice(a, b)) : null]); } return t => { let q = null, d = 1e9; for (const x of L) if (x[1] != null && Math.abs(x[0] - t) < d) { d = Math.abs(x[0] - t); q = x[1]; } return q; }; };
+const best = va => { const N = [], G = .5 * slow; for (let i = 0; i < n; i++) for (const x of B[i]) { if (o.pick && i === i0 && x !== seed) continue; if (x !== seed && (!same(x) || loin(x, i))) continue; N.push({i, t: T[i], x, c: cOf(x), s: Math.max(.15, 1 - 1.2 * Math.abs(Math.log(kOf(x) / M.k)) - (col(x) ?? .2) - 1.5 * Math.max(0, Math.abs(dev(x)) - .05)) + (o.z && Math.abs(x.b.cx - o.z(T[i])) < .5 * M.h ? .5 : 0) + (o.pick && x === seed ? 1e3 : 0), v: va ? va(T[i]) : null, p: null}); }
+let end = null; N.forEach((b, q) => { b.S = b.s; for (let z = q - 1, m = 0; z >= 0 && m < 90; z--) { const a = N[z]; if (a.i === b.i) continue; m++; const dt = b.t - a.t; if (dt > G) break; if (Math.abs(b.c[1] - a.c[1]) > (.2 + Math.min(.25, dt)) * M.h) continue; const dx = b.c[0] - a.c[0], u = dx * M.D; if (u < -.14 * M.h || u > .14 * M.h + 1.5 * M.v * dt) continue;
+const v = a.v != null && b.v != null ? (a.v + b.v) / 2 : null, e = v == null ? 0 : Math.abs(dx - v * dt); if (v != null && e > (.14 + .3 * dt / slow) * M.h + .25 * Math.abs(v) * dt) continue; const S = a.S + b.s - .6 * Math.max(0, e / M.h - .08); if (S > b.S) { b.S = S; b.p = a; } } if (!end || b.S > end.S) end = b; });
+const R = Array(n).fill(null); for (let q = end; q; q = q.p) R[q.i] = q.x; return R; };
+if (learn()) { out = go(); learn(); if (o.fix && M.D) for (let e = 0; e < 3; e++) { const P = out.map((x, i) => x && [T[i], cOf(x)[0]]).filter(Boolean); out = best(e && P.length > 8 ? vAt(P) : null); if (e < 2) learn(); } }
+if (M.line) { const I = out.map((x, i) => x ? i : -1).filter(i => i >= 0); I.slice(1).forEach((z, j) => { const y = I[j], A = cOf(out[y]), Z = cOf(out[z]), dt = T[z] - T[y]; if (z - y < 2 || dt > .14 * slow) return;
+for (let i = y + 1; i < z; i++) { const u = (T[i] - T[y]) / dt, px = A[0] + (Z[0] - A[0]) * u, py = A[1] + (Z[1] - A[1]) * u, d = x => Math.hypot(cOf(x)[0] - px, cOf(x)[1] - py) / M.h, L = B[i].filter(x => d(x) < .6), q = L.length === 1 ? kOf(L[0]) / M.k : 0; if (q > .7 && q < 1.4 && d(L[0]) < .15) out[i] = L[0]; } }); }
+const res = out.map(x => x && x.p); res.lock = {same: (p, g) => { const b = anBox(p); return !!b && same({p, b, g}); }, loin: (p, i) => { const b = anBox(p); return !b || loin({p, b}, i); }, M, slow}; return res;
+}
+function anaPick(C, W, H, seedBox, course, SG, ref, gm = 10, o = null) {
 const B = C.map((L, i) => L.map((p, j) => ({p, b: anBox(p), g: SG?.[i]?.[j] || null})).filter(x => x.b)), n = B.length, out = Array(n).fill(null);
+const near = q => !o?.z || (Math.abs(q[1].b.cx - o.z(o.T[q[0]])) < .6 * o.hh && q[1].b.h > .55 * o.hh && q[1].b.h < 1.6 * o.hh);
 const mover = () => { const Tk = [];
 B.forEach((L, i) => { const free = new Set(L); for (const t of Tk) { const g = i - t.i; if (g > gm || !free.size) continue; let p = null, pd = Math.max(.45 * t.l.h, 40) * (1 + (g - 1) * 5 / gm);
 for (const x of free) { const d = Math.hypot(x.b.cx - t.l.cx - t.vx * g, x.b.cy - t.l.cy), z = x.b.h / Math.max(1, t.l.h); if (d < pd && z > .5 && z < 2) { pd = d; p = x; } }
 if (p) { free.delete(p); t.vx = .5 * t.vx + .5 * (p.b.cx - t.l.cx) / g; t.l = p.b; t.i = i; t.L.push([i, p]); } }
 for (const x of free) Tk.push({i, l: x.b, vx: 0, L: [[i, x]]}); });
-let best = null, bs = -9; for (const t of Tk) { if (t.L.length < 5) continue; const X = t.L.map(q => q[1].b.cx), h = anMed(t.L.map(q => q[1].b.h)), s = Math.abs(anMed(X.slice(-3)) - anMed(X.slice(0, 3))) / Math.max(1, h); if (s < 1.2) continue;
-const d = ref ? sigD(ref, sigMid(t.L.map(q => q[1].g))) : null, z = 2 * h / H + .8 * anMed(t.L.map(q => q[1].b.foot)) / H + .4 * Math.min(1, s / 3) + .3 * Math.min(1, t.L.length / 20) - (d == null ? 0 : 3 * d); if (z > bs) { bs = z; best = t; } }
-if (best) { const on = new Set(best.L.map(q => q[0])); for (const t of Tk) if (t !== best && t.L.filter(q => on.has(q[0])).length >= 5) for (const [i, x] of t.L) B[i] = B[i].filter(z => z !== x); }
+let best = null, bs = -9; for (const t of Tk) { if (t.L.length < 5) continue; const X = t.L.map(q => q[1].b.cx), h = anMed(t.L.map(q => q[1].b.h)), on = t.L.filter(near).length / t.L.length, s = Math.abs(anMed(X.slice(-3)) - anMed(X.slice(0, 3))) / Math.max(1, h); if (s < 1.2) continue;
+const d = ref ? sigD(ref, sigMid(t.L.map(q => q[1].g))) : null, z = 2 * h / H + .8 * anMed(t.L.map(q => q[1].b.foot)) / H + .4 * Math.min(1, s / 3) + .3 * Math.min(1, t.L.length / 20) - (d == null ? 0 : 3 * d) - (on < .6 ? 3 : 0); if (z > bs) { bs = z; best = t; } }
+if (best && !o) { const on = new Set(best.L.map(q => q[0])); for (const t of Tk) if (t !== best && t.L.filter(q => on.has(q[0])).length >= 5) for (const [i, x] of t.L) B[i] = B[i].filter(z => z !== x); }
 return best; };
 const fg = x => x.b.h / H + .5 * x.b.foot / H + .02 * x.b.n / 33;
 let i0 = -1, best = -1, seed = null;
 if (seedBox) { const ov = x => { const b = x.b; if (seedBox.px != null) return Math.max(0, 1 - Math.hypot((b.cx - seedBox.px) / Math.max(b.w, .4 * b.h), (b.cy - seedBox.py) / b.h)); const ix = Math.max(0, Math.min(b.cx + b.w / 2, seedBox.x1) - Math.max(b.cx - b.w / 2, seedBox.x0)), iy = Math.max(0, Math.min(b.cy + b.h / 2, seedBox.y1) - Math.max(b.cy - b.h / 2, seedBox.y0)); return ix * iy / Math.max(1, b.w * b.h); };
-for (let d = 0; d <= 20 && !seed; d++) for (const i of [seedBox.i - d, seedBox.i + d]) { if (i < 0 || i >= n || seed) continue; const c = B[i].map(x => [x, ov(x)]).filter(z => z[1] > .3).sort((a, b) => b[1] - a[1])[0]; if (c) { seed = c[0]; i0 = i; } } }
-if (!seed && course) { const t = mover(); if (t) { const q = t.L.reduce((a, x) => fg(x[1]) > fg(a[1]) ? x : a); i0 = q[0]; seed = q[1]; } }
+for (const [m, e] of seedBox.px != null && course ? [[8, .55], [20, .3]] : [[20, .3]]) for (let d = 0; d <= m && !seed; d++) for (const i of [seedBox.i - d, seedBox.i + d]) { if (i < 0 || i >= n || seed) continue; const c = B[i].map(x => [x, ov(x)]).filter(z => z[1] > e && near([i, z[0]])).sort((a, b) => b[1] - a[1])[0]; if (c) { seed = c[0]; i0 = i; } }
+if (!seed && course && o && !o.z && seedBox.px != null) return out; }
+if (!seed && course && o?.z) { const L = B.flatMap((b, i) => b.map(x => [i, x])).filter(near).map(q => [q[0], q[1], lockK(q[1].p)]); if (L.length > 7) { const km = anMed(L.map(q => q[2])), e = q => Math.abs(Math.log(q[2] / km)) + .5 * Math.abs(q[1].b.cx - o.z(o.T[q[0]])) / o.hh, q = L.reduce((m, x) => e(x) < e(m) ? x : m); i0 = q[0]; seed = q[1]; } }
+if (!seed && course) { const t = mover(); if (t) {
+const X = t.L.map(q => lockC(q[1].p)[0]), I = t.L.map(q => q[0]), hm = anMed(t.L.map(q => q[1].b.h)), N = X.length;
+const sp = X.map((x, j) => { let b = j; while (b < N - 1 && Math.abs(X[b] - x) < .7 * hm) b++; if (b - j < 3 || Math.abs(X[b] - x) < .7 * hm) return 0; const v = (X[b] - x) / (I[b] - I[j]); for (let k = j; k < b; k++) if (Math.abs(X[k] - x - v * (I[k] - I[j])) > .16 * hm) return 0; return Math.abs(v); }), vs = sp.filter(v => v).sort((a, b) => a - b), R0 = t.L.filter((q, j) => vs.length && sp[j] > .6 * vs[vs.length >> 1]), R1 = R0.filter(near), R = R1.length ? R1 : R0, km = anMed((R.length ? R : t.L).map(q => lockK(q[1].p)));
+const off = x => Math.abs(Math.log(lockK(x[1].p) / km)), q = (R.length ? R : t.L).reduce((a, x) => (o ? off(x) < off(a) : fg(x[1]) > fg(a[1])) ? x : a); i0 = q[0]; seed = q[1]; } }
 if (!seed) { B.forEach((L, i) => L.forEach(x => { const s = fg(x) - (ref ? 1.5 * (sigD(ref, x.g) ?? .3) : 0); if (s > best) { best = s; i0 = i; } })); if (i0 < 0) return out; seed = B[i0].reduce((a, x) => { const q = y => fg(y) - (ref ? 1.5 * (sigD(ref, y.g) ?? .3) : 0); return q(x) > q(a) ? x : a; }); }
 out[i0] = seed.p; let me = [seed.g, ref].filter(Boolean), mid = sigMid(me); const gap0 = x => mid && x.g ? sigD(mid, x.g) : null;
+if (course && o) return anaLock(B, o.T, W, i0, seed, mid, o);
 const run = dir => { let last = seed.b, vx = 0, vy = 0, gap = 0;
 for (let i = i0 + dir; i >= 0 && i < n; i += dir) {
 if (course && gap) { const e = .02 * W, r = vx > 0 ? last.cx + last.w / 2 > W - e : vx < 0 && last.cx - last.w / 2 < e, x = last.cx + vx * (gap + 1); if (r && Math.abs(vx) > .004 * last.h || x < -.1 * W || x > 1.1 * W) break; }
@@ -16101,16 +16183,34 @@ return {L, shake: tot > .16 * w * h};
 }
 async function anaZoom(el, a, b, slow, W, H, pick, onp) {
 const w = 320, k = w / W, h = Math.max(8, Math.round(H * k)), cv = document.createElement('canvas'); cv.width = w; cv.height = h;
-const g = cv.getContext('2d', {willReadFrequently: true}), n = Math.min(90, Math.max(10, Math.round((b - a) / slow / .1), slow > 1 ? Math.min(30, Math.round((b - a) / .1)) : 0)), st = (b - a) / n, G = [];
-for (let i = 0; i <= n; i++) { await anSeek(el, Math.min(a + i * st, (el.duration || b) - .001)); g.drawImage(el, 0, 0, w, h); G.push(g.getImageData(0, 0, w, h).data); onp?.(i / n); }
+const g = cv.getContext('2d', {willReadFrequently: true}), n = Math.min(90, Math.max(10, Math.round((b - a) / slow / .05), slow > 1 ? Math.min(30, Math.round((b - a) / .1)) : 0)), st = (b - a) / n, G = [];
+for (let i = 0; i <= n; i++) { await anSeek(el, Math.min(a + i * st, (el.duration || b) - .001)); let D = null; const P = G.at(-1);
+for (let r = 0; r < 3; r++) { if (r) await new Promise(ok => setTimeout(ok, 30)); g.drawImage(el, 0, 0, w, h); D = g.getImageData(0, 0, w, h).data; if (!P) break; let q = 0; while (q < D.length && D[q] === P[q]) q += 41; if (q < D.length) break; }
+G.push(D); onp?.(i / n); }
 const S = []; let shake = 0; for (let i = 0; i <= n; i++) { const M = mvBlobs(G[i], G[i ? i - 1 : 1], G[i < n ? i + 1 : n - 1], w, h); if (M.shake) shake++; S.push(M.L); }
-if (shake > .3 * n) return null;
-let i0 = -1, best = null; if (pick) { const j = clamp(Math.round((pick.t - a) / st), 0, n); for (let d = 0; d <= 4 && !best; d++) for (const i of [j - d, j + d]) if (!best && S[i]) { const c = S[i].slice().sort((p, q) => Math.abs(p.cx - pick.x * w) - Math.abs(q.cx - pick.x * w))[0]; if (c && Math.abs(c.cx - pick.x * w) < .15 * w) { best = c; i0 = i; } } }
-if (!best) S.forEach((L, i) => { for (const c of L) if (!best || c.N > best.N) { best = c; i0 = i; } });
-if (!best) return null;
-const path = Array(n + 1).fill(null); path[i0] = best;
-for (const d of [1, -1]) { let l = best, vx = 0, gap = 0; for (let i = i0 + d; i >= 0 && i <= n; i += d) { const px = l.cx + vx * (gap + 1), lim = Math.max(14, 1.3 * (best.y1 - best.y0)) * (1 + gap * .4); let c = null, cd = lim; for (const x of S[i]) { const D = Math.abs(x.cx - px) - .15 * Math.min(40, x.N ** .5); if (D < cd) { cd = D; c = x; } }
-if (c) { vx = gap ? (c.cx - l.cx) / (gap + 1) : .5 * vx + .5 * (c.cx - l.cx); l = c; gap = 0; path[i] = c; } else if (++gap > 6) break; } }
+ANA.pan = shake > .3 * n; if (ANA.pan) return null;
+return anaRoute(S, {n, st, a, w, h, k, W, H, pick});
+}
+const mvOff = (AU, t, x0, hh) => { let dx = 0; for (const g of AU || []) { const x = g(t), e = x == null ? 9 : (x - x0) / hh; if (Math.abs(e) > .3 && Math.abs(e) < 1.25) dx = -Math.sign(e) * Math.min(.6, 1.25 - Math.abs(e)) * hh; } return dx; };
+function anaRoute(S, {n, st, a, w, h, k, W, H, pick}) {
+let i0 = -1, best = null; if (pick) { const j = clamp(Math.round((pick.t - a) / st), 0, n); let m = .13 * w; for (let i = Math.max(0, j - 4); i <= Math.min(n, j + 4); i++) for (const c of S[i]) { if (c.y1 - c.y0 < 12) continue; const q = Math.abs(c.cx - pick.x * w) * (c.x0 <= pick.x * w && c.x1 >= pick.x * w ? .5 : 1) + .02 * w * Math.abs(i - j); if (q < m) { m = q; best = c; i0 = i; } } }
+const trace = (i0, best) => { const path = Array(n + 1).fill(null); path[i0] = best;
+const bh = best.y1 - best.y0, bw = clamp(best.x1 - best.x0, .45 * bh, .8 * bh);
+for (const d of [1, -1]) { let l = best, gap = 0, Q = [[i0, best.cx]], NN = [best.N], E = null; for (let i = i0 + d; i >= 0 && i <= n; i += d) { const U = Q.slice(-8), ui = anMean(U.map(q => q[0])), ux = anMean(U.map(q => q[1])), vx = U.length > 1 ? d * U.reduce((s, q) => s + (q[0] - ui) * (q[1] - ux), 0) / U.reduce((s, q) => s + (q[0] - ui) ** 2, 0) : 0, nn = anMed(NN.slice(-9)), px = l.cx + vx * (gap + 1), run = Q.length > 3 && Math.abs(vx) > .05 * bh, lim = Math.min(Math.max(14, 1.6 * bh, .12 * w), Math.max(14, (run ? .75 : 1.3) * bh) * (1 + gap * (run ? .12 : .4))); let c = null, cd = lim;
+for (const x of S[i]) { const wide = x.x1 - x.x0 > 1.25 * bh, cx = wide && run ? clamp(px, x.x0 + .4 * bw, x.x1 - .4 * bw) : x.cx; if (run && (cx - l.cx) * Math.sign(vx) < -.15 * bh) continue; const D = Math.abs(cx - px) - .15 * Math.min(40, x.N ** .5) + (x.y1 - x.y0 < .4 * bh ? .3 * bh : 0) + .9 * bh * Math.max(0, 1 - x.N / (.5 * nn)); if (D < cd) { cd = D; c = {...x, cx, wide}; } }
+let two = false; if (c && c.wide && run) { E ??= {x: c.cx, s: i === i0 + d || l.x1 - l.x0 > 1.25 * bh ? (vx * d > 0 ? 1 : 0) : Math.abs(c.x0 + .5 * bw - l.cx) <= Math.abs(c.x1 - .5 * bw - l.cx) ? 0 : 1}; if (Math.abs(c.cx - E.x) > 1.3 * bh) { two = true; c.cx = E.s ? c.x1 - .5 * bw : c.x0 + .5 * bw; } } else if (c) E = null;
+if (c) { l = c; if (two) Q.push([i, c.cx]); if (!c.wide || !run) { Q.push([i, c.cx]); NN.push(c.N); } gap = 0; path[i] = c; } else if (++gap > 6) break; if (run && (vx > 0 ? l.x1 >= w - 2 && Math.max(px, l.cx) > w - .5 * bh : l.x0 <= 1 && Math.min(px, l.cx) < .5 * bh)) break; } }
+return path; };
+const cut = path => { const J = path.map((c, i) => c ? i : -1).filter(i => i >= 0); if (J.length < 2) return path; const D = Math.sign(path[J.at(-1)].cx - path[J[0]].cx), bh = anMed(J.map(i => path[i].y1 - path[i].y0)), at0 = c => c.x0 <= 1 && c.cx < .6 * bh, at1 = c => c.x1 >= w - 2 && c.cx > w - .6 * bh;
+const far = Math.max(...J.map(i => path[i].cx)) - Math.min(...J.map(i => path[i].cx)) > 2 * bh, mi = J.reduce((m, i) => D * path[i].cx > D * path[m].cx ? i : m, J[0]), ma = J.reduce((m, i) => D * path[i].cx < D * path[m].cx ? i : m, J[0]);
+if (D && far) path.forEach((c, i) => { if (c && ((i > mi && (D < 0 ? at0 : at1)(path[mi])) || (i < ma && (D < 0 ? at1 : at0)(path[ma])))) path[i] = null; }); return path; };
+let path = null, AU = [];
+{ const seen = new Set(), Z = S.flatMap((L, i) => L.map(c => [i, c])).sort((p, q) => q[1].N - p[1].N), R = []; if (best) Z.unshift([i0, best]); let tr = 0; for (const [i, c] of Z) { if (tr > 11 || seen.has(c)) continue; tr++; const q = cut(trace(i, c)), J = q.filter(Boolean); S.forEach((L, k) => { if (q[k]) for (const x of L) if (x.x0 === q[k].x0 && x.y0 === q[k].y0) seen.add(x); }); if (J.length < 4) continue; const X = J.map(x => x.cx), bh = anMed(J.map(x => x.y1 - x.y0)), go = Math.max(0, Math.abs(X.at(-1) - X[0]) - X.slice(1).reduce((s, x, j) => s + Math.max(0, Math.abs(x - X[j]) - 1.1 * bh), 0)), sc = Math.min(7, go / bh) * bh ** .6 * Math.min(1, J.length / 8); R.push({q, c, i, sc, bh, D: Math.sign(X.at(-1) - X[0])}); }
+let m = R.reduce((x, y) => !x || y.sc > x.sc ? y : x, null); if (m) { const m0 = m; let lead = .35 * m0.bh; for (const y of R) { if (y === m0 || y.D !== m0.D || y.sc < .7 * m0.sc) continue; const L = y.q.map((x, k) => x && m0.q[k] ? (x.cx - m0.q[k].cx) * m0.D : null).filter(x => x != null); if (L.length > 7 && Math.max(...L) > 1.2 * m0.bh && anMean(L) > lead) { lead = anMean(L); m = y; } } }
+if (pick) { const j = clamp((pick.t - a) / st, 0, n), f = pick.x * w; m = null; let mc = 1.1; for (const y of R) { const I = y.q.map((x, k) => x ? k : -1).filter(k => k >= 0), e = clamp(j, I[0], I.at(-1)), L = I.filter(k => Math.abs(k - e) < 7).map(k => [k, y.q[k].cx]); if (!L.length || j > I.at(-1) + 3) continue; const x = L.length > 3 ? anMean(L.map(q => q[1])) + lineOf(L) * (e - anMean(L.map(q => q[0]))) : L[0][1], q = Math.abs(x - f) / y.bh - .06 * Math.min(5, y.sc / y.bh ** .6); if (q < mc) { mc = q; m = y; } } if (!m && best) m = {q: cut(trace(i0, best)), c: best, i: i0}; }
+if (m) { path = m.q; best = m.c; i0 = m.i; }
+if (pick && m) AU = R.filter(y => { if (y.q === m.q || y.sc < .25 * m.sc) return false; const L = y.q.map((x, k) => x && m.q[k] ? Math.abs(x.cx - m.q[k].cx) / y.bh : null).filter(x => x != null); return L.length > 5 && L.filter(x => x > .4).length > .25 * L.length; }).map(y => { const J = y.q.map((x, i) => x ? [a + i * st, x.cx / k] : null).filter(Boolean); return t => { if (t < J[0][0] - st || t > J.at(-1)[0] + st) return null; let j = 0; while (j < J.length - 1 && J[j + 1][0] < t) j++; const u = J[j], z = J[Math.min(J.length - 1, j + 1)]; return u[1] + (z[1] - u[1]) * (z[0] > u[0] ? clamp((t - u[0]) / (z[0] - u[0]), 0, 1) : 0); }; }); }
+if (!path) return null;
 const I = path.map((c, i) => c ? i : -1).filter(i => i >= 0); if (I.length < 4) return null;
 const hs = I.map(i => path[i].y1 - path[i].y0).sort((p, q) => p - q), hh = hs[Math.floor(hs.length * .8)] / k, X = I.map(i => path[i].cx);
 if (hh / Math.max(W, H) > .3 || Math.max(...X) - Math.min(...X) < .8 * hh * k) return null;
@@ -16118,21 +16218,33 @@ const s = Math.max(120, 2.1 * hh), P = I.map((i, q) => { const m = f => anMed([I
 const wd = I.map(i => path[i].x1 - path[i].x0).sort((p, q) => p - q), w9 = wd[Math.floor(wd.length * .6)], nm = anMed(I.map(i => path[i].N)), cr = path.map((c, i) => !!c && (c.x1 - c.x0 > 1.75 * w9 || S[i].some(o => o !== c && o.N > .3 * nm && o.y1 - o.y0 > .4 * hh * k && Math.max(o.x0 - c.x1, c.x0 - o.x1) < .35 * hh * k)));
 const cross = t => { const i = (t - a) / st; return !!(cr[Math.floor(i)] || cr[Math.ceil(i)]); };
 const at = t => { let q = null; if (t <= P[0].t) { if (P[0].edge && P[0].t - t > 1.5 * st) return null; q = P[0]; } else if (t >= P.at(-1).t) { if (P.at(-1).edge && t - P.at(-1).t > 1.5 * st) return null; q = P.at(-1); }
-else { let j = 1; while (P[j].t < t) j++; const u = P[j - 1], z = P[j], f = (t - u.t) / (z.t - u.t || 1); q = {x: u.x + (z.x - u.x) * f, y: u.y + (z.y - u.y) * f}; } return {x: q.x - s / 2, y: q.y - s / 2, s}; };
-at.cross = cross; at.P = P; at.hh = hh; return at;
+else { let j = 1; while (P[j].t < t) j++; const u = P[j - 1], z = P[j], f = (t - u.t) / (z.t - u.t || 1); q = {x: u.x + (z.x - u.x) * f, y: u.y + (z.y - u.y) * f}; }
+const dx = mvOff(AU, t, q.x, hh);
+return {x: q.x + dx - s / 2, y: q.y - s / 2, s}; };
+at.cross = cross; at.P = P; at.hh = hh; at.AU = AU; return at;
 }
 async function anaPose(id, onp) {
 const v = vids().find(x => x.id === id), blob = await vdbGet(id); if (!v || !blob) throw new Error('La vidéo n\'est pas sur cet appareil.');
 let lm = await (typeof rcPoseMany === 'function' ? rcPoseMany() : rcPoseHeavy()); if (!lm) throw new Error('Le bonhomme ne se charge pas (connexion ?).');
 const el = anVidEl(blob), url = el.src;
-let W = 1, H = 1, T = [], C = [], SG = [], step = 0, step2 = 0, a = 0, b = 0, fps = 30, exact = 0, cross = null, dupN = 0; const DUB = [];
+let W = 1, H = 1, T = [], C = [], SG = [], step = 0, step2 = 0, a = 0, b = 0, fps = 30, exact = 0, cross = null, road = null, dupN = 0, SK = []; const DUB = [];
+const choose = () => { const bx = v.box, at0 = t0 => T.reduce((bi, t, k) => Math.abs(t - t0) < Math.abs(T[bi] - t0) ? k : bi, 0), sb = bx ? {i: at0(bx.t), x0: bx.x0 * W, y0: bx.y0 * H, x1: bx.x1 * W, y1: bx.y1 * H} : v.pick ? {i: at0(v.pick.t), px: v.pick.x * W, py: v.pick.y * H} : null;
+const on = road && !(sb?.px != null && Math.abs(road(T[sb.i]) - sb.px) > .45 * road.hh);
+const C2 = C.map(L => L.map(x => x.p)); return {C2, S1: anaPick(C2, W, H, sb, vKind(v) === 'run', SG, v.sig || null, Math.max(10, Math.round(.15 * (+v.slow || 1) / step)), {T, slow: +v.slow || 1, fix: !ANA.pan, pick: !!sb, z: on ? road : null, hh: road?.hh, AU: on ? road.AU : null})}; };
+const anaAgain = async () => { const {S1} = choose(), L = S1.lock; if (!L || !L.M.D) return; const M = L.M, slow = L.slow, K = S1.map((p, k) => p ? k : -1).filter(k => k >= 0); if (K.length < 8) return;
+const l2 = await rcPoseMany(); if (!l2) return; const N = 640, c = document.createElement('canvas'), g = (c.width = c.height = N, c.getContext('2d')), pos = new Map(K.map(k => { const b = lockC(S1[k]); return [k, [T[k], b[0], b[1]]]; })); let left = 420;
+const look = async (k, x, y) => { left--; const s = Math.max(120, 1.9 * M.h), X = x - s / 2 + mvOff(road?.AU, T[k], x, M.h), Y = y - s / 2; await anSeek(el, Math.min(SK[k], (el.duration || 1e9) - .001)); g.fillStyle = '#000'; g.fillRect(0, 0, N, N); g.drawImage(el, X, Y, s, s, 0, 0, N, N); ANA.ts += 60; let r = null; try { r = l2.detectForVideo(c, ANA.ts); } catch (e) {}
+let ok = null; (r?.landmarks || []).forEach((p, j) => { const q = p.map(z => [+(X + z.x * s).toFixed(1), +(Y + z.y * s).toFixed(1), +(z.visibility ?? 1).toFixed(2)]), sg = anaSig(c, q, N / s, X, Y), b = lockC(q); if (!L.same(q, sg) || L.loin(q, k) || Math.abs(b[0] - x) > .5 * M.h) return; C[k].push({p: q, w: r.worldLandmarks?.[j]?.map(z => [+z.x.toFixed(4), +z.y.toFixed(4), +z.z.toFixed(4)]) || null}); SG[k][C[k].length - 1] = sg; if (!ok || Math.abs(b[0] - x) < Math.abs(ok[1] - x)) ok = [T[k], b[0], b[1]]; }); if (ok) pos.set(k, ok); return ok; };
+for (let j = 1; j < K.length && left > 0; j++) { let a = pos.get(K[j - 1]); const z = pos.get(K[j]); for (let k = K[j - 1] + 1; k < K[j] && left > 0; k++) if (!DUB[k]) { const u = (T[k] - a[0]) / (z[0] - a[0]), q = await look(k, a[1] + (z[1] - a[1]) * u, a[2] + (z[2] - a[2]) * u); if (q) a = q; } }
+for (const d of [1, -1]) { let k = d > 0 ? K.at(-1) : K[0], Q = (d > 0 ? K.slice(-60) : K.slice(0, 60).reverse()).map(q => pos.get(q)); for (k += d; k >= 0 && k < T.length && left > 0; k += d) { if (DUB[k]) continue; const e = Q.at(-1), R = Q.filter(q => Math.abs(q[0] - e[0]) < .2 * slow), vx = R.length > 4 ? lineOf(R) : 0, x = e[1] + vx * (T[k] - e[0]);
+if (Math.abs(vx) < .25 * M.v || x < .1 * M.h || x > W - .1 * M.h || Math.abs(x - e[1]) > 2.6 * M.h) break; const o = await look(k, x, e[2]); if (o) Q.push(o); } } };
 try {
 await new Promise((ok, ko) => { el.onloadeddata = ok; el.onerror = () => ko(new Error('Vidéo illisible')); setTimeout(ok, 6000); });
 const m = v.m || {}, D = el.duration || 0, mk = m.t0 != null && m.t1 > m.t0; a = mk ? Math.max(0, m.t0 - .3) : 0; b = mk ? Math.min(D, m.t1 + .3) : D;
 if (v.clip) { a = Math.max(a, v.clip[0]); b = Math.min(b, v.clip[1]); }
 fps = +v.fps || 30; step = Math.max(1 / fps, (b - a) / 1800); step2 = Math.max(2 * step, (v.clip ? b - a : D) / 700); W = el.videoWidth || 1; H = el.videoHeight || 1;
-const zoom = vKind(v) === 'run' && !bx0(v) ? await anaZoom(el, a, b, +v.slow || 1, W, H, v.pick || null, q => onp?.(q * .1)).catch(() => null) : null, zN = 640, zc = zoom ? document.createElement('canvas') : null, zg = zc ? (zc.width = zc.height = zN, zc.getContext('2d')) : null;
-const M0 = await vidMeta(blob).catch(() => ({})), SK = []; let X = vidTimes(M0.pts, D, a, b, 1800);
+ANA.pan = bx0(v); const zoom = vKind(v) === 'run' && !bx0(v) ? await anaZoom(el, a, b, +v.slow || 1, W, H, v.pick || null, q => onp?.(q * .1)).catch(() => null) : null, zN = 640, zc = zoom ? document.createElement('canvas') : null, zg = zc ? (zc.width = zc.height = zN, zc.getContext('2d')) : null;
+const M0 = await vidMeta(blob).catch(() => ({})); let X = vidTimes(M0.pts, D, a, b, 1800);
 if (X?.e > 1 && zoom && !mk) { const q = .35 * (+v.slow || 1), a2 = Math.max(a, zoom.P[0].t - q), b2 = Math.min(b, zoom.P.at(-1).t + q); if (b2 - a2 < .9 * (b - a)) { a = a2; b = b2; X = vidTimes(M0.pts, D, a, b, 1800); } }
 if (X?.L.length > 5) { exact = 1; step = X.md; step2 = Math.max(2 * step, D / 700); const eps = Math.min(.002, .25 * step), far = v.clip ? [] : vidTimes(M0.pts, D, 0, D, 1e9).L; let last = -9;
 const side = f => { for (const [x, m] of far) if (f(x) && x - last >= step2 - 1e-4) { last = x; T.push(x + eps); SK.push(m); } };
@@ -16143,7 +16255,7 @@ for (let t = a; t <= b + 1e-6; t += step) T.push(t);
 for (let t = b + step2; t < (v.clip ? b : D) - 1e-3; t += step2) T.push(t);
 for (const t of T) SK.push(t + .4 / fps); T = T.map(t => t + Math.min(.002, .25 / fps));
 }
-cross = zoom?.cross || null;
+cross = zoom?.cross || null; if (zoom?.P) { const Z = zoom.P; road = t => { let j = 0; while (j < Z.length - 1 && Z[j + 1].t < t) j++; const p = Z[j], q = Z[Math.min(Z.length - 1, j + 1)]; return p.x + (q.x - p.x) * (q.t > p.t ? clamp((t - p.t) / (q.t - p.t), 0, 1) : 0); }; road.hh = zoom.hh; road.AU = zoom.AU; }
 if (zoom) { let two = 0; for (let q = 0; q < 8; q++) { const t = a + (b - a) * (q + .5) / 8, z = zoom(t); if (!z) continue; await anSeek(el, t); zg.fillStyle = '#000'; zg.fillRect(0, 0, zN, zN); zg.drawImage(el, z.x, z.y, z.s, z.s, 0, 0, zN, zN); ANA.ts = q ? ANA.ts + 60 : Math.max(performance.now(), ANA.ts + 2000); try { if (lm.detectForVideo(zc, ANA.ts)?.landmarks?.length > 1) two++; } catch (e) {} } if (!two) lm = await rcPoseHeavy() || lm; }
 const zs = (+v.slow || 1) > 1 || v.capU || v.meta?.capFps ? +v.slow || 1 : 4, zA = zoom ? zoom.P[0].t - 1.1 * zs : -1, zB = zoom ? zoom.P.at(-1).t + .4 * zs : 1e9;
 const p0 = zoom || vKind(v) === 'run' ? .1 : 0;
@@ -16160,13 +16272,16 @@ C.push((r?.landmarks || []).map((p, j) => ({p: p.map(q => [+(z ? z.x + q.x * z.s
 w: r.worldLandmarks?.[j]?.map(q => [+q.x.toFixed(4), +q.y.toFixed(4), +q.z.toFixed(4)]) || null})));
 { const L = C.at(-1); SG.push(vKind(v) === 'run' || L.length > 1 ? L.map(x => z ? anaSig(zc, x.p, zN / z.s, z.x, z.y) : anaSig(el, x.p)) : []); }
 onp?.(p0 + (1 - p0) * k / Math.max(1, T.length - 1)); }
+if (vKind(v) === 'run' && !ANA.pan) await anaAgain().catch(() => null);
 } finally { URL.revokeObjectURL(url); el.remove(); }
 { const I = T.map((t, k) => k).filter(k => T[k] >= a - 1e-4 && T[k] <= b + .01 && C[k].length), nd = I.filter(k => DUB[k]).length; if (I.length > 20 && nd > .4 * I.length) { const on = k => !DUB[k]; step /= 1 - nd / I.length; step2 = Math.max(step2, step); C = C.filter((_, k) => on(k)); SG = SG.filter((_, k) => on(k)); T = T.filter((_, k) => on(k)); dupN = nd / I.length; const W2 = T.filter(t => t >= a - 1e-4 && t <= b + .01); step = Math.max(step, anMed(W2.slice(1).map((t, i) => t - W2[i])) || 0); step2 = Math.max(step2, step); } }
 let sl1 = false;
-const bx = v.box, at0 = t0 => T.reduce((bi, t, k) => Math.abs(t - t0) < Math.abs(T[bi] - t0) ? k : bi, 0), sb = bx ? {i: at0(bx.t), x0: bx.x0 * W, y0: bx.y0 * H, x1: bx.x1 * W, y1: bx.y1 * H} : v.pick ? {i: at0(v.pick.t), px: v.pick.x * W, py: v.pick.y * H} : null;
-const C2 = C.map(L => L.map(x => x.p)), S1 = anaPick(C2, W, H, sb, vKind(v) === 'run', SG, v.sig || null, Math.max(10, Math.round(.15 * (+v.slow || 1) / step))), F = T.map((t, k) => { const j = S1[k] ? C2[k].indexOf(S1[k]) : -1; return {t, p: S1[k], w: j >= 0 ? C[k][j].w : null}; });
+const {C2, S1} = choose(), F = T.map((t, k) => { const j = S1[k] ? C2[k].indexOf(S1[k]) : -1; return {t, p: S1[k], w: j >= 0 ? C[k][j].w : null}; });
 if (vKind(v) === 'run') { F.forEach((f, k) => { f.p0 = f.p; f.g = f.p ? SG[k]?.[C2[k].indexOf(f.p)] : null; }); sl1 = +v.slow > 1 && anaSlow({F}, true); anaMix(F, C2, sl1 ? 1 : +v.slow || 1, cross); }
 if (vKind(v) === 'run') { const tr = f => anDist(anMid(f.p[11], f.p[12]), anMid(f.p[23], f.p[24])), th = f => Math.max(anDist(f.p[23], f.p[25]), anDist(f.p[24], f.p[26])), G = F.filter(f => f.p), a = anMed(G.map(tr)), b = anMed(G.map(th)); if (G.length > 9) for (const L of [G, G.slice().reverse()]) for (const f of L.slice(0, Math.round(G.length * .3))) { const bx = anBox(f.p), out = bx && (bx.cx - bx.w / 2 < .03 * W || bx.cx + bx.w / 2 > .97 * W); if (!out) break; if (tr(f) < .82 * a || tr(f) > 1.25 * a || th(f) < .72 * b) { f.p = null; f.w = null; } } }
+if (vKind(v) === 'run') { const lim = .07 * (sl1 ? 1 : +v.slow || 1), I = F.map((f, i) => f.p ? i : -1).filter(i => i >= 0); I.slice(1).forEach((z, j) => { const y = I[j], A = F[y], Z = F[z], dt = Z.t - A.t; if (z - y < 2 || dt > lim) return;
+const B2 = Z.p.slice(); for (const L of [[25, 27, 29, 31], [13, 15, 17, 19, 21]]) { const D = o => L.reduce((n, k) => n + anDist(A.p[k], Z.p[k + o]) + anDist(A.p[k + 1], Z.p[k + 1 - o]), 0); if (D(1) < D(0)) for (const k of L) { B2[k] = Z.p[k + 1]; B2[k + 1] = Z.p[k]; } }
+for (let i = y + 1; i < z; i++) { const u = (F[i].t - A.t) / dt; F[i].i = 1; F[i].p = A.p.map((q, k) => [q[0] + (B2[k][0] - q[0]) * u, q[1] + (B2[k][1] - q[1]) * u, Math.min(q[2], B2[k][2])]); } }); }
 const mix = F.filter(f => f.x).length; for (const f of F) { delete f.p0; delete f.g; }
 const sg = sigMid(S1.map((p, k) => p ? SG[k]?.[C2[k].indexOf(p)] : null)), IN = F.filter((f, k) => S1[k]);
 const P = {W, H, step, step2, wa: a, wb: b, fps, F, v: 3, sig: sg?.slice(0, 5) || null, mix, seg: IN.length ? [+IN[0].t.toFixed(3), +IN.at(-1).t.toFixed(3)] : null, ...(exact ? {x: 1} : {}), ...(dupN ? {dup: +dupN.toFixed(2)} : {}), ...(sl1 ? {sl1} : {})}; await vdbPut('p:' + id, P); ANA.cache[id] = P; return P;
@@ -17658,10 +17773,10 @@ const an = slimAn(v.kind === 'lift' && v.bar ? {...A, rows: E.barRows({...v, an:
 VP.cur = {...v, an}; Object.assign(VX, {im: {}, sel: null, k: null}); VX.kits.clear(); await vidSave(VP.cur); vidRe(); toast('Chiffres recalculés');
 }
 ACT.vRedo = () => { VX.msr = null; msrOff(); VP.st = 'setup'; vidRe(); vidDraw(); vTop(); };
-const anRowsOf = v => (v.an?.rows || []).filter(Boolean).map(r => r.k === 'set' && r.lvl === 'bad' ? {...r, lvl: 'warn'} : r), setOut = r => r.k === 'set' && r.lvl !== 'good';
+const anRowsOf = v => (v.an?.rows || []).filter(Boolean).map(r => r.k === 'set' && r.lvl === 'bad' ? {...r, lvl: 'warn'} : r.k === 'ct' && !ctOk(v) ? {...r, txt: CT_NO} : r), setOut = r => r.k === 'set' && r.lvl !== 'good';
 const TIME_K = new Set(['ct', 'sym', 'air', 'fly']), SOFT_K = new Set(['ank', 'rk']);
 const SURE_E = {ct: .01, td: .06, shin: 6, knee: 7, sep: 9, thigh: 5, trunk: 4, trunk1: 6, rise: 3, hipx: 5.5, heel: 8, arm: 16, elb: 14, head: 6, sym: 5};
-const ctMs = v => +v?.an?.pct || +v?.an?.prec || +v?.an?.chrono?.prec || 33;
+const ctMs = v => +v?.an?.pct || +v?.an?.prec || +v?.an?.chrono?.prec || 33, ctOk = v => ctMs(v) <= 10, CT_NO = 'à filmer en 240';
 function rowSure(v, r) {
 const A = v.an || {}, prec = +A.prec || +A.chrono?.prec || 33;
 if (r.u) return false;
@@ -17721,7 +17836,7 @@ const tips = run ? [vCap(v) < 120 ? 'Filme en ralenti, 240 images/s : un appui d
 body += card('Rien de sûr sur cette vidéo', `<p class="t" style="margin:0">Les mesures sont trop imprécises pour juger ce qui est fort ou faible : l'appli ne te dit rien de faux.</p><p class="lbl">Pour la prochaine vidéo</p><ul class="pts">${tips.filter(Boolean).map(x => `<li>${esc(x)}</li>`).join('')}</ul>`, {cls: 'warnc'});
 } else if (s0) {
 const s = s0;
-body += `<div class="two">${card('Points forts', s.good.length ? `<ul class="pts">${s.good.map(r => `<li class="ok"><b>${esc(r.n)}</b> · ${esc(r.txt.split(' · ')[0])}<br><span class="small muted">repère : ${esc(r.ref)}</span></li>`).join('')}</ul>` : '<p class="small muted" style="margin:0">Pas de point fort sûr sur cette vidéo.</p>')}
+body += `<div class="two">${card('Points forts' + iB(run ? 'angles' : 'reps'), s.good.length ? `<ul class="pts">${s.good.map(r => `<li class="ok"><b>${esc(r.n)}</b> · ${esc(r.txt.split(' · ')[0])}<br><span class="small muted">repère : ${esc(r.ref)}</span></li>`).join('')}</ul>` : '<p class="small muted" style="margin:0">Pas de point fort sûr sur cette vidéo.</p>')}
         ${card('Points faibles', s.weak.length ? `<ul class="pts">${s.weak.map(r => `<li class="${r.lvl === 'bad' ? 'bad' : 'fix'}"><b>${esc(r.n)}</b> · ${esc(r.txt.split(' · ')[0])}<br><span class="small muted">repère : ${esc(r.ref)}</span></li>`).join('')}</ul>` : '<p class="small muted" style="margin:0">Pas de point faible sûr : garde ça.</p>')}</div>`;
 body += card(s.mot ? 'Ton mot' : 'La consigne', `<p class="big" style="margin:0">« ${esc(s.mot || s.cue || 'Garde ça')} »</p><p class="small muted" style="margin:6px 0 0">${s.mot ? esc(cap(s.cue.toLowerCase().startsWith(s.mot.toLowerCase()) ? s.cue.slice(s.mot.length).replace(/^[\s,:.]+/, '') || 'Une seule chose à garder en tête' : s.cue)) + '.' : 'Une seule, pour ta prochaine séance.'}</p>
         ${s.exo.length ? `<p class="lbl">À mettre dans ta prochaine séance</p><ul class="pts">${s.exo.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}`, {cls: 'acc'});
@@ -17741,31 +17856,31 @@ function forceTx(v, ok) { const S = (v.an?.steps || []).filter(x => x.ct > .06 &
 function runHero(v) {
 const C = v.an?.chrono, K = v.an?.key || {}, prec = ctMs(v), ctSure = prec <= 10, biais = v.an?.view?.q === 'biais', ctP = v.an?.fine ? prec : Math.max(Math.round((C?.ct?.sd || 0) * 1000), prec);
 if (v.an?.read < .6) return '';
-if (C && !C.err && (C.still || !(C.top || C.avg))) return card('', `<p class="small muted" style="margin:0">Fréquence</p><p class="huge" style="margin:2px 0 0">${C.rate ? fx(C.rate, 2) : '\u2013'}<span class="mid muted"> pas/s</span></p>
-      <div class="st3" style="margin-top:12px">${C.ct ? stat(Math.round(C.ct.m * 1000), 'ms', 'contact ± ' + ctP) : ''}${C.air != null ? stat(Math.round(C.air * 1000), 'ms', 'vol') : ''}${stat((C.steps || []).length, '', 'appuis')}</div>
-      <p class="tiny dim" style="margin:8px 0 0">contact ${rel(ctSure)}${ctSure ? '' : ' (filmé à ' + Math.round(1000 / (+v.an?.prec || 33)) + ' i/s : ± ' + prec + ' ms)'}</p>${C.still ? `<p class="small muted" style="margin:10px 0 0">Vitesse et longueur de pas : pas mesurées. ${biais ? 'La course vient vers le téléphone, ou il tourne pour suivre.' : 'Tu restes à la même place dans l\'image : tapis, ou téléphone qui suit.'}</p>` : ''}`);
+if (C && !C.err && (C.still || !(C.top || C.avg))) return card('', `<p class="small muted" style="margin:0">Fréquence${iB('freq')}</p><p class="huge" style="margin:2px 0 0">${C.rate ? fx(C.rate, 2) : '\u2013'}<span class="mid muted"> pas/s</span></p>
+      <div class="st3" style="margin-top:12px">${C.ct && ctSure ? stat(Math.round(C.ct.m * 1000), 'ms', 'contact ± ' + ctP) : ''}${C.air != null && ctSure ? stat(Math.round(C.air * 1000), 'ms', 'vol') : ''}${stat((C.steps || []).length, '', 'appuis')}</div>
+      <p class="tiny dim" style="margin:8px 0 0">${ctSure ? 'contact ' + rel(true) : 'contact au sol : ' + CT_NO}${iB(ctSure ? 'ct' : 'ct30')}</p>${C.still ? `<p class="small muted" style="margin:10px 0 0">Vitesse et longueur de pas : pas mesurées. ${biais ? 'La course vient vers le téléphone, ou il tourne pour suivre.' : 'Tu restes à la même place dans l\'image : tapis, ou téléphone qui suit.'}</p>` : ''}`);
 if (C && !C.err) {
 const spSure = !!C.cal || !biais;
 const top = C.top, avg = C.avg, cal = C.cal, last = C.splits?.length >= 2 ? C.splits.at(-1) : null;
-return card('', `<div class="hstack" style="align-items:flex-end"><div class="grow"><p class="small muted" style="margin:0">${top ? 'Vitesse max' : v.an?.sled ? 'Vitesse de poussée' : 'Vitesse sur le passage'}</p>
+return card('', `<div class="hstack" style="align-items:flex-end"><div class="grow"><p class="small muted" style="margin:0">${top ? 'Vitesse max' : v.an?.sled ? 'Vitesse de poussée' : 'Vitesse sur le passage'}${iB(cal ? 'vitP' : 'vit')}</p>
         <p class="huge" style="margin:2px 0 0">${fx((top || avg).v, 2)}<span class="mid muted"> m/s</span></p><p class="small muted" style="margin:2px 0 0">${fx((top || avg).v * 3.6, 1)} km/h${top ? (cal && top.at >= 0 ? ' · à ' + fx(top.at, 1) + ' m du 1er plot' : '') : avg ? ' · ' + fx(avg.over, 1) + ' m en ' + fx(avg.t, 2) + ' s' : ''}</p></div>
         ${last && cal ? `<div class="right"><p class="small muted" style="margin:0">${fx(last.d, 0)} m</p><p class="big" style="margin:0">${fx(last.t, 2)} s</p></div>` : ''}</div>
-      <div class="st3" style="margin-top:12px">${C.rate ? stat(fx(C.rate, 2), 'pas/s', 'fréquence') : K.fq ? stat(fx(K.fq, 2), 'pas/s', 'fréquence') : ''}${C.ct ? stat(Math.round(C.ct.m * 1000), 'ms', 'contact ± ' + ctP) : ''}${C.len ? stat(fx(C.len.m, 2), 'm', 'pas moyen') : ''}</div>${forceTx(v, ctSure)}
-      <p class="tiny dim" style="margin:8px 0 0">vitesse et pas ${rel(spSure)}${cal ? ' (plots)' : biais ? ' (filmé de biais : la vitesse paraît plus faible qu\'elle n\'est)' : ' (échelle : ta taille, ± 5 %)'}${C.est ? ` · plots à environ ${fx(C.est, 1)} m` : ''} · contact ${rel(ctSure)}${ctSure ? '' : ' (filmé à ' + Math.round(1000 / (+v.an?.prec || 33)) + ' i/s : ± ' + prec + ' ms)'}</p>`);
+      <div class="st3" style="margin-top:12px">${C.rate ? stat(fx(C.rate, 2), 'pas/s', 'fréquence') : K.fq ? stat(fx(K.fq, 2), 'pas/s', 'fréquence') : ''}${C.ct && ctSure ? stat(Math.round(C.ct.m * 1000), 'ms', 'contact ± ' + ctP) : ''}${C.len ? stat(fx(C.len.m, 2), 'm', 'pas moyen') : ''}</div>${forceTx(v, ctSure)}
+      <p class="tiny dim" style="margin:8px 0 0">vitesse et pas ${rel(spSure)}${cal ? ' (plots)' : biais ? ' (filmé de biais : la vitesse paraît plus faible qu\'elle n\'est)' : ' (échelle : ta taille, ± 5 %)'}${C.est ? ` · plots à environ ${fx(C.est, 1)} m` : ''} · ${ctSure ? 'contact ' + rel(true) : 'contact au sol : ' + CT_NO}${iB(ctSure ? 'ct' : 'ct30')}</p>`);
 }
-return card('', `<div class="st3">${stat(K.spd ? fx(K.spd, 2) : '\u2013', 'm/s', 'vitesse')}${stat(K.fq ? fx(K.fq, 2) : '\u2013', 'pas/s', 'fréquence')}${stat(K.ct ? Math.round(K.ct * 1000) : '\u2013', 'ms', 'contact')}</div>
-    <p class="tiny dim" style="margin:8px 0 0">contact ${rel(ctSure)}${C?.err ? ' · ' + esc(C.err) : ''}</p>`);
+return card('', `<div class="st3">${stat(K.spd ? fx(K.spd, 2) : '\u2013', 'm/s', 'vitesse')}${stat(K.fq ? fx(K.fq, 2) : '\u2013', 'pas/s', 'fréquence')}${ctSure && K.ct ? stat(Math.round(K.ct * 1000), 'ms', 'contact') : ''}</div>
+    <p class="tiny dim" style="margin:8px 0 0">${ctSure ? 'contact ' + rel(true) : 'contact au sol : ' + CT_NO}${iB(ctSure ? 'ct' : 'ct30')}${C?.err ? ' · ' + esc(C.err) : ''}</p>`);
 }
 function liftHero(v) {
 const s = v.bar?.st; if (!s) return card('', `<p class="t" style="margin:0">${v.ex === 'jump' ? 'Saut : le corps seulement.' : 'La barre n\'a pas été suivie.'}</p>`);
 const cm = x => Math.round(x * 100), rm = rmOf(v.ex === 'frontsquat' ? 'fsquat' : v.ex), pc = rm && +v.kg ? Math.round(+v.kg / rm.kg * 100) : null;
 if (s.oly) return card('', `<div class="st3">${stat(fx(s.vmax, 2), 'm/s', 'vitesse max')}${stat(cm(s.h), 'cm', 'hauteur')}${s.drop ? stat(cm(s.drop), 'cm', 'chute sous la barre') : stat(cm(s.loop || 0), 'cm', 'courbe')}</div>
-    <p class="tiny dim" style="margin:8px 0 0">${+v.kg ? kgTxt(+v.kg) + ' kg' + (pc ? ' · ' + pc + ' % de ton max' : '') + ' · ' : ''}disque suivi ${rel((v.bar.sure ?? 1) >= .8)}${v.bar.face ? ' · filmé de biais : vitesses à ± 10 %' : ` · ${Math.round((v.bar.sure ?? 1) * 100)} % des images`}</p>`);
+    <p class="tiny dim" style="margin:8px 0 0">${+v.kg ? kgTxt(+v.kg) + ' kg' + (pc ? ' · ' + pc + ' % de ton max' : '') + ' · ' : ''}disque suivi ${rel((v.bar.sure ?? 1) >= .8)}${iB('barre')}${v.bar.face ? ' · filmé de biais : vitesses à ± 10 %' : ` · ${Math.round((v.bar.sure ?? 1) * 100)} % des images`}</p>`);
 const hard = stick(v);
 return card('', `<div class="st3">${stat(s.reps.length, '', plural(s.reps.length, 'répétition'))}${stat(fx(s.vbest || s.vmax, 2), 'm/s', 'vitesse moyenne (meilleure)')}${s.loss != null ? stat(Math.round(s.loss * 100), '%', 'perte de vitesse') : stat(cm(s.range), 'cm', 'écart avant-arrière')}</div>
     ${hard ? `<p class="small" style="margin:10px 0 0">Point dur : ${hard.cm} cm au-dessus du bas (${hard.pct} % de la montée), la barre tombe à ${hard.v} m/s.</p>` : ''}
     ${s.loss != null && s.loss >= .2 ? `<p class="small bad" style="margin:6px 0 0">Plus de 20 % de perte : la série aurait pu s'arrêter avant.</p>` : ''}
-    <p class="tiny dim" style="margin:8px 0 0">${+v.kg ? kgTxt(+v.kg) + ' kg' + (pc ? ' · ' + pc + ' % de ton max' : '') + ' · ' : ''}disque suivi ${rel((v.bar.sure ?? 1) >= .8)}${v.bar.face ? ' · filmé de biais : vitesses à ± 10 %' : ` · ${Math.round((v.bar.sure ?? 1) * 100)} % des images`}</p>`);
+    <p class="tiny dim" style="margin:8px 0 0">${+v.kg ? kgTxt(+v.kg) + ' kg' + (pc ? ' · ' + pc + ' % de ton max' : '') + ' · ' : ''}disque suivi ${rel((v.bar.sure ?? 1) >= .8)}${iB('barre')}${v.bar.face ? ' · filmé de biais : vitesses à ± 10 %' : ` · ${Math.round((v.bar.sure ?? 1) * 100)} % des images`}</p>`);
 }
 function stick(v) {
 const K = VP.K, s = v.bar?.st; if (!K || !s?.reps?.length || s.oly) return null;
@@ -17783,10 +17898,10 @@ return pct > 5 && pct < 90 ? {pct, cm: Math.round((K.Y[m] - K.Y[a]) * 100), v: f
 function stepsView(v) {
 const C = v.an?.chrono, S2 = C?.steps || v.an?.steps || [];
 if (!S2.length) return card('', '<p class="t" style="margin:0">Aucun appui trouvé : filme plus près, ou au ralenti.</p>');
-const ln = S2.some(x => Number.isFinite(x.len));
-return (v.an?.read < .6 ? card('Appuis mal lus', '<p class="t" style="margin:0">Ces temps ne sont pas fiables : les pieds sont coupés, cachés ou trop flous.</p>', {cls: 'warnc'}) : '') + card('Les appuis', `<table class="tbl"><tr><th>#</th><th>Pied</th><th class="n">Contact</th><th class="n">Vol</th>${ln ? '<th class="n">Pas</th>' : ''}</tr>
-    ${(S2.length > 16 && !VP.allSt ? S2.slice(0, 12) : S2).map((x, i) => `<tr data-act="vSeek" data-arg="${x.t}" style="cursor:pointer"><td>${i + 1}</td><td>${x.s === 'G' ? 'gauche' : 'droit'}</td><td class="n">${msTxt(x.ct)}</td><td class="n">${msTxt(x.air ?? x.fl)}</td>${ln ? `<td class="n">${Number.isFinite(x.len) ? fx(x.len, 2) + ' m' : '\u2013'}</td>` : ''}</tr>`).join('')}</table>
-    <p class="tiny dim" style="margin:8px 0 0">Touche une ligne pour voir l'appui sur la vidéo.</p>${S2.length > 16 ? `<div class="btns"><button type="button" class="btn ghost sm" data-act="vAllSt">${VP.allSt ? 'Montrer moins' : `Voir les ${S2.length} appuis`}</button></div>` : ''}`) + sideCard(v);
+const ln = S2.some(x => Number.isFinite(x.len)), ok = ctOk(v);
+return (v.an?.read < .6 ? card('Appuis mal lus', '<p class="t" style="margin:0">Ces temps ne sont pas fiables : les pieds sont coupés, cachés ou trop flous.</p>', {cls: 'warnc'}) : '') + card('Les appuis', `<table class="tbl"><tr><th>#</th><th>Pied</th>${ok ? '<th class="n">Contact</th><th class="n">Vol</th>' : ''}${ln ? '<th class="n">Pas</th>' : ''}</tr>
+    ${(S2.length > 16 && !VP.allSt ? S2.slice(0, 12) : S2).map((x, i) => `<tr data-act="vSeek" data-arg="${x.t}" style="cursor:pointer"><td>${i + 1}</td><td>${x.s === 'G' ? 'gauche' : 'droit'}</td>${ok ? `<td class="n">${msTxt(x.ct)}</td><td class="n">${msTxt(x.air ?? x.fl)}</td>` : ''}${ln ? `<td class="n">${Number.isFinite(x.len) ? fx(x.len, 2) + ' m' : '\u2013'}</td>` : ''}</tr>`).join('')}</table>
+    <p class="tiny dim" style="margin:8px 0 0">Touche une ligne pour voir l'appui sur la vidéo.${ok ? '' : ' Contact au sol : ' + CT_NO + '.'}</p>${S2.length > 16 ? `<div class="btns"><button type="button" class="btn ghost sm" data-act="vAllSt">${VP.allSt ? 'Montrer moins' : `Voir les ${S2.length} appuis`}</button></div>` : ''}`) + sideCard(v);
 }
 ACT.vAllSt = () => { VP.allSt = !VP.allSt; hap('tick'); vidRe(); };
 ACT.vSeek = el => { const e = VP.el; if (!e) return; e.pause(); hap('tick'); vGo(+el.dataset.arg * vSl(VP.cur)); vTop(); };
@@ -17829,17 +17944,17 @@ if (!prev || (v.kind !== 'lift' && !runOk(v))) return '';
 const L = [];
 const add = (n, a, b, u, d, hi = true, sure = true, mg = 0) => { if (!Number.isFinite(a) || !Number.isFinite(b)) return; const df = a - b, good = hi ? df > 0 : df < 0; L.push(`<tr><td>${n}${sure ? '' : ' ' + rel(false)}</td><td class="n">${fx(b, d)}${u}</td><td class="n">${fx(a, d)}${u}</td><td class="n ${Math.abs(df) < Math.max(mg, Math.pow(10, -d)) ? 'dim' : good ? 'ok' : 'bad'}">${df > 0 ? '+' : df < 0 ? '\u2212' : ''}${fx(Math.abs(df), d)}</td></tr>`); };
 if (v.kind === 'lift') { const s = v.bar?.st, p = prev.bar?.st; if (s && p) { add('Vitesse', s.oly ? s.vmax : s.vbest, p.oly ? p.vmax : p.vbest, '', 2); if (+v.kg && +prev.kg) add('Charge', +v.kg, +prev.kg, ' kg', 1); } }
-else { const pr = ctMs, a = v.an?.key || {}, b = prev.an?.key || {}, p = Math.max(pr(v), pr(prev)), sv = vSpeed(v), fm = x => (x.an?.key?.fq || 4) ** 2 * pr(x) / 1000 / Math.max(1, vStepsOf(x).length - 1); add('Vitesse', sv, vSpeed(prev), '', 2, true, spdSure(v) && spdSure(prev), (v.an?.chrono?.cal && prev.an?.chrono?.cal ? .01 : .05) * sv); add('Fréquence', a.fq, b.fq, '', 2, true, true, fm(v) + fm(prev)); add('Contact', a.ct * 1000, b.ct * 1000, ' ms', 0, false, p <= 10, p); }
+else { const pr = ctMs, a = v.an?.key || {}, b = prev.an?.key || {}, p = Math.max(pr(v), pr(prev)), sv = vSpeed(v), fm = x => (x.an?.key?.fq || 4) ** 2 * pr(x) / 1000 / Math.max(1, vStepsOf(x).length - 1); add('Vitesse', sv, vSpeed(prev), '', 2, true, spdSure(v) && spdSure(prev), (v.an?.chrono?.cal && prev.an?.chrono?.cal ? .01 : .05) * sv); add('Fréquence', a.fq, b.fq, '', 2, true, true, fm(v) + fm(prev)); if (p <= 10) add('Contact', a.ct * 1000, b.ct * 1000, ' ms', 0, false, true, p); }
 return L.length ? card('Par rapport à ta vidéo du ' + fmtDM(prev.d), `<table class="tbl"><tr><th></th><th class="n">avant</th><th class="n">là</th><th class="n">écart</th></tr>${L.join('')}</table>${L.some(x => x.includes('n dim')) ? '<p class="tiny dim" style="margin:8px 0 0">Écart sans couleur : plus petit que la précision de la mesure.</p>' : ''}${vRun(v) && VP.el && kitNow() && cmpList(v).some(x => x.id === prev.id) ? `<div class="btns"><button type="button" class="btn ghost sm" data-act="vCmpP" data-arg="${prev.id}">${vi('cmp')}Comparer les images</button></div>` : ''}`) : '';
 }
 ACT.vCmpP = el => cmpOpen(el.dataset.arg);
 function refCard(v) {
 const A = v.an || {}, ph = A.ph, K = A.key || {}, C = A.chrono, row = k => (A.rows || []).find(r => r?.k === k); if (vStepsOf(v).length < 2 || v.an?.read < .6 || v.an?.rel?.lent) return '';
-const me = k => { const r = row(k); return r ? esc(r.txt.split(' · ')[0]) + (rowSure(v, r) ? '' : ' ' + rel(false)) : '\u2013'; };
+const me = k => { const r = row(k); return k === 'ct' && !ctOk(v) ? CT_NO : r ? esc(r.txt.split(' · ')[0]) + (rowSure(v, r) ? '' : ' ' + rel(false)) : '\u2013'; };
 const T = (head, L, src) => `<table class="tbl wr${head.length > 3 ? ' t4' : ''}"><tr>${head.map((h, i) => `<th${i ? ' class="n"' : ''}>${h}</th>`).join('')}</tr>${L.map(r => `<tr>${r.map((c, i) => `<td${i ? ' class="n"' : ''}>${i ? c.replace(/\d+(?:,\d+)?\u2013\d+(?:,\d+)?(?: ?(?:m|s|\/s))?/g, x => `<span class="nw">${x}</span>`) : c}</td>`).join('')}</tr>`).join('')}</table><p class="tiny dim" style="margin:8px 0 0">${src}</p>`;
 const sure = ctMs(v) <= 10, ct1 = A.steps?.[0]?.ct, ct2 = A.steps?.[1]?.ct, tr4 = A.steps?.[3]?.trunk;
 if (ph === 'depart') return card('Les repères, au départ', T(['', 'repère', 'toi'], [
-['Contact au 1er appui', '0,17\u20130,20 s (meilleurs)<br>0,19\u20130,23 s (national)', Number.isFinite(ct1) ? fx(ct1, 2) + ' s' + (sure && !(ct1 < .9 * ct2) ? '' : ' ' + rel(false)) : '\u2013'],
+['Contact au 1er appui', '0,17\u20130,20 s (meilleurs)<br>0,19\u20130,23 s (national)', !sure ? CT_NO : Number.isFinite(ct1) ? fx(ct1, 2) + ' s' + (!(ct1 < .9 * ct2) ? '' : ' ' + rel(false)) : '\u2013'],
 ['Tronc au 1er appui', '40 à 50°', me('trunk1')],
 ['Tronc au 4e appui', '30 à 40°', Number.isFinite(tr4) ? fx(tr4) + '°' + (A.view?.q === 'biais' ? ' ' + rel(false) : '') : '\u2013'],
 ['Pied au 1er appui', 'sous ou derrière la hanche', me('td')]], 'Bissas 2021 · Nagahara 2014 · Bezodis 2017'));
@@ -17851,7 +17966,7 @@ if (ph === 'acc') return card('Les repères, en accélération', T(['', 'repère
 if (ph !== 'vmax') return '';
 const f = C?.rate || K.fq, l = C?.len?.m || K.len, td = row('td');
 return card('Les repères, à vitesse max', T(['', 'meilleurs', 'national', 'toi'], [
-['Contact', '0,08\u20130,10 s', '0,10\u20130,11 s', K.ct ? fx(K.ct, 2) + ' s' + (sure ? '' : ' ' + rel(false)) : '\u2013'],
+['Contact', '0,08\u20130,10 s', '0,10\u20130,11 s', !sure ? CT_NO : K.ct ? fx(K.ct, 2) + ' s' : '\u2013'],
 ['Fréquence', '4,5\u20135,0 /s', '4,3\u20134,7 /s', f ? fx(f, 2) : '\u2013'],
 ['Pas', '2,4\u20132,7 m', '2,2\u20132,4 m', l ? fx(l, 2) + ' m' : '\u2013'],
 ['Pied devant la hanche', '0,25\u20130,35 m', '0,30\u20130,38 m', td && Number.isFinite(+td.v) ? fx(td.v * .49 * (D.profile?.height || 177) / 100, 2) + ' m' + (rowSure(v, td) ? '' : ' ' + rel(false)) : td ? me('td') : '\u2013']], 'Haugen 2019 · Mann 2011 · Hunter 2004 · ta jambe \u2248 49 % de ta taille'));
@@ -18281,31 +18396,34 @@ const oDeg = r => r * 180 / Math.PI;
 const MOB_T = {
 chevc: {n: 'Cheville', h: 'Genou au mur', cm: 1, z: 2, ok: 12, max: 22, q: 'Distance entre l\'orteil et le mur', L: ['Pieds nus, face à un mur. Une règle au sol.', 'Le genou touche le mur, talon collé au sol.', 'Recule le pied tant que ça marche, puis lis.'], ex: 'genou vers le mur, 3 × 45 s'},
 squat: {n: 'Squat profond', h: 'Le plus bas possible', uni: 1, q: 'Où t\'arrêtes-tu ?', L: ['Pieds largeur d\'épaules, bras devant.', 'Descends le plus bas possible.', 'Talons au sol. Tiens 2 secondes.'], O: [['Mes talons se lèvent', .7, 15, 1], ['Cuisses à l\'horizontale', .78, 50], ['Hanches sous les genoux', .89, 85], ['Tout en bas', 1, 100]], ex: 'squat profond tenu, 3 × 45 s'},
-sol: {n: 'Chaîne arrière', h: 'Doigts vers le sol', uni: 1, q: 'Tes doigts touchent', L: ['Debout, pieds joints, jambes tendues.', 'Descends les mains vers le sol, sans à-coup.', 'Genoux tendus. Tiens 2 secondes.'], O: [['Le haut des tibias', .62, 10], ['Le milieu des tibias', .72, 35], ['Les chevilles', .82, 60], ['Le sol, bout des doigts', .9, 90], ['Le sol, paumes à plat', 1, 100]], ex: 'jambes tendues, buste penché, 3 × 45 s'},
+sol: {n: 'Chaîne arrière', h: 'Doigts vers le sol', uni: 1, q: 'Tes doigts touchent', L: ['Debout, pieds joints, jambes tendues.', 'Descends les mains vers le sol, sans à-coup.', 'Genoux tendus. Tiens 2 secondes.'], O: [['Le haut des tibias', .62, 10], ['Le milieu des tibias', .72, 35], ['Les chevilles', .82, 60], ['Le sol, bout des doigts', .9, 90], ['Le sol, paumes à plat', 1, 100]], C: [[35, 10], [22, 35], [10, 60], [0, 90]], ex: 'jambes tendues, buste penché, 3 × 45 s'},
 jambe: {n: 'Ischios', h: 'Jambe tendue levée', q: 'Ton talon est à la hauteur de', L: ['Allongé sur le dos, jambes tendues.', 'Monte une jambe, genou bien tendu.', 'L\'autre jambe reste collée au sol.'], O: [['Sous le genou', .41, 15], ['Entre genou et mi-cuisse', .64, 50], ['Entre mi-cuisse et hanche', .78, 85], ['Au-dessus de la hanche', .9, 100]], ex: 'jambe tendue levée, 3 × 30 s'},
 cuisse: {n: 'Avant de la hanche', h: 'La cuisse qui pend', q: 'La cuisse qui pend est', L: ['Allongé, fesses au bord du lit.', 'Serre un genou contre toi, bas du dos à plat.', 'Laisse pendre l\'autre cuisse, relâchée.'], O: [['Bien au-dessus du lit', .2, 15], ['Un peu au-dessus', .52, 50], ['À la hauteur du lit', .74, 85], ['Plus bas que le lit', 1, 100]], ex: 'fente basse, bassin rentré, 3 × 45 s'},
 rote: {n: 'Hanche vers l\'extérieur', h: 'Cheville sur le genou', q: 'Le genou plié est', L: ['Assis sur une chaise, dos droit.', 'Pose une cheville sur l\'autre genou.', 'Laisse descendre le genou, sans appuyer.'], O: [['Très haut', .1, 15], ['À mi-hauteur', .48, 50], ['À la hauteur de la cheville', .86, 85], ['Plus bas que la cheville', 1.05, 100]], ex: 'cheville sur le genou, penché devant, 3 × 45 s'},
-roti: {n: 'Hanche vers l\'intérieur', h: 'Le genou tombe dedans', q: 'Entre le genou et le sol', L: ['Assis au sol, mains derrière, pieds écartés.', 'Laisse tomber un genou vers l\'intérieur.', 'Les deux fesses restent au sol.'], O: [['Plus de 2 poings', .5, 15], ['2 poings', .76, 50], ['1 poing', .89, 85], ['Il touche le sol', 1, 100]], ex: 'assis en 90-90, 3 × 45 s'},
-thor: {n: 'Haut du dos', h: 'Le livre ouvert', q: 'De ce côté, la main est', L: ['Allongé sur le côté, genoux pliés et serrés.', 'Ouvre le bras du dessus derrière toi.', 'Les genoux restent collés au sol.'], O: [['À plus de 2 poings du sol', .8, 15], ['À 1 ou 2 poings du sol', .93, 50], ['Au sol, épaule en l\'air', 1, 85], ['Au sol, épaule aussi', 1.15, 100]], ex: 'livre ouvert, 8 par côté'},
-epm: {n: 'Épaules levées', h: 'Dos au mur, bras en haut', q: 'Entre le pouce et le mur', L: ['Dos au mur : fesses, dos et tête touchent.', 'Monte un bras tendu, pouce vers le mur.', 'Le bas du dos ne se creuse pas.'], O: [['Plus de 2 poings', .55, 15], ['1 ou 2 poings', .83, 50], ['Le pouce touche', 1, 85], ['Tout le bras touche', 1.06, 100]], ex: 'à genoux, mains sur un banc, 3 × 45 s'},
-epd: {n: 'Rotation d\'épaule', h: 'Les mains dans le dos', q: 'Côté = le bras du haut', L: ['Une main passe par-dessus l\'épaule.', 'L\'autre remonte dans le bas du dos.', 'Rapproche les doigts, sans tirer.'], O: [['Plus d\'une main d\'écart', .3, 15], ['Moins d\'une main d\'écart', .65, 50], ['Les doigts se touchent', 1, 85], ['Les doigts se chevauchent', 1.35, 100]], ex: 'serviette dans le dos, 3 × 30 s'}
+roti: {n: 'Hanche vers l\'intérieur', h: 'Le genou tombe dedans', q: 'Entre le genou et le sol', L: ['Assis au sol, mains derrière, pieds écartés.', 'Laisse tomber un genou vers l\'intérieur.', 'Les deux fesses restent au sol.'], O: [['Plus de 2 poings', .5, 15], ['2 poings', .76, 50], ['1 poing', .89, 85], ['Il touche le sol', 1, 100]], C: [[25, 15], [18, 50], [9, 85], [0, 100]], ex: 'assis en 90-90, 3 × 45 s'},
+thor: {n: 'Haut du dos', h: 'Le livre ouvert', q: 'De ce côté, la main est', L: ['Allongé sur le côté, genoux pliés et serrés.', 'Ouvre le bras du dessus derrière toi.', 'Les genoux restent collés au sol.'], O: [['À plus de 2 poings du sol', .8, 15], ['À 1 ou 2 poings du sol', .93, 50], ['Au sol, épaule en l\'air', 1, 85], ['Au sol, épaule aussi', 1.15, 100]], C: [[25, 15], [14, 50], [0, 85]], ex: 'livre ouvert, 8 par côté'},
+epm: {n: 'Épaules levées', h: 'Dos au mur, bras en haut', q: 'Entre le pouce et le mur', L: ['Dos au mur : fesses, dos et tête touchent.', 'Monte un bras tendu, pouce vers le mur.', 'Le bas du dos ne se creuse pas.'], O: [['Plus de 2 poings', .55, 15], ['1 ou 2 poings', .83, 50], ['Le pouce touche', 1, 85], ['Tout le bras touche', 1.06, 100]], C: [[25, 15], [14, 50], [0, 85]], ex: 'à genoux, mains sur un banc, 3 × 45 s'},
+epd: {n: 'Rotation d\'épaule', h: 'Les mains dans le dos', q: 'Côté = le bras du haut', L: ['Une main passe par-dessus l\'épaule.', 'L\'autre remonte dans le bas du dos.', 'Rapproche les doigts, sans tirer.'], O: [['Plus d\'une main d\'écart', .3, 15], ['Moins d\'une main d\'écart', .65, 50], ['Les doigts se touchent', 1, 85], ['Les doigts se chevauchent', 1.35, 100]], C: [[22, 15], [9, 50], [0, 85], [-6, 100]], ex: 'serviette dans le dos, 3 × 30 s'}
 };
 const MOB_OLD = {chev: 'Cheville', isch: 'Ischios', hanche: 'Avant de la hanche', rot: 'Rotation de hanche', epl: 'Épaule levée', epi: 'Rotation d\'épaule'};
 function mobName(k) { return MOB_T[k]?.n || MOB_OLD[k] || ''; }
-function mobVal(k, v) { const T = MOB_T[k]; return v == null ? '\u2013' : !T ? fx(v) + '°' : T.cm ? fx(v) + ' cm' : T.O[v]?.[0] || '\u2013'; }
-function mobTxt(t) { const T = MOB_T[t.k]; return T?.uni || (T && t.G === t.D) ? mobVal(t.k, t.G) + (T.uni ? '' : ' · G et D') : `G ${mobVal(t.k, t.G)} · D ${mobVal(t.k, t.D)}`; }
-const MOB = {k: null, phase: 'list', G: null, D: null};
+function mobVal(k, v, c) { const T = MOB_T[k]; return c != null ? fx(c) + ' cm' : v == null ? '\u2013' : !T ? fx(v) + '°' : T.cm ? fx(v) + ' cm' : T.O[v]?.[0] || '\u2013'; }
+function mobTxt(t) { const T = MOB_T[t.k]; return T?.uni || (T && t.G === t.D && t.cG === t.cD) ? mobVal(t.k, t.G, t.cG) + (T.uni ? '' : ' · G et D') : `G ${mobVal(t.k, t.G, t.cG)} · D ${mobVal(t.k, t.D, t.cD)}`; }
+function mobCm(k, c) { const C = MOB_T[k].C; if (c >= C[0][0]) return C[0][1]; for (let i = 1; i < C.length; i++) if (c >= C[i][0]) { const [a, x] = C[i - 1], [b, y] = C[i]; return Math.round(x + (y - x) * (a - c) / (a - b)); } return C.at(-1)[1]; }
+function mobLv(k, c) { const p = mobCm(k, c), O = MOB_T[k].O; return O.reduce((m, x, i) => Math.abs(x[2] - p) < Math.abs(O[m][2] - p) ? i : m, 0); }
+const mobPut = o => ({G: o.G, D: o.D, ...(o.cG != null ? {cG: o.cG} : {}), ...(o.cD != null ? {cD: o.cD} : {})});
+const MOB = {k: null, phase: 'list', G: null, D: null, cG: null, cD: null};
 const mobMini = (k, m, i) => `<svg viewBox="0 0 320 196" class="mbm" aria-hidden="true">${MV_K[k].d(m, 0, i)}</svg>`;
-function mobPick(k) { Object.assign(MOB, {k, phase: k ? 'ready' : 'list', G: null, D: null}); }
+function mobPick(k) { Object.assign(MOB, {k, phase: k ? 'ready' : 'list', G: null, D: null, cG: null, cD: null}); }
 function mobPane() {
 mobPick(null); OT.demo = false;
-openPane({title: 'Souplesse', render: mobHtml});
+openPane({title: 'Souplesse', inf: 'mob', render: mobHtml});
 }
 function mobAsk() {
 const T = MOB_T[MOB.k];
 if (T.cm) return `<div class="card mbq"><b>${esc(T.q)}</b><div class="mbcm">${[['G', 'Gauche'], ['D', 'Droite']].map(([s, n]) => `<div><span>${n}</span><div><button type="button" data-mbcm="${s}|-1" aria-label="${n} : 1 cm de moins">\u2212</button><b>${MOB[s] ?? '\u2013'}<small>cm</small></b><button type="button" data-mbcm="${s}|1" aria-label="${n} : 1 cm de plus">+</button></div></div>`).join('')}</div></div>`;
 return `<div class="card mbq"><b>${esc(T.q)}</b>${T.O.map(([t, m, , v], i) => T.uni ? `<button type="button" class="mbo" data-mbo="U|${i}" aria-pressed="${MOB.G === i}">${mobMini(MOB.k, m, v)}<span>${esc(t)}</span></button>`
-: `<div class="mbo">${mobMini(MOB.k, m, v)}<span>${esc(t)}</span>${[['G', 'gauche'], ['D', 'droite']].map(([s, n]) => `<button type="button" data-mbo="${s}|${i}" aria-pressed="${MOB[s] === i}" aria-label="${esc(t)}, ${n}">${s}</button>`).join('')}</div>`).join('')}</div>`;
+: `<div class="mbo">${mobMini(MOB.k, m, v)}<span>${esc(t)}</span>${[['G', 'gauche'], ['D', 'droite']].map(([s, n]) => `<button type="button" data-mbo="${s}|${i}" aria-pressed="${MOB[s] === i}" aria-label="${esc(t)}, ${n}">${s}</button>`).join('')}</div>`).join('')}${T.C ? `<div class="mbrg"><small>Au centimètre, avec une règle</small><div class="mbcm">${(T.uni ? [['U', '']] : [['G', 'Gauche'], ['D', 'Droite']]).map(([s, n]) => { const c = s === 'D' ? MOB.cD : MOB.cG; return `<div>${n ? `<span>${n}</span>` : ''}<div><button type="button" data-mbrg="${s}|-1" aria-label="${n || 'Mesure'} : 1 cm de moins">\u2212</button><b>${c ?? '\u2013'}<small>cm</small></b><button type="button" data-mbrg="${s}|1" aria-label="${n || 'Mesure'} : 1 cm de plus">+</button></div></div>`; }).join('')}</div></div>` : ''}</div>`;
 }
 const mobOk = () => MOB.G != null && MOB.D != null;
 function mobHtml() {
@@ -18315,28 +18433,29 @@ const H = tests().filter(t => t.type === 'mob' && t.k === MOB.k).sort((a, b) => 
 return `${mobClip(MOB.k)}${mobAsk()}<button type="button" class="btn" style="margin-top:12px" data-mobsave ${mobOk() ? '' : 'disabled'}>Enregistrer</button>
     ${H.length ? `<div class="sec-label">Mes mesures</div><div class="list">${H.slice(0, 8).map(h => `<div class="row xhist"><span class="l">${esc(cap(fmtShort(h.date)))}<span class="xsub">${esc(mobTxt(h))}</span></span>${oX(h)}</div>`).join('')}</div>` : ''}`;
 }
-function mobSet(s, v) { if (s === 'U') MOB.G = MOB.D = v; else MOB[s] = v; oVib(8); const q = document.querySelector('.mbq'); if (q) q.outerHTML = mobAsk(); const b = document.querySelector('[data-mobsave],[data-mbnext]'); if (b) b.disabled = !mobOk(); }
-const EQ = {phase: 'idle', side: 'G', eyes: 'o', res: {}, P: {G: [], D: []}, g: null, t0: 0}, EQ_S = 20;
+function mobSet(s, v, c) { if (s === 'U') { MOB.G = MOB.D = v; MOB.cG = MOB.cD = c ?? null; } else { MOB[s] = v; MOB['c' + s] = c ?? null; } oVib(8); const q = document.querySelector('.mbq'); if (q) q.outerHTML = mobAsk(); const b = document.querySelector('[data-mobsave],[data-mbnext]'); if (b) b.disabled = !mobOk(); }
+const EQ = {phase: 'idle', side: 'G', eyes: 'o', res: {}, R: {G: [], D: []}, N: 3, P: {G: [], D: []}, g: null, t0: 0}, EQ_S = 20;
+const eqSure = () => { const {G, D} = EQ.res, e = L => L.length > 1 ? oSd(L) / Math.sqrt(L.length - 1) : 0; return Math.abs(G - D) > 1.6 * Math.hypot(e(EQ.R.G), e(EQ.R.D)); };
 const eqTrace = (L, on) => { const K = 15, c = 60, pts = L.filter((_, i) => i % 3 === 0).map(([a, b]) => { const r = Math.min(1, Math.hypot(a, b) / K * 3.2), k = r ? r / (Math.hypot(a, b) / K * 3.2) : 0; return `${(c + a / K * 3.2 * k * 52).toFixed(1)},${(c + b / K * 3.2 * k * 52).toFixed(1)}`; }); return `<svg viewBox="0 0 120 120" class="eqt"><circle cx="60" cy="60" r="54"/><circle cx="60" cy="60" r="27"/><path d="M60 6v108M6 60h108"/><polyline points="${pts.join(' ')}"/>${on && pts.length ? `<circle class="dot" cx="${pts.at(-1).split(',')[0]}" cy="${pts.at(-1).split(',')[1]}" r="4.500"/>` : ''}</svg>`; };
-function eqPane() { Object.assign(EQ, {phase: 'idle', res: {}, P: {G: [], D: []}, cant: false}); OT.demo = false; openPane({title: 'Équilibre', onClose: () => { EQ.phase = 'idle'; moStop(); oHush(); oWake(false); }, render: eqHtml}); }
+function eqPane() { Object.assign(EQ, {phase: 'idle', res: {}, P: {G: [], D: []}, cant: false}); OT.demo = false; openPane({title: 'Équilibre', inf: 'equi', onClose: () => { EQ.phase = 'idle'; moStop(); oHush(); oWake(false); }, render: eqHtml}); }
 function eqHtml() {
 if (EQ.phase === 'idle') { const H = tests().filter(t => t.type === 'equi').sort((a, b) => b.date.localeCompare(a.date));
-return `<div class="card otcard"><svg viewBox="0 0 160 110" class="otfig big" role="img" aria-label="Sur une jambe, téléphone contre la poitrine"><path d="M40 102h80" class="g"/><circle cx="80" cy="14" r="8"/><path d="M80 23v36M80 59v42M80 101h10M80 59l16 18-10 16M80 30 66 40l12 4M80 30l14 10-12 4"/><rect x="75.500" y="33" width="9" height="15" rx="2.500" class="ph"/></svg><b class="ott">Sur une jambe</b><ol class="otl"><li>Téléphone tenu contre la poitrine.</li><li>20 secondes sur la jambe gauche, puis la droite.</li><li>La voix te guide : ne regarde pas l'écran.</li></ol></div>
+return `<div class="card otcard"><svg viewBox="0 0 160 110" class="otfig big" role="img" aria-label="Sur une jambe, téléphone contre la poitrine"><path d="M40 102h80" class="g"/><circle cx="80" cy="14" r="8"/><path d="M80 23v36M80 59v42M80 101h10M80 59l16 18-10 16M80 30 66 40l12 4M80 30l14 10-12 4"/><rect x="75.500" y="33" width="9" height="15" rx="2.500" class="ph"/></svg><b class="ott">Sur une jambe</b><ol class="otl"><li>Téléphone tenu contre la poitrine.</li><li>20 secondes à gauche, puis à droite. 3 fois.</li><li>La voix te guide : ne regarde pas l'écran.</li></ol></div>
       <div class="seg" style="margin:12px 0">${[['o', 'Yeux ouverts'], ['f', 'Yeux fermés']].map(([v, n]) => `<button type="button" data-eqeyes="${v}" aria-pressed="${EQ.eyes === v}">${n}</button>`).join('')}</div>
       ${oGo('eqgo', 'Commencer', EQ.cant)}
       ${H.length ? `<div class="sec-label">Mes mesures</div><div class="list">${H.slice(0, 8).map(h => `<div class="row xhist"><span class="l">${esc(cap(fmtShort(h.date)))}<span class="xsub">${h.eyes === 'f' ? 'yeux fermés' : 'yeux ouverts'}</span></span><b class="num">G ${fx(h.G, 1)}° · D ${fx(h.D, 1)}°</b>${oX(h)}</div>`).join('')}</div>` : ''}`; }
 if (EQ.phase === 'done') { const {G, D} = EQ.res, gap = Math.abs(G - D) / Math.max(.1, Math.min(G, D)) * 100, w = G > D ? 'gauche' : 'droite';
-return `<div class="card otcard">${oDemoTag()}<div class="xtwo"><div>${eqTrace(EQ.P.G)}<b>${fx(G, 1)}°</b><span>gauche</span></div><div>${eqTrace(EQ.P.D)}<b>${fx(D, 1)}°</b><span>droite</span></div></div><p class="otsay">${gap > 30 ? `Sur la jambe ${w}, ton buste bouge ${fx(gap)} % de plus. Ajoute 2 × 30 s de ce côté à l'échauffement.` : 'Les deux jambes tiennent pareil. C\'est équilibré.'}</p></div>
+return `<div class="card otcard">${oDemoTag()}<div class="xtwo"><div>${eqTrace(EQ.P.G)}<b>${fx(G, 1)}°</b><span>gauche</span></div><div>${eqTrace(EQ.P.D)}<b>${fx(D, 1)}°</b><span>droite</span></div></div><p class="otsay">${gap > 30 && eqSure() ? `Sur la jambe ${w}, ton buste bouge ${fx(gap)} % de plus. Ajoute 2 × 30 s de ce côté à l'échauffement.` : 'Les deux jambes tiennent pareil. C\'est équilibré.'}</p></div>
       <button type="button" class="btn" data-eqsave ${OT.demo ? 'disabled' : ''}>Enregistrer</button><button type="button" class="btn ghost" style="margin-top:8px" data-eqgo="${OT.demo ? 'demo' : 'go'}">Refaire</button>`; }
-return `<div class="card otcard run">${oDemoTag()}<p class="otside">${EQ.side === 'G' ? 'Jambe gauche' : 'Jambe droite'}</p>${oRing('eqr', String(EQ_S), 'secondes', 0)}<div id="eqt" class="eqlive">${eqTrace([])}</div></div><button type="button" class="btn ghost" data-eqstop>Arrêter</button>`;
+return `<div class="card otcard run">${oDemoTag()}<p class="otside">${EQ.side === 'G' ? 'Jambe gauche' : 'Jambe droite'}${EQ.N > 1 ? ` · ${EQ.R[EQ.side].length + 1} sur ${EQ.N}` : ''}</p>${oRing('eqr', String(EQ_S), 'secondes', 0)}<div id="eqt" class="eqlive">${eqTrace([])}</div></div><button type="button" class="btn ghost" data-eqstop>Arrêter</button>`;
 }
 async function eqStart(demo) {
-OT.demo = demo; rcAudio(); Object.assign(EQ, {phase: 'wait', side: 'G', res: {}, P: {G: [], D: []}, g: null, cant: false}); paneRender(); $('#pane-scroll').scrollTop = 0; oWake(true); eqSide('G');
+OT.demo = demo; rcAudio(); Object.assign(EQ, {phase: 'wait', side: 'G', res: {}, R: {G: [], D: []}, N: demo ? 1 : 3, P: {G: [], D: []}, g: null, cant: false}); paneRender(); $('#pane-scroll').scrollTop = 0; oWake(true); eqSide('G');
 const amp = {G: .75, D: 1.25}, w = [.31, .73, 1.37, 2.1], ph = w.map(() => Math.random() * 6), ph2 = w.map(() => Math.random() * 6);
 const sig = demo ? t => { const A = amp[EQ.side] || 1, s = (p, k) => w.reduce((a, f, i) => a + Math.sin(2 * Math.PI * f * t + p[i]) / (i + 1), 0) * A * k, a = s(ph, 1) * Math.PI / 180, b = s(ph2, .8) * Math.PI / 180; return [9.81 * Math.sin(a), 9.81 * Math.cos(a) * Math.cos(b), 9.81 * Math.sin(b)]; } : null;
 const r = await moStart(eqFeed, sig); if (r !== 'ok' && r !== 'off') { EQ.phase = 'idle'; EQ.cant = true; oWake(false); moFail(r); paneRender(); }
 }
-function eqSide(s) { EQ.side = s; EQ.phase = 'wait'; EQ.t0 = 0; EQ.g = null; EQ.until = performance.now() + (OT.demo ? 1000 : 5000); paneRender(); oSay(s === 'G' ? `Jambe gauche.${EQ.eyes === 'f' ? ' Ferme les yeux.' : ''}` : 'Change de jambe. Jambe droite.'); }
+function eqSide(s) { EQ.side = s; EQ.phase = 'wait'; EQ.t0 = 0; EQ.g = null; EQ.until = performance.now() + (OT.demo ? 1000 : 5000); paneRender(); oSay(s === 'G' ? `${EQ.R.G.length ? 'Change de jambe. ' : ''}Jambe gauche.${EQ.eyes === 'f' ? ' Ferme les yeux.' : ''}` : 'Change de jambe. Jambe droite.'); }
 function eqFeed(t, x, y, z) {
 if (EQ.phase === 'wait') { if (performance.now() >= EQ.until) { EQ.phase = 'run'; EQ.t0 = t; EQ.g = null; EQ.B = []; oBeep(880, .15); } return; }
 if (EQ.phase !== 'run') return;
@@ -18344,33 +18463,36 @@ EQ.g = EQ.g ? EQ.g.map((v, i) => v + ([x, y, z][i] - v) * .4) : [x, y, z]; const
 EQ.B.push([a / n, b / n, c / n]); const s = (t - EQ.t0) / 1000, L = eqAng(EQ.B);
 if (EQ.B.length % 6 === 0) { oRingSet('eqr', String(Math.max(0, Math.ceil(EQ_S - s))), null, s / EQ_S); const e = document.getElementById('eqt'); if (e) e.innerHTML = eqTrace(L.slice(-420), true); }
 if (s < EQ_S) return;
-const q = L.slice(30); EQ.P[EQ.side] = q; EQ.res[EQ.side] = +Math.hypot(oSd(q.map(p => p[0])), oSd(q.map(p => p[1]))).toFixed(2); oBeep(1180, .2); oVib(40);
-if (EQ.side === 'G') eqSide('D'); else { EQ.phase = 'done'; moStop(); oWake(false); paneRender(); oSay('Terminé.'); }
+const q = L.slice(30); EQ.P[EQ.side] = q; EQ.R[EQ.side].push(+Math.hypot(oSd(q.map(p => p[0])), oSd(q.map(p => p[1]))).toFixed(2)); EQ.res[EQ.side] = +oMean(EQ.R[EQ.side]).toFixed(2); oBeep(1180, .2); oVib(40);
+if (EQ.side === 'G') eqSide('D'); else if (EQ.R.D.length < EQ.N) eqSide('G'); else { EQ.phase = 'done'; moStop(); oWake(false); paneRender(); oSay('Terminé.'); }
 }
 function eqAng(B) {
 const m = [0, 1, 2].map(i => oMean(B.map(v => v[i]))), n = Math.hypot(...m) || 1, u = m.map(v => v / n), h = Math.abs(u[0]) < .8 ? [1, 0, 0] : [0, 1, 0], d = h[0] * u[0] + h[1] * u[1] + h[2] * u[2], e = h.map((v, i) => v - d * u[i]), k = Math.hypot(...e), a = e.map(v => v / k), b = [u[1] * a[2] - u[2] * a[1], u[2] * a[0] - u[0] * a[2], u[0] * a[1] - u[1] * a[0]];
 return B.map(v => [oDeg(Math.asin(Math.max(-1, Math.min(1, v[0] * a[0] + v[1] * a[1] + v[2] * a[2])))), oDeg(Math.asin(Math.max(-1, Math.min(1, v[0] * b[0] + v[1] * b[1] + v[2] * b[2]))))]);
 }
-const FRA = {phase: 'idle', J: [], B: [], end: 0};
+const FRA = {phase: 'idle', J: [], B: [], end: 0, N: 3};
 const fraRef = (d, h0) => { const L = tests().filter(t => t.type === 'frais' && t.date < d && t.date >= addDays(d, -42)).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 8); return L.length >= 3 ? {m: oMean(L.map(t => +t.h)), n: L.length} : {m: null, n: L.length}; };
+const fraN = () => tests().some(t => t.type === 'frais' && (t.L || []).length >= 5) ? 3 : 6;
+const fraSd = () => { const L = tests().filter(t => t.type === 'frais' && (t.L || []).length >= 3).slice(-8).map(t => (oSd(t.L) / oMean(t.L) * 100) ** 2 * t.L.length / (t.L.length - 1)); return L.length ? Math.sqrt(oMean(L)) : 4; };
+const fraLim = (n = 6) => clamp(1.64 * Math.hypot(fraSd() * Math.sqrt((1 + 1 / Math.max(3, n)) / 3), 2), 4, 8);
 const fraD = t => { const r = fraRef(t.date); return r.m ? (t.h - r.m) / r.m * 100 : null; };
-function fraWord(t) { const d = fraD(t); return d == null ? `Repère ${fraRef(t.date).n + 1}/3` : d >= 4 ? 'Très frais' : d > -4 ? 'Frais' : d > -8 ? 'Un peu fatigué' : 'Fatigué'; }
-const fraTxt = t => { const d = fraD(t); return d == null ? 'Fais ce test 3 matins : l\'appli connaîtra ta normale.' : d > -4 ? 'Tu peux pousser aujourd\'hui.' : d > -8 ? 'Garde l\'intensité, enlève une série ou une course.' : 'Baisse le volume d\'un tiers, garde la vitesse.'; };
-function fraPane() { Object.assign(FRA, {phase: 'idle', J: [], cant: false}); OT.demo = false; openPane({title: 'Fraîcheur', onClose: () => { FRA.phase = 'idle'; moStop(); oHush(); oWake(false); }, render: fraHtml}); }
+function fraWord(t) { const d = fraD(t); return d == null ? `Repère ${fraRef(t.date).n + 1}/3` : (m => d >= m ? 'Très frais' : d > -m ? 'Frais' : d > -2 * m ? 'Un peu fatigué' : 'Fatigué')(fraLim(fraRef(t.date).n)); }
+const fraTxt = t => { const d = fraD(t), m = fraLim(fraRef(t.date).n); return d == null ? 'Fais ce test 3 matins : l\'appli connaîtra ta normale.' : d > -m ? 'Tu peux pousser aujourd\'hui.' : d > -2 * m ? 'Garde l\'intensité, enlève une série ou une course.' : 'Baisse le volume d\'un tiers, garde la vitesse.'; };
+function fraPane() { Object.assign(FRA, {phase: 'idle', J: [], cant: false}); OT.demo = false; openPane({title: 'Fraîcheur', inf: 'frais', onClose: () => { FRA.phase = 'idle'; moStop(); oHush(); oWake(false); }, render: fraHtml}); }
 function fraHtml() {
 if (FRA.phase === 'idle') { const H = tests().filter(t => t.type === 'frais').sort((a, b) => b.date.localeCompare(a.date));
-return `<div class="card otcard"><svg viewBox="0 0 160 110" class="otfig big" role="img" aria-label="Un saut, téléphone contre la poitrine"><path d="M40 104h80" class="g"/><circle cx="80" cy="12" r="8"/><path d="M80 21v32M80 53l-6 20 2 18M80 53l6 20-2 18M76 91l-5 3M84 91l5 3M80 28 67 37l11 4M80 28l13 9-11 4"/><rect x="75.500" y="30" width="9" height="15" rx="2.500" class="ph"/><path d="M52 98V70M47 75l5-5 5 5M108 98V70M103 75l5-5 5 5" class="a"/></svg><b class="ott">3 sauts, à fond</b><ol class="otl"><li>Téléphone serré à deux mains contre la poitrine.</li><li>3 sauts le plus haut possible, 10 s entre chaque.</li><li>Jambes tendues à l'atterrissage.</li></ol></div>
+return `<div class="card otcard"><svg viewBox="0 0 160 110" class="otfig big" role="img" aria-label="Un saut, téléphone contre la poitrine"><path d="M40 104h80" class="g"/><circle cx="80" cy="12" r="8"/><path d="M80 21v32M80 53l-6 20 2 18M80 53l6 20-2 18M76 91l-5 3M84 91l5 3M80 28 67 37l11 4M80 28l13 9-11 4"/><rect x="75.500" y="30" width="9" height="15" rx="2.500" class="ph"/><path d="M52 98V70M47 75l5-5 5 5M108 98V70M103 75l5-5 5 5" class="a"/></svg><b class="ott">${fraN()} sauts, à fond</b><ol class="otl"><li>Téléphone serré à deux mains contre la poitrine.</li><li>${fraN()} sauts le plus haut possible, 10 s entre chaque.</li><li>Jambes tendues à l'atterrissage.</li></ol></div>
       ${oGo('frago', 'Commencer', FRA.cant)}
       <div class="list" style="margin-top:12px"><button type="button" class="rowbtn" data-vatest="cmj"><span><b>Mesurer ma vraie détente</b><span class="meta">Avec une vidéo au ralenti, le plus précis.</span></span>${ICON.chev}</button></div>
       ${H.length ? `<div class="sec-label">Mes matins</div><div class="card">${xCurve([...H].reverse().slice(-14).map(h => ({d: h.date, v: +h.h, ok: true})), v => fx(v, 1) + ' cm') || ''}<div class="list" style="margin-top:6px">${H.slice(0, 6).map(h => `<div class="row xhist"><span class="l">${esc(cap(fmtShort(h.date)))}</span><span class="small">${fx(h.h, 1)} cm</span><b class="num">${esc(fraWord(h))}</b>${oX(h)}</div>`).join('')}</div></div>` : ''}`; }
 if (FRA.phase === 'done') { const t = {type: 'frais', date: TODAY, h: +oMean(FRA.J.map(j => j.h)).toFixed(1)}, d = OT.demo ? -2.1 : fraD(t), W = OT.demo ? 'Frais' : fraWord(t);
-return `<div class="card otcard">${oDemoTag()}<b class="xbigv" style="font-size:2.200rem">${esc(W)}</b><p class="otsay">${esc(OT.demo ? 'Tu peux pousser aujourd\'hui.' : fraTxt(t))}</p><div class="stats"><div><b>${fx(t.h, 1)}</b><span>cm, moyenne</span></div><div><b>${d == null ? '\u2013' : (d > 0 ? '+' : '\u2212') + fx(Math.abs(d), 1) + ' %'}</b><span>face à ta normale</span></div></div><div class="otbars">${FRA.J.map(j => `<span><i style="height:${Math.round(j.h / Math.max(...FRA.J.map(x => x.h)) * 58)}px"></i>${fx(j.h, 1)}</span>`).join('')}</div></div>
+return `<div class="card otcard">${oDemoTag()}<b class="xbigv" style="font-size:2.200rem">${esc(W)}</b><p class="otsay">${esc(OT.demo ? 'Tu peux pousser aujourd\'hui.' : fraTxt(t))}</p><div class="stats"><div><b>${fx(t.h, 1)}</b><span>cm, moyenne</span></div><div><b>${d == null ? '\u2013' : (d > 0 ? '+' : '\u2212') + fx(Math.abs(d), 1) + ' %'}</b><span>face à ta normale</span></div><div><b>± ${fx(fraLim(fraRef(TODAY).n), 0)} %</b><span>ta marge</span></div></div><div class="otbars">${FRA.J.map(j => `<span><i style="height:${Math.round(j.h / Math.max(...FRA.J.map(x => x.h)) * 58)}px"></i>${fx(j.h, 1)}</span>`).join('')}</div></div>
       <button type="button" class="btn" data-frasave ${OT.demo ? 'disabled' : ''}>Enregistrer</button><button type="button" class="btn ghost" style="margin-top:8px" data-frago="${OT.demo ? 'demo' : 'go'}">Refaire</button>`; }
-return `<div class="card otcard run">${oDemoTag()}<p class="otside" id="fram">${FRA.phase === 'wait' ? 'Ne bouge plus' : 'Saute !'}</p>${oRing('frar', FRA.J.length ? fx(FRA.J.at(-1).h, 1) : '\u2013', FRA.J.length ? 'cm' : 'prêt', FRA.J.length / 3)}<div class="otdots">${[0, 1, 2].map(i => `<i class="${i < FRA.J.length ? 'on' : ''}"></i>`).join('')}</div></div>${FRA.J.length === 2 ? '<button type="button" class="btn" data-frakeep style="margin-bottom:8px">Garder ces 2 sauts</button>' : ''}<button type="button" class="btn ghost" data-frastop>Arrêter</button>`;
+return `<div class="card otcard run">${oDemoTag()}<p class="otside" id="fram">${FRA.phase === 'wait' ? 'Ne bouge plus' : 'Saute !'}</p>${oRing('frar', FRA.J.length ? fx(FRA.J.at(-1).h, 1) : '\u2013', FRA.J.length ? 'cm' : 'prêt', FRA.J.length / FRA.N)}<div class="otdots">${Array.from({length: FRA.N}, (_, i) => `<i class="${i < FRA.J.length ? 'on' : ''}"></i>`).join('')}</div></div>${FRA.J.length === FRA.N - 1 ? `<button type="button" class="btn" data-frakeep style="margin-bottom:8px">Garder ces ${FRA.J.length} sauts</button>` : ''}<button type="button" class="btn ghost" data-frastop>Arrêter</button>`;
 }
 function fraFake(t, T, tf) { const e = [[0, 1], [.28, .55], [.45, 1.1], [.62, 2.1], [.8, 2.25], [.88, 1.5], [.905, .5], [.93, .06], [.905 + tf - .012, .06], [.905 + tf, .5], [.905 + tf + .03, 3.6], [.905 + tf + .12, 1.7], [.905 + tf + .4, 1]], u = t - T; if (u <= 0 || u >= e.at(-1)[0]) return 1; const i = e.findIndex(p => p[0] > u), [a, x] = e[i - 1], [b, y] = e[i]; return x + (y - x) * (u - a) / (b - a); }
 async function fraStart(demo) {
-OT.demo = demo; rcAudio(); Object.assign(FRA, {phase: 'wait', J: [], B: [], end: 0, cant: false, until: performance.now() + (demo ? 900 : 4500), ready: 0}); paneRender(); $('#pane-scroll').scrollTop = 0; oSay('Ne bouge plus.'); oWake(true);
+OT.demo = demo; rcAudio(); Object.assign(FRA, {phase: 'wait', J: [], B: [], end: 0, N: demo ? 3 : fraN(), cant: false, until: performance.now() + (demo ? 900 : 4500), ready: 0}); paneRender(); $('#pane-scroll').scrollTop = 0; oSay('Ne bouge plus.'); oWake(true);
 const TF = [.585, .592, .58], T0 = [2, 5, 8]; const sig = demo ? t => { const i = T0.findIndex(x => t >= x && t < x + 2.600), a = (i < 0 ? 1 : fraFake(t, T0[i], TF[i])) + (Math.random() - .5) * .03; return [0, 9.81 * a, 0]; } : null;
 const r = await moStart(fraFeed, sig); if (r !== 'ok' && r !== 'off') { FRA.phase = 'idle'; FRA.cant = true; oWake(false); moFail(r); paneRender(); }
 }
@@ -18380,7 +18502,7 @@ if (FRA.phase === 'wait' && performance.now() >= FRA.until) { FRA.phase = 'run';
 if ((FRA.phase !== 'run' && FRA.phase !== 'wait') || t < FRA.ready) return;
 const h = fraJump(FRA, t, a); if (h == null) return; FRA.phase = 'run';
 FRA.J.push({h, tf: FRA.tf}); FRA.ready = t + 400; oBeep(1180, .16); oVib(40);
-if (FRA.J.length < 3) { paneRender(); oSay(`${fx(h)}. ${FRA.J.length === 1 ? 'Encore.' : 'Le dernier.'}`); return; }
+if (FRA.J.length < FRA.N) { paneRender(); oSay(`${fx(h)}. ${FRA.J.length < FRA.N - 1 ? 'Encore.' : 'Le dernier.'}`); return; }
 FRA.phase = 'done'; moStop(); oWake(false); paneRender(); oSay('Terminé.');
 }
 const FRL = .72;
@@ -18423,8 +18545,9 @@ view();
 const REA_M = [['son', 'Son', 'Touche au coup de pistolet'], ['coul', 'Couleur', 'Touche quand l\'écran devient vert'], ['vib', 'Vibration', 'Touche quand le téléphone vibre'], ['cote', 'Côté', 'Touche le côté qui s\'allume'], ['feinte', 'Feinte', 'Pistolet : touche. Autre bruit : ne bouge pas'], ['dep', 'Vrai départ', 'Téléphone serré à la ceinture, 3 départs']];
 function reaName(m) { return (REA_M.find(x => x[0] === m)?.[1] || 'Son').toLowerCase(); }
 const REA = {mode: 'son', phase: 'idle', T: [], N: 10, tok: 0};
-function reaPane() { Object.assign(REA, {phase: 'idle', T: [], cant: false}); OT.demo = false; openPane({title: 'Jeux de réaction', onClose: reaStop, render: reaHtml}); }
+function reaPane() { Object.assign(REA, {phase: 'idle', T: [], cant: false}); OT.demo = false; openPane({title: 'Jeux de réaction', inf: 'jeux', onClose: reaStop, render: reaHtml}); }
 function reaStop() { REA.tok++; REA.phase = 'idle'; clearTimeout(REA.to); if (REA.run) { REA.run.on = false; try { REA.run.src?.stop(); } catch (e) {} REA.run = null; } moStop(); oHush(); oWake(false); }
+function reaLvl(m) { const L = tests().filter(t => t.type === 'jeu' && t.mode === m && t.med > 0).sort((a, b) => a.date.localeCompare(b.date)).slice(-3); return L.length === 3 ? {v: oMed(L.map(t => +t.med)), n: 3} : null; }
 const reaStat = () => { const ok = REA.T.filter(x => x.ms != null && !x.err).map(x => x.ms); return {med: oMed(ok), best: ok.length ? Math.min(...ok) : null, err: REA.T.filter(x => x.err).length, sd: ok.length > 2 ? oSd(ok) : null, n: ok.length}; };
 function reaHtml() {
 const M = REA_M.find(x => x[0] === REA.mode), s = reaStat();
@@ -18432,7 +18555,7 @@ if (REA.phase === 'idle') { const H = tests().filter(t => t.type === 'jeu' && t.
 return `<div class="reag">${REA_M.map(([k, n]) => `<button type="button" class="chip" data-ream="${k}" aria-pressed="${REA.mode === k}">${n}</button>`).join('')}</div>
       <div class="card otcard"><b class="ott">${esc(M[1])}</b><p class="otsay">${esc(M[2])}.</p></div>
       ${REA.mode === 'dep' ? oGo('reago', 'Commencer', REA.cant) : `<button type="button" class="btn" data-reago="go">Commencer : ${REA.N} essais</button>`}
-      ${H.length ? `<div class="sec-label">Ma progression</div><div class="card">${xCurve(H.slice(-12).map(h => ({d: h.date, v: +h.med, ok: true})), v => Math.round(v) + ' ms') || ''}<div class="list">${[...H].reverse().slice(0, 6).map(h => `<div class="row xhist"><span class="l">${esc(cap(fmtShort(h.date)))}</span><b class="num">${rcMs(h.med)}</b>${oX(h)}</div>`).join('')}</div></div>` : ''}`; }
+      ${H.length ? `<div class="sec-label">Ma progression</div><div class="card">${reaLvl(REA.mode) ? `<div class="chead"><span class="eyebrow">Le milieu de tes 3 dernières fois</span><b class="num">${rcMs(reaLvl(REA.mode).v)}</b></div>` : `<p class="xnote" style="margin:0 0 6px">Encore ${3 - Math.min(2, H.length)} fois pour connaître ton niveau.</p>`}${xCurve(H.slice(-12).map(h => ({d: h.date, v: +h.med, ok: true})), v => Math.round(v) + ' ms') || ''}<div class="list">${[...H].reverse().slice(0, 6).map(h => `<div class="row xhist"><span class="l">${esc(cap(fmtShort(h.date)))}</span><b class="num">${rcMs(h.med)}</b>${oX(h)}</div>`).join('')}</div></div>` : ''}`; }
 if (REA.phase === 'done') return `<div class="card otcard">${oDemoTag()}<b class="xbigv" style="font-size:2.600rem">${s.med == null ? '\u2013' : Math.round(s.med) + ' ms'}</b><p class="otsay">${esc(s.med == null ? 'Aucun essai bon : prends ton temps.' : s.err > 2 ? 'Vite, mais trop d\'erreurs. Sois juste d\'abord.' : 'Le milieu de tes essais : c\'est lui qu\'il faut baisser.')}</p>
       <div class="stats"><div><b>${s.best == null ? '\u2013' : Math.round(s.best)}</b><span>meilleur, ms</span></div><div><b>${s.sd == null ? '\u2013' : '± ' + Math.round(s.sd)}</b><span>régularité, ms</span></div><div><b>${s.err}</b><span>erreur${s.err > 1 ? 's' : ''}</span></div></div>
       <div class="otbars rea">${REA.T.map(x => `<span class="${x.err ? 'no' : ''}"><i style="height:${x.ms == null || x.err ? 6 : Math.max(8, Math.min(58, x.ms / 8))}px"></i></span>`).join('')}</div></div>
@@ -18453,7 +18576,7 @@ const d = 1100 + Math.random() * 2300, m = REA.mode, c = rcAudio();
 if (m === 'son' || m === 'feinte') { const no = m === 'feinte' && Math.random() < .35, T = c.currentTime + d / 1000; REA.cur.no = no;
 if (no) { const o = c.createOscillator(), g = c.createGain(); o.type = 'triangle'; o.frequency.setValueAtTime(420, T); o.frequency.exponentialRampToValueAtTime(900, T + .22); g.gain.setValueAtTime(.5, T); g.gain.linearRampToValueAtTime(0, T + .25); o.connect(g).connect(c.destination); o.start(T); o.stop(T + .27); }
 else { const s = c.createBufferSource(); s.buffer = rcGunBuf(c); s.connect(c.destination); s.start(T); }
-REA.to = setTimeout(() => { if (tok !== REA.tok || !REA.cur) return; REA.cur.at = rcPerf(T); REA.to = setTimeout(() => reaEnd(tok, null), no ? 900 : 1500); }, d); return; }
+REA.to = setTimeout(() => { if (tok !== REA.tok || !REA.cur) return; REA.cur.at = rcPerf(T) + (+rcCfg().lat || 0); REA.to = setTimeout(() => reaEnd(tok, null), no ? 900 : 1500); }, d); return; }
 REA.to = setTimeout(() => { if (tok !== REA.tok || !REA.cur) return;
 if (m === 'vib') { REA.cur.at = performance.now() + 25; if (!navigator.vibrate?.(120)) reaTxt('Vibration indisponible ici'); }
 else requestAnimationFrame(ts => { if (!REA.cur) return; if (m === 'cote') { REA.cur.side = Math.random() < .5 ? 'l' : 'r'; pad?.classList.add(REA.cur.side); } else pad?.classList.add('go'); reaTxt(m === 'cote' ? '' : 'Touche !'); REA.cur.at = ts + 16; });
@@ -18490,7 +18613,7 @@ for (let i = 1; i < L.length - 1; i++) if (d(L[i]) > th && d(L[i + 1]) > th) { c
 return null;
 }
 let SUE = null;
-function suePane() { const g = logsOn(TODAY).at(-1); SUE = {av: '', ap: '', bu: '', pi: '', mn: g?.min || ''}; openPane({title: 'Eau perdue', render: sueHtml}); }
+function suePane() { const g = logsOn(TODAY).at(-1); SUE = {av: '', ap: '', bu: '', pi: '', mn: g?.min || ''}; openPane({title: 'Eau perdue', inf: 'sueur', render: sueHtml}); }
 const sueN = k => +String(SUE[k] ?? '').replace(',', '.') || 0;
 function sueCalc() { const a = sueN('av'), b = sueN('ap'), m = sueN('mn'); if (!(a > 30 && b > 30 && m >= 10) || Math.abs(a - b) > 6) return null; const L = a - b + sueN('bu') / 1000 - sueN('pi') / 1000; if (L < 0) return null; const miss = Math.max(0, a - b); return {L, rate: L / m * 60, pct: miss / a * 100, miss, m}; }
 function sueRes() { const r = sueCalc(); if (!r) return '<p class="xnote">Pèse-toi sans vêtements mouillés, avant et juste après.</p>'; const d = Math.min(900, Math.round(r.rate * .7 * 1000 / 4 / 10) * 10);
@@ -18508,11 +18631,12 @@ if ((b = at('[data-otdel]'))) { oDel(b.dataset.otdel); return; }
 if ((b = at('[data-mob]'))) { mobPick(b.dataset.mob); paneRender(); $('#pane-scroll').scrollTop = 0; return; }
 if ((b = at('[data-mbo]'))) { const [s, i] = b.dataset.mbo.split('|'); mobSet(s, +i); return; }
 if ((b = at('[data-mbcm]'))) { const [s, d] = b.dataset.mbcm.split('|'), v = MOB[s]; mobSet(s, v == null ? 8 : Math.max(0, Math.min(MOB_T[MOB.k].max, v + +d))); return; }
-if (at('[data-mobsave]')) { if (mobOk() && await oSaveT({type: 'mob', k: MOB.k, G: MOB.G, D: MOB.D})) { mobPick(null); paneRender(); } return; }
+if ((b = at('[data-mbrg]'))) { const [s, d] = b.dataset.mbrg.split('|'), C = MOB_T[MOB.k].C, i = s === 'D' ? 'D' : 'G', c0 = MOB['c' + i], v = MOB[i], near = v == null ? C[1] : C.reduce((m, x) => Math.abs(x[1] - MOB_T[MOB.k].O[v][2]) < Math.abs(m[1] - MOB_T[MOB.k].O[v][2]) ? x : m), c = c0 == null ? near[0] : Math.max(C.at(-1)[0] - 15, Math.min(60, c0 + +d)); mobSet(s, mobLv(MOB.k, c), c); return; }
+if (at('[data-mobsave]')) { if (mobOk() && await oSaveT({type: 'mob', k: MOB.k, ...mobPut(MOB)})) { mobPick(null); paneRender(); } return; }
 if ((b = at('[data-eqeyes]'))) { EQ.eyes = b.dataset.eqeyes; paneRender(); return; }
 if ((b = at('[data-eqgo]'))) { eqStart(b.dataset.eqgo === 'demo'); return; }
 if (at('[data-eqstop]')) { moStop(); oHush(); oWake(false); EQ.phase = 'idle'; paneRender(); return; }
-if (at('[data-eqsave]')) { if (await oSaveT({type: 'equi', G: EQ.res.G, D: EQ.res.D, eyes: EQ.eyes})) { EQ.phase = 'idle'; paneRender(); } return; }
+if (at('[data-eqsave]')) { if (await oSaveT({type: 'equi', G: EQ.res.G, D: EQ.res.D, eyes: EQ.eyes, LG: EQ.R.G, LD: EQ.R.D})) { EQ.phase = 'idle'; paneRender(); } return; }
 if ((b = at('[data-frago]'))) { fraStart(b.dataset.frago === 'demo'); return; }
 if (at('[data-frakeep]')) { FRA.phase = 'done'; moStop(); oWake(false); paneRender(); return; }
 if (at('[data-frastop]')) { moStop(); oHush(); oWake(false); FRA.phase = 'idle'; paneRender(); return; }
@@ -19258,10 +19382,10 @@ return null;
 function celPreset() { const n = celNext(true); if (!n) return; const d = +n.it.reps[n.j].dist; if (n.f) { CEL.mode = 'lance'; const r = +(n.it.p?.run ?? n.it.tg?.run) || 20; CEL.run = [10, 20, 30, 40].reduce((a, b) => Math.abs(b - r) < Math.abs(a - r) ? b : a); if (CEL.d > d) CEL.d = d >= 10 ? 10 : 5; } else { CEL.mode = 'dep'; CEL.dd = d; } }
 function celPut(r) {
 const n = celNext(); if (!n) return; const x = n.it.reps[n.j]; r.in = {i: n.i, j: n.j};
-if (CEL.mode === 'lance') { x.v = +r.v.toFixed(2); if (+x.dist === CEL.d) x.t = fx(r.t, 2); } else x.t = fx(r.t, 2);
+if (CEL.mode === 'lance') { x.v = +r.v.toFixed(2); if (+x.dist === CEL.d) x.t = x.cel = fx(r.t, 2); } else x.t = x.cel = fx(r.t, 2);
 x.done = true; x.at = Date.now(); S.live.t0 ||= Date.now(); S.live.t1 = Date.now(); saveLive();
 }
-function celOut() { const r = CEL.R.at(-1), x = r?.in && S.live?.items[r.in.i]?.reps?.[r.in.j]; if (!x) return; x.t = ''; x.done = false; delete x.v; delete x.at; delete r.in; CEL.R.pop(); saveLive(); celHud(); }
+function celOut() { const r = CEL.R.at(-1), x = r?.in && S.live?.items[r.in.i]?.reps?.[r.in.j]; if (!x) return; x.t = ''; x.done = false; delete x.cel; delete x.v; delete x.at; delete r.in; CEL.R.pop(); saveLive(); celHud(); }
 const celIn = r => { const it = r?.in && S.live?.items[r.in.i]; return it ? `<p class="olin">Noté dans ta séance : ${esc(exOf(it.ex).n)}, course ${r.in.j + 1}<button type="button" data-celout>Retirer</button></p>` : ''; };
 function celHit(r) {
 celPut(r); CEL.R.push(r); oBeep(1180, .16); oVib(40); const l = CEL.mode === 'lance'; if (CEL.run0) { CEL.run0.on = false; CEL.run0 = null; } celHud();
@@ -19324,7 +19448,7 @@ return `<div class="seg" style="margin-top:14px">${[['lance', 'Lancé'], ['dep',
     <div style="height:14px"></div>${oGo('celgo', 'Ouvrir la caméra', CEL.cant)}
     ${H.length ? `<div class="sec-label">Mes vitesses lancées</div><div class="card">${xCurve([...H].reverse().slice(-12).map(h => ({d: h.date, v: +h.v, ok: xfFly(h).ok})), v => fx(v, 2))}<div class="list">${H.slice(0, 8).map(h => `<div class="row xhist"><span class="l">${esc(cap(fmtShort(h.date)))}<span class="xsub">${fx(h.d)} m, ${fx(h.run)} m d'élan</span></span>${xfTag(xfFly(h))}<b class="num">${fx(h.v, 2)} m/s</b>${oX(h)}</div>`).join('')}</div></div>` : ''}`;
 }
-function celPane() { celPreset(); CEL.ph = 'idle'; CEL.cant = false; OT.demo = false; openPane({title: 'Cellule photo', onClose: olClose, render: celHtml}); }
+function celPane() { celPreset(); CEL.ph = 'idle'; CEL.cant = false; OT.demo = false; openPane({title: 'Cellule photo', inf: 'cell', onClose: olClose, render: celHtml}); }
 async function celSave() {
 const b = celBest(); if (!b || OT.demo) return;
 if (CEL.mode === 'lance') { if (await oSaveT({type: 'fly', src: 'cell', d: CEL.d, run: CEL.run, t: +b.t.toFixed(3), v: +b.v.toFixed(2), prec: b.prec, fps: b.fps})) olClose(); }
@@ -19397,7 +19521,7 @@ return `<div class="card otcard"><svg viewBox="0 0 300 130" class="otfig wide" r
     ${oGo('posgo', 'Ouvrir la caméra', POS.cant)}
     ${H.length ? `<div class="sec-label">Mes positions</div><div class="list">${H.slice(0, 6).map(h => `<div class="row xhist"><span class="l">${esc(cap(fmtShort(h.date)))}<span class="xsub">genoux ${fx(h.kF)}° et ${fx(h.kR)}° · hanches ${fx(h.tr)}°</span></span><b class="num">épaules ${fx(h.sh).replace('-', '\u2212')} %</b>${oX(h)}</div>`).join('')}</div>` : ''}`;
 }
-function posPane() { POS.cant = false; OT.demo = false; openPane({title: 'Position dans les blocs', onClose: olClose, render: posHtml}); }
+function posPane() { POS.cant = false; OT.demo = false; openPane({title: 'Position dans les blocs', inf: 'angles', onClose: olClose, render: posHtml}); }
 function oQuit() {
 if (OL.on) olClose(); if (MTR.run) mtrStop(); if (REA.run || REA.phase === 'run') reaStop();
 if (MO.on) { moStop(); oHush(); } if (OT.lock || OT.want) oWake(false); EQ.phase = FRA.phase = REA.phase = 'idle'; if (MOB.phase !== 'list') MOB.phase = 'ready';
@@ -19434,7 +19558,7 @@ const xrOne = t => +t.reps > 1 || (t.type === '5rm' && !t.reps) ? Math.round(rmE
 function xrLog(id, g) {
 const by = {};
 for (const {it, date, gym} of exHistory(id, g)) if (unitOf(it) === 'reps') for (const s of it.sets || []) {
-const kg = +s.kg, r = +s.reps, rpe = +s.rpe || (s.rir != null && s.rir !== '' ? 10 - +s.rir : 0); if (!(kg > 0 && r > 0 && r <= 5)) continue;
+const kg = +s.kg, r = +s.reps, rpe = +s.rpe || (s.rir != null && s.rir !== '' ? 10 - +s.rir : 0); if (!(kg > 0 && r > 0 && r <= 5) || setEasy(s)) continue;
 const v = e1rm(kg, r + rirOf(s)); if (!by[date] || v > by[date].v) by[date] = {d: date, v: Math.round(v * 2) / 2, ok: false, gym, rpe, s: `${xKg(kg)} kg × ${r}`}; }
 return Object.values(by);
 }
@@ -19473,7 +19597,7 @@ openPane({title: xrName(id), render: xrHtml});
 function xrHtml() {
 const {id, side} = XR, b = xrBg(id), mach = !b && machineEx(id), g = mach ? XR.g : null, P = xrPts(id, g, side), m = xrNow(id, g, side), bw = bodyKg(), w = m && xrWhere(id, m), D = P.filter(x => x.d).slice(-14), T = P.filter(x => x.ok), up = D.length > 1 ? D.at(-1).v - D[0].v : null;
 const gyms = GYMS.filter(([x]) => b || !mach || gymHas(x, id) || S.tset?.rm?.[id + '@' + x]);
-return `<div class="card xlast">${m ? `<b class="xbigv">${xKg(m.v)} kg</b><p>${m.ok ? 'Ton max' : 'Max calculé'}${m.d ? ' · ' + esc(xAgo(m.d)) : ''}${bw ? ' · ' + fx(m.v / bw, 2) + ' × ton poids' : ''}</p><p>${xrPill(mach ? g : w)}${xrTag(m)}</p>${m.ok ? '' : `<p class="xwhy">${m.est ? 'Revu d\'après tes séances. Un vrai test est plus sûr.' : m.far ? 'Séries de plus de 5 répétitions : fais un vrai test.' : 'Depuis ta série ' + esc(m.s) + '. Un vrai test est plus sûr.'}</p>`}` : `<b class="xbigv no">Pas encore de max</b><p>${mach ? 'Pas de donnée dans cette salle.' : 'Note ton premier résultat dessous.'}</p>`}
+return `<div class="card xlast">${m ? `<b class="xbigv">${xKg(m.v)} kg</b><p>${m.ok ? 'Ton max' : 'Max calculé'}${m.d ? ' · ' + esc(xAgo(m.d)) : ''}${bw ? ' · ' + fx(m.v / bw, 2) + ' × ton poids' : ''}${iB(m.ok ? 'rmt' : 'rme')}</p><p>${xrPill(mach ? g : w)}${xrTag(m)}</p>${m.ok ? '' : `<p class="xwhy">${m.est ? 'Revu d\'après tes séances. Un vrai test est plus sûr.' : m.far ? 'Séries de plus de 5 répétitions : fais un vrai test.' : 'Depuis ta série ' + esc(m.s) + '. Un vrai test est plus sûr.'}</p>`}` : `<b class="xbigv no">Pas encore de max</b><p>${mach ? 'Pas de donnée dans cette salle.' : 'Note ton premier résultat dessous.'}</p>`}
       ${D.length > 1 ? xCurve(D, v => xKg(v) + ' kg') + `<p class="xleg"><i class="ok"></i>vrai test <i class="no"></i>calculé sur une série${up ? ` · ${up > 0 ? '+' : '\u2212'}${xKg(Math.abs(up))} kg depuis ${esc(fmtShort(D[0].d))}` : ''}</p>` : '<p class="xleg">La courbe apparaît à partir de 2 résultats.</p>'}</div>
     ${mach && gyms.length > 1 ? `<div class="chipsx xrg">${gyms.map(([x]) => `<button type="button" class="chip" data-xrg="${x}" aria-pressed="${XR.g === x}">${esc(xrGymS(x))}</button>`).join('')}</div>` : ''}
     <div class="sec-label">Noter un résultat</div>
@@ -19586,9 +19710,9 @@ new MutationObserver(() => { if (!MV.raf && document.querySelector('.mvid[data-m
 document.addEventListener('click', e => { if (!e.target.closest?.('[data-mvid]')) return; const now = performance.now(); if (MV.pause == null) MV.pause = (now - MV.t0) / 1000 % (MV_S * 3); else { MV.t0 = now - MV.pause * 1000; MV.pause = null; } });
 const MOB_ALL = ['chevc', 'squat', 'sol', 'jambe', 'cuisse', 'rote', 'roti', 'thor', 'epm', 'epd'];
 const MBF = {on: false, i: 0, R: {}};
-const mobPct = (k, v) => { const T = MOB_T[k]; return v == null || !T ? null : T.cm ? Math.max(0, Math.min(100, Math.round((v - T.z) / (T.ok - T.z) * 100))) : T.O[v]?.[2] ?? null; };
+const mobPct = (k, v, c) => { const T = MOB_T[k]; return v == null || !T ? null : c != null && T.C ? mobCm(k, c) : T.cm ? Math.max(0, Math.min(100, Math.round((v - T.z) / (T.ok - T.z) * 100))) : T.O[v]?.[2] ?? null; };
 function mobState(D = TODAY, R) {
-const Z = MOB_ALL.map(k => { const l = R ? (R[k] ? {...R[k], date: TODAY} : null) : tests().filter(t => t.type === 'mob' && t.k === k && t.date <= D && t.date > addDays(D, -182)).sort((a, b) => b.date.localeCompare(a.date))[0]; return l ? {k, n: MOB_T[k].n, G: l.G, D: l.D, pG: mobPct(k, l.G), pD: mobPct(k, l.D), date: l.date} : null; }).filter(Boolean);
+const Z = MOB_ALL.map(k => { const l = R ? (R[k] ? {...R[k], date: TODAY} : null) : tests().filter(t => t.type === 'mob' && t.k === k && t.date <= D && t.date > addDays(D, -182)).sort((a, b) => b.date.localeCompare(a.date))[0]; return l ? {k, n: MOB_T[k].n, ...mobPut(l), pG: mobPct(k, l.G, l.cG), pD: mobPct(k, l.D, l.cD), date: l.date} : null; }).filter(Boolean);
 return Z.length ? {Z, n: Z.length, s: Math.round(oMean(Z.flatMap(z => [z.pG, z.pD]))), date: Z.map(z => z.date).sort().at(-1)} : null;
 }
 const mobCol = p => p >= 85 ? 'var(--good)' : p >= 60 ? 'var(--warn)' : 'var(--bad)';
@@ -19598,7 +19722,7 @@ function mobPlan(Z) { const L = mobTodo(Z); return `<div class="sec-label">À tr
 const mobHist = () => { const days = [...new Set(tests().filter(t => t.type === 'mob' && MOB_T[t.k]).map(t => t.date))].sort(); return days.map(d => ({d, v: mobState(d).s, ok: true})); };
 function mobFull() {
 Object.assign(MBF, {on: false, i: 0, R: {}}); mobPick(null); OT.demo = false;
-openPane({title: 'Test de mobilité', onClose: () => { MBF.on = false; }, render: mbfHtml});
+openPane({title: 'Test de mobilité', inf: 'mob', onClose: () => { MBF.on = false; }, render: mbfHtml});
 }
 function mbfHtml() {
 if (MBF.on && MOB.k) {
@@ -19613,13 +19737,13 @@ const st = mobState(), H = mobHist();
 return `<div class="card xlast">${st ? `<b class="xbigv">${st.s} %</b><p>${esc(cap(xAgo(st.date)))}${st.n < MOB_ALL.length ? ` · ${st.n} mouvements sur ${MOB_ALL.length}` : ''}</p>${H.length > 1 ? xCurve(H.slice(-12), v => Math.round(v) + ' %') : ''}${mobBars(st.Z)}` : `<b class="xbigv no">Pas encore testé</b><p>10 positions faciles.</p>`}</div>
     <div class="xacts two"><button type="button" data-mbgo="go">${xIc('mob')}<b>Test complet</b><small>10 min</small></button><button type="button" data-xo="mob">${xIc('list')}<b>Un seul</b><small>1 min</small></button></div>
     ${st ? mobPlan(st.Z) : ''}
-    <div class="sec-label">Comprendre</div><div class="card xfilm"><table><tr><td>À quoi ça sert</td><td>voir ce qui te bloque, et le côté le plus raide</td></tr><tr><td>Quand</td><td>chaque mois, à la maison, à froid, à la même heure</td></tr><tr><td>100 %</td><td>le repère de souplesse du mouvement, pas un record</td></tr><tr><td>Vrai progrès</td><td>2 cm à la cheville, un palier ailleurs</td></tr><tr><td>Matériel</td><td>un mur, une chaise, un lit, une règle</td></tr></table></div>`;
+    <div class="sec-label">Comprendre</div><div class="card xfilm"><table><tr><td>À quoi ça sert</td><td>voir ce qui te bloque, et le côté le plus raide</td></tr><tr><td>Quand</td><td>chaque mois, à la maison, à froid, à la même heure</td></tr><tr><td>100 %</td><td>le repère de souplesse du mouvement, pas un record</td></tr><tr><td>Vrai progrès</td><td>2 cm à la cheville, 3 cm ou un cran ailleurs</td></tr><tr><td>Matériel</td><td>un mur, une chaise, un lit, une règle</td></tr></table></div>`;
 }
 function mbfNext(k0) { MBF.i = k0; const k = MOB_ALL[k0]; mobPick(k || null); if (k && MBF.R[k]) Object.assign(MOB, MBF.R[k]); if (!k) { oBeep(660, .12); oBeep(880, .12, .5, .16); oBeep(1180, .2, .5, .32); } paneRender(); $('#pane-scroll').scrollTop = 0; }
 function mobTrend(B) {
 try {
 const at = b => { const L = tests().filter(t => t.type === 'mob' && t.date >= b.a && t.date <= b.b); return L.length ? mobState(b.b) : null; }, pts = B.map(b => ({k: b.a, v: at(b)?.s ?? null, lab: b.lab, tip: b.tip})), on = pts.filter(p => p.v != null), st = mobState(), H = mobHist(), pv = H.length > 1 ? H.at(-1).v - H.at(-2).v : null;
-return `<div class="card pc6 mobt"><div class="chead"><span class="eyebrow">Mobilité</span>${st ? `<b class="num">${st.s} %${pv ? ` <small style="color:${pv > 0 ? 'var(--good)' : 'var(--warn)'}">${pv > 0 ? '+' : '\u2212'}${Math.abs(pv)}</small>` : ''}</b>` : ''}</div>
+return `<div class="card pc6 mobt"><div class="chead"><span class="eyebrow">Mobilité${iB('mob')}</span>${st ? `<b class="num">${st.s} %${pv ? ` <small style="color:${pv > 0 ? 'var(--good)' : 'var(--warn)'}">${pv > 0 ? '+' : '\u2212'}${Math.abs(pv)}</small>` : ''}</b>` : ''}</div>
       ${st ? `${on.length ? chart(pts, {color: 'var(--accent)', dec: 0, unit: '%'}) : '<p class="xnote">Pas de test sur cette période.</p>'}${mobBars(st.Z)}` : '<p style="margin:8px 0 0">Fais ton premier test : la courbe commence là.</p>'}
       <button type="button" class="btn ghost" style="margin-top:12px" data-xo="mbf">${st ? 'Ouvrir le test' : 'Faire le test'}</button></div>`;
 } catch (e) { return ''; }
@@ -19629,7 +19753,7 @@ const at = q => e.target.closest?.(q); let b;
 if ((b = at('[data-mbgo]'))) { rcAudio(); MBF.on = true; MBF.R = {}; mbfNext(0); return; }
 if (at('[data-mbback]')) { mbfNext(MBF.i - 1); return; }
 if (at('[data-mbskip]')) { delete MBF.R[MOB.k]; mbfNext(MBF.i + 1); return; }
-if (at('[data-mbnext]')) { if (!mobOk()) return; MBF.R[MOB.k] = {G: MOB.G, D: MOB.D}; mbfNext(MBF.i + 1); return; }
+if (at('[data-mbnext]')) { if (!mobOk()) return; MBF.R[MOB.k] = mobPut(MOB); mbfNext(MBF.i + 1); return; }
 if (at('[data-mbsave]')) { if (!S.tsetReady) { toast('Tes données ne sont pas encore chargées : réessaie'); return; }
 const R = Object.entries(MBF.R).map(([k, v]) => ({date: TODAY, type: 'mob', k, ...v, full: true})), ks = new Set(Object.keys(MBF.R)); await saveTset({tests: [...tests().filter(t => !(t.type === 'mob' && t.date === TODAY && ks.has(t.k))), ...R]}); toast('Test enregistré'); MBF.on = false; paneRender(); }
 });
@@ -19722,7 +19846,7 @@ return `<div class="rpb" style="--mc:${RPC[k][1]}" role="img" aria-label="${RPC[
 function repTop(k, t) {
 const D = repDay(k), e = D.extra, goal = D.kcal, left = goal - t.kcal, need = D.need + e, mx = Math.max(goal, t.kcal, D.adj ? need : 0) * 1.04, X = x => Math.max(0, Math.min(100, x / mx * 100)).toFixed(1), hw = Math.round(6 + `+ ${fx(e)}`.length * 4.5);
 const say = t.kcal >= goal * .95 && t.kcal <= goal * 1.05 ? 'Objectif atteint' : left > 0 ? `Il te ${k < TODAY ? 'manquait' : 'reste'} ${fx(left)} kcal` : `${fx(-left)} kcal au-dessus`;
-return `<div class="rptop"><span>Objectif du jour</span><b>${fx(goal)}<small> kcal</small></b>${D.adj ? `<span class="nd">Besoin de ton corps ${fx(need)} · objectif ${goalTxt(D.adj)}</span>` : ''}<span class="rst">${say}</span></div>
+return `<div class="rptop"><span>Objectif du jour${iB('besoin')}</span><b>${fx(goal)}<small> kcal</small></b>${D.adj ? `<span class="nd">Besoin de ton corps ${fx(need)} · objectif ${goalTxt(D.adj)}</span>` : ''}<span class="rst">${say}</span></div>
     <div class="rpb rpk${e ? ' br' : ''}" role="group" aria-label="${fx(t.kcal)} calories mangées, objectif ${fx(goal)}${e ? `, dont ${fx(e)} pour l'entraînement` : ''}"><div class="n"><i style="left:${X(t.kcal)}%"></i><span style="left:clamp(54px,${X(t.kcal)}%,calc(100% - 58px))">${fx(t.kcal)} <small>${t.kcal >= 2 ? 'mangées' : 'mangée'}</small></span></div><div class="tw"><div class="t">${e ? `<u class="z" style="left:${X(D.base)}%;width:${(X(goal) - X(D.base)).toFixed(1)}%"></u>` : ''}<u class="v" style="width:${X(t.kcal)}%"></u>${D.adj ? `<em style="left:${X(need)}%"></em>` : ''}<em class="g" style="left:${X(goal)}%"></em></div></div>
     ${e ? `<button type="button" class="rpout" data-rpout="${k}" aria-label="${fx(e)} calories en plus : le détail"><span style="left:clamp(${hw}px,${((+X(D.base) + +X(goal)) / 2).toFixed(1)}%,calc(100% - ${hw}px))"><b>+ ${fx(e)}</b></span></button>` : ''}</div>`;
 }
@@ -19732,7 +19856,7 @@ const V = R.map(r => r.slice(2).map(Math.round)), S3 = tot.map(Math.round); S3.f
 return `<div class="card rpby"><div class="chead"><b class="num">${fx(t.kcal)} kcal</b></div>${en3Fuel(t)}<table><tr><th></th><th>Glucides</th><th>Lipides</th><th>Protéines</th></tr>${R.map((r, j) => `<tr><td><i style="background:var(--f${{a: 1, l: 2, o: 3}[r[0]]})"></i>${r[1]}</td>${V[j].map(v => `<td class="num">${v ? fx(v) + ' g' : '\u2013'}</td>`).join('')}</tr>`).join('')}</table></div>`;
 }
 function repOutPane(k) {
-openPane({title: 'Carburant de tes séances', render: () => {
+openPane({title: 'Carburant de tes séances', inf: 'depense', render: () => {
 const T = repDay(k).T, own = actsOwn(k);
 const wt = L => { const x = L.length === 1 && L[0].did ? L[0] : null, v = !x ? 0 : x.n === 'activité' ? (G(k, 'acts') || []).reduce((s, a) => s + (own.includes(a) ? 0 : +a.kcal || 0), 0) : +{muscu: gymAct, piste: trackAct}[x.n]?.(k)?.kcal || 0; return x && v >= x.kcal + 60 ? `<p class="rpw">Ta montre dit ${fx(v)} kcal : repos compris, et souvent trop.</p>` : ''; };
 const card = (h, L) => `<div class="sec-label">${esc(h)}</div>${repBy(L)}${wt(L)}`;
@@ -19752,7 +19876,7 @@ return `<button type="button" class="ringbtn${big ? ' main' : ''}" style="--mc:$
 function repDayBars(k, t) { try {
 const D = repDay(k), on = S.nring || '', x = on || S.nringL || 'c', mx = Math.max(D[x][2] * 1.05, t[x] * 1.06);
 return `<div class="nrings${on ? ' sel' : ''}"><div class="rings">${['p', 'c', 'f'].map(q => repRing(q, t[q], D[q], D.add[q], q === 'c', q === on)).join('')}</div>
-    <div class="nrd${on ? ' on' : ''}"${on ? '' : ' aria-hidden="true"'}><div>${repBar(x, t[x], D[x], mx, D.nrm[x][1])}</div></div></div>`;
+    <div class="nrd${on ? ' on' : ''}"${on ? '' : ' aria-hidden="true"'}><div>${repBar(x, t[x], D[x], mx, D.nrm[x][1])}${on ? iB(x) : ''}</div></div></div>`;
 } catch (e) { console.error(e); return ''; } }
 document.addEventListener('click', e => { const b = e.target.closest?.('[data-nring]'); if (!b) return; const x = b.dataset.nring; S.nringL = x; S.nring = S.nring === x ? null : x; renderMod(); });
 const repItems = (k, m) => (fday(k).items || []).map((it, i) => ({...it, i})).filter(it => it.meal === m);
@@ -19761,7 +19885,7 @@ const RPCROSS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10
 const repList = L => `<div class="list rpl">${L.map(it => `<div class="rprow"><button type="button" class="rowbtn" data-fitem="${it.i}"><span><b>${esc(it.n)}</b><span class="meta">${fx(it.g)} g · P ${fx(it.p)} · G ${fx(it.c)} · L ${fx(it.f)}</span></span><span class="kc">${fx(it.kcal)}</span></button><button type="button" class="rpx" data-rpdel="${it.i}" aria-label="Retirer ${esc(it.n)}">${RPCROSS}</button></div>`).join('')}</div>`;
 const repOff = (L, m) => L.length > 1 ? `<button type="button" class="rpall" data-rpall="${m}">Tout retirer</button>` : '';
 function repPane(m) {
-openPane({title: mealLab(m, S.fday), rep: m, render: () => {
+openPane({title: mealLab(m, S.fday), inf: 'kcal', rep: m, render: () => {
 const k = S.fday, L = repItems(k, m), t = repSum(L), G = repGoal(k, m), D = repDay(k), a = mealBlk(m, k)?.a, later = repLater(k, m) && L.length > 0, lab = mealThe(mealLab(m, k)), y = (fday(addDays(k, -1)).items || []).some(it => it.meal === m), pl = k >= FUEL_PLAN_FROM && menuFor(k).some(it => it.meal === m);
 return `<div class="card rpcard"><div class="rph"><b>${fx(t.kcal)}<small> / ${fx(fuelGoal(k).kcal)} kcal</small></b><span>${a ? tfr(a) : ''}${later ? ' · prévu' : ''}${k === TODAY ? '' : ' · ' + esc(fmtShort(k))}</span></div>${repBars(t, G, null, later, true)}</div>
       <div class="rph2"><span class="sec-label">Dans ce repas</span>${repOff(L, m)}</div>
@@ -20050,7 +20174,7 @@ function rpMenu(k, m) { const g = L => L.map(x => x.n + '|' + Math.round(x.g)).s
 const rpSwap = (k, m) => RPS.mode === 'swap' && rpMenu(k, m);
 function platePane(m) {
 RPS.m = m; RPS.mode = null; RPS.L = asiBasket(S.fday, m); asiLoad();
-openPane({title: 'Ajouter une assiette', rep: m, plate: true, render: () => {
+openPane({title: 'Ajouter une assiette', inf: 'photo', rep: m, plate: true, render: () => {
 const k = S.fday, menu = rpMenu(k, m), A = RPS.L.filter(p => p.items.length), n = A.length, sw = n > 0 && rpSwap(k, m), L = sw ? [] : repItems(k, m), t = repSum(L), add = repSum(A.flatMap(asiVals)), G = repGoal(k, m), D = ASI_D.filter(x => ASI.dim[x[0]]);
 return `<div class="card rpcard"><div class="rph"><b>${fx(t.kcal + add.kcal)}<small> / ${fx(fuelGoal(k).kcal)} kcal</small></b><span>${esc(mealLab(m, k))}${n ? `<br>dont ${fx(add.kcal)} en photo` : ''}</span></div>${repBars(t, G, n ? add : null, false, true)}</div>
       ${n && menu ? `<div class="seg asisw" role="group" aria-label="Avec le repas du menu">${[['plus', 'En plus du menu'], ['swap', 'À la place du menu']].map(([v, l]) => `<button type="button" data-asimode="${v}" aria-pressed="${sw === (v === 'swap')}">${l}</button>`).join('')}</div>` : ''}
@@ -20240,7 +20364,7 @@ function rqAll(fn) { const sv = S.msrc; S.msrc = 'all'; try { return fn(); } fin
 function rqList() {
 return rqAll(() => { const P = rqPairs(), lim = Object.fromEntries(MPAIRS.map(x => [x[0], x]));
 return musBalance().filter(b => b.off && P[b.n]).map(b => { const [A, B] = P[b.n], low = b.r < lim[b.n][3], big = low ? B : A, sm = low ? A : B, r = low ? (b.r > 0 ? 1 / b.r : 9) : b.r;
-return {m: sm[1], n: cap(sm[0]), r, t: `${cap(sm[0])} en retard : ${r >= 9 ? 'beaucoup' : fx(r, 1) + ' ×'} moins de travail que ${/^(dos|psoas|moyen|tibial)/i.test(big[0]) ? 'le' : 'les'} ${big[0].toLowerCase()} en 7 jours.`}; }).sort((a, b) => b.r - a.r); });
+return {m: sm[1], n: cap(sm[0]), r, t: `${cap(sm[0])} en retard : ${r >= 9 ? 'beaucoup' : fx(r, 1) + ' ×'} moins de ${b.s ? 'séries' : 'travail'} que ${/^(dos|psoas|moyen|tibial)/i.test(big[0]) ? 'le' : 'les'} ${big[0].toLowerCase()} en ${b.s ? '4 semaines' : '7 jours'}.`}; }).sort((a, b) => b.r - a.r); });
 }
 function rqDays() { return Array.from({length: 10}, (_, i) => addDays(TODAY, i)).map(k => ({k, p: kindDone(k, 'gym') || k === TODAY && sessWhen(k, 'gym').st === 'past' ? null : planForK(k, 'gym')})).filter(x => x.p); }
 function rqAim(ex, m) { return rqHit(ex, m) && (rqEx(m).includes(ex) || Object.values(musCoef(ex)).filter(v => v >= .75).length <= 2); }
@@ -20258,7 +20382,7 @@ const pl = rqPlanned(a.m), o = pl ? null : rqOpts(a.m)[0], nx = o ? rqNext() : n
 const sub = pl ? `Déjà prévu ${fmtShort(pl.k)} : ${exOf(pl.it.ex).n}` : o ? `À ajouter ${fmtShort(nx.k)} : ${exOf(o).n}` : '';
 return `<button type="button" class="malert mid rqb${pl ? ' ok' : ''}" data-rq="${a.m}"><span>${esc(a.t)}${sub ? `<b>${esc(sub)}</b>` : ''}</span>${ICON.chev}</button>`;
 }
-function rqPane(m) { RQSEL.m = m; openPane({title: 'Rééquilibre', render: rqHtml}); }
+function rqPane(m) { RQSEL.m = m; openPane({title: 'Rééquilibre', inf: 'reeq', render: rqHtml}); }
 function rqItem(it) { return `${it.sets || 2} × ${it.reps || 12}${(it.u || exOf(it.ex).u) === 's' ? ' s' : ''}`; }
 function rqHtml() {
 const a = rqList().find(x => x.m === RQSEL.m), pl = rqPlanned(RQSEL.m), nx = rqNext(), mine = pl && pl.p.items.find(i => i.rq && i.ex === pl.it.ex), L = pl ? [] : rqOpts(RQSEL.m);
@@ -20305,7 +20429,7 @@ const XGO = {squat: 'data-xrm="squat"', hipthrust: 'data-xrm="hipthrust"', pmax:
 const xDlEx = () => { const a = hxRm('deadlift', TODAY), b = hxRm('hbdl', TODAY); return b && (!a || b.kg / 1.05 > a.kg) ? 'hbdl' : 'deadlift'; };
 const XBEST = {force: ['data-xrm="hipthrust"', 'Max hip thrust'], explo: ['data-xt="cmj"', 'Saut vertical (CMJ)'], react: ['data-xt="dj"', 'Rebond (drop jump)'], acc: ['data-thfvstart', 'Sprint 30 m filmé'], vmax: ['data-xo="cel"', 'Passage lancé, cellule photo']};
 function xQual(k) {
-openPane({title: HX_Q.find(q => q.k === k).n, render: () => {
+openPane({title: HX_Q.find(q => q.k === k).n, inf: k === 'send' ? 'ratio' : 'qual', render: () => {
 const q = hxVals().find(x => x.k === k), b = XBEST[k];
 const row = t => { const d = hxDoubt(t.id), rx = k === 'force' ? (t.id === 'dl' ? xDlEx() : t.id) : null, a = rx ? `data-xrm="${rx}"` : t.jt ? `data-xt="${t.jt}"` : XGO[t.id], w = rx && t.r ? xrWhere(rx, {d: t.r.date, gym: xrTests(rx, null).find(x => x.date === t.r.date)?.gym}) : null;
 const sub = t.r ? `${xrPill(w)}${esc(cap(xAgo(t.r.date)) || 'Officiel')} ${t.r.est ? '<i class="xtag no">estimée</i>' : xfTag({ok: true})}` : d ? esc(cap(d.why)) : 'Pas encore testé';
@@ -20329,11 +20453,11 @@ const xNum = j => { const m = JT[j.type].m; return m === 'time' ? +j.t : m === '
 function xTest(id) {
 const t = JT[id], spr = t.m === 'time', film = VT[id] ? `data-vatest="${id}"` : spr ? 'data-vatest="sprint"' : '';
 XF = {id, open: false, v: {}, how: xfHow(t.m)[0][0], side: 'G'};
-openPane({title: t.n, onClose: () => { XF = null; }, render: () => {
+openPane({title: t.n, inf: id === 'cmju' ? 'gd' : {h: 'saut', rsi: 'rebond', d: 'long', time: 'cell'}[t.m], onClose: () => { XF = null; }, render: () => {
 XF ||= {id, open: false, v: {}, how: xfHow(t.m)[0][0], side: 'G'};
 const A = jumps(), H = A.filter(j => j.type === id && jVal(j) > 0 && !(+j.add > 0)).sort((a, b) => b.date.localeCompare(a.date)), ok = H.filter(j => xfJump(j, A).ok), best = [...ok].sort((a, b) => jVal(b) - jVal(a))[0], l = H[0], f = l && xfJump(l, A);
 const two = id === 'cmju' ? ['G', 'D'].map(s => H.find(j => j.side === s)) : null, gap = two?.every(Boolean) ? Math.abs(two[0].h - two[1].h) / Math.max(two[0].h, two[1].h) * 100 : null;
-const head = two ? `<div class="xtwo"><div><b>${two[0] ? fx(+two[0].h, 1) : '\u2013'}</b><span>gauche, cm</span></div><div><b>${two[1] ? fx(+two[1].h, 1) : '\u2013'}</b><span>droite, cm</span></div></div>${gap != null ? `<p>Écart ${fx(gap)} %${gap > 10 ? ' : au-dessus de 10 %, à travailler' : ' : c\'est équilibré'}</p>` : ''}`
+const head = two ? `<div class="xtwo"><div><b>${two[0] ? fx(+two[0].h, 1) : '\u2013'}</b><span>gauche, cm</span></div><div><b>${two[1] ? fx(+two[1].h, 1) : '\u2013'}</b><span>droite, cm</span></div></div>${gap != null ? `<p>Écart ${fx(gap)} %${gap > SYM_LIM ? ' : au-dessus de 15 %, à travailler' : ' : c\'est équilibré'}</p>` : ''}`
 : l ? `<b class="xbigv">${esc(jFmt(l).split(' · ')[0])}</b><p>${esc(cap(xAgo(l.date)))} ${xfTag(f)}</p>${f.ok ? '' : `<p class="xwhy">${esc(cap(f.why))}.</p>`}${best && best !== l ? `<p>Record sûr : ${esc(jFmt(best).split(' · ')[0])}</p>` : ''}` : `<b class="xbigv no">Pas encore testé</b><p>${esc(cap(t.hint))}</p>`;
 const C = id === 'cmju' ? ['G', 'D'].map(s => { const c = xCurve([...H].filter(j => j.side === s).reverse().slice(-12).map(j => ({d: j.date, v: +j.h, ok: xfJump(j, A).ok})), v => fx(v, 1) + ' cm'); return c ? `<p class="xleg">${s === 'G' ? 'Gauche' : 'Droite'}</p>${c}` : ''; }).join('') : xCurve([...H].reverse().slice(-12).map(j => ({d: j.date, v: xNum(j), ok: xfJump(j, A).ok})), v => t.m === 'time' ? fx(v, 2) + ' s' : t.m === 'rsi' ? fx(v, 2) : fx(v, t.m === 'h' ? 1 : 0) + ' cm');
 const fld = (k, lab, u) => `<div class="row"><label for="xf-${k}">${lab}</label><span><input class="mini-in" id="xf-${k}" inputmode="decimal" style="width:84px" data-xf="${k}" value="${esc(XF.v[k] ?? '')}"> ${u}</span></div>`;
@@ -20383,7 +20507,7 @@ vmax: ['ta vitesse de pointe', '30 m d\'élan, puis 10 à 20 m à fond', 'la cel
 const xInfo = id => { const I = XINF[id]; return I ? `<div class="sec-label">Comprendre ce test</div><div class="card xfilm"><table>${['Il mesure', 'Bien le faire', 'Fiable si', 'Vrai progrès', 'Quand'].map((n, i) => `<tr><td>${n}</td><td>${esc(I[i])}</td></tr>`).join('')}</table></div>` : ''; };
 function xProf(id) {
 const C = {pmax: ['Puissance max', 'W/kg', 1, 'fv', t => fvProfile(t)?.Pmax, xfFv], f0: ['Force au départ', 'N/kg', 1, 'hfv', t => +t.F0, xfHfv], vmax: ['Vitesse max', 'm/s', 2, 'hfv', t => +t.vmax, xfHfv]}[id];
-openPane({title: C[0], render: () => {
+openPane({title: C[0], inf: {pmax: 'fvs', f0: 'hfv', vmax: 'vmax'}[id], render: () => {
 const H = tests().filter(t => t.type === C[3] || (id === 'vmax' && t.type === 'fly')).map(t => t.type === 'fly' ? {t, d: t.date, v: +t.v, f: xfFly(t), s: `${fx(+t.d)} m lancés`} : {t, d: t.date, v: C[4](t), f: C[5](t), s: C[3] === 'fv' ? 'sauts chargés' : '30 m filmé'}).filter(x => x.v > 0).sort((a, b) => b.d.localeCompare(a.d)), l = H[0], q = hxVals().flatMap(x => x.T).find(t => t.id === id), est = id === 'vmax' && q?.r?.est;
 return `<div class="card xlast">${l ? `<b class="xbigv">${fx(l.v, C[2])} ${C[1]}</b><p>${esc(cap(xAgo(l.d)))} ${xfTag(l.f)}</p>${l.f.ok ? '' : `<p class="xwhy">${esc(cap(l.f.why))}.</p>`}` : '<b class="xbigv no">Pas encore testé</b>'}${est ? `<p>Dans ta note : ${fx(q.r.x, 2)} m/s, calculé avec tes records.</p>` : ''}${xCurve([...H].reverse().slice(-12).map(x => ({d: x.d, v: x.v, ok: x.f.ok})), v => fx(v, C[2])) || '<p class="xleg">La courbe apparaît à partir de 2 résultats.</p>'}</div>
       ${id === 'pmax' ? xActs([['data-tfvstart', 'vid', 'Faire le test', 'filmer ou noter les sauts']]) : xActs([id === 'vmax' && ['data-xo="cel"', 'cell', 'Cellule', 'passage lancé'], ['data-thfvstart', 'vid', 'Filmer', 'un 30 m entier']])}
@@ -20400,7 +20524,7 @@ const XPL = [
 ['vmax', 'trk', 42, 3, 'data-xo="cel"', 'Passage lancé, cellule photo', 'connaître ta vraie vitesse max', () => hxT('fly', TODAY, xfFly)[0]?.date],
 ['frais', 'home', 7, 1, 'data-xo="frais"', 'Fraîcheur, 3 sauts', 'savoir si tu peux pousser', () => xLastT('frais')?.date],
 ['mob', 'home', 28, 8, 'data-xo="mbf"', 'Test de mobilité', 'voir ce qui te bloque', () => mobState()?.n >= 4 ? mobState().date : null],
-['equi', 'home', 28, 2, 'data-xo="equi"', 'Équilibre', 'comparer tes deux jambes', () => xLastT('equi')?.date],
+['equi', 'home', 28, 3, 'data-xo="equi"', 'Équilibre', 'comparer tes deux jambes', () => xLastT('equi')?.date],
 ['rea', 'home', 28, 3, 'data-xo="rea"', 'Réaction', 'partir plus vite au pistolet', () => [xLastT('jeu')?.date, xLastT('react')?.date].filter(Boolean).sort().at(-1)]
 ];
 const xLastJ = T => { const A = jumps(); return A.filter(j => T.includes(j.type) && !(+j.add > 0) && xfJump(j, A).ok).map(j => j.date).sort().at(-1); };
@@ -20523,7 +20647,7 @@ const mob = mobState(), eq = xLastT('equi'), fr = xLastT('frais'), su = xLastT('
 return [xLine('data-xo="frais"', 'frais', 'Fraîcheur', fr ? esc(cap(xAgo(fr.date))) : '3 sauts, 30 secondes', fr ? `<b>${esc(fraWord(fr))}</b>` : ''),
 xLine('data-tsymstart', 'sym', 'Force gauche / droite', sym ? esc((G ? G.n + ' · ' : '') + xAgo(sym.date)) : 'mollets, quadriceps, ischios\u2026', G ? `<b>${fx(G.p)} %</b>` : ''),
 xLine('data-xo="mbf"', 'mob', 'Test de mobilité', mob ? esc(cap(xAgo(mob.date))) : '10 positions faciles', mob ? `<b>${mob.s} %</b>` : ''),
-xLine('data-xo="equi"', 'equi', 'Équilibre', eq ? esc(cap(xAgo(eq.date))) : 'sur une jambe, 20 secondes', eq ? `<b>${fx(eq.G, 1)}° · ${fx(eq.D, 1)}°</b>` : ''),
+xLine('data-xo="equi"', 'equi', 'Équilibre', eq ? esc(cap(xAgo(eq.date))) : 'sur une jambe, 3 essais de 20 secondes', eq ? `<b>${fx(eq.G, 1)}° · ${fx(eq.D, 1)}°</b>` : ''),
 xLine('data-xo="sue"', 'sue', 'Eau perdue', su ? esc(cap(xAgo(su.date))) : 'pèse-toi avant et après ta séance', su ? `<b>${fx(+su.rate, 1)} L/h</b>` : '')];
 }
 function xMaxs(olym) {
@@ -20534,10 +20658,10 @@ return `<div class="sec-label">${olym ? 'Max haltérophilie' : 'Max'}${L.length 
 function xTools() {
 const R = tests().filter(t => t.type === 'react').sort((a, b) => b.date.localeCompare(a.date))[0], fl = xLastT('fly'), g = xLastT('jeu');
 return [xLine('data-xo="cel"', 'cell', 'Cellule photo', 'chronomètre un passage tout seul', fl ? `<b>${fx(+fl.v, 2)} m/s</b>` : ''),
-xLine('data-xreact="son"', 'start', 'Départ au pistolet', 'starter et temps de réaction', R ? `<b>${rcMs(R.best)}</b>` : ''),
+xLine('data-xreact="son"', 'start', 'Départ au pistolet', 'starter et temps de réaction', R ? `<b>${rcMs(reacMed(R))}</b>` : ''),
 xLine('data-xo="pos"', 'pos', 'Position dans les blocs', 'tes angles en direct, à la caméra'),
 xLine('data-xo="mtr"', 'metro', 'Métronome', 'un bip par appui, pour la fréquence'),
-xLine('data-xo="rea"', 'jeux', 'Jeux de réaction', 'son, couleur, côté, feinte', g ? `<b>${rcMs(g.med)}</b>` : '')];
+xLine('data-xo="rea"', 'jeux', 'Jeux de réaction', 'son, couleur, côté, feinte', g ? `<b>${rcMs(reaLvl(g.mode)?.v ?? g.med)}</b>` : '')];
 }
 function xPiste() {
 try {
@@ -20576,8 +20700,8 @@ const A = jumps(), L = [], M1 = {son: 'au son', cam: 'dans les blocs', video: 's
 for (const j of A) if (JT[j.type] && jVal(j) > 0) L.push({d: j.date, n: JT[j.type].n + (j.side ? (j.side === 'G' ? ' · gauche' : ' · droite') : '') + (+j.add ? ' · +' + j.add + ' kg' : ''), v: jFmt(j).split(' · ')[0], f: xfJump(j, A), a: `data-xt="${j.type}"`});
 for (const t of tests()) {
 const T = t.type, o = T === '5rm' ? {n: exOf(t.ex).n + ' · ' + (t.reps || 5) + 'RM' + (t.gym ? ' · ' + xrGymS(t.gym) : ''), v: xKg(t.kg) + ' kg', f: xfRm(t), a: `data-xrm="${t.ex}${t.gym && machineEx(t.ex) ? '@' + t.gym : ''}"`} : T === 'olym' ? {n: xrName('bg' + t.n) + ' · ' + (t.reps || 1) + 'RM', v: xKg(t.kg) + ' kg', a: `data-xrm="bg${t.n}"`} : T === 'hfv' ? {n: 'Sprint 30 m, profil', v: fx(+t.vmax, 2) + ' m/s', f: xfHfv(t)} : T === 'fv' ? {n: 'Profil force-vitesse en saut', v: (r => r ? fx(r.Pmax, 1) + ' W/kg' : '\u2013')(fvProfile(t)), f: xfFv(t)}
-: T === 'fly' ? {n: fx(+t.d) + ' m lancés, cellule photo', v: fx(+t.v, 2) + ' m/s', f: xfFly(t)} : T === 'react' ? {n: 'Réaction ' + (M1[t.mode || 'son'] || ''), v: rcMs(t.best)} : T === 'jeu' ? {n: 'Jeu de réaction · ' + reaName(t.mode), v: rcMs(t.med)} : T === 'sym' ? {n: 'Force gauche / droite', v: 'fait'}
-: T === 'mob' ? {n: 'Souplesse · ' + mobName(t.k), v: MOB_T[t.k] ? mobPct(t.k, t.G) === mobPct(t.k, t.D) ? mobPct(t.k, t.G) + ' %' : `${mobPct(t.k, t.G)} % · ${mobPct(t.k, t.D)} %` : `${fx(t.G)}° · ${fx(t.D)}°`} : T === 'equi' ? {n: 'Équilibre', v: `${fx(t.G, 1)}° · ${fx(t.D, 1)}°`} : T === 'frais' ? {n: 'Fraîcheur', v: fx(t.h, 1) + ' cm'} : T === 'pos' ? {n: 'Position dans les blocs', v: `épaules ${fx(t.sh).replace('-', '\u2212')} %`} : T === 'sueur' ? {n: 'Eau perdue', v: fx(t.rate, 1) + ' L/h'} : null;
+: T === 'fly' ? {n: fx(+t.d) + ' m lancés, cellule photo', v: fx(+t.v, 2) + ' m/s', f: xfFly(t)} : T === 'react' ? {n: 'Réaction ' + (M1[t.mode || 'son'] || ''), v: rcMs(reacMed(t))} : T === 'jeu' ? {n: 'Jeu de réaction · ' + reaName(t.mode), v: rcMs(t.med)} : T === 'sym' ? {n: 'Force gauche / droite', v: 'fait'}
+: T === 'mob' ? {n: 'Souplesse · ' + mobName(t.k), v: MOB_T[t.k] ? mobPct(t.k, t.G, t.cG) === mobPct(t.k, t.D, t.cD) ? mobPct(t.k, t.G, t.cG) + ' %' : `${mobPct(t.k, t.G, t.cG)} % · ${mobPct(t.k, t.D, t.cD)} %` : `${fx(t.G)}° · ${fx(t.D)}°`} : T === 'equi' ? {n: 'Équilibre', v: `${fx(t.G, 1)}° · ${fx(t.D, 1)}°`} : T === 'frais' ? {n: 'Fraîcheur', v: fx(t.h, 1) + ' cm'} : T === 'pos' ? {n: 'Position dans les blocs', v: `épaules ${fx(t.sh).replace('-', '\u2212')} %`} : T === 'sueur' ? {n: 'Eau perdue', v: fx(t.rate, 1) + ' L/h'} : null;
 if (o) L.push({d: t.date, a: XLOGO[T] || '', ...o});
 }
 for (const v of TV.list()) L.push({d: v.d, n: 'Vidéo · ' + TV.title(v), v: TV.line(v), id: v.id});
@@ -20588,7 +20712,7 @@ openPane({title: 'Tous mes résultats', render: () => { const L = xAllRes(), by 
 return L.length ? Object.entries(by).map(([m, R]) => `<div class="sec-label">${esc(new Date(m + '-15T12:00:00').toLocaleDateString('fr-FR', {month: 'long', year: 'numeric'}))}</div><div class="list">${R.map(r => `<${r.id ? `button type="button" data-vidplay="${esc(r.id)}"` : r.a ? `button type="button" ${r.a}` : 'div'} class="rowbtn xr nx"><span class="xm"><b>${esc(r.n)}</b><span class="meta">${esc(cap(fmtShort(r.d)))}${r.f ? ' ' + xfTag(r.f) : ''}</span></span><span class="xval"><b>${esc(r.v)}</b></span></${r.id || r.a ? 'button' : 'div'}>`).join('')}</div>`).join('') : '<div class="card" style="margin-top:14px"><p style="margin:0">Tes résultats s\'afficheront ici.</p></div>'; }});
 }
 function hxSrc() {
-openPane({title: 'D\'où viennent ces notes ?', render: () => `<div class="card xrule"><p><i class="xtag ok">sûr</i> compte dans ta toile.</p><p><i class="xtag no">à confirmer</i> ne compte pas encore.</p></div>
+openPane({title: 'D\'où viennent ces notes ?', inf: 'qual', render: () => `<div class="card xrule"><p><i class="xtag ok">sûr</i> compte dans ta toile.</p><p><i class="xtag no">à confirmer</i> ne compte pas encore.</p></div>
     ${hxVals().map(q => `<div class="sec-label">${esc(q.n)}${q.s != null ? ' · ' + q.s : ''}</div><div class="list">${q.T.map(t => { const d = hxDoubt(t.id); if (!t.r && !d) return `<div class="rowbtn xr nx off"><span class="xm"><b>${esc(t.n)}</b><span class="meta">Pas encore testé</span></span></div>`;
 return (t.r ? `<div class="rowbtn xr nx"><span class="xm"><b>${esc(t.n)}</b><span class="meta">${esc(t.r.date ? cap(fmtShort(t.r.date)) : 'Course officielle')} ${t.r.est ? '<i class="xtag no">estimée</i>' : xfTag({ok: true})}</span></span><span class="xval"><b>${esc(xVal(t))}</b></span></div>` : '') + (d ? `<div class="rowbtn xr nx"><span class="xm"><b>${esc(t.n)}</b><span class="meta">${esc(cap(d.why))}</span></span><span class="xval off"><s>${esc(d.txt)}</s></span></div>` : ''); }).join('')}</div>`).join('')}
     <div class="sec-label">Ce qui rend un résultat sûr</div><div class="card xfilm"><table>
@@ -20597,6 +20721,10 @@ return (t.r ? `<div class="rowbtn xr nx"><span class="xm"><b>${esc(t.n)}</b><spa
 }
 const XNEWS_N = 1;
 const XNEWS = [
+['Suivi sur une seule personne', 'Quelqu\'un te croise ? Le squelette reste sur toi. Caché ou sorti de l\'image : plus personne.', 'data-xvid'],
+['Le calcul d\'une donnée, en un toucher', 'Le petit « i » : le calcul, et sa fiabilité en %.', ''],
+['Ta forme, avec tes sauts', '3 sauts filmés le matin : ta forme du jour est plus juste.', 'data-xo="frais"'],
+['Moins de chiffres, plus sûrs', 'Ce qui n\'était pas prouvé a disparu.', ''],
 ['La phase trouvée toute seule', 'Envoie ta vidéo de sprint : départ, accélération ou vitesse max est déjà coché.', 'data-xvid'],
 ['Tes sauts, à l\'image près', 'L\'appli trouve le saut dans ta vidéo, tu valides chaque image.', 'data-vatest="cmj"'],
 ['Une loupe pour poser les plots', 'Reste appuyé et vise : le centre est vide.', 'data-xvid'],
@@ -20620,9 +20748,9 @@ const XNEWS = [
 ['Ce qui change dans ton menu', 'Grammes et aliments en couleur, face au menu d\'avant.', ''],
 ['Une autre douleur, à toute heure', 'Ou celle du matin qui a monté.', 'data-qh="douleur"'],
 ['Ton objectif', 'Il se rentre dans « Préparer ma course ».', 'data-xo="prp"'],
-['Tes 4 batteries', 'Influx nerveux, alactique, lactique, aérobie : ce que ta journée demande, et ce que tu as.', 'data-metric="effort"'],
+['Tes 4 batteries', 'Fraîcheur, alactique, lactique, aérobie : ce que ta journée demande, et ce que tu as.', 'data-metric="effort"'],
 ['Ce que coûte une séance', 'Avant de la faire, et juste après : la même échelle que tes batteries.', ''],
-['Petite séance le matin', 'Le soir, ta batterie nerveuse est presque pleine.', 'data-bq="n|auj"'],
+['Petite séance le matin', 'Le soir, ta fraîcheur est presque revenue.', 'data-bq="n|auj"'],
 ['Repas pas noté', 'Tes batteries suivent ton menu, puis tes repas habituels.', ''],
 ['Le + ouvre tes questionnaires', 'Matin, soir, point du dimanche, santé mentale et douleur.', 'data-hday'],
 ['Douleur à toute heure', 'Plus de 3/10 : l\'appli te propose d\'adapter tes séances.', 'data-qh="douleur"'],
@@ -21484,7 +21612,7 @@ else r = ['L', Math.min(1, sh / .7) * (glyLeg(ex) > .05 ? 1 : .5)];
 return NRVC[ex] = r;
 }
 var EN3M0 = null;
-function M0Of() { const s = S.profile?.sprinter, q = (s?.pb60 || '') + '|' + (s?.pb100 || ''); if (!EN3M0 || EN3M0.q !== q) EN3M0 = Object.assign(sprModel(), {q}); return EN3M0; }
+function M0Of() { const s = S.profile?.sprinter, q = (s?.pb60 || '') + '|' + (s?.pb100 || '') + '|' + (typeof sprTau === 'function' ? sprTau() : ''); if (!EN3M0 || EN3M0.q !== q) EN3M0 = Object.assign(sprModel(), {q}); return EN3M0; }
 function en3Out(B, R, w, kind) {
 const E = B.al + B.lc + B.ae, la = .00074 * .78 * B.lc * w, su = la + (B.go + B.gf) * w, kcal = E * 1.08 * w / 4184, c = Math.min(kcal * .89 / 4, su), p = kcal * .05 / 4, f = Math.max(kcal * .06, kcal - c * 4 - p * 4) / 9;
 return {kind, al: B.al, lc: B.lc, ae: B.ae + B.re, x: B.x / EN3.A, lx: B.lx, mv: (B.ae + B.re) / B.Q / 60, lac: 1.2 + B.mx, la1: B.la + B.m * B.sh, act: B.act / 60, kcal, c, f, p, cl: su ? c * la / su : 0, qa: B.re / (B.ae + B.re || 1), gq: B.gq, gf: B.gf, go: B.go, ...R};
@@ -21571,7 +21699,7 @@ function en3KindMix(k, kind) {
 const L = en3Log(k, kind), pl = L.length ? null : en3Due(k, kind), R = L.length ? L.map(l => en3Ses(l, kind, k)) : pl?.items?.length ? [en3Plan(pl, kind, k)] : repDid(k, kind) ? [en3Guess(k, kind)] : [], V = R.filter(Boolean); if (!V.length) return null;
 const s = q => V.reduce((t, r) => t + (r[q] || 0), 0), m = en3Mix({c: s('c'), f: s('f'), p: s('p'), cl: s('cl'), qa: V.reduce((t, r) => t + (r.qa || 0) * r.kcal, 0) / (s('kcal') || 1)}), hot = s('lx') / 1700 > s('x') / 6; return {...m, n: kind === 'gym' ? (hot ? 'Force, lactique' : 'Force, alactique') : hot ? 'Sprint, lactique' : 'Sprint, alactique'};
 }
-var BTN = [['n', 'Influx nerveux', 'var(--fg)'], ['a', 'Alactique', 'var(--f1)'], ['l', 'Lactique', 'var(--f2)'], ['o', 'Aérobie', 'var(--f3)']];
+var BTN = [['n', 'Fraîcheur', 'var(--fg)'], ['a', 'Alactique', 'var(--f1)'], ['l', 'Lactique', 'var(--f2)'], ['o', 'Aérobie', 'var(--f3)']];
 var BTI = {n: 0, a: 1, l: 2, o: 3};
 var BTG = {r: 1.9, s: 1.2, f: 1.3};
 function btCost(r) { const q = 1 - Math.exp(-(r.gq || 0)); return {n: 50 * ((r.nl || 0) + (r.ns || 0)), a: 10 * r.al / EN3.A, l: 120 * q + 100 * (r.gf || 0) / BTG.r, o: 100 * (.7 * BTG.s * q + (r.go || 0)) / (BTG.s + BTG.f)}; }
@@ -21633,6 +21761,7 @@ for (const x of k <= TODAY && M(k, 'recov') || []) { const i = BTREC.findIndex(q
 const T = k <= TODAY ? dayTotals(k) : null; pf[k] = T && T.kcal >= 1200 ? clamp(.85 + .15 * (T.p / (bodyWk(k).w || 75) - .8) / .8, .85, 1) : 1;
 }
 ses.sort((x, y) => x.t - y.t);
+const jf = [], kn = key(new Date(tn)); if (typeof jumpForm === 'function') for (let k = key(new Date(t0)); k <= kn; k = addDays(k, 1)) { const j = jumpForm(k), t = j ? btNight(k).b + H : 0; if (j && (t <= tn || k === TODAY)) jf.push({t: Math.min(t, tn), f: clamp(15 - 5 * j.d, 0, 100)}); }
 const s = {a: 0, b: 0, c: 0, d: 0, e: 0, u: .05, v: .05, f: 1.1, ac: 0}, J = [], V = [];
 const lv = () => [100 - Math.min(100, s.a + s.b + s.c + s.d), 100 - Math.min(100, s.e), 100 * (1 - Math.min(1, s.u)) * (1 - s.ac), 100 * (BTG.s * (1 - Math.min(1, s.v)) + s.f) / (BTG.s + BTG.f)];
 let cur = lv(), i = 0;
@@ -21654,6 +21783,7 @@ const E = eat.filter(x => x.g > .02 && p >= x.a - 1 && p < x.a + GLY.h * H - 1),
 op(t, [['temps', GLY.w0], ...E.map(x => [x.id, w1 * x.g / GLY.h])], () => { s.u -= (s.u - fill(s.u)) * sl; s.v -= (s.v - fill(s.v)) * sl; });
 if (r >= .05) op(t, E.map(x => [x.id, x.g]), () => { s.f = Math.min(BTG.f, s.f + .19 * r * .5); }); else op(t, [['jeun', 1]], () => { s.f = Math.max(0, s.f - .053 * .5); });
 }
+for (const x of jf) if (!x.ok && x.t <= t) { x.ok = true; const F = s.a + s.b + s.c + s.d, G = (F + x.f) / 2; op(t, [['saut', 1]], () => { if (F > 3) for (const q of 'abcd') s[q] *= G / F; else s.b += G - F; }); }
 for (; i < ses.length && ses[i].t <= t; i++) { const x = ses[i], r = x.r, sum = ses.reduce((q, y, j) => q + (j <= i && y.t > x.t - 24 * H ? y.c.n : 0), 0), ph = clamp((50 - sum) / 25, 0, .85); op(t, [[x.trip ? 'velo' : 's|' + i, 1]], () => {
 s.a += 50 * (r.nl || 0) * (1 - ph); s.b += 50 * (r.ns || 0) * (1 - ph); s.c += x.c.n * ph; const f = s.a + s.b + s.c; if (f > 130) for (const q of 'abc') s[q] *= 130 / f;
 s.e += .06 * x.c.a; s.u += x.c.l / 100; const q = 1 - Math.exp(-(r.gq || 0)), z = (r.go || 0) + (r.gf || 0), fo = Math.min(s.f, .25 * z); s.f -= fo; s.v += (.7 * BTG.s * q + (r.go || 0) - fo) / BTG.s;
@@ -21678,6 +21808,8 @@ const k = key(d), h = d.getHours() + (d.getMinutes() >= 30 ? 1 : 0), n = daysBet
 return h < 7 ? j + ' au réveil' : h >= 23 ? j + ' soir' : `${j} vers ${h} h`;
 }
 function btCol(q, v) { const [a, b] = q === 'n' ? [85, 60] : q === 'l' ? [70, 45] : [65, 35]; return v >= a ? 'var(--good)' : v >= b ? 'var(--warn)' : 'var(--bad)'; }
+function btLv(q, v) { if (q === 'a' && v >= 90) return 'Pleine'; const c = btCol(q, v); return /good/.test(c) ? 'Haute' : /warn/.test(c) ? 'Moyenne' : 'Basse'; }
+function btAbout(q, v) { return (q === 'l' || q === 'o') && v >= 7.5 && v <= 100 ? '\u2248 ' + fx(Math.round(v / 5) * 5) : btN(v); }
 function btN(v) { return v > 100.5 ? '100+' : fx(Math.round(v)); }
 function btNeed(x, col) { const t = Math.min(100, x.d + x.p); return `<i class="bqn" style="--mc:${col}" aria-hidden="true">${x.p > .5 ? `<u class="p" style="width:${t.toFixed(1)}%"></u>` : ''}<u style="width:${Math.min(100, x.d).toFixed(1)}%"></u></i>`; }
 function btBat(q, v, need) {
@@ -21690,11 +21822,11 @@ return x.d < .5 ? ['Dispo', 'Besoin', 'Besoin du jour', x.p, x.p] : x.p < .5 ? [
 }
 function btTwo(q, k, x, v) {
 const [a, , c, n, t] = btWord(k, x), low = q !== 'a' && v != null && t > v + 2;
-return `${v == null ? '' : `<span class="r"><small>${a}</small><b class="num">${Math.round(v)}<small>%</small></b></span>`}<span class="r${low ? ' low' : ''}"><small>${t >= .5 ? '<em></em>' : ''}${c}</small><b class="num">${btN(n)}<small>%</small></b></span>`;
+return `${v == null ? '' : `<span class="r"><small>${a}</small>${q === 'n' ? `<b class="num">${Math.round(v)}<small>%</small></b>` : `<b>${btLv(q, v)}</b>`}</span>`}<span class="r${low ? ' low' : ''}"><small>${t >= .5 ? '<em></em>' : ''}${c}</small><b class="num">${btAbout(q, n)}<small>%</small></b></span>`;
 }
 function btFour(k) {
 const D = btDay(k); if (!D.seen) return ''; const W = BTN.map(([q]) => btWord(k, D.need[q])), m = W.find(w => w[4] >= .5), h = D.have;
-const one = ([q, n], i) => { const v = h?.[i], w = W[i]; return `<button type="button" class="bq1" data-bq="${q}|${k}" aria-label="${n}.${v == null ? '' : ` ${w[0]} : ${Math.round(v)} %.`} ${w[2]} : ${btN(w[3])} %."><span>${n}</span>${btBat(q, v, w[4])}<b class="num">${v == null ? btN(w[3]) : Math.round(v)}<small>%</small></b></button>`; };
+const one = ([q, n], i) => { const v = h?.[i], w = W[i]; return `<button type="button" class="bq1" data-bq="${q}|${k}" aria-label="${n}.${v == null ? '' : ` ${w[0]} : ${q === 'n' ? Math.round(v) + ' %' : btLv(q, v).toLowerCase()}.`} ${w[2]} : ${btAbout(q, w[3])} %."><span>${n}</span>${btBat(q, v, w[4])}${v == null || q === 'n' ? `<b class="num">${v == null ? btN(w[3]) : Math.round(v)}<small>%</small></b>` : `<b class="lv">${btLv(q, v)}</b>`}</button>`; };
 return `<div class="bq4"><div class="bqhd"><span>${h ? W[0][0] : W[0][2]}</span>${m ? `<span><em></em>${m[2]}</span>` : ''}</div>${BTN.map(one).join('')}</div>`;
 }
 function en3Strip(k) { try { return btFour(k); } catch (e) { console.error(e); return ''; } }
@@ -21704,15 +21836,15 @@ return [T('15 × 30 m à fond', 110, {ex: 'accel', seq: [30], sets: 15, pct: 100
 Y('10 × 5 squats à 80 %', 60, 'squat', 10, 5, 80, 180), Y('10 × 5 squats sautés', 45, 'jsquat', 10, 5, 0, 180), Y('5 × 3 épaulés à 80 %', 35, 'pclean', 5, 3, 80, 180), ['Vélo tranquille, 1 h', btCost(en3Act(6 * w, 60, .68, TODAY))], ['Footing, 30 min', btCost(en3Act(4.8 * w, 30, .76, TODAY))]];
 }
 var BTX = {
-n: {d: 'Ton cerveau, tes nerfs et tes fibres rapides, prêts à tout donner d\'un coup. Basse, tu es moins rapide et moins explosif.',
+n: {d: 'Tes muscles et tes nerfs, prêts à tout donner d\'un coup. Basse, tu es moins rapide et moins explosif.',
 z: [['85 % et plus', 'sprint à fond, records'], ['60 à 85 %', 'force, technique, sprint court'], ['Sous 60 %', 'rien à fond']],
 r: [['Une nuit de 8 h', 'un tiers de la fatigue part'], ['16 h éveillé', 'un tiers aussi'], ['Sieste de 45 min', '+ 5 points'], ['1,6 g de protéines par kilo', '15 % plus vite qu\'à 0,8 g'], ['Bain froid, ou chaud et froid', '15 % plus vite pendant 24 h'], ['Compression, rouleau, sauna', '10 % plus vite pendant 24 h'], ['Massage, étirements', 'rien sur la vitesse'], ['Café', 'il réveille, il ne recharge pas']],
 v: [['Une nuit de 4 h', '\u2212 25 à 30'], ['Petite séance le matin', 'presque effacée le soir']],
-s: [['Ce qui la vide', '15 × 30 m, 10 × 5 squats ou 10 × 5 sauts : 48 à 72 h pour revenir (Thomas 2018)'], ['Lourd ou léger', 'le lourd fatigue plus (Brandon 2015, Raastad 2000) ; l\'échec ajoute 24 à 48 h (Morán-Navarro 2017)'], ['Volumes de sprint', 'les repères des meilleurs entraîneurs (Haugen 2019)'], ['Muscu le matin, sprint le soir', '4 études, 74 joueurs : aussi rapides ou plus rapides 5 à 6 h après (Cook 2014, Russell 2016, Nutt 2022, Knight 2026)'], ['Sommeil', '69 études : force, vitesse et explosivité baissent après 6 h ou moins (Craven 2022)'], ['Sieste', 'méta-analyse de 2023 (Mesas)'], ['Protéines', 'méta-analyse (Davies 2018)'], ['Froid, chaud et froid', 'méta-analyses (Moore 2023, Bieuzen 2013)'], ['Compression, rouleau, sauna', '27 études (Li 2025), 21 études (Wiewelhove 2019), 2 petites études (Ahokas 2023, Bandiera 2026)'], ['Massage, étirements', '29 et 15 études : aucun effet sur la vitesse (Davis 2020, Zhang 2025)'], ['Café', '45 études : il cache la fatigue d\'une nuit courte (Irwin 2020)'], ['Cerveau ou muscle ?', 'le cerveau revient en 24 à 48 h, le muscle en 48 à 72 h : cette batterie compte les deux'], ['Notre choix', 'une séance maximale = 50 points']]},
+s: [['Tes 3 sauts du matin', 'ils la recalent : la hauteur suit la fatigue des jambes (Claudino 2017, 151 études)'], ['Ce qui la vide', '15 × 30 m, 10 × 5 squats ou 10 × 5 sauts : 48 à 72 h pour revenir (Thomas 2018)'], ['Lourd ou léger', 'le lourd fatigue plus (Brandon 2015, Raastad 2000) ; l\'échec ajoute 24 à 48 h (Morán-Navarro 2017)'], ['Volumes de sprint', 'les repères des meilleurs entraîneurs (Haugen 2019)'], ['Muscu le matin, sprint le soir', '4 études, 74 joueurs : aussi rapides ou plus rapides 5 à 6 h après (Cook 2014, Russell 2016, Nutt 2022, Knight 2026)'], ['Sommeil', '69 études : force, vitesse et explosivité baissent après 6 h ou moins (Craven 2022)'], ['Sieste', 'méta-analyse de 2023 (Mesas)'], ['Protéines', 'méta-analyse (Davies 2018)'], ['Froid, chaud et froid', 'méta-analyses (Moore 2023, Bieuzen 2013)'], ['Compression, rouleau, sauna', '27 études (Li 2025), 21 études (Wiewelhove 2019), 2 petites études (Ahokas 2023, Bandiera 2026)'], ['Massage, étirements', '29 et 15 études : aucun effet sur la vitesse (Davis 2020, Zhang 2025)'], ['Café', '45 études : il cache la fatigue d\'une nuit courte (Irwin 2020)'], ['Cerveau ou muscle ?', 'le cerveau revient en 24 à 48 h, le muscle en 48 à 72 h : cette batterie compte les deux'], ['Notre choix', 'une séance maximale = 50 points']]},
 a: {d: 'La phosphocréatine : l\'énergie des premières secondes à fond. Ta séance la vide plusieurs fois, tes repos la remplissent.',
 z: [['50 sur 100', 'la réserve vidée 5 fois dans la journée']],
-r: [['1 min de repos', 'la moitié'], ['3 min', 'presque tout, après 30 m'], ['6 min', '85 %, après 30 s à fond'], ['Le lendemain', 'il manque 5 % au plus'], ['Créatine, 3 à 5 g par jour', 'la réserve est plus grande']],
-s: [['Recharge', 'la moitié en 57 secondes, 85 % en 6 min (Bogdanis 1995)'], ['10 sprints de 6 s', 'le premier en prend plus de la moitié (Gaitanos 1993)'], ['Ce qui traîne', 'un peu d\'énergie perdue un à trois jours après des sprints répétés (Stathis 1999, Zhao 2000)'], ['Créatine', 'plus de réserve et plus de puissance (Kreider 2017 ; Gu 2026, 39 essais)'], ['Notre choix', '1 point = un dixième de la réserve']]},
+r: [['30 s de repos', '69 %, après 6 s à fond'], ['3 min', '90 %'], ['1 min 30', '65 %, après 30 s à fond'], ['6 min', '85 %'], ['Le lendemain', 'il manque 5 % au plus'], ['Créatine, 3 à 5 g par jour', 'la réserve est plus grande']],
+s: [['Recharge', 'après 6 s à fond : 69 % en 30 s, 90 % en 3 min (Dawson 1997). Après 30 s à fond : 65 % en 1 min 30, 85 % en 6 min (Bogdanis 1995)'], ['10 sprints de 6 s', 'le premier en prend plus de la moitié (Gaitanos 1993)'], ['Ce qui traîne', 'un peu d\'énergie perdue un à trois jours après des sprints répétés (Stathis 1999, Zhao 2000)'], ['Créatine', 'plus de réserve et plus de puissance (Kreider 2017 ; Gu 2026, 39 essais)'], ['Notre choix', '1 point = un dixième de la réserve']]},
 l: {d: 'Le sucre de tes fibres rapides, brûlé sans oxygène. C\'est lui qui porte tes 100, 120 et 150 m.',
 z: [['70 % et plus', 'séance lactique'], ['45 à 70 %', 'séance courte'], ['Sous 45 %', 'les sprints répétés baissent']],
 r: [['100 g de glucides', '+ 10 à 20 points en 4 h'], ['Manger dans les 2 h après la séance', 'le sucre rentre plus vite'], ['Tes repas habituels', 'pleine en 24 h'], ['Sans manger', '3 à 4 jours'], ['Nuit trop courte', 'jusqu\'à un tiers plus lent'], ['L\'acidité', 'partie en 1 h']],
@@ -21745,7 +21877,7 @@ go(e); addEventListener('pointermove', go); addEventListener('pointerup', end); 
 });
 function btWhy(c, X) {
 if (c === 'nuit') { const n = X.ngt.filter(x => x.b <= X.tn + 1 && x.b > X.tn - 864e5).at(-1); return 'Ta nuit' + (n?.ok ? ', ' + hmH(n.h) : ''); }
-if (c === 'temps') return 'Le temps'; if (c === 'sieste') return 'Ta sieste'; if (c === 'velo') return 'Trajets à vélo'; if (c.startsWith('r|')) return BTREC[+c.slice(2)]?.[0] || 'Récup'; if (c === 'court') return 'Nuit trop courte'; if (c === 'jeun') return 'À jeun'; if (c === 'acide') return 'L\'acidité';
+if (c === 'saut') return 'Tes sauts du matin'; if (c === 'temps') return 'Le temps'; if (c === 'sieste') return 'Ta sieste'; if (c === 'velo') return 'Trajets à vélo'; if (c.startsWith('r|')) return BTREC[+c.slice(2)]?.[0] || 'Récup'; if (c === 'court') return 'Nuit trop courte'; if (c === 'jeun') return 'À jeun'; if (c === 'acide') return 'L\'acidité';
 const [t, m, k] = c.split('|'); return t === 'm' ? mealLab(m, k) + (k === key(new Date(X.tn)) ? '' : ' de la veille') : X.ses[+m]?.n || 'Séance';
 }
 function btLedger(q, X) {
@@ -21766,7 +21898,7 @@ const [, n, col] = BTN[BTI[q]], i = BTI[q], D = btDay(k), now = Date.now(), past
 const e0 = Math.min(now, +new Date(k + 'T23:59:00')), Y = past ? btSim(e0, 8, Math.min(24, (now - e0) / 36e5)) : btSim(now, 8, Math.max(48, D.X ? Math.ceil((btNight(k).b - now) / 36e5) + 24 : 48)), tn = past ? e0 : now, G24 = k <= TODAY ? btLedger(q, Y) : null;
 const goal = q === 'n' ? 85 : 95, F = k === TODAY && q !== 'a' && v < goal ? btSim(now, 8, 96).V.slice(8 * 48).find(z => z[i + 1] >= goal) : null, nx = k === TODAY && D.L.find(z => !z.did && z.kd !== 'act'), left = v != null && k === TODAY && x.p >= 1 ? Y.at(Math.max(...D.L.filter(z => !z.did).map(z => z.t)) + 18e5)[i] : null;
 const Z = []; for (const z of D.L) { const g = z.trip && Z.find(y => y.trip && y.did === z.did); if (g) g.v += z.c[q]; else Z.push({n: z.n, trip: z.trip, did: z.did, v: z.c[q]}); }
-const fr = q === 'n' && k === TODAY && typeof fraWord === 'function' ? tests().find(t => t.type === 'frais' && t.date === TODAY) : null, chk = q !== 'n' || k !== TODAY || typeof fraWord !== 'function' ? '' : fr ? row('Tes 3 sauts du jour', esc(fraWord(fr))) : `<button type="button" class="row bqj" data-xo="frais"><span class="l">Vérifier avec 3 sauts</span>${jrChev(1)}</button>`;
+const fr = q === 'n' && k === TODAY && typeof fraWord === 'function' ? tests().find(t => t.type === 'frais' && t.date === TODAY) : null, chk = q !== 'n' || k !== TODAY || typeof fraWord !== 'function' ? '' : fr ? row('Tes 3 sauts du jour', esc(fraWord(fr))) : `<button type="button" class="row bqj" data-xo="frais"><span class="l">La recaler avec 3 sauts</span>${jrChev(1)}</button>`;
 return `<div class="card bqh"><div class="bqw"><div>${btTwo(q, k, x, v)}</div>${btBat(q, v, btWord(k, x)[4])}</div>${k === TODAY ? '' : `<small class="bqd">${esc(jrTitle(k))}</small>`}<p>${I.d}</p>
       ${k === TODAY && v != null ? row(q === 'n' ? 'Prêt pour un sprint à fond' : q === 'a' ? 'Entre deux sprints' : 'Pleine', q === 'a' ? '3 à 6 min' : v >= goal ? 'maintenant' : F ? esc(en3When(new Date(F[0]))) : 'dans plus de 4 jours') : ''}${chk}</div>
     ${t < .5 ? '' : `<div class="card"><div class="chead"><span class="eyebrow">${past ? 'Donné ce jour-là' : 'Besoin du jour'}</span><b class="num bqv">${btN(t)}<small> %</small></b></div>${btNeed(x, col)}
@@ -21778,7 +21910,7 @@ return `<div class="card bqh"><div class="bqw"><div>${btTwo(q, k, x, v)}</div>${
     ${q === 'a' ? '' : `<div class="card"><span class="eyebrow">Comment la lire</span><div class="bqrows">${I.z.map(([a, b], j) => row(`<i class="dot" style="background:var(--${['good', 'warn', 'bad'][j]})"></i>${a}`, b)).join('')}</div></div>`}
     <details class="card xfilm"><summary>D'où viennent ces chiffres</summary><table>${I.s.map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join('')}</table></details>`;
 }
-function btPane(q, k) { openPane({title: BTN[BTI[q]][1], key: 'bt' + q + k, bty: true, render: () => `<div class="stack bqp">${btBody(q, k)}</div>`}); }
+function btPane(q, k) { openPane({title: BTN[BTI[q]][1], inf: {n: 'btn', a: 'bta', l: 'btl', o: 'bto'}[q], key: 'bt' + q + k, bty: true, render: () => `<div class="stack bqp">${btBody(q, k)}</div>`}); }
 document.addEventListener('click', e => { const b = e.target.closest?.('[data-bq]'); if (!b) return; const [q, k] = b.dataset.bq.split('|'); btPane(q, k === 'auj' ? TODAY : k); });
 function btHr(H) {
 if (!H?.some(Boolean)) return null; const mx = S.hrMax + 5, V = H.map((h, i) => { const a = H[i - 1], b = H[i + 1]; return h >= 40 && h <= mx && !(a && b && Math.abs(h - a) > 35 && Math.abs(h - b) > 35 && (h > a) === (h > b)) ? h : null; });
@@ -21806,7 +21938,7 @@ return `<div class="bqf"><span class="eyebrow">Tes filières, au fil de la séan
     <table class="bqt"><tr><th></th><th>Début</th><th>Milieu</th><th>Fin</th></tr>${[['Glucides', RPC.c[1], v => v], ['Lipides', RPC.f[1], v => 100 - v]].map(([t, c, f]) => `<tr><td><i style="background:${c}"></i>${t}</td>${[c0, cm, c1].map(v => `<td class="num">${f(v)} %</td>`).join('')}</tr>`).join('')}</table></div>`;
 }
 function btCostRows(r, k, t, plan, fix) {
-const c = btCost(r); return `<div class="card bqs" style="margin-top:12px"><span class="eyebrow">${t} · sur 100</span>${BTN.map(([q, n, col]) => `<${fix ? 'div' : `button type="button" data-bq="${q}|${k}"`} class="bqr" aria-label="${n} : ${btN(c[q])} sur 100"><span>${n}</span>${btNeed(plan ? {d: 0, p: c[q]} : {d: c[q], p: 0}, col)}<b class="num">${btN(c[q])}</b></${fix ? 'div' : 'button'}>`).join('')}</div>`;
+const c = btCost(r); return `<div class="card bqs" style="margin-top:12px"><span class="eyebrow">${t} · sur 100${iB('fil')}</span>${BTN.map(([q, n, col]) => `<${fix ? 'div' : `button type="button" data-bq="${q}|${k}"`} class="bqr" aria-label="${n} : ${btN(c[q])} sur 100"><span>${n}</span>${btNeed(plan ? {d: 0, p: c[q]} : {d: c[q], p: 0}, col)}<b class="num">${btN(c[q])}</b></${fix ? 'div' : 'button'}>`).join('')}</div>`;
 }
 function btPlanCard(p, k) { try { const kind = p.kind === 'track' ? 'track' : 'gym', r = en3Plan(p, kind, k); return r ? btCostRows(r, k, 'Ce qu\'elle va te coûter', true) : ''; } catch (e) { console.error(e); return ''; } }
 function btLiveCard(L, min) {
@@ -21838,7 +21970,7 @@ return `<div class="f3b" aria-hidden="true">${L.map(([, g, q, col]) => `<i style
 function en3FuelCard(P, gran) {
 if (!['day', 'week', 'month'].includes(gran)) return ''; const o = {kcal: 0, p: 0, c: 0, f: 0}; for (let k = P.from; k <= P.to && k <= TODAY; k = addDays(k, 1)) { const q = repDay(k).out; for (const x in o) o[x] += q[x]; }
 if (o.kcal < 20) return ''; const day = gran === 'day';
-return `<${day ? `button type="button" data-rpout="${P.from}"` : 'div'} class="card f3c"><div class="chead"><span class="eyebrow">Carburant brûlé</span><b class="num">${fx(o.kcal)} kcal</b></div>${en3Fuel(o)}${day ? '<p class="f3t"><span>Ajouté à ton objectif de Nutrition</span></p>' : ''}</${day ? 'button' : 'div'}>`;
+return `<${day ? `button type="button" data-rpout="${P.from}"` : 'div'} class="card f3c"><div class="chead"><span class="eyebrow">Carburant brûlé${day ? '' : iB('depense')}</span><b class="num">${fx(o.kcal)} kcal</b></div>${en3Fuel(o)}${day ? '<p class="f3t"><span>Ajouté à ton objectif de Nutrition</span></p>' : ''}</${day ? 'button' : 'div'}>`;
 }
 function btCols(P, gran) {
 const C = [], cost = L => { const V = L.map(k => en3Day(k)).filter(Boolean); return BTN.map(([q]) => V.reduce((s, d) => s + d.P.reduce((t, x) => t + btCost(x.r)[q], 0), 0) / (L.length || 1)); }; let any = false;
@@ -21846,7 +21978,7 @@ if (gran === 'week') { const X = btSim(Date.now(), 8 + Math.max(0, daysBetween(P
 else if (gran === 'month') for (let i = 3; i >= 0; i--) { const e = addDays(P.to, -7 * i), L = [...Array(7)].map((_, j) => addDays(e, j - 6)).filter(k => k <= TODAY); C.push([short(addDays(e, -6)) + '<br>au ' + short(e), cost(L)]); }
 else { const M = new Map(); let on = false; for (let k = P.from; k <= P.to && k <= TODAY; k = addDays(k, 1)) { if (!on && !en3Day(k)) continue; on = true; const m = k.slice(0, 7); if (!M.has(m)) M.set(m, []); M.get(m).push(k); } for (const [m, L] of [...M].slice(-12)) C.push([cap(new Date(m + '-15T12:00').toLocaleDateString('fr-FR', {month: 'short'}).replace('.', '')), cost(L)]); }
 for (const c of C) if (c[1]?.some(v => v >= .5)) any = true; if (!any || !C.length) return '';
-return `<div class="card"><span class="eyebrow">Ce que tu as donné, par jour · sur 100</span>${gran === 'week' ? '<p class="bqk"><i></i>ta batterie au réveil</p>' : ''}${BTN.map(([q, n, col], i) => { const mx = gran === 'week' ? 100 : Math.max(20, ...C.map(c => c[1][i])) * 1.1; return `<div class="bqg"><b>${n}</b><div>${C.map(([l, v, h, k]) => `<${k && v ? `button type="button" data-bq="${q}|${k}"` : 'span'} class="c"><em class="num">${v ? btN(v[i]) : ''}</em><span>${h ? `<u style="height:${h[i].toFixed(0)}%"></u>` : ''}<i style="height:${v ? Math.min(100, v[i] / mx * 100).toFixed(1) : 0}%;background:${col}"></i></span><small>${l}</small></${k && v ? 'button' : 'span'}>`).join('')}</div></div>`; }).join('')}</div>`;
+return `<div class="card"><span class="eyebrow">Ce que tu as donné, par jour · sur 100${iB('fil')}</span>${gran === 'week' ? '<p class="bqk"><i></i>ta batterie au réveil</p>' : ''}${BTN.map(([q, n, col], i) => { const mx = gran === 'week' ? 100 : Math.max(20, ...C.map(c => c[1][i])) * 1.1; return `<div class="bqg"><b>${n}</b><div>${C.map(([l, v, h, k]) => `<${k && v ? `button type="button" data-bq="${q}|${k}"` : 'span'} class="c"><em class="num">${v ? btN(v[i]) : ''}</em><span>${h ? `<u style="height:${h[i].toFixed(0)}%"></u>` : ''}<i style="height:${v ? Math.min(100, v[i] / mx * 100).toFixed(1) : 0}%;background:${col}"></i></span><small>${l}</small></${k && v ? 'button' : 'span'}>`).join('')}</div></div>`; }).join('')}</div>`;
 }
 function en3Cards(P, gran) {
 try { if (gran === 'day') { const h = btFour(P.from); return (h ? `<div class="card">${h}</div>` : '') + en3FuelCard(P, gran); } return btCols(P, gran) + en3FuelCard(P, gran); } catch (e) { console.error(e); return ''; }
@@ -21992,7 +22124,7 @@ return Object.entries(N).filter(([, o]) => o.b >= 2 && o.b > o.n / 2).sort((a, b
 function vsPtHtml(id) {
 const P = vsPoint(id); if (!P) return ''; const pc = Math.round(P.f * 100), dot = g => `<span class="vsg" aria-label="${['', 'peu', 'moyen', 'beaucoup'][g]}">${[1, 2, 3].map(i => `<i class="${i <= g ? 'on' : ''}"></i>`).join('')}</span>`;
 const row = (x, bad) => { const sl = VS_SALLE[x.k], ex = bad ? TV.exo(x.k).slice(0, 2).map(e => e[1]) : [];
-return `<details class="vspt ${bad ? 'bad' : 'ok'}"><summary><span class="grow"><b>${esc(x.n)}</b><small>${esc(x.txt)}</small></span>${bad ? dot(x.g) : ''}</summary><dl><dt>Repère</dt><dd>${esc(x.ref || '\u2013')}</dd><dt>Vu sur</dt><dd>${x.c} vidéo${x.c > 1 ? 's' : ''} sur ${x.of}</dd><dt>Fiable à</dt><dd>${Math.round(x.f * 100)} %</dd>${x.t > .005 ? `<dt>À gagner</dt><dd>\u2248 ${fx(x.t, 2)} s sur 60 m</dd>` : ''}${bad && sl ? `<dt>En salle</dt><dd>${esc(sl[0])}<small>${sl[1].map(i => esc(exOf(i).n)).join(', ')}</small></dd>` : ''}${ex.length ? `<dt>Sur la piste</dt><dd>${ex.map(esc).join('<br>')}</dd>` : ''}</dl><button type="button" class="linkbtn" data-vidplay="${esc(x.id)}">Voir la vidéo</button></details>`; };
+return `<details class="vspt ${bad ? 'bad' : 'ok'}"><summary><span class="grow"><b>${esc(x.n)}</b><small>${esc(x.txt)}</small></span>${bad ? dot(x.g) : ''}</summary><dl><dt>Repère</dt><dd>${esc(x.ref || '\u2013')}</dd><dt>Vu sur</dt><dd>${x.c} vidéo${x.c > 1 ? 's' : ''} sur ${x.of}</dd><dt>Fiable à</dt><dd>${Math.round(x.f * 100)} %</dd>${x.t > .005 ? `<dt>À gagner</dt><dd>\u2248 ${fx(x.t, 2)} s sur 60 m${iB('gagner')}</dd>` : ''}${bad && sl ? `<dt>En salle</dt><dd>${esc(sl[0])}<small>${sl[1].map(i => esc(exOf(i).n)).join(', ')}</small></dd>` : ''}${ex.length ? `<dt>Sur la piste</dt><dd>${ex.map(esc).join('<br>')}</dd>` : ''}</dl><button type="button" class="linkbtn" data-vidplay="${esc(x.id)}">Voir la vidéo</button></details>`; };
 return `${vsMotsHtml(id)}<div class="sec-label">Le point de la séance</div><details class="card vsfi"><summary><span class="grow"><b>Fiable à ${pc} %</b><small>${P.V.length} vidéo${P.V.length > 1 ? 's' : ''} analysée${P.V.length > 1 ? 's' : ''}</small></span><span class="vsbar"><i style="transform:scaleX(${P.f.toFixed(2)})"></i></span></summary>${P.X.map(({v, f}) => `<p><b>${esc(TV.title(v))} · ${Math.round(f.f * 100)} %</b><small>${f.Q.filter(q => q.x < .99).map(q => esc(q.t)).join(', ') || 'tout est bon'}</small></p>`).join('')}</details>
     ${P.good.length ? `<div class="card vspts"><h3>Points forts</h3>${P.good.slice(0, 3).map(x => row(x)).join('')}</div>` : ''}${P.bad.length ? `<div class="card vspts"><h3>Points faibles<small>à gagner</small></h3>${P.bad.slice(0, 3).map(x => row(x, 1)).join('')}</div>` : ''}
     ${!P.good.length && !P.bad.length ? '<div class="card"><p class="t" style="margin:0">Images trop floues pour juger : filme au ralenti, en 240.</p></div>' : ''}`;
@@ -22095,7 +22227,7 @@ return `<div class="reu"><div class="reu-top"><span class="reu-tot">${ring(W.v, 
     <details class="card reu-d"><summary>Comment c'est compté</summary><ul><li><b>Trois parts égales</b> : séances, repas, récup. Le chiffre est leur moyenne.</li><li><b>Séances</b> : faites sur prévues. Le repos ne compte pas. Allégée ou rattrapée compte comme faite.</li><li><b>Repas et récup</b> : la moyenne des jours, les mêmes chiffres que dans Nutrition et Recovery.</li><li>Après une grosse semaine, la récup baisse : c'est normal. Regarde la suite des semaines.</li><li><b>Ce n'est pas ta chance</b> de faire ton chrono : personne ne sait la calculer.</li></ul></details>
     <details class="card reu-d"><summary>Ce que disent les études</summary><ul><li><b>Séances</b> : plus de 80 % des semaines prévues faites, 7 fois plus de chances d'atteindre l'objectif. 33 athlètes internationaux, 5 ans (Raysmith 2016).</li><li><b>Sommeil</b> : après une nuit de 6 h ou moins, environ 7,5 % de performance en moins. 69 études (Craven 2022).</li><li><b>Suivre ses progrès</b> aide à atteindre son but. 138 études (Harkin 2016).</li><li><b>Parts égales</b> : quand on ne connaît pas le bon poids, elles font presque aussi bien (Dawes 1979).</li></ul></details></div>`;
 }
-function reuPane(off) { REUP = {off: off || 0}; openPane({title: 'Ta préparation', full: true, render: reuHtml}); }
+function reuPane(off) { REUP = {off: off || 0}; openPane({title: 'Ta préparation', inf: 'prepa', full: true, render: reuHtml}); }
 document.addEventListener('click', e => { let b; const at = q => (b = e.target.closest?.(q));
 if (at('[data-reussite]')) { e.preventDefault(); e.stopPropagation(); reuPane(+b.dataset.reussite || 0); return; }
 if (at('[data-reubut]')) { const n = crsNext(); if (n) prpPane(n.d); else crsEdPane(''); return; }
@@ -22125,8 +22257,8 @@ const z = Z.find(x => x[0].test(l)); return z ? {n: z[1], a: z[2], t: z[3], l: z
 }
 function bsHist(id, g) { const H = exHistory(id, g || null); return !g || /^barre/i.test(exOf(id).eq || '') ? H : H.filter(h => h.gym === g); }
 function bsBest(H) {
-let r = null; for (const h of H) for (const s of h.it.sets || []) { const kg = +s.kg, n = +s.reps; if (!(kg > 0 && n > 0) || n > 12) continue;
-const rr = s.rir != null && s.rir !== '' ? +s.rir : s.rpe != null && s.rpe !== '' ? 10 - s.rpe : null, v = e1rm(kg, n + rirOf(s)); if (!r || v > r.v + .01 || v > r.v - .01 && kg > r.kg) r = {v, kg, n, rr, d: h.date}; }
+let r = null; for (const h of H) for (const s of h.it.sets || []) { const kg = +s.kg, n = +s.reps, ez = setEasy(s); if (!(kg > 0 && n > 0) || n > 12) continue;
+const rr = s.rir != null && s.rir !== '' ? +s.rir : s.rpe != null && s.rpe !== '' ? 10 - s.rpe : null, v = e1rm(kg, n + rirOf(s)); if (!r || r.ez && !ez || r.ez === ez && (v > r.v + .01 || v > r.v - .01 && kg > r.kg)) r = {v, kg, n, rr, ez, d: h.date}; }
 return r;
 }
 function bsSet(x) { return `${bsKg(x.kg)} kg × ${x.n}${x.rr != null && x.rr <= 6 ? `, ${bsKg(Math.round(x.rr))} en réserve` : ''}`; }
@@ -22139,7 +22271,7 @@ const H = bsHist(it.ex, l.gym).filter(h => h.date <= end && h.date >= b && unitO
 const n = bsEx(it.ex), t = rmTest(it.ex, '', l.gym || null), T = t && +t.kg > 0 && !t.est && (t.date || '') <= end ? t : null, B = {dom: 'force', go: 'ex:' + it.ex, ex: it.ex, gym: l.gym || null, now, old};
 if (T && T.date >= a) { const was = tests().filter(x => x.ex === it.ex && x.date < a && +x.kg > 0).sort((p, q) => q.date.localeCompare(p.date))[0], up = was ? T.kg - was.kg : 0;
 out.push({...B, w: 7 * w, up: up > 0, v: up > 0 ? '+' + bsKg(up) : bsKg(+T.kg), u: 'kg', t: `de max ${bsA(n)}, testé ${bsDay(T.date)}`, ti: up > 0 ? 'Plus fort' : 'Force gardée', why: `Max testé : ${bsKg(+T.kg)} kg${was ? `, contre ${bsKg(+was.kg)} kg avant` : ''}.`}); continue; }
-if (T) { const r = now.v / T.kg, up = r2(now.v - T.kg);
+if (T) { if (now.ez) continue; const r = now.v / T.kg, up = r2(now.v - T.kg);
 if (r >= 1.015 && up >= 1) out.push({...B, w: 5 * w + 10 * (r - 1), up: true, v: '+' + bsKg(up), u: 'kg', t: `de max estimé ${bsA(n)}`, ti: 'Plus fort', why: `${bsSet(now)} : ton max estimé passe de ${bsKg(+T.kg)} à ${bsKg(r2(now.v))} kg.`});
 else if (r >= .93) out.push({...B, w: 2 * w * r, v: Math.round(r * 100) + '', u: '%', t: `de ton max ${bsA(n)}, sans forcer`, ti: 'Force gardée', why: `${bsSet(now)}, ton max testé est à ${bsKg(+T.kg)} kg.`});
 continue; }
@@ -22161,8 +22293,8 @@ if (R) { const x = crsRes(R.d), was = (S.app?.cap?.chronos || []).filter(c => c.
 out.push({...B, go: 'crs:' + R.d, w: 9, up: d >= .01, v: d >= .01 ? '\u2212' + fx(d, 2) : fx(+x.t, 2), u: 's', t: `au ${R.ev}, ${bsDay(R.d)}`, ti: d >= .01 ? 'Plus rapide' : '', why: `${fx(+x.t, 2)} s au ${R.ev}${pb ? `, ton meilleur avant : ${fx(pb, 2)} s` : ''}.`}); }
 for (const l of logs()) { if (l.kind !== 'track' || l.date > end || l.date < from) continue;
 for (const it of l.items || []) { if (it.res || /hill|sled|bandres/.test(it.ex)) continue; const st = it.start === 'fly' || it.ex === 'fly' ? 'fly' : it.start === 'blocks' || it.ex === 'blocks' ? 'blocks' : 'stand';
-for (const r of it.reps || []) { const t = +r.t, d = +r.dist; if (!(t > 0) || !(d >= 10) || d > 70) continue; const k = [d, st, st === 'fly' ? +it.run || 0 : 0].join('|'), o = T[k] ||= {d, st, run: +it.run || 0, n: 0, L: []}, q = l.date >= a ? 'now' : 'old'; o.L.push({k: l.date, t}); if (q === 'now') o.n++; if (!o[q] || t < o[q].t) o[q] = {t, k: l.date}; } } }
-for (const o of Object.values(T)) { if (!o.now) continue; B.run = {d: o.d, n: bsRunN(o.d, o.st), run: o.run, L: o.L}; const g = o.old ? o.old.t - o.now.t : 0, n = bsRunN(o.d, o.st), why = `${o.n > 1 ? o.n + ' × ' : ''}${n}${o.run ? `, ${o.run} m d'élan` : ''} : ${fx(o.now.t, 2)} s${o.old ? `. Avant : ${fx(o.old.t, 2)} s, ${bsDay(o.old.k)}` : ''}.`;
+for (const r of it.reps || []) { const t = +r.t, d = +r.dist; if (!(t > 0) || !(d >= 10) || d > 70) continue; const cel = r.src === 'cel', k = [d, st, st === 'fly' ? +it.run || 0 : 0, cel].join('|'), o = T[k] ||= {d, st, cel, run: +it.run || 0, n: 0, L: []}, q = l.date >= a ? 'now' : 'old'; o.L.push({k: l.date, t}); if (q === 'now') o.n++; if (!o[q] || t < o[q].t) o[q] = {t, k: l.date}; } } }
+for (const o of Object.values(T)) { if (!o.now) continue; B.run = {d: o.d, n: bsRunN(o.d, o.st), run: o.run, L: o.L}; const g = o.old ? o.old.t - o.now.t : 0, n = bsRunN(o.d, o.st), why = `${o.n > 1 ? o.n + ' × ' : ''}${n}${o.run ? `, ${o.run} m d'élan` : ''} : ${fx(o.now.t, 2)} s ${o.cel ? 'à la cellule' : 'à la main'}${o.old ? `. Avant : ${fx(o.old.t, 2)} s, ${bsDay(o.old.k)}` : ''}.`;
 if (g >= .05 - 1e-9) out.push({...B, w: 5 + 10 * Math.min(.2, g), up: true, v: '\u2212' + fx(g, 2), u: 's', t: `sur ${n}, ${bsDay(o.now.k)}`, ti: 'Plus rapide', why});
 else if (o.st === 'fly') out.push({...B, w: 3 + o.d / 100, v: fx(o.d / o.now.t * 3.6, 1), u: 'km/h', t: `sur ${n}, ${bsDay(o.now.k)}`, ti: o.old && g > -.04 ? 'Vitesse gardée' : '', why});
 else out.push({...B, w: 2.8 + o.d / 100, v: fx(o.now.t, 2), u: 's', t: `sur ${n}, ${bsDay(o.now.k)}`, ti: o.old && g > -.04 ? 'Vitesse gardée' : '', why}); }
@@ -22211,7 +22343,7 @@ return o.kg0 && o.kg ? {...o, dw: o.kg - o.kg0} : null;
 }
 function bsCarb(end, n = 14) {
 const kg = bsTry(() => bsMean([...Array(14)].map((_, i) => W(addDays(end, -i), 'weight'))), null) || +S.profile?.weight || 0; if (!kg) return null;
-const L = [...Array(n)].map((_, i) => addDays(end, -i)).filter(k => k < TODAY && kindDone(k, 'gym') && kindDone(k, 'track')).map(k => dayTotals(k)).filter(t => t.kcal > 1200).map(t => t.c); if (L.length < 2) return null;
+const L = [...Array(n)].map((_, i) => addDays(end, -i)).filter(k => k < TODAY && kindDone(k, 'gym') && kindDone(k, 'track')).filter(k => fuelOk(k)).map(k => dayTotals(k).c); if (L.length < 2) return null;
 const c = bsMean(L); return {c, g: c / kg, kg, n: L.length};
 }
 function bsWeek(end) {
@@ -22248,7 +22380,7 @@ else if (up >= 1.3) add('S', 6, 'Redescends d\'un cran', `Environ ${Math.max(15,
 else if (!(A.gym + A.track) && !bsTry(() => [...Array(8)].some((_, i) => planForK(addDays(TODAY, i), 'gym') || planForK(addDays(TODAY, i), 'track')), true)) add('S', 5, 'Place tes séances', 'Rien de prévu dans les 7 jours', '', '');
 else if (up && up <= .7 && (rec == null || rec >= (nr || 50))) add('S', 2.5, 'Tu peux en remettre', `${L} face à ton mois${rec != null ? `, récup ${rec} %` : ''}`, 'load', '');
 else add('S', 1.5, up ? 'Garde ce rythme' : 'Reprends en douceur', up ? `Charge dans ta normale, ${A.gym + A.track} séance${A.gym + A.track > 1 ? 's' : ''}` : 'Pas encore assez de semaines notées', up ? 'load' : '', '');
-const cb = bsTry(() => bsCarb(end), null), g = cb ? Math.min(120, Math.round((4 * cb.kg - cb.c) / 10) * 10) : 0, need = bsTry(() => bsMean(wkDays(end).map(k => dayTotals(k).kcal ? fuelGoal(k).kcal : null)), null), miss = need && A.kcal ? Math.round(need * (1 - A.kcal) / 50) * 50 : 0;
+const cb = bsTry(() => bsCarb(end), null), g = cb ? Math.min(120, Math.round((4 * cb.kg - cb.c) / 10) * 10) : 0, need = bsTry(() => bsMean(wkDays(end).map(k => fuelOk(k) ? fuelGoal(k).kcal : null)), null), miss = need && A.kcal ? Math.round(need * (1 - A.kcal) / 50) * 50 : 0;
 const w0 = bsTry(() => avgN('weight', 7, addDays(end, -21)), null), w1 = bsTry(() => avgN('weight', 7, end), null), dw = w0 && w1 ? w1 - w0 : null;
 const f6 = bsTry(() => energyWeek(end).fit, null), six = !f6 || f6.n < 28 || f6.kg * 42 <= -.4, bal = dw == null || !f6 ? miss : Math.min(miss, Math.round(-dw / 21 * f6.rho / 50) * 50);
 if (A.foodN >= 4 && A.kcal < .9 && bal >= 150 && six && (dw == null || dw <= -.4)) add('N', 6.2, `${fx(bal)} kcal de plus par jour`, dw == null ? `Tu manges ${Math.round(A.kcal * 100)} % de ce que tu dépenses` : `Ton poids baisse : \u2212 ${fx(-dw, 1)} kg en 3 semaines`, 'kcal', 'Manquer d\'énergie longtemps abîme les os et la vitesse (REDs, CIO 2023).');
@@ -22260,7 +22392,7 @@ if (rec != null && nr != null && rec <= nr - 8) add('R', 5.8, 'Deux jours facile
 else if (dH <= -7) add('R', 5, 'Deux jours faciles d\'abord', `VFC ${Math.round(A.hrv)} ms, ta normale est à ${Math.round(N.hrv)}`, 'hrv', '', 'met:hrv');
 else if (sd) add('R', 4.8, `Un ${new Date(sd[0] + 'T12:00').toLocaleDateString('fr-FR', {weekday: 'long'})} plus facile`, `Effort ${sd[1]} entre deux jours à fond`, 'eff', 'Après des sprints et des squats lourds, la force revient en 48 à 72 h (Thomas 2018).', 'met:effort');
 else if (A.b2b >= 2) add('R', 4.4, 'Un jour facile entre deux jours durs', `${A.hard} jours durs cette semaine, dont ${A.b2b + 1} collés`, 'eff', 'Après des sprints et des squats lourds, la force revient en 48 à 72 h (Thomas 2018).', 'met:effort');
-else if (nv && nk && nv.pc < 85) add('R', 3, 'Rien à fond avant ' + (nk === TODAY ? 'ce soir' : bsDay(nk)), `Influx nerveux à ${Math.round(nv.pc)} %`, 'eff', '', 'met:effort');
+else if (nv && nk && nv.pc < 85) add('R', 3, 'Rien à fond avant ' + (nk === TODAY ? 'ce soir' : bsDay(nk)), `Fraîcheur à ${Math.round(nv.pc)} %`, 'eff', '', 'met:effort');
 else if (rec != null) add('R', 1, rec >= (nr || 0) + 5 ? 'Tu récupères bien, garde ça' : 'Ta récup suit', `Récup ${rec} %${nr != null ? `, ta normale est à ${nr} %` : ''}`, 'rec', ''); }
 return out.sort((a, b) => b.w - a.w);
 }
@@ -22791,7 +22923,7 @@ function eqpCard() {
 const A = eqpSort(eqpAll().filter(g => eqpOn(g))).slice(0, 8), sub = (g, x) => { const f = EQP_CODE[g.t] && !x.max ? eqpFeel(g).at(-1) : null; return f ? EQP_F.find(o => o[0] === f.v)[1] : eqpOuts(x); };
 return `<div class="card gqt"><button type="button" class="gqt-h" data-eqpall><b>Équipement</b>${ICON.chev}</button>${A.length ? `<div class="gqt-g">${A.map(g => { const x = eqpStat(g); return `<button type="button" data-eqp="${esc(g.id)}"><span>${eqpIc(g.t, 18)}<b>${esc(eqpS(g))}</b></span><strong class="num">${eqpKm(x.km)}<small>km</small></strong>${x.max ? eqpBar(x) : `<em>${esc(sub(g, x))}</em>`}</button>`; }).join('')}</div>` : '<p class="small muted" style="margin:6px 6px 0">Ajoute tes paires et tes vélos : l\'appli compte les kilomètres.</p>'}<button type="button" class="gqt-a" data-eqpnew>+ Ajouter</button></div>`;
 }
-function eqpOpen(id) { const g = eqpAll().find(x => x.id === id); if (!g) { eqpForm(''); return; } openPane({title: eqpS(g), key: 'eqi' + id, render: () => eqpInfo(id)}); }
+function eqpOpen(id) { const g = eqpAll().find(x => x.id === id); if (!g) { eqpForm(''); return; } openPane({title: eqpS(g), inf: 'km', key: 'eqi' + id, render: () => eqpInfo(id)}); }
 function eqpRuns(g) {
 const L = (S.app?.cap?.chronos || []).filter(c => c.d && c.d <= TODAY && +c.t > 0).map(c => ({d: c.d, t: +c.t, ev: c.ev || '60 m'})), p = S.profile?.sprinter || {};
 for (const [t, d, ev] of [[p.pb60, p.pb60Date, '60 m'], [p.pb100, p.pb100Date, '100 m']]) if (+t > 0 && d && S.app?.course?.[d]?.sh && !L.some(x => x.d === d)) L.push({d, t: +t, ev});
@@ -22939,6 +23071,140 @@ const L = S.live; if (L?.plan === id && L.date === k) { const I = L.items.map(it
 }
 SP4C = null; EQPC = null; try { oneHap(6); } catch (er) {} const s = $('#pane-scroll'), y = s?.scrollTop; paneRender(); if (y != null && s) s.scrollTop = y; renderMod(true);
 });
+var INF = {
+forme: k => dayForm(k || SCK || TODAY)?.jump ? ['Forme du jour', 89, 88, 'Ressenti : 45 %. Récupération : 30 %. Sauts du matin : 25 %.', '± 6 points']
+: ['Forme du jour', 89, 82, 'Ressenti : 60 %. Récupération : 40 %.|Avec tes 3 sauts du matin, elle est plus juste.', '± 6 points'],
+recovery: ['Récupération', 88, 80, 'VFC : 45 %. Sommeil : 35 %. C\u0153ur au repos : 20 %.|VFC et c\u0153ur : face à tes 60 dernières nuits. Sommeil : face à ton besoin.|Moins 15 points si ta respiration monte. 33 au plus avec une douleur de 3 sur 10.', '± 5 points'],
+feel: ['Ressenti', 90, 94, 'La moyenne de tes réponses du matin. Chacune compte pareil.'],
+hrv: ['VFC, plusieurs nuits', 87, 92, 'La moyenne de tes nuits.|La zone verte : ta normale des 60 derniers jours.'],
+hrv1: ['VFC, une seule nuit', 87, 80, 'La moyenne de la nuit, envoyée par ta montre.|D\'une nuit à l\'autre, elle bouge par hasard. Regarde plutôt 7 nuits.', '± 7 ms'],
+rhr: ['C\u0153ur au repos', 97, 92, 'La moyenne des valeurs envoyées chaque matin par ta montre.'],
+resp: ['Respiration la nuit', 86, 84, 'Les respirations par minute, comptées par ta montre pendant la nuit.'],
+sleepH: ['Heures dormies', 80, 94, 'De l\'endormissement au réveil, moins les réveils vus par ta montre.|Elle rate 7 minutes d\'éveil sur 10 : elle compte donc un peu trop.|Profond et paradoxal : fiables à 36 % seulement.'],
+reg: ['Régularité', 80, 88, 'Sur 7 nuits : de combien de minutes bougent ton coucher et ton lever.|100 %, moins 1,2 point par minute d\'écart.'],
+eff: ['Efficacité', 40, 80, 'Le temps endormi, divisé par le temps au lit.|Ta montre rate 7 minutes d\'éveil sur 10 : ce chiffre ne compte dans aucun calcul.'],
+score: ['Performance du sommeil', 80, 88, 'Tes heures face à ton besoin : 2 tiers. Ta régularité : 1 tiers.'],
+hrs: ['Heures par rapport au besoin', 80, 94, 'Tes heures dormies, divisées par ton besoin.'],
+dette: ['Dette de sommeil', 80, 88, 'Ton besoin moins tes heures, nuit après nuit, sur 7 nuits.'],
+pain: ['Douleur', 95, 90, 'La note que tu donnes, sur 10.'],
+effort: ['Effort, sur 21', 85, 88, 'Ta note de difficulté × les minutes. Sans note : ton c\u0153ur.|Puis une échelle de 0 à 21 : deux fois plus de travail = 2 à 3 points de plus.'],
+raw: ['Effort × minutes', 85, 88, 'Ta note de difficulté × les minutes. Sans note : ton c\u0153ur.'],
+lo: ['Activité modérée', 75, 92, 'Les minutes où ton c\u0153ur est sous 80 % de son maximum.|Au poignet, la montre lit mal les efforts courts.'],
+hi: ['Activité intense', 75, 92, 'Les minutes où ton c\u0153ur dépasse 80 % de son maximum.|Au poignet, la montre lit mal les efforts courts.'],
+gym: ['Durée de musculation', 95, 95, 'La durée de tes séances, notée ou chronométrée.'],
+hrmax: () => S.profile?.hrMaxT ? ['C\u0153ur maximum', 90, 92, 'Ton test, mesuré avec une ceinture.'] : ['C\u0153ur maximum', 75, 92, 'Le plus haut battement vu par ta montre.|Au poignet, un sprint se lit mal. Avec une ceinture : 83 % fiable.'],
+charge: ['Charge de la semaine', 85, 80, 'Effort × minutes, additionnés depuis lundi, face à tes 4 semaines d\'avant.|Alerte : 30 % au-dessus de leur moyenne, et plus que la plus grosse.'],
+habitudes: ['Impact des habitudes', 80, 75, 'Ta récupération du lendemain : la moyenne avec, moins la moyenne sans.|Il faut 10 jours avec et 10 jours sans. C\'est un lien, pas une preuve.'],
+vo2: ['VO2max', 90, 67, '15 × c\u0153ur maximum ÷ (c\u0153ur au repos + 4).|Le + 4 : la nuit, ton c\u0153ur bat un peu moins vite que le matin.', '± 5'],
+gvo2: ['VO2max de ta montre', 80, 75, 'Calculé par Garmin, pas par l\'appli.'],
+pwv: ['Souplesse des artères', 65, 92, 'La moyenne de tes pesées sur 30 jours.|Une seule pesée bouge trop pour être lue.'],
+ecran: ['Temps d\'écran', 90, 95, 'Les minutes comptées par ton téléphone et par ton ordinateur.'],
+tonnage: ['Tonnage', 97, 98, 'Séries × répétitions × kilos.'],
+rmt: ['Max testé', 97, 98, 'La barre que tu as vraiment levée.|De 2 à 5 répétitions : le milieu de deux formules, Epley et Brzycki.'],
+rme: ['Max estimé', 92, 92, 'Ta meilleure série dure, avec le milieu de deux formules, Epley et Brzycki.|Dure : 3 répétitions en réserve au plus. Une série facile ne compte pas.'],
+chargeP: ['Charge proposée', 90, 90, 'Ton max × le pourcentage prévu, arrondi à ce que la barre permet.'],
+sp: ['Mètres de sprint', 95, 97, 'Distances × répétitions. Sans les gammes ni l\'échauffement.'],
+sprint: ['Mètres de sprint', 95, 97, 'Distances × répétitions. Sans les gammes ni l\'échauffement.'],
+bikeKm: ['Vélo', 94, 92, 'Les kilomètres du GPS, additionnés.', '± 3 à 6 %'],
+runKm: ['Kilomètres', 94, 92, 'Les kilomètres du GPS, additionnés.', '± 3 à 6 %'],
+km: ['Kilomètres', 94, 92, 'Les sorties faites avec, additionnées d\'après ton GPS.', '± 3 à 6 %'],
+vi: ['Volume et intensité', 92, 92, 'Volume : tes kilos et tes mètres. Intensité : le pourcentage de ton maximum.|Comparés à la période d\'avant, à nombre de jours égal.'],
+chronos: ['Meilleurs chronos', 82, 98, 'Ton temps le plus court sur chaque distance.|À la main : 1 à 2 dixièmes d\'erreur. À la cellule : 1 à 2 centièmes.'],
+vise: d => typeof sprTau === 'function' && sprTau() !== SPR_TAU ? ['Temps visé', 95, 84, 'Ta vitesse maximale, avec ton accélération lue sur ton 30 m filmé.|Si tu as déjà fait mieux, c\'est ton temps qui compte.'] : ['Temps visé', 95, 75, 'Ta vitesse maximale, avec l\'accélération moyenne des sprinteurs.|Si tu as déjà fait mieux, c\'est ton temps qui compte.|Un 30 m filmé donne ton accélération à toi.'],
+vmax: ['Vitesse maximale', 95, 89, 'Ton record du 60 m, moins 0,15 s de réaction, et une courbe d\'accélération.'],
+ratio: ['Endurance de vitesse', 97, 78, 'Ton record du 100 m, divisé par celui du 60 m.'],
+qual: ['Qualité sur 100', 85, 65, 'Chaque test sûr est placé entre un repère bas et un repère haut.|La note est leur moyenne : les tests les plus solides comptent plus.'],
+fil: ['Filières', 88, 68, 'Ta séance recalculée seconde par seconde : tes efforts, tes repos, ton poids.|Vérifié sur 41 mesures de laboratoire : 35 retrouvées.'],
+btn: ['Fraîcheur', 85, 70, 'Ce que tes séances enlèvent, puis ce que tes heures et ton sommeil rendent.|Tes 3 sauts du matin la recalent.'],
+bta: ['Alactique', 88, 75, 'Ce que tes efforts vident, et ce que tes repos remplissent.'],
+btl: ['Lactique', 85, 70, 'Le sucre brûlé par tes séances, puis remis par tes repas.'],
+bto: ['Aérobie', 75, 78, 'Le sucre brûlé par tes séances, puis remis par tes repas.'],
+muscle: ['Charge par muscle', 88, 68, 'Répétitions × intensité × part du muscle, puis comparé à sa limite.|L\'ordre des muscles est sûr. La limite est un repère choisi.'],
+reeq: ['Équilibres', 90, 67, 'Les séries d\'un côté, divisées par celles de l\'autre.'],
+chaines: ['Équilibre des chaînes', 88, 68, 'La charge d\'une chaîne de muscles, divisée par celle d\'en face.'],
+contacts: ['Appuis de saut', 90, 78, 'Séries × répétitions de tes sauts.|La limite, 140 par jour et 360 par semaine, est un repère d\'entraîneurs.'],
+limites: ['Limites par muscle', 90, 70, 'Une semaine type de sprint et de musculation. C\'est un repère choisi.'],
+durM: ['Durée prévue', 90, 67, 'Échauffement + séries + repos.', '± 15 minutes'],
+durP: ['Durée prévue', 90, 38, 'Échauffement + courses + repos.|Sur la piste, tu attends souvent plus longtemps que prévu.', '± 25 minutes'],
+version: ['Version conseillée', 89, 84, 'Ta forme du jour, ta récupération et tes douleurs.'],
+trajets: ['Trajets', 88, 80, 'Le temps de Google Maps, corrigé par ta vitesse à vélo ou par les bouchons.'],
+ffa: ['Niveau', 99, 97, 'Ton chrono, dans le tableau officiel de la FFA.'],
+prepa: ['Ta préparation', 85, 75, 'Séances, repas, récupération : un tiers chacun, sur 7 jours.|Elle dit si c\'est fait. Elle ne dit pas si tu es plus fort.'],
+kcalM: ['Calories de la montre', 45, 90, 'Le chiffre envoyé par ta montre, sans correction.|Elle se trompe de plus de 30 %.'],
+depense: ['Dépense de la séance', 65, 78, 'Tes efforts, tes repos et ton poids, d\'après ton carnet.|Pas la montre : elle se trompe de plus de 30 %.'],
+ct: ['Temps de contact', 96, 89, 'Les images où ton pied touche le sol, comptées au ralenti.', '± 4 ms'],
+ct30: ['Temps de contact', 70, 50, 'À 30 ou 60 images par seconde, l\'erreur dépasse ce qu\'on cherche.|Filmé en 240 : 85 % fiable.'],
+freq: ['Fréquence de pas', 95, 92, 'Le nombre d\'appuis, divisé par le temps.'],
+vit: ['Vitesse et longueur de pas', 90, 68, 'L\'échelle vient de ta taille.|Avec 2 plots posés à une distance connue : 85 % fiable.', '± 5 à 7 %'],
+vitP: ['Vitesse et longueur de pas', 90, 94, 'La distance entre tes 2 plots, divisée par le temps.', '± 1 %'],
+angles: ['Angles du corps', 85, 88, 'Des points posés sur ton corps, image par image.|L\'angle retenu : le milieu de toutes tes foulées.', '± 3 à 6 degrés'],
+barre: ['Vitesse de barre', 92, 77, 'Le disque est suivi image par image. Son diamètre donne l\'échelle.|Téléphone bien de côté : 80 % fiable.'],
+reps: ['Angles en musculation', 85, 77, 'Des points posés sur ton corps, image par image.|Téléphone bien de côté : 75 % fiable.'],
+saut: ['Hauteur de saut', 96, 95, 'Le temps en l\'air donne la hauteur : 9,81 × temps² ÷ 8.', '± 1 cm en 240'],
+long: ['Distance de saut', 95, 95, 'La distance, mesurée au mètre.'],
+rebond: ['Rebond', 95, 85, 'La hauteur, divisée par le temps au sol.'],
+frais: ['Fraîcheur, 3 sauts', 78, 90, 'La hauteur moyenne de tes 3 sauts, face à ta normale.', '± 1 à 2 cm'],
+fvs: ['Profil force-vitesse, sauts', 95, 55, 'Tes sauts, avec et sans charge, donnent ta force et ta vitesse.|L\'idéal est calculé avec ta distance de poussée (Samozino 2012).'],
+hfv: ['Profil du 30 m', 85, 88, 'Tes temps de passage donnent ta courbe de vitesse.|Le vrai départ est cherché par le calcul.'],
+cell: ['Cellule photo', 85, 70, 'L\'image change quand tu coupes la ligne.|Téléphone bien aligné, passage lancé : 80 % fiable.', '± 1 à 2 centièmes'],
+reac: ['Réaction', 78, 90, 'Le milieu de tes 3 essais, moins le retard de ton téléphone.'],
+jeux: ['Jeu de réaction', 78, 90, 'Le milieu de tes réponses justes.'],
+equi: ['Équilibre', 78, 90, 'De combien ton téléphone bouge. Le milieu de 3 essais par jambe.'],
+gd: ['Gauche et droite', 92, 82, 'L\'écart entre tes deux côtés, divisé par le plus fort.|En dessous de 15 %, rien à corriger.'],
+mob: ['Mobilité', 85, 82, 'L\'angle lu par ton téléphone, ou les centimètres à la règle.'],
+sueur: ['Eau perdue', 95, 85, 'Ton poids avant, moins ton poids après, plus ce que tu as bu.'],
+mental: ['Bilan mental', 90, 89, 'Tes réponses, additionnées. Les seuils viennent des études.'],
+gagner: ['Temps à gagner sur 60 m', 85, 35, 'Un appui plus court = plus de pas par seconde. Seule la moitié est gardée, sur 30 m.|Pas encore vérifié sur toi : il faut 2 vidéos et 2 courses.'],
+weight: ['Poids', 99, 97, 'La moyenne de tes pesées.'],
+weight1: ['Poids, un seul jour', 99, 90, 'La pesée du matin.|D\'un jour à l\'autre, l\'eau et les repas la font bouger.', '± 0,5 à 1 kg'],
+fat: ['Masse grasse', 72, 97, 'La moyenne de tes pesées.', '± un demi-point'],
+fat1: ['Masse grasse, un seul jour', 45, 90, 'Une seule pesée. Regarde plutôt la moyenne.', '± 1 point'],
+muscle28: ['Masse musculaire', 65, 92, 'Chaque point : la moyenne de tes pesées sur 28 jours.|La balance donne environ 4 kg de plus qu\'un scanner. Le sens de la courbe, lui, est bon.'],
+ffmi: ['Indice de masse maigre', 65, 92, 'Ta masse maigre, divisée par ta taille au carré. Sur 28 jours.'],
+eauc: ['Eau du corps', 62, 88, 'Chaque point : la moyenne de tes pesées sur 28 jours.|Vérifiée seulement par la marque de la balance.'],
+pesee: ['Une seule pesée', 45, 90, 'Le chiffre du matin. À côté : l\'écart avec ta moyenne.|Le poids est sûr. Le gras et le muscle bougent par hasard d\'un jour à l\'autre.'],
+seg: ['Bras et jambes', 65, 92, 'La balance fait passer un petit courant dans chaque membre.|Sous 3 % d\'écart entre les deux côtés, elle ne sait pas voir.'],
+kcal: ['Calories mangées', 72, 97, 'Les grammes × la table des aliments. Seuls les jours confirmés comptent.|En moyenne, les sportifs oublient 19 % de ce qu\'ils mangent.'],
+menu: ['Mon menu', 90, 97, 'Les grammes × la table officielle des aliments, Ciqual.'],
+photo: ['Assiette en photo', 45, 90, 'L\'image donne les aliments et leur volume, puis la table donne les calories.|Riz et viande pesés : 69 % fiable.'],
+besoin: ['Objectif du jour', 82, 86, 'Ton corps au repos + ta journée + tes séances.|Puis ta balance corrige, avec tes 6 dernières semaines.'],
+p: ['Protéines', 97, 88, 'Des grammes par kilo de ton poids. 49 études : 1,6 g par kilo suffit.'],
+c: ['Glucides', 82, 86, 'Ce qui reste de ton objectif, une fois protéines et lipides posés.|Tes séances en ajoutent.'],
+f: ['Lipides', 82, 86, 'Une part de ton objectif du jour.'],
+eau: ['Eau bue', 72, 97, 'Les gourdes et les verres que tu as touchés.'],
+sang: ['Prise de sang', 97, 97, 'Le résultat du laboratoire, face à sa norme.'],
+testo: ['Testostérone', 97, 97, 'Le résultat du laboratoire, face à sa norme.'],
+carences: ['Carences possibles', 85, 82, 'Ta prise de sang d\'abord. Sans mesure : tes repas des 4 dernières semaines.'],
+vitd: ['Vitamine D', 60, 85, 'Pas mesurée : estimée avec le soleil et tes gouttes, 0,7 ng/mL pour 100 UI par jour.|Une prise de sang la donne à 95 %.']};
+var INFP = {el: null, by: null};
+function infDef(id, o) { try { const x = INF[id]; return typeof x === 'function' ? x(o) : x; } catch (e) { return null; } }
+function infB(id, o) {
+if (!INF[id]) return '';
+return `<button type="button" class="infb" data-inf="${id}"${o ? ` data-info="${esc(String(o))}"` : ''} aria-label="Le calcul et la fiabilité" aria-haspopup="dialog" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.200"/><path d="M12 11.300v5.200M12 7.600v.01"/></svg></button>`;
+}
+function infTone(o, c) { const n = Math.round(o * c / 1000 * 2) / 2; return n >= 8 ? 'good' : n >= 5 ? 'warn' : 'bad'; }
+function infOpen(b) {
+const x = infDef(b.dataset.inf, b.dataset.info); if (!x) return; infClose(true);
+const [n, o, c, t, m] = x, d = document.createElement('div'); d.className = 'infp'; d.tabIndex = -1; d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', n);
+d.innerHTML = `<div class="infh"><b>${esc(n)}</b><span style="color:var(--${infTone(o, c)})"><b class="num">${Math.round(o * c / 100)} %</b><small>fiable</small></span></div>${t.split('|').map(s => `<p>${esc(s)}</p>`).join('')}${m ? `<p class="infm">${esc(m)}</p>` : ''}<p class="inff">Outil ${o} % × calcul ${c} %</p>`;
+document.body.appendChild(d);
+const r = b.getBoundingClientRect(), W = document.documentElement.clientWidth, H = window.innerHeight, w = Math.min(340, W - 32); d.style.width = w + 'px';
+const x0 = r.left + r.width / 2, h = d.offsetHeight, l = Math.max(16, Math.min(W - 16 - w, x0 - w / 2)), up = r.bottom + 12 + h > H - 16 && r.top - 12 - h >= 12;
+d.style.left = l + 'px'; d.style.top = Math.max(12, up ? r.top - 12 - h : Math.min(r.bottom + 12, H - 16 - h)) + 'px'; d.style.transformOrigin = `${x0 - l}px ${up ? h + 12 : -12}px`;
+void d.offsetWidth; d.classList.add('on'); b.setAttribute('aria-expanded', 'true'); INFP = {el: d, by: b}; d.focus({preventScroll: true});
+}
+function infClose(now) {
+const {el, by} = INFP; if (!el) return; INFP = {el: null, by: null}; by?.setAttribute('aria-expanded', 'false');
+if (el.contains(document.activeElement) && by?.isConnected) by.focus({preventScroll: true});
+el.classList.remove('on'); if (now) el.remove(); else setTimeout(() => el.remove(), 200);
+}
+addEventListener('click', e => {
+const b = e.composedPath().find(z => z.classList?.contains('infb')); if (!b && !INFP.el) return;
+const was = INFP.by; e.preventDefault(); e.stopPropagation(); infClose(); if (b && b !== was) infOpen(b);
+}, true);
+addEventListener('scroll', () => { if (INFP.el) infClose(); }, {capture: true, passive: true});
+addEventListener('resize', () => infClose(true));
+addEventListener('keydown', e => { if (e.key === 'Escape' && INFP.el) { e.preventDefault(); e.stopPropagation(); infClose(); } }, true);
 (() => {
 const ON = () => S.lang === 'en';
 try { if (localStorage.getItem('tnr-lang-v2') !== '1') { S.lang = 'fr'; saveUi(); localStorage.setItem('tnr-lang-v2', '1'); } } catch (e) {}
@@ -23169,7 +23435,7 @@ apply();
 })();
 (() => {
 const W = window, memo = (n, copy) => { if (typeof W[n] === 'function') W[n] = passMemo(n, W[n], copy); };
-['recovery', 'bodyRec', 'feelScore', 'dayForm', 'formNow', 'efDay', 'en3Day', 'efUse', 'efOth', 'loadDay', 'fuelGoal', 'dayTotals', 'fday', 'waterOf', 'tdvLast', 'tdvNumFor', 'energyWeek', 'needDay', 'planForK', 'sesInfo', 'maxPain', 'wkStats', 'repDay', 'gymAct', 'trackAct', 'bedGoal', 'effortDay', 'planItems', 'homeGreeting', 'wkFriday', 'btSes', 'btDay', 'btNight', 'btUse', 'btHabit', 'actsOwn', 'manActs', 'clsDue'].forEach(n => memo(n));
+['recovery', 'bodyRec', 'feelScore', 'dayForm', 'formNow', 'efDay', 'en3Day', 'efUse', 'efOth', 'loadDay', 'fuelGoal', 'dayTotals', 'fuelOk', 'fuelGap', 'fday', 'waterOf', 'tdvLast', 'tdvNumFor', 'energyWeek', 'needDay', 'planForK', 'sesInfo', 'maxPain', 'wkStats', 'repDay', 'gymAct', 'trackAct', 'bedGoal', 'effortDay', 'planItems', 'homeGreeting', 'wkFriday', 'btSes', 'btDay', 'btNight', 'btUse', 'btHabit', 'actsOwn', 'manActs', 'clsDue'].forEach(n => memo(n));
 ['base', 'avgN', 'sumN'].forEach(n => memo(n));
 const by = (n, id) => { const f = W[n]; if (typeof f !== 'function') return; W[n] = function (...a) { if (!PASS.d) return f.apply(this, a); const k = n + '|' + id(...a); if (!PASS.m.has(k)) PASS.m.set(k, f.apply(this, a)); return PASS.m.get(k).slice(); }; };
 by('musState', end => (end ?? TODAY) + '|' + (S.msrc || 'all')); by('recSteps', k => k);

@@ -391,35 +391,95 @@ function anaMix(F, B, slow, cross) {
 // Une vidéo au ralenti sans l'information dans le fichier : un coureur fait 3,5 à 5 pas par seconde. S'il en fait moins de 1,5, l'image est ralentie : on trouve de combien.
 // sure : répond seulement « oui, il court à vitesse réelle dans ce fichier » (sinon false).
 function anaSlow(P, sure) {
-  const F = P.F.filter(f => f.p); if (F.length < 8) return sure ? false : 1; const leg = anMed(F.map(f => Math.max(anDist(f.p[23], f.p[27]), anDist(f.p[24], f.p[28])))), hx = f => (f.p[23][0] + f.p[24][0]) / 2, dt = F.at(-1).t - F[0].t, dx = Math.abs(hx(F.at(-1)) - hx(F[0])) / leg; if (!(dt > 0) || dx < 2) return sure ? false : 1;
+  const F = P.F.filter(f => f.p && !f.i); if (F.length < 8) return sure ? false : 1; const leg = anMed(F.map(f => Math.max(anDist(f.p[23], f.p[27]), anDist(f.p[24], f.p[28])))), hx = f => (f.p[23][0] + f.p[24][0]) / 2, dt = F.at(-1).t - F[0].t, dx = Math.abs(hx(F.at(-1)) - hx(F[0])) / leg; if (!(dt > 0) || dx < 2) return sure ? false : 1;
   // Les pieds se croisent une fois par pas (l'écart, sans signe : une gauche et une droite échangées ne changent rien). Un creux ne compte qu'entre deux vrais écarts.
   const s = F.map(f => Math.abs(f.p[27][0] - f.p[28][0]) / leg), X = []; let m = null, up = false; F.forEach((f, i) => { if (s[i] > .75) { if (m && up) X.push(m[1]); m = null; up = true; } else if (s[i] < .3 && (!m || s[i] < m[0])) m = [s[i], f.t]; });
   const v = dx / dt, r = X.length > 1 ? (X.length - 1) / (X.at(-1) - X[0]) : 0; if (sure) return r > 2.9 && v > 3.4;   // v : en longueurs de jambe par seconde (un sprint : 5 à 12)
   if (r ? r > 2.9 && v > 3.4 : v > 4.6) return 1; const e = k => (r ? 1.2 * Math.abs(Math.log(r * k / 4.3)) : 0) + Math.abs(Math.log(v * k / 9)), k = [1, 2, 4, 8].sort((a, b) => e(a) - e(b))[0]; return k;
 }
-function anaPick(C, W, H, seedBox, course, SG, ref, gm = 10) {
+/* v264 : une seule personne, du début à la fin. Avant, plus on la perdait longtemps, plus on cherchait loin, et on finissait sur un coach ou un passant.
+   Maintenant un corps ne compte que s'il est bien le sien, sur quatre signes qui ne dépendent pas de la pose :
+   · sa taille (tronc + cuisse + jambe) : quelqu'un de plus près ou de plus loin n'a pas la même ;
+   · la ligne de ses pieds au sol : son couloir ;
+   · sa tenue ;
+   · son chemin : il avance toujours dans le même sens, à peu près à sa vitesse.
+   Sinon : personne. Quand il est caché ou sorti du champ, il n'y a pas de bonhomme. */
+const lockK = p => anDist(anMid(p[11], p[12]), anMid(p[23], p[24])) + Math.max(anDist(p[23], p[25]), anDist(p[24], p[26])) + Math.max(anDist(p[25], p[27]), anDist(p[26], p[28]));
+const lockC = p => [(p[11][0] + p[12][0] + p[23][0] + p[24][0]) / 4, (p[11][1] + p[12][1] + p[23][1] + p[24][1]) / 4];   // le milieu du tronc : les bras et les jambes ne le font pas bouger
+const lineOf = Q => { const mt = anMean(Q.map(q => q[0])), mx = anMean(Q.map(q => q[1])); let u = 0, w = 0; for (const q of Q) { u += (q[0] - mt) * (q[1] - mx); w += (q[0] - mt) ** 2; } return w ? u / w : 0; };   // la vitesse : la pente de tous les points récents
+function anaLock(B, T, W, i0, seed, mid, o) {
+  const n = B.length, M = {k: lockK(seed.p), h: seed.b.h, lo: .72, hi: 1.38, line: null, D: 0, v: 0, c: .45}, kOf = x => x.k ??= lockK(x.p), cOf = x => x.c ??= lockC(x.p);
+  const dev = x => M.line ? (x.b.foot - M.line(x.b.cx)) / M.h : 0, col = x => mid && x.g ? sigD(mid, x.g) : null;
+  // Touché, et son trajet est connu : un corps loin de ce trajet n'est jamais lui.
+  const loin = (x, i) => { if (!o.pick || !o.z || x === seed) return false; const e = Math.abs(x.b.cx - o.z(T[i])); return e > .75 * o.hh || (o.AU || []).some(g => { const u = g(T[i]); return u != null && Math.abs(x.b.cx - u) + .1 * o.hh < e; }); };
+  const same = x => { const q = kOf(x) / M.k, d = dev(x), c = col(x); return q > M.lo && q < M.hi && d < .1 && d > -.24 && !(c != null && c > M.c); };
+  let slow = o.slow || 1;
+  const go = () => { const out = Array(n).fill(null); out[i0] = seed;
+    for (const dir of [1, -1]) { let last = seed, tl = T[i0], Q = [[tl, cOf(seed)[0]]]; const D = M.D * dir;
+      for (let i = i0 + dir; i >= 0 && i < n; i += dir) { const dt = Math.abs(T[i] - tl); let a = 0; while (a < Q.length - 8 && Math.abs(Q.at(-1)[0] - Q[a][0]) > .15 * slow) a++; if (a) Q = Q.slice(a);
+        const v = Q.length > 5 ? dir * lineOf(Q) : 0, lc = cOf(last), px = lc[0] + v * dt;
+        // Sorti du champ, ou perdu depuis plus de deux longueurs de corps : c'est fini de ce côté.
+        if (px < -.1 * M.h || px > W + .1 * M.h || Math.abs(px - lc[0]) > 2.6 * M.h || dt > 2.5 * slow) break;
+        let pick = null, pc = 1e9; for (const x of B[i]) { if (!same(x) || loin(x, i)) continue; const xc = cOf(x), dx = xc[0] - lc[0]; if (Math.abs(xc[1] - lc[1]) > (.2 + Math.min(.25, dt)) * M.h) continue;
+          if (o.fix && D) { const u = dx * D; if (u < -.22 * M.h || u > .3 * M.h + (1.5 * Math.abs(v) + 1.2 * M.h / slow) * dt) continue; if (Q.length > 5 && Math.abs(dx - v * dt) > .2 * M.h + (.3 * Math.abs(v) + .8 * M.h / slow) * dt) continue; if (dt > .1 * slow && Math.abs(v) > .4 * M.v && u < .3 * Math.abs(v) * dt) continue; }
+          else if (Math.abs(dx - v * dt) > (.35 + .6 * Math.min(1, 2 * dt / slow)) * M.h) continue;
+          const c = Math.abs(dx - v * dt) / M.h + 1.5 * Math.abs(Math.log(kOf(x) / M.k)) + 1.5 * (col(x) ?? .2) + Math.max(0, Math.abs(dev(x)) - .08); if (c < pc) { pc = c; pick = x; } }
+        if (pick) { out[i] = pick; last = pick; Q.push([T[i], cOf(pick)[0]]); tl = T[i]; } } }
+    return out; };
+  let out = go();
+  // Son modèle, appris seulement pendant qu'il court (quelqu'un d'immobile n'y entre pas), puis on recommence avec lui.
+  const learn = () => { const L = out.map((x, i) => x && [i, x]).filter(Boolean); if (L.length < 8) return false; const w = Math.max(2, L.filter(q => Math.abs(T[q[0]] - T[L[0][0]]) < .1 * slow).length), V = L.map((q, j) => { const a = L[Math.max(0, j - w)], b = L[Math.min(L.length - 1, j + w)]; return (cOf(b[1])[0] - cOf(a[1])[0]) / Math.max(1e-3, T[b[0]] - T[a[0]]); });
+    const vm = V.map(Math.abs).sort((a, b) => a - b)[Math.floor(V.length * .8)], S = L.filter((q, j) => Math.abs(V[j]) > .45 * vm).map(q => q[1]); if (S.length < 6) return false;
+    const X = S.map(x => x.b.cx), sp = Math.max(...X) - Math.min(...X); { const G = S.map(x => x.g).filter(Boolean); if (G.length > 5) { mid = sigMid(G.filter((_, j) => j % Math.ceil(G.length / 40) === 0)); M.c = clamp(spdPct(S.map(col).filter(c => c != null), .85) + .15, .45, .7); } }   // sa tenue, sur toute sa course : le décor derrière lui la brouille d'une image à l'autre
+    M.k = anMed(S.map(kOf)); M.h = anMed(S.map(x => x.b.h)); if (sp < 1.2 * M.h) return false; M.lo = .8; M.hi = 1.24; M.v = vm; slow = Math.max(slow, clamp(4.5 * M.h / vm, 1, 10));   // le ralenti, même quand le fichier ne le dit pas : un coureur fait 4 à 6 fois sa taille par seconde
+    if (o.fix) { M.D = Math.sign(anMed(V.filter(v => Math.abs(v) > .45 * vm))); const mx = anMean(X), my = anMean(S.map(x => x.b.foot)), sx = X.reduce((a, x) => a + (x - mx) ** 2, 0), m = sp > 2 * M.h ? clamp(S.reduce((a, x) => a + (x.b.cx - mx) * (x.b.foot - my), 0) / sx, -.12, .12) : 0, R = S.map(x => x.b.foot - my - m * (x.b.cx - mx)).sort((a, b) => a - b), q = R[Math.floor(R.length * .7)]; M.line = x => my + q + m * (x - mx); }
+    return true; };
+  /* Le trajet entier d'un coup : parmi tous les corps qui sont bien le sien, la plus longue suite qui avance à une allure possible. Un croisement ne casse plus la suite :
+     les images mêlées sont sautées, et on le reprend de l'autre côté seulement s'il est là où sa vitesse le met. */
+  const vAt = P => { const L = []; let a = 0, b = 0; for (const q of P) { while (P[a][0] < q[0] - .2 * slow) a++; while (b < P.length && P[b][0] <= q[0] + .2 * slow) b++; L.push([q[0], b - a > 5 ? lineOf(P.slice(a, b)) : null]); } return t => { let q = null, d = 1e9; for (const x of L) if (x[1] != null && Math.abs(x[0] - t) < d) { d = Math.abs(x[0] - t); q = x[1]; } return q; }; };
+  const best = va => { const N = [], G = .5 * slow; for (let i = 0; i < n; i++) for (const x of B[i]) { if (o.pick && i === i0 && x !== seed) continue; if (x !== seed && (!same(x) || loin(x, i))) continue; N.push({i, t: T[i], x, c: cOf(x), s: Math.max(.15, 1 - 1.2 * Math.abs(Math.log(kOf(x) / M.k)) - (col(x) ?? .2) - 1.5 * Math.max(0, Math.abs(dev(x)) - .05)) + (o.z && Math.abs(x.b.cx - o.z(T[i])) < .5 * M.h ? .5 : 0) + (o.pick && x === seed ? 1e3 : 0), v: va ? va(T[i]) : null, p: null}); }
+    let end = null; N.forEach((b, q) => { b.S = b.s; for (let z = q - 1, m = 0; z >= 0 && m < 90; z--) { const a = N[z]; if (a.i === b.i) continue; m++; const dt = b.t - a.t; if (dt > G) break; if (Math.abs(b.c[1] - a.c[1]) > (.2 + Math.min(.25, dt)) * M.h) continue; const dx = b.c[0] - a.c[0], u = dx * M.D; if (u < -.14 * M.h || u > .14 * M.h + 1.5 * M.v * dt) continue;
+        const v = a.v != null && b.v != null ? (a.v + b.v) / 2 : null, e = v == null ? 0 : Math.abs(dx - v * dt); if (v != null && e > (.14 + .3 * dt / slow) * M.h + .25 * Math.abs(v) * dt) continue; const S = a.S + b.s - .6 * Math.max(0, e / M.h - .08); if (S > b.S) { b.S = S; b.p = a; } } if (!end || b.S > end.S) end = b; });
+    const R = Array(n).fill(null); for (let q = end; q; q = q.p) R[q.i] = q.x; return R; };
+  if (learn()) { out = go(); learn(); if (o.fix && M.D) for (let e = 0; e < 3; e++) { const P = out.map((x, i) => x && [T[i], cOf(x)[0]]).filter(Boolean); out = best(e && P.length > 8 ? vAt(P) : null); if (e < 2) learn(); } }
+  // Entre deux images sûres très proches, un seul corps, exactement là où il doit être : c'est lui, même si le flou ou le décor change un peu sa taille ou sa tenue.
+  if (M.line) { const I = out.map((x, i) => x ? i : -1).filter(i => i >= 0); I.slice(1).forEach((z, j) => { const y = I[j], A = cOf(out[y]), Z = cOf(out[z]), dt = T[z] - T[y]; if (z - y < 2 || dt > .14 * slow) return;
+    for (let i = y + 1; i < z; i++) { const u = (T[i] - T[y]) / dt, px = A[0] + (Z[0] - A[0]) * u, py = A[1] + (Z[1] - A[1]) * u, d = x => Math.hypot(cOf(x)[0] - px, cOf(x)[1] - py) / M.h, L = B[i].filter(x => d(x) < .6), q = L.length === 1 ? kOf(L[0]) / M.k : 0; if (q > .7 && q < 1.4 && d(L[0]) < .15) out[i] = L[0]; } }); }
+  const res = out.map(x => x && x.p); res.lock = {same: (p, g) => { const b = anBox(p); return !!b && same({p, b, g}); }, loin: (p, i) => { const b = anBox(p); return !b || loin({p, b}, i); }, M, slow}; return res;
+}
+function anaPick(C, W, H, seedBox, course, SG, ref, gm = 10, o = null) {
   const B = C.map((L, i) => L.map((p, j) => ({p, b: anBox(p), g: SG?.[i]?.[j] || null})).filter(x => x.b)), n = B.length, out = Array(n).fill(null);
   // v237 : à la course, l'athlète est celui qui traverse l'image, pas un coach ou un spectateur, même plus visible que lui.
+  // v264 : le trajet repéré par le mouvement sert de guide : bon endroit, bonne taille.
+  const near = q => !o?.z || (Math.abs(q[1].b.cx - o.z(o.T[q[0]])) < .6 * o.hh && q[1].b.h > .55 * o.hh && q[1].b.h < 1.6 * o.hh);
   const mover = () => { const Tk = [];
     B.forEach((L, i) => { const free = new Set(L); for (const t of Tk) { const g = i - t.i; if (g > gm || !free.size) continue; let p = null, pd = Math.max(.45 * t.l.h, 40) * (1 + (g - 1) * 5 / gm);
         for (const x of free) { const d = Math.hypot(x.b.cx - t.l.cx - t.vx * g, x.b.cy - t.l.cy), z = x.b.h / Math.max(1, t.l.h); if (d < pd && z > .5 && z < 2) { pd = d; p = x; } }
         if (p) { free.delete(p); t.vx = .5 * t.vx + .5 * (p.b.cx - t.l.cx) / g; t.l = p.b; t.i = i; t.L.push([i, p]); } }
       for (const x of free) Tk.push({i, l: x.b, vx: 0, L: [[i, x]]}); });
     // v252 : parmi ceux qui traversent, le plus près de la caméra (le plus grand, les pieds le plus bas), et celui qui porte sa tenue si on la connaît.
-    let best = null, bs = -9; for (const t of Tk) { if (t.L.length < 5) continue; const X = t.L.map(q => q[1].b.cx), h = anMed(t.L.map(q => q[1].b.h)), s = Math.abs(anMed(X.slice(-3)) - anMed(X.slice(0, 3))) / Math.max(1, h); if (s < 1.2) continue;
-      const d = ref ? sigD(ref, sigMid(t.L.map(q => q[1].g))) : null, z = 2 * h / H + .8 * anMed(t.L.map(q => q[1].b.foot)) / H + .4 * Math.min(1, s / 3) + .3 * Math.min(1, t.L.length / 20) - (d == null ? 0 : 3 * d); if (z > bs) { bs = z; best = t; } }
+    let best = null, bs = -9; for (const t of Tk) { if (t.L.length < 5) continue; const X = t.L.map(q => q[1].b.cx), h = anMed(t.L.map(q => q[1].b.h)), on = t.L.filter(near).length / t.L.length, s = Math.abs(anMed(X.slice(-3)) - anMed(X.slice(0, 3))) / Math.max(1, h); if (s < 1.2) continue;
+      const d = ref ? sigD(ref, sigMid(t.L.map(q => q[1].g))) : null, z = 2 * h / H + .8 * anMed(t.L.map(q => q[1].b.foot)) / H + .4 * Math.min(1, s / 3) + .3 * Math.min(1, t.L.length / 20) - (d == null ? 0 : 3 * d) - (on < .6 ? 3 : 0); if (z > bs) { bs = z; best = t; } }
     // Les autres personnes vues en même temps que lui ne sont jamais reprises à sa place (avant son entrée ou après sa sortie du champ).
-    if (best) { const on = new Set(best.L.map(q => q[0])); for (const t of Tk) if (t !== best && t.L.filter(q => on.has(q[0])).length >= 5) for (const [i, x] of t.L) B[i] = B[i].filter(z => z !== x); }
+    if (best && !o) { const on = new Set(best.L.map(q => q[0])); for (const t of Tk) if (t !== best && t.L.filter(q => on.has(q[0])).length >= 5) for (const [i, x] of t.L) B[i] = B[i].filter(z => z !== x); }
     return best; };
   // Le premier plan : grand et bas dans l'image ; on prend l'image où ce score est le plus haut comme point de départ.
   const fg = x => x.b.h / H + .5 * x.b.foot / H + .02 * x.b.n / 33;
   let i0 = -1, best = -1, seed = null;
   // Oscar a entouré la personne à analyser : on part d'elle (la plus grande part de son corps dans le cadre), image la plus proche.
   if (seedBox) { const ov = x => { const b = x.b; if (seedBox.px != null) return Math.max(0, 1 - Math.hypot((b.cx - seedBox.px) / Math.max(b.w, .4 * b.h), (b.cy - seedBox.py) / b.h)); const ix = Math.max(0, Math.min(b.cx + b.w / 2, seedBox.x1) - Math.max(b.cx - b.w / 2, seedBox.x0)), iy = Math.max(0, Math.min(b.cy + b.h / 2, seedBox.y1) - Math.max(b.cy - b.h / 2, seedBox.y0)); return ix * iy / Math.max(1, b.w * b.h); };
-    for (let d = 0; d <= 20 && !seed; d++) for (const i of [seedBox.i - d, seedBox.i + d]) { if (i < 0 || i >= n || seed) continue; const c = B[i].map(x => [x, ov(x)]).filter(z => z[1] > .3).sort((a, b) => b[1] - a[1])[0]; if (c) { seed = c[0]; i0 = i; } } }
-  if (!seed && course) { const t = mover(); if (t) { const q = t.L.reduce((a, x) => fg(x[1]) > fg(a[1]) ? x : a); i0 = q[0]; seed = q[1]; } }
+    // v264 : d'abord un corps bien sous le doigt, à quelques images près ; sinon un peu plus large. Jamais le voisin.
+    for (const [m, e] of seedBox.px != null && course ? [[8, .55], [20, .3]] : [[20, .3]]) for (let d = 0; d <= m && !seed; d++) for (const i of [seedBox.i - d, seedBox.i + d]) { if (i < 0 || i >= n || seed) continue; const c = B[i].map(x => [x, ov(x)]).filter(z => z[1] > e && near([i, z[0]])).sort((a, b) => b[1] - a[1])[0]; if (c) { seed = c[0]; i0 = i; } } 
+    if (!seed && course && o && !o.z && seedBox.px != null) return out; }
+  // v264 : le trajet est déjà connu (repérage par le mouvement) : on part d'un corps qui est dessus, de la taille la plus courante sur ce trajet.
+  if (!seed && course && o?.z) { const L = B.flatMap((b, i) => b.map(x => [i, x])).filter(near).map(q => [q[0], q[1], lockK(q[1].p)]); if (L.length > 7) { const km = anMed(L.map(q => q[2])), e = q => Math.abs(Math.log(q[2] / km)) + .5 * Math.abs(q[1].b.cx - o.z(o.T[q[0]])) / o.hh, q = L.reduce((m, x) => e(x) < e(m) ? x : m); i0 = q[0]; seed = q[1]; } }
+  if (!seed && course) { const t = mover(); if (t) { // v264 : on part d'un moment où il court vraiment, en ligne droite : la suite peut avoir sauté un instant sur quelqu'un d'immobile à côté de lui.
+    const X = t.L.map(q => lockC(q[1].p)[0]), I = t.L.map(q => q[0]), hm = anMed(t.L.map(q => q[1].b.h)), N = X.length;
+    const sp = X.map((x, j) => { let b = j; while (b < N - 1 && Math.abs(X[b] - x) < .7 * hm) b++; if (b - j < 3 || Math.abs(X[b] - x) < .7 * hm) return 0; const v = (X[b] - x) / (I[b] - I[j]); for (let k = j; k < b; k++) if (Math.abs(X[k] - x - v * (I[k] - I[j])) > .16 * hm) return 0; return Math.abs(v); }), vs = sp.filter(v => v).sort((a, b) => a - b), R0 = t.L.filter((q, j) => vs.length && sp[j] > .6 * vs[vs.length >> 1]), R1 = R0.filter(near), R = R1.length ? R1 : R0, km = anMed((R.length ? R : t.L).map(q => lockK(q[1].p)));
+    const off = x => Math.abs(Math.log(lockK(x[1].p) / km)), q = (R.length ? R : t.L).reduce((a, x) => (o ? off(x) < off(a) : fg(x[1]) > fg(a[1])) ? x : a); i0 = q[0]; seed = q[1]; } }
   if (!seed) { B.forEach((L, i) => L.forEach(x => { const s = fg(x) - (ref ? 1.5 * (sigD(ref, x.g) ?? .3) : 0); if (s > best) { best = s; i0 = i; } })); if (i0 < 0) return out; seed = B[i0].reduce((a, x) => { const q = y => fg(y) - (ref ? 1.5 * (sigD(ref, y.g) ?? .3) : 0); return q(x) > q(a) ? x : a; }); }
   out[i0] = seed.p; let me = [seed.g, ref].filter(Boolean), mid = sigMid(me); const gap0 = x => mid && x.g ? sigD(mid, x.g) : null;
+  if (course && o) return anaLock(B, o.T, W, i0, seed, mid, o);
   const run = dir => { let last = seed.b, vx = 0, vy = 0, gap = 0;
     for (let i = i0 + dir; i >= 0 && i < n; i += dir) {
       // v252 : sorti du cadre (il touchait le bord en allant vers lui) : c'est fini, on ne prend personne d'autre à sa place.
@@ -448,17 +508,44 @@ function mvBlobs(c, p, q, w, h) {
 }
 async function anaZoom(el, a, b, slow, W, H, pick, onp) {
   const w = 320, k = w / W, h = Math.max(8, Math.round(H * k)), cv = document.createElement('canvas'); cv.width = w; cv.height = h;
-  const g = cv.getContext('2d', {willReadFrequently: true}), n = Math.min(90, Math.max(10, Math.round((b - a) / slow / .1), slow > 1 ? Math.min(30, Math.round((b - a) / .1)) : 0)), st = (b - a) / n, G = [];
-  for (let i = 0; i <= n; i++) { await anSeek(el, Math.min(a + i * st, (el.duration || b) - .001)); g.drawImage(el, 0, 0, w, h); G.push(g.getImageData(0, 0, w, h).data); onp?.(i / n); }
+  const g = cv.getContext('2d', {willReadFrequently: true}), n = Math.min(90, Math.max(10, Math.round((b - a) / slow / .05), slow > 1 ? Math.min(30, Math.round((b - a) / .1)) : 0)), st = (b - a) / n, G = [];
+  for (let i = 0; i <= n; i++) { await anSeek(el, Math.min(a + i * st, (el.duration || b) - .001)); let D = null; const P = G.at(-1);
+    // v264 : quand l'appareil est chargé, il rend parfois encore l'image d'avant (exactement la même) : on lui laisse un instant.
+    for (let r = 0; r < 3; r++) { if (r) await new Promise(ok => setTimeout(ok, 30)); g.drawImage(el, 0, 0, w, h); D = g.getImageData(0, 0, w, h).data; if (!P) break; let q = 0; while (q < D.length && D[q] === P[q]) q += 41; if (q < D.length) break; }
+    G.push(D); onp?.(i / n); }
   const S = []; let shake = 0; for (let i = 0; i <= n; i++) { const M = mvBlobs(G[i], G[i ? i - 1 : 1], G[i < n ? i + 1 : n - 1], w, h); if (M.shake) shake++; S.push(M.L); }
-  if (shake > .3 * n) return null;
+  ANA.pan = shake > .3 * n; if (ANA.pan) return null;
+  return anaRoute(S, {n, st, a, w, h, k, W, H, pick});
+}
+// Le voisin est poussé hors du carré montré au modèle : il ne dessine souvent qu'un corps, et ce serait lui.
+const mvOff = (AU, t, x0, hh) => { let dx = 0; for (const g of AU || []) { const x = g(t), e = x == null ? 9 : (x - x0) / hh; if (Math.abs(e) > .3 && Math.abs(e) < 1.25) dx = -Math.sign(e) * Math.min(.6, 1.25 - Math.abs(e)) * hh; } return dx; };
+function anaRoute(S, {n, st, a, w, h, k, W, H, pick}) {
   // Le coureur : la plus grande tache qui bouge (ou celle que tu as touchée), suivie vers l'avant et vers l'arrière.
-  let i0 = -1, best = null; if (pick) { const j = clamp(Math.round((pick.t - a) / st), 0, n); for (let d = 0; d <= 4 && !best; d++) for (const i of [j - d, j + d]) if (!best && S[i]) { const c = S[i].slice().sort((p, q) => Math.abs(p.cx - pick.x * w) - Math.abs(q.cx - pick.x * w))[0]; if (c && Math.abs(c.cx - pick.x * w) < .15 * w) { best = c; i0 = i; } } }
-  if (!best) S.forEach((L, i) => { for (const c of L) if (!best || c.N > best.N) { best = c; i0 = i; } });
-  if (!best) return null;
-  const path = Array(n + 1).fill(null); path[i0] = best;
-  for (const d of [1, -1]) { let l = best, vx = 0, gap = 0; for (let i = i0 + d; i >= 0 && i <= n; i += d) { const px = l.cx + vx * (gap + 1), lim = Math.max(14, 1.3 * (best.y1 - best.y0)) * (1 + gap * .4); let c = null, cd = lim; for (const x of S[i]) { const D = Math.abs(x.cx - px) - .15 * Math.min(40, x.N ** .5); if (D < cd) { cd = D; c = x; } }
-      if (c) { vx = gap ? (c.cx - l.cx) / (gap + 1) : .5 * vx + .5 * (c.cx - l.cx); l = c; gap = 0; path[i] = c; } else if (++gap > 6) break; } }
+  let i0 = -1, best = null; if (pick) { const j = clamp(Math.round((pick.t - a) / st), 0, n); let m = .13 * w; for (let i = Math.max(0, j - 4); i <= Math.min(n, j + 4); i++) for (const c of S[i]) { if (c.y1 - c.y0 < 12) continue; const q = Math.abs(c.cx - pick.x * w) * (c.x0 <= pick.x * w && c.x1 >= pick.x * w ? .5 : 1) + .02 * w * Math.abs(i - j); if (q < m) { m = q; best = c; i0 = i; } } }   // v264 : la tache la plus proche du doigt, à quelques images près : à l'instant touché, il peut se confondre avec le décor, et on prenait son voisin.
+  const trace = (i0, best) => { const path = Array(n + 1).fill(null); path[i0] = best;
+    // v264 : il garde son sens et sa vitesse. Deux taches collées (il croise quelqu'un) : on garde le bord vers lequel il va, et cette tache n'apprend rien.
+    const bh = best.y1 - best.y0, bw = clamp(best.x1 - best.x0, .45 * bh, .8 * bh);
+    for (const d of [1, -1]) { let l = best, gap = 0, Q = [[i0, best.cx]], NN = [best.N], E = null; for (let i = i0 + d; i >= 0 && i <= n; i += d) { const U = Q.slice(-8), ui = anMean(U.map(q => q[0])), ux = anMean(U.map(q => q[1])), vx = U.length > 1 ? d * U.reduce((s, q) => s + (q[0] - ui) * (q[1] - ux), 0) / U.reduce((s, q) => s + (q[0] - ui) ** 2, 0) : 0, nn = anMed(NN.slice(-9)), px = l.cx + vx * (gap + 1), run = Q.length > 3 && Math.abs(vx) > .05 * bh, lim = Math.min(Math.max(14, 1.6 * bh, .12 * w), Math.max(14, (run ? .75 : 1.3) * bh) * (1 + gap * (run ? .12 : .4))); let c = null, cd = lim;
+      for (const x of S[i]) { const wide = x.x1 - x.x0 > 1.25 * bh, cx = wide && run ? clamp(px, x.x0 + .4 * bw, x.x1 - .4 * bw) : x.cx; if (run && (cx - l.cx) * Math.sign(vx) < -.15 * bh) continue; const D = Math.abs(cx - px) - .15 * Math.min(40, x.N ** .5) + (x.y1 - x.y0 < .4 * bh ? .3 * bh : 0) + .9 * bh * Math.max(0, 1 - x.N / (.5 * nn)); if (D < cd) { cd = D; c = {...x, cx, wide}; } }
+      // Collés depuis plus d'une longueur de corps : ce n'est pas un croisement, ils courent ensemble. On suit alors son bord à lui (sans savoir : celui de devant), et on réapprend sa vitesse.
+      let two = false; if (c && c.wide && run) { E ??= {x: c.cx, s: i === i0 + d || l.x1 - l.x0 > 1.25 * bh ? (vx * d > 0 ? 1 : 0) : Math.abs(c.x0 + .5 * bw - l.cx) <= Math.abs(c.x1 - .5 * bw - l.cx) ? 0 : 1}; if (Math.abs(c.cx - E.x) > 1.3 * bh) { two = true; c.cx = E.s ? c.x1 - .5 * bw : c.x0 + .5 * bw; } } else if (c) E = null;
+      if (c) { l = c; if (two) Q.push([i, c.cx]); if (!c.wide || !run) { Q.push([i, c.cx]); NN.push(c.N); } gap = 0; path[i] = c; } else if (++gap > 6) break; if (run && (vx > 0 ? l.x1 >= w - 2 && Math.max(px, l.cx) > w - .5 * bh : l.x0 <= 1 && Math.min(px, l.cx) < .5 * bh)) break; } } 
+    return path; };
+  // Sorti de l'image du côté où il va : la suite n'est plus lui. Pareil avant son entrée.
+  const cut = path => { const J = path.map((c, i) => c ? i : -1).filter(i => i >= 0); if (J.length < 2) return path; const D = Math.sign(path[J.at(-1)].cx - path[J[0]].cx), bh = anMed(J.map(i => path[i].y1 - path[i].y0)), at0 = c => c.x0 <= 1 && c.cx < .6 * bh, at1 = c => c.x1 >= w - 2 && c.cx > w - .6 * bh;
+    const far = Math.max(...J.map(i => path[i].cx)) - Math.min(...J.map(i => path[i].cx)) > 2 * bh, mi = J.reduce((m, i) => D * path[i].cx > D * path[m].cx ? i : m, J[0]), ma = J.reduce((m, i) => D * path[i].cx < D * path[m].cx ? i : m, J[0]);
+    if (D && far) path.forEach((c, i) => { if (c && ((i > mi && (D < 0 ? at0 : at1)(path[mi])) || (i < ma && (D < 0 ? at1 : at0)(path[ma])))) path[i] = null; }); return path; };
+  let path = null, AU = [];
+  // v264 : on essaie plusieurs personnes et on garde celle qui traverse l'image. Avant : la plus grosse tache, même un passant tout près de la caméra.
+  { const seen = new Set(), Z = S.flatMap((L, i) => L.map(c => [i, c])).sort((p, q) => q[1].N - p[1].N), R = []; if (best) Z.unshift([i0, best]); let tr = 0; for (const [i, c] of Z) { if (tr > 11 || seen.has(c)) continue; tr++; const q = cut(trace(i, c)), J = q.filter(Boolean); S.forEach((L, k) => { if (q[k]) for (const x of L) if (x.x0 === q[k].x0 && x.y0 === q[k].y0) seen.add(x); }); if (J.length < 4) continue; const X = J.map(x => x.cx), bh = anMed(J.map(x => x.y1 - x.y0)), go = Math.max(0, Math.abs(X.at(-1) - X[0]) - X.slice(1).reduce((s, x, j) => s + Math.max(0, Math.abs(x - X[j]) - 1.1 * bh), 0)), sc = Math.min(7, go / bh) * bh ** .6 * Math.min(1, J.length / 8); R.push({q, c, i, sc, bh, D: Math.sign(X.at(-1) - X[0])}); }
+    // Deux qui courent ensemble dans le même sens : celui de devant. (Pour un autre : le toucher.)
+    let m = R.reduce((x, y) => !x || y.sc > x.sc ? y : x, null); if (m) { const m0 = m; let lead = .35 * m0.bh; for (const y of R) { if (y === m0 || y.D !== m0.D || y.sc < .7 * m0.sc) continue; const L = y.q.map((x, k) => x && m0.q[k] ? (x.cx - m0.q[k].cx) * m0.D : null).filter(x => x != null); if (L.length > 7 && Math.max(...L) > 1.2 * m0.bh && anMean(L) > lead) { lead = anMean(L); m = y; } } }
+    // Touché : le trajet qui passe sous le doigt à cet instant (sa ligne droite sur une seconde et demie, une tache isolée peut tromper). Personne dessous : aucun trajet.
+    if (pick) { const j = clamp((pick.t - a) / st, 0, n), f = pick.x * w; m = null; let mc = 1.1; for (const y of R) { const I = y.q.map((x, k) => x ? k : -1).filter(k => k >= 0), e = clamp(j, I[0], I.at(-1)), L = I.filter(k => Math.abs(k - e) < 7).map(k => [k, y.q[k].cx]); if (!L.length || j > I.at(-1) + 3) continue; const x = L.length > 3 ? anMean(L.map(q => q[1])) + lineOf(L) * (e - anMean(L.map(q => q[0]))) : L[0][1], q = Math.abs(x - f) / y.bh - .06 * Math.min(5, y.sc / y.bh ** .6); if (q < mc) { mc = q; m = y; } } if (!m && best) m = {q: cut(trace(i0, best)), c: best, i: i0}; }
+    if (m) { path = m.q; best = m.c; i0 = m.i; }
+    // Touché : le trajet des autres, pour ne jamais prendre un voisin (ceux qui se confondent avec le sien ne comptent pas).
+    if (pick && m) AU = R.filter(y => { if (y.q === m.q || y.sc < .25 * m.sc) return false; const L = y.q.map((x, k) => x && m.q[k] ? Math.abs(x.cx - m.q[k].cx) / y.bh : null).filter(x => x != null); return L.length > 5 && L.filter(x => x > .4).length > .25 * L.length; }).map(y => { const J = y.q.map((x, i) => x ? [a + i * st, x.cx / k] : null).filter(Boolean); return t => { if (t < J[0][0] - st || t > J.at(-1)[0] + st) return null; let j = 0; while (j < J.length - 1 && J[j + 1][0] < t) j++; const u = J[j], z = J[Math.min(J.length - 1, j + 1)]; return u[1] + (z[1] - u[1]) * (z[0] > u[0] ? clamp((t - u[0]) / (z[0] - u[0]), 0, 1) : 0); }; }); }
+  if (!path) return null;
   const I = path.map((c, i) => c ? i : -1).filter(i => i >= 0); if (I.length < 4) return null;
   const hs = I.map(i => path[i].y1 - path[i].y0).sort((p, q) => p - q), hh = hs[Math.floor(hs.length * .8)] / k, X = I.map(i => path[i].cx);
   if (hh / Math.max(W, H) > .3 || Math.max(...X) - Math.min(...X) < .8 * hh * k) return null;
@@ -468,23 +555,38 @@ async function anaZoom(el, a, b, slow, W, H, pick, onp) {
   const wd = I.map(i => path[i].x1 - path[i].x0).sort((p, q) => p - q), w9 = wd[Math.floor(wd.length * .6)], nm = anMed(I.map(i => path[i].N)), cr = path.map((c, i) => !!c && (c.x1 - c.x0 > 1.75 * w9 || S[i].some(o => o !== c && o.N > .3 * nm && o.y1 - o.y0 > .4 * hh * k && Math.max(o.x0 - c.x1, c.x0 - o.x1) < .35 * hh * k)));
   const cross = t => { const i = (t - a) / st; return !!(cr[Math.floor(i)] || cr[Math.ceil(i)]); };
   const at = t => { let q = null; if (t <= P[0].t) { if (P[0].edge && P[0].t - t > 1.5 * st) return null; q = P[0]; } else if (t >= P.at(-1).t) { if (P.at(-1).edge && t - P.at(-1).t > 1.5 * st) return null; q = P.at(-1); }
-    else { let j = 1; while (P[j].t < t) j++; const u = P[j - 1], z = P[j], f = (t - u.t) / (z.t - u.t || 1); q = {x: u.x + (z.x - u.x) * f, y: u.y + (z.y - u.y) * f}; } return {x: q.x - s / 2, y: q.y - s / 2, s}; };
-  at.cross = cross; at.P = P; at.hh = hh; return at;
+    else { let j = 1; while (P[j].t < t) j++; const u = P[j - 1], z = P[j], f = (t - u.t) / (z.t - u.t || 1); q = {x: u.x + (z.x - u.x) * f, y: u.y + (z.y - u.y) * f}; }
+    const dx = mvOff(AU, t, q.x, hh);
+    return {x: q.x + dx - s / 2, y: q.y - s / 2, s}; };
+  at.cross = cross; at.P = P; at.hh = hh; at.AU = AU; return at;
 }
 async function anaPose(id, onp) {
   const v = vids().find(x => x.id === id), blob = await vdbGet(id); if (!v || !blob) throw new Error('La vidéo n\'est pas sur cet appareil.');
   let lm = await (typeof rcPoseMany === 'function' ? rcPoseMany() : rcPoseHeavy()); if (!lm) throw new Error('Le bonhomme ne se charge pas (connexion ?).');
   const el = anVidEl(blob), url = el.src;
-  let W = 1, H = 1, T = [], C = [], SG = [], step = 0, step2 = 0, a = 0, b = 0, fps = 30, exact = 0, cross = null, dupN = 0; const DUB = [];
+  let W = 1, H = 1, T = [], C = [], SG = [], step = 0, step2 = 0, a = 0, b = 0, fps = 30, exact = 0, cross = null, road = null, dupN = 0, SK = []; const DUB = [];
+  const choose = () => { const bx = v.box, at0 = t0 => T.reduce((bi, t, k) => Math.abs(t - t0) < Math.abs(T[bi] - t0) ? k : bi, 0), sb = bx ? {i: at0(bx.t), x0: bx.x0 * W, y0: bx.y0 * H, x1: bx.x1 * W, y1: bx.y1 * H} : v.pick ? {i: at0(v.pick.t), px: v.pick.x * W, py: v.pick.y * H} : null;
+    // v264 : le trajet repéré ne sert de guide que s'il passe bien sous le doigt.
+    const on = road && !(sb?.px != null && Math.abs(road(T[sb.i]) - sb.px) > .45 * road.hh);
+    const C2 = C.map(L => L.map(x => x.p)); return {C2, S1: anaPick(C2, W, H, sb, vKind(v) === 'run', SG, v.sig || null, Math.max(10, Math.round(.15 * (+v.slow || 1) / step)), {T, slow: +v.slow || 1, fix: !ANA.pan, pick: !!sb, z: on ? road : null, hh: road?.hh, AU: on ? road.AU : null})}; };
+  /* v264 : il manque des images entre son arrivée et sa sortie (il a croisé quelqu'un, le carré était parti ailleurs) : on y retourne, le carré posé là où il
+     doit être d'après sa vitesse, et on ne garde que lui. */
+  const anaAgain = async () => { const {S1} = choose(), L = S1.lock; if (!L || !L.M.D) return; const M = L.M, slow = L.slow, K = S1.map((p, k) => p ? k : -1).filter(k => k >= 0); if (K.length < 8) return;
+    const l2 = await rcPoseMany(); if (!l2) return; const N = 640, c = document.createElement('canvas'), g = (c.width = c.height = N, c.getContext('2d')), pos = new Map(K.map(k => { const b = lockC(S1[k]); return [k, [T[k], b[0], b[1]]]; })); let left = 420;
+    const look = async (k, x, y) => { left--; const s = Math.max(120, 1.9 * M.h), X = x - s / 2 + mvOff(road?.AU, T[k], x, M.h), Y = y - s / 2; await anSeek(el, Math.min(SK[k], (el.duration || 1e9) - .001)); g.fillStyle = '#000'; g.fillRect(0, 0, N, N); g.drawImage(el, X, Y, s, s, 0, 0, N, N); ANA.ts += 60; let r = null; try { r = l2.detectForVideo(c, ANA.ts); } catch (e) {}
+      let ok = null; (r?.landmarks || []).forEach((p, j) => { const q = p.map(z => [+(X + z.x * s).toFixed(1), +(Y + z.y * s).toFixed(1), +(z.visibility ?? 1).toFixed(2)]), sg = anaSig(c, q, N / s, X, Y), b = lockC(q); if (!L.same(q, sg) || L.loin(q, k) || Math.abs(b[0] - x) > .5 * M.h) return; C[k].push({p: q, w: r.worldLandmarks?.[j]?.map(z => [+z.x.toFixed(4), +z.y.toFixed(4), +z.z.toFixed(4)]) || null}); SG[k][C[k].length - 1] = sg; if (!ok || Math.abs(b[0] - x) < Math.abs(ok[1] - x)) ok = [T[k], b[0], b[1]]; }); if (ok) pos.set(k, ok); return ok; };
+    for (let j = 1; j < K.length && left > 0; j++) { let a = pos.get(K[j - 1]); const z = pos.get(K[j]); for (let k = K[j - 1] + 1; k < K[j] && left > 0; k++) if (!DUB[k]) { const u = (T[k] - a[0]) / (z[0] - a[0]), q = await look(k, a[1] + (z[1] - a[1]) * u, a[2] + (z[2] - a[2]) * u); if (q) a = q; } }
+    for (const d of [1, -1]) { let k = d > 0 ? K.at(-1) : K[0], Q = (d > 0 ? K.slice(-60) : K.slice(0, 60).reverse()).map(q => pos.get(q)); for (k += d; k >= 0 && k < T.length && left > 0; k += d) { if (DUB[k]) continue; const e = Q.at(-1), R = Q.filter(q => Math.abs(q[0] - e[0]) < .2 * slow), vx = R.length > 4 ? lineOf(R) : 0, x = e[1] + vx * (T[k] - e[0]);
+        if (Math.abs(vx) < .25 * M.v || x < .1 * M.h || x > W - .1 * M.h || Math.abs(x - e[1]) > 2.6 * M.h) break; const o = await look(k, x, e[2]); if (o) Q.push(o); } } };
   try {
   await new Promise((ok, ko) => { el.onloadeddata = ok; el.onerror = () => ko(new Error('Vidéo illisible')); setTimeout(ok, 6000); });
   const m = v.m || {}, D = el.duration || 0, mk = m.t0 != null && m.t1 > m.t0; a = mk ? Math.max(0, m.t0 - .3) : 0; b = mk ? Math.min(D, m.t1 + .3) : D;
   if (v.clip) { a = Math.max(a, v.clip[0]); b = Math.min(b, v.clip[1]); }
   fps = +v.fps || 30; step = Math.max(1 / fps, (b - a) / 1800); step2 = Math.max(2 * step, (v.clip ? b - a : D) / 700); W = el.videoWidth || 1; H = el.videoHeight || 1;
-  const zoom = vKind(v) === 'run' && !bx0(v) ? await anaZoom(el, a, b, +v.slow || 1, W, H, v.pick || null, q => onp?.(q * .1)).catch(() => null) : null, zN = 640, zc = zoom ? document.createElement('canvas') : null, zg = zc ? (zc.width = zc.height = zN, zc.getContext('2d')) : null;
+  ANA.pan = bx0(v); const zoom = vKind(v) === 'run' && !bx0(v) ? await anaZoom(el, a, b, +v.slow || 1, W, H, v.pick || null, q => onp?.(q * .1)).catch(() => null) : null, zN = 640, zc = zoom ? document.createElement('canvas') : null, zg = zc ? (zc.width = zc.height = zN, zc.getContext('2d')) : null;
   // v241 : l'heure exacte de chaque image si le fichier la donne ; chaque image est lue une seule fois, au milieu de son affichage (au bord, le navigateur peut montrer la précédente).
   // v256 : au ralenti, une vidéo peut avoir plus de 1800 images. On les lit alors TOUTES pendant ton passage (repéré juste au-dessus) et moins autour ; avant, on en sautait partout.
-  const M0 = await vidMeta(blob).catch(() => ({})), SK = []; let X = vidTimes(M0.pts, D, a, b, 1800);
+  const M0 = await vidMeta(blob).catch(() => ({})); let X = vidTimes(M0.pts, D, a, b, 1800);
   if (X?.e > 1 && zoom && !mk) { const q = .35 * (+v.slow || 1), a2 = Math.max(a, zoom.P[0].t - q), b2 = Math.min(b, zoom.P.at(-1).t + q); if (b2 - a2 < .9 * (b - a)) { a = a2; b = b2; X = vidTimes(M0.pts, D, a, b, 1800); } }
   if (X?.L.length > 5) { exact = 1; step = X.md; step2 = Math.max(2 * step, D / 700); const eps = Math.min(.002, .25 * step), far = v.clip ? [] : vidTimes(M0.pts, D, 0, D, 1e9).L; let last = -9;
     const side = f => { for (const [x, m] of far) if (f(x) && x - last >= step2 - 1e-4) { last = x; T.push(x + eps); SK.push(m); } };
@@ -496,7 +598,7 @@ async function anaPose(id, onp) {
     for (const t of T) SK.push(t + .4 / fps); T = T.map(t => t + Math.min(.002, .25 / fps));
   }
   // v252 : y a-t-il quelqu'un d'autre dans le carré ? On regarde 8 images. Si oui, le modèle qui voit plusieurs corps reste : sinon il pourrait ne dessiner que l'autre.
-  cross = zoom?.cross || null;
+  cross = zoom?.cross || null; if (zoom?.P) { const Z = zoom.P; road = t => { let j = 0; while (j < Z.length - 1 && Z[j + 1].t < t) j++; const p = Z[j], q = Z[Math.min(Z.length - 1, j + 1)]; return p.x + (q.x - p.x) * (q.t > p.t ? clamp((t - p.t) / (q.t - p.t), 0, 1) : 0); }; road.hh = zoom.hh; road.AU = zoom.AU; }
   if (zoom) { let two = 0; for (let q = 0; q < 8; q++) { const t = a + (b - a) * (q + .5) / 8, z = zoom(t); if (!z) continue; await anSeek(el, t); zg.fillStyle = '#000'; zg.fillRect(0, 0, zN, zN); zg.drawImage(el, z.x, z.y, z.s, z.s, 0, 0, zN, zN); ANA.ts = q ? ANA.ts + 60 : Math.max(performance.now(), ANA.ts + 2000); try { if (lm.detectForVideo(zc, ANA.ts)?.landmarks?.length > 1) two++; } catch (e) {} } if (!two) lm = await rcPoseHeavy() || lm; }
   // v255 : l'attente avant le départ ne sert à rien au-delà d'une seconde (vraie) : on ne la lit pas, l'analyse d'un ralenti va presque deux fois plus vite.
   const zs = (+v.slow || 1) > 1 || v.capU || v.meta?.capFps ? +v.slow || 1 : 4, zA = zoom ? zoom.P[0].t - 1.1 * zs : -1, zB = zoom ? zoom.P.at(-1).t + .4 * zs : 1e9;
@@ -515,15 +617,20 @@ async function anaPose(id, onp) {
       w: r.worldLandmarks?.[j]?.map(q => [+q.x.toFixed(4), +q.y.toFixed(4), +q.z.toFixed(4)]) || null})));
     { const L = C.at(-1); SG.push(vKind(v) === 'run' || L.length > 1 ? L.map(x => z ? anaSig(zc, x.p, zN / z.s, z.x, z.y) : anaSig(el, x.p)) : []); }
     onp?.(p0 + (1 - p0) * k / Math.max(1, T.length - 1)); }
+  if (vKind(v) === 'run' && !ANA.pan) await anaAgain().catch(() => null);
   } finally { URL.revokeObjectURL(url); el.remove(); }
   // Beaucoup de doublons, à peu près réguliers : on ne garde que les vraies images, et la précision annoncée suit.
   { const I = T.map((t, k) => k).filter(k => T[k] >= a - 1e-4 && T[k] <= b + .01 && C[k].length), nd = I.filter(k => DUB[k]).length; if (I.length > 20 && nd > .4 * I.length) { const on = k => !DUB[k]; step /= 1 - nd / I.length; step2 = Math.max(step2, step); C = C.filter((_, k) => on(k)); SG = SG.filter((_, k) => on(k)); T = T.filter((_, k) => on(k)); dupN = nd / I.length; const W2 = T.filter(t => t >= a - 1e-4 && t <= b + .01); step = Math.max(step, anMed(W2.slice(1).map((t, i) => t - W2[i])) || 0); step2 = Math.max(step2, step); } }
   let sl1 = false;   // v256 : ralenti annoncé à tort par le fichier (tes pas vont déjà à la vitesse d'une vraie course). À savoir ici : sinon chaque pas a l'air d'un saut impossible, et les images sont rejetées.
-  const bx = v.box, at0 = t0 => T.reduce((bi, t, k) => Math.abs(t - t0) < Math.abs(T[bi] - t0) ? k : bi, 0), sb = bx ? {i: at0(bx.t), x0: bx.x0 * W, y0: bx.y0 * H, x1: bx.x1 * W, y1: bx.y1 * H} : v.pick ? {i: at0(v.pick.t), px: v.pick.x * W, py: v.pick.y * H} : null;
-  const C2 = C.map(L => L.map(x => x.p)), S1 = anaPick(C2, W, H, sb, vKind(v) === 'run', SG, v.sig || null, Math.max(10, Math.round(.15 * (+v.slow || 1) / step))), F = T.map((t, k) => { const j = S1[k] ? C2[k].indexOf(S1[k]) : -1; return {t, p: S1[k], w: j >= 0 ? C[k][j].w : null}; });
+  const {C2, S1} = choose(), F = T.map((t, k) => { const j = S1[k] ? C2[k].indexOf(S1[k]) : -1; return {t, p: S1[k], w: j >= 0 ? C[k][j].w : null}; });
   if (vKind(v) === 'run') { F.forEach((f, k) => { f.p0 = f.p; f.g = f.p ? SG[k]?.[C2[k].indexOf(f.p)] : null; }); sl1 = +v.slow > 1 && anaSlow({F}, true); anaMix(F, C2, sl1 ? 1 : +v.slow || 1, cross); }
   // v253 : à l'entrée et à la sortie, on ne voit qu'un bout du corps et le modèle invente le reste : un tronc d'un coup bien plus petit ou plus grand ne compte pas.
   if (vKind(v) === 'run') { const tr = f => anDist(anMid(f.p[11], f.p[12]), anMid(f.p[23], f.p[24])), th = f => Math.max(anDist(f.p[23], f.p[25]), anDist(f.p[24], f.p[26])), G = F.filter(f => f.p), a = anMed(G.map(tr)), b = anMed(G.map(th)); if (G.length > 9) for (const L of [G, G.slice().reverse()]) for (const f of L.slice(0, Math.round(G.length * .3))) { const bx = anBox(f.p), out = bx && (bx.cx - bx.w / 2 < .03 * W || bx.cx + bx.w / 2 > .97 * W); if (!out) break; if (tr(f) < .82 * a || tr(f) > 1.25 * a || th(f) < .72 * b) { f.p = null; f.w = null; } } }
+  // v264 : un trou très court (7 centièmes de seconde de vraie course au plus, entre deux images sûres) : il est toujours là, ses points sont placés entre les deux. Le bonhomme ne clignote pas.
+  if (vKind(v) === 'run') { const lim = .07 * (sl1 ? 1 : +v.slow || 1), I = F.map((f, i) => f.p ? i : -1).filter(i => i >= 0); I.slice(1).forEach((z, j) => { const y = I[j], A = F[y], Z = F[z], dt = Z.t - A.t; if (z - y < 2 || dt > lim) return;
+    // Gauche et droite échangées d'une image à l'autre : on relie chaque jambe (et chaque bras) à la plus proche, sinon les pieds se croiseraient pour de faux.
+    const B2 = Z.p.slice(); for (const L of [[25, 27, 29, 31], [13, 15, 17, 19, 21]]) { const D = o => L.reduce((n, k) => n + anDist(A.p[k], Z.p[k + o]) + anDist(A.p[k + 1], Z.p[k + 1 - o]), 0); if (D(1) < D(0)) for (const k of L) { B2[k] = Z.p[k + 1]; B2[k + 1] = Z.p[k]; } }
+    for (let i = y + 1; i < z; i++) { const u = (F[i].t - A.t) / dt; F[i].i = 1; F[i].p = A.p.map((q, k) => [q[0] + (B2[k][0] - q[0]) * u, q[1] + (B2[k][1] - q[1]) * u, Math.min(q[2], B2[k][2])]); } }); }
   const mix = F.filter(f => f.x).length; for (const f of F) { delete f.p0; delete f.g; }
   const sg = sigMid(S1.map((p, k) => p ? SG[k]?.[C2[k].indexOf(p)] : null)), IN = F.filter((f, k) => S1[k]);
   const P = {W, H, step, step2, wa: a, wb: b, fps, F, v: 3, sig: sg?.slice(0, 5) || null, mix, seg: IN.length ? [+IN[0].t.toFixed(3), +IN.at(-1).t.toFixed(3)] : null, ...(exact ? {x: 1} : {}), ...(dupN ? {dup: +dupN.toFixed(2)} : {}), ...(sl1 ? {sl1} : {})}; await vdbPut('p:' + id, P); ANA.cache[id] = P; return P;
