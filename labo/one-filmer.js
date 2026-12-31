@@ -31,7 +31,7 @@ function flmSpec(it) {
 }
 // Sans séance ce jour-là : les trois parties d'une course.
 function flmAny() {
-  return [{ph: 'depart', lb: 'Départ', t: 'Les 5 premiers mètres', a: 'Départ', b: '5 m', pl: 5, d: 6, w: 'en face des 2 m', c: ['Au « prêt », reste 2 secondes sans bouger.'], st: 1, bl: 1}, {ph: 'acc', lb: 'Accélération', t: 'De 10 à 20 m', a: '10 m', b: '20 m', pl: 10, d: 10, w: 'en face des 15 m', c: ['Pas la place ? 8 m suffisent.']}, {ph: 'vmax', lb: 'Vitesse max', t: 'De 35 à 45 m', a: '35 m', b: '45 m', pl: 10, d: 10, w: 'en face des 40 m', c: ['Pas la place ? 8 m suffisent.']}];
+  return [{any: 1, ph: 'depart', lb: 'Départ', t: 'Les 5 premiers mètres', a: 'Départ', b: '5 m', pl: 5, d: 6, w: 'en face des 2 m', c: ['Au « prêt », reste 2 secondes sans bouger.'], st: 1, bl: 1}, {any: 1, ph: 'acc', lb: 'Accélération', t: 'De 10 à 20 m', a: '10 m', b: '20 m', pl: 10, d: 10, w: 'en face des 15 m', c: ['Pas la place ? 8 m suffisent.']}, {any: 1, ph: 'vmax', lb: 'Vitesse max', t: 'De 35 à 45 m', a: '35 m', b: '45 m', pl: 10, d: 10, w: 'en face des 40 m', c: ['Pas la place ? 8 m suffisent.']}];
 }
 // Les blocs à filmer d'une séance (en cours, faite ou prévue). Deux blocs pareils : un seul bouton.
 function flmBlocks(I, id) { const L = []; (I || []).forEach((it, i) => { const s = flmSpec(it); if (s && !L.some(x => x.lb === s.lb)) L.push({...s, i, id: id || ''}); }); return L; }
@@ -41,7 +41,7 @@ function flmDay(k) {
   for (const l of logsOn(k)) if (l.kind === 'track') { const B = flmBlocks(l.items, l.id); if (B.length) return B; }
   if (k !== TODAY) return []; const p = planForK(k, 'track'); return p ? flmBlocks(sesOf(p, verOf('track')).items) : [];
 }
-function flmPh(v) { return v.an?.sled || v.phase === 'sled' ? 'sled' : v.an?.ph || v.phase; }
+function flmPh(v) { return v.an?.sled || v.phase === 'sled' ? 'sled' : v.an?.ph || (v.phase !== 'auto' && v.phase) || v.phB; }
 function flmVids(id, lb) { try { return id ? TV.list().filter(v => v.ses?.id === id && v.ses.n === lb) : []; } catch (e) { return []; } }
 // Le bloc conseillé : la partie de course sans vidéo depuis le plus longtemps (6 jours au moins). Jamais filmée : le départ d'abord.
 function flmBest(B, k) {
@@ -115,7 +115,7 @@ function flmPane(kind, B, lb) {
 // cam : l'appareil photo s'ouvre tout de suite ; sinon la galerie. La vidéo se range avec son bloc.
 function flmPick(cam) {
   const s = FLM.k === 'run' ? FLM.L[FLM.i] : null, k = FLM.k, inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'video/*'; if (cam) inp.setAttribute('capture', 'environment');
-  inp.onchange = () => { const f = inp.files?.[0]; if (f) TV.take(f, k, s ? s.ph : null, s ? flmTie(s) : null); }; inp.click();
+  inp.onchange = () => { const f = inp.files?.[0]; if (f) TV.take(f, k, s && !s.any ? s.ph : null, s && !s.any ? flmTie(s) : null); }; inp.click();   // v262 : sans séance, l'onglet ne sert qu'à placer le téléphone : la vidéo dit elle-même sa phase
 }
 function flmTie(s) { return {pl: s.pl, ...(s.id ? {ses: {id: s.id, n: s.lb}} : {n: s.lb})}; }
 
@@ -134,7 +134,7 @@ async function vidShareCheck() {
   // Les blocs de la séance du jour où elle a été filmée ; sans séance, les trois parties d'une course.
   const dk = new Date(f.lastModified).toLocaleDateString('fr-CA'); FLM.L = flmDay(dk); const any = !FLM.L.length; if (any) FLM.L = flmAny(); const g = flmBest(FLM.L, dk);
   openPane({title: 'Ta vidéo', onClose: () => { if (!FLM.go) flmFree(); }, render: () => `<video class="flmv" src="${FLM.u}#t=0.1" muted playsinline preload="metadata"></video><div class="sec-label">C'est quoi ?</div>
-    <div class="flmq">${FLM.L.map((x, i) => `<button type="button" class="card${x === g ? ' on' : ''}" data-flmis="${i}">${esc(x.lb)}</button>`).join('')}<button type="button" class="card" data-flmis="lift">Musculation</button><button type="button" class="card" data-flmis="saut">Test de saut</button></div>`});
+    <div class="flmq">${any ? '<button type="button" class="card on" data-flmis="0">Sprint</button>' : FLM.L.map((x, i) => `<button type="button" class="card${x === g ? ' on' : ''}" data-flmis="${i}">${esc(x.lb)}</button>`).join('')}<button type="button" class="card" data-flmis="lift">Musculation</button><button type="button" class="card" data-flmis="saut">Test de saut</button></div>`});
 }
 // La vidéo ne reste dans la réserve de partage que le temps de la ranger.
 async function flmFree() { if (FLM.u) URL.revokeObjectURL(FLM.u); FLM.u = null; FLM.f = null; try { await (await caches.open('jump-share')).delete('./video-share'); } catch (e) {} }
@@ -147,6 +147,6 @@ document.addEventListener('click', async e => {
   if ((b = at('[data-flmis]')) && FLM.f) {
     const f = FLM.f, k = b.dataset.flmis, s = k === 'lift' ? null : FLM.L[+k]; FLM.go = true; FLM.f = null; closePane();
     if (k === 'saut') { sjShare({file: f, free: flmFree}); return; }
-    try { await TV.take(f, s ? 'run' : 'lift', s ? s.ph : null, s ? flmTie(s) : null); } finally { flmFree(); }
+    try { await TV.take(f, s ? 'run' : 'lift', s && !s.any ? s.ph : null, s && !s.any ? flmTie(s) : null); } finally { flmFree(); }
   }
 });

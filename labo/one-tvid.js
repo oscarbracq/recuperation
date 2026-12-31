@@ -1417,10 +1417,58 @@ function anaSides(P) {
   const n1 = fix([[23, 24], [25, 26], [27, 28], [29, 30], [31, 32]], [1, 2, 4]), n2 = fix([[11, 12], [13, 14], [15, 16], [17, 18], [19, 20], [21, 22]], [1, 2]);
   P.lr = {legs: n1, arms: n2}; return P;
 }
+/* v262 : la phase trouvée toute seule. Trois signes, qui ne dépendent ni du ralenti ni des plots :
+   · le départ se voit : une main au sol, ou immobile puis parti ;
+   · le tronc : 45° aux premiers appuis, 10° ou moins vers 30 m (Nagahara 2014, von Lieres und Wilkau 2020) ;
+   · la vitesse qui monte encore : k = part de vitesse gagnée par mètre (environ 9 % à 5 m, 3 % à 10 m, 1 % à 20 m, presque 0 après 30 m).
+   pr : la phase du bloc prévu, elle ne tranche que quand la vidéo hésite. S : [{t, p}] ; W : largeur de l'image. */
+function phaseRead(S, W, pr) {
+  let L = S.filter(f => f.p); if (L.length < 4) return null;
+  const hp = p => anMid(p[23], p[24]), sh = p => anMid(p[11], p[12]), lg = p => Math.max(anDist(p[23], p[25]) + anDist(p[25], p[27]), anDist(p[24], p[26]) + anDist(p[26], p[28]));
+  const leg = spdPct(L.map(f => lg(f.p)), .8); if (!(leg > 0)) return null;
+  const M = L.filter(f => { const b = anBox(f.p); return b && b.cx - b.w / 2 > .015 * W && b.cx + b.w / 2 < .985 * W; }); if (M.length >= 4) L = M;
+  const n = L.length, X = L.map(f => hp(f.p)[0]), T = L.map(f => f.t), span = Math.max(...X) - Math.min(...X), mv = span > 1.5 * leg, face = Math.sign(anMed(L.map(f => ['G', 'D'].reduce((a, s) => a + f.p[AN_SIDE[s].toe][0] - f.p[AN_SIDE[s].heel][0], 0)))) || 1, dir = mv ? Math.sign(X.at(-1) - X[0]) || face : face;
+  const lean = f => { const h = hp(f.p), q = sh(f.p); return Math.atan2((q[0] - h[0]) * dir, h[1] - q[1]) * 180 / Math.PI; }, A = L.map(lean);
+  const low = f => { const p = f.p; return Math.max(p[15][1], p[16][1]) > Math.max(p[29][1], p[30][1], p[31][1], p[32][1]) - .2 * leg; };
+  // Le départ : une main au sol au début, ou les hanches immobiles, puis il part d'au moins une jambe.
+  let hand = -1, still = -1; if (mv) for (let i = 0; i < n - 2; i++) { const go = Math.abs(X.at(-1) - X[i]) > .7 * leg; if (go && low(L[i]) && A[i] > 45) hand = i; if (go && i && Math.abs(X[i] - X[0]) < .12 * leg && T[i] - T[0] > .12 * (T.at(-1) - T[0])) still = i; }
+  if (hand > .6 * n && still < 0) hand = -1;
+  const i0 = Math.max(hand, still, -1), B = A.slice(i0 + 1), tr = anMed(B.length > 2 ? B : A);
+  // La vitesse : une courbe du second degré sur le trajet des hanches.
+  let k = NaN, ks = NaN; const Q = L.slice(i0 + 1), sc = Q.length > 3 ? spdPct(Q.slice(0, Q.length >> 1).map(f => lg(f.p)), .8) / spdPct(Q.slice(Q.length >> 1).map(f => lg(f.p)), .8) : 1;
+  if (mv && Q.length >= 7 && Math.abs(sc - 1) < .16) { const a = Q[0].t, b = Q.at(-1).t, u = Q.map(f => 2 * (f.t - a) / (b - a) - 1), y = Q.map(f => hp(f.p)[0] * dir / leg), m = u.length, E = j => u.reduce((q, z) => q + z ** j, 0), F = j => u.reduce((q, z, i) => q + y[i] * z ** j, 0);
+    const s0 = m, s1 = E(1), s2 = E(2), s3 = E(3), s4 = E(4), D = s0 * (s2 * s4 - s3 * s3) - s1 * (s1 * s4 - s2 * s3) + s2 * (s1 * s3 - s2 * s2), f0 = F(0), f1 = F(1), f2 = F(2);
+    const c2 = (s0 * (s2 * f2 - s3 * f1) - s1 * (s1 * f2 - s2 * f1) + f0 * (s1 * s3 - s2 * s2)) / D, c1 = (s0 * (f1 * s4 - f2 * s3) - f0 * (s1 * s4 - s2 * s3) + s2 * (s1 * f2 - s2 * f1)) / D, c0 = (f0 - s1 * c1 - s2 * c2) / s0;
+    const e = Math.sqrt(u.reduce((q, z, i) => q + (y[i] - c0 - c1 * z - c2 * z * z) ** 2, 0) / Math.max(1, m - 3)), dv = c1 > 0 ? 2 * c2 / (c1 * c1) : NaN; if (c1 > .5) { k = dv / (.49 * anH()); ks = 2 * e / Math.sqrt(m * .09) / (c1 * c1) / (.49 * anH()); } }
+  let sc2 = (tr - 12) / 3; if (Number.isFinite(k)) sc2 += clamp((k - .0075) / Math.max(.003, .7 * ks), -2.5, 2.5) * (ks < .02 ? 1 : .4);
+  const st = hand >= 0 || still >= 0, first = anMed(A.slice(0, Math.max(2, Math.round(n * .3)))); let ph, sure, why;
+  if (st) { ph = 'depart'; sure = true; why = hand >= 0 ? 'une main au sol au début' : 'immobile, puis parti'; }
+  else if (k > .065 && k > 4 * ks) { ph = 'depart'; sure = k > .08; why = 'vitesse qui monte très vite'; }
+  else if (first > 42 && !(k < .03)) { ph = 'depart'; sure = first > 48; why = `tronc penché à ${Math.round(first)}° dès le début`; }
+  else { ph = sc2 > 0 ? 'acc' : 'vmax'; sure = Math.abs(sc2) >= 1; why = ph === 'acc' ? `tronc penché à ${Math.round(tr)}°${k > .0075 ? ', vitesse qui monte encore' : ''}` : `tronc à ${Math.round(tr)}°${Number.isFinite(k) && Math.abs(k) < .0075 ? ', vitesse stable' : ''}`; }
+  if (!sure && ['depart', 'acc', 'vmax'].includes(pr)) { ph = pr; sure = true; why = 'le bloc de ta séance'; }
+  return {ph, sure, why, tr: Math.round(tr), first: Math.round(first), k: Number.isFinite(k) ? +k.toFixed(4) : null, ks: Number.isFinite(ks) ? +ks.toFixed(4) : null, n};
+}
+// Avant l'analyse : on suit le coureur par le mouvement, puis on lit 16 images de son passage. Quelques secondes. stop() : une vraie analyse commence, on s'arrête.
+async function phaseLook(v, stop) {
+  const blob = await vdbGet(v.id); if (!blob) return null; const lm = await rcPoseMany(); if (!lm || stop()) return null; const el = anVidEl(blob), url = el.src;
+  try {
+    await new Promise(ok => { el.onloadeddata = ok; el.onerror = ok; setTimeout(ok, 6000); }); const W = el.videoWidth, H = el.videoHeight, D = el.duration || 0; if (!W || !D) return null;
+    const a = v.clip ? v.clip[0] : 0, b = v.clip ? Math.min(D, v.clip[1]) : D, z = await anaZoom(el, a, b, +v.slow || 1, W, H, v.pick || null, () => { if (stop()) throw new Error('stop'); }).catch(() => null); if (stop()) return null;
+    const pad = z && !z.P[0].edge ? .12 * (z.P.at(-1).t - z.P[0].t) : 0, t0 = z ? Math.max(a, z.P[0].t - pad) : a, t1 = z ? z.P.at(-1).t : b, N = 16, cv = document.createElement('canvas'), g = (cv.width = cv.height = 640, cv.getContext('2d')), S = [];
+    for (let i = 0; i < N; i++) { if (stop()) return null; const t = t0 + (t1 - t0) * (i + .5) / N, q = z ? z(t) : null; if (z && !q) continue; await anSeek(el, t); if (q) { g.fillStyle = '#000'; g.fillRect(0, 0, 640, 640); g.drawImage(el, q.x, q.y, q.s, q.s, 0, 0, 640, 640); }
+      ANA.ts = Math.max(performance.now(), ANA.ts + 2000); let r = null; try { r = lm.detectForVideo(q ? cv : el, ANA.ts); } catch (e) {}
+      const C = (r?.landmarks || []).map(p => p.map(o => [q ? q.x + o.x * q.s : o.x * W, q ? q.y + o.y * q.s : o.y * H, o.visibility ?? 1])); if (!C.length) continue;
+      const c = q ? [q.x + q.s / 2, q.y + q.s / 2] : S.length ? anMid(S.at(-1).p[23], S.at(-1).p[24]) : [W / 2, H / 2]; C.sort((m, o) => anDist(anMid(m[23], m[24]), c) - anDist(anMid(o[23], o[24]), c)); S.push({t, p: C[0]}); }
+    if (S.length < 4) return null; const P = {F: S, W, H, step: (t1 - t0) / N, step2: (t1 - t0) / N}; if (spdSled(P)) return {ph: 'sled', sure: true, why: 'les bras tenus devant, comme au traîneau'}; return phaseRead(S, W, v.phB);
+  } finally { URL.revokeObjectURL(url); el.remove(); }
+}
 const spdRun0 = anaRun;
 anaRun = function (v0, P0) {
-  let P = spdGo(spdMain(anaSides(P0), v0), +v0.slow || 1); const sled = !v0.phase || v0.phase === 'auto' ? spdSled(P) : v0.phase === RUN_SLED, v = sled ? {...v0, phase: 'acc'} : v0;
-  let A = spdRun0.call(this, v, P);
+  let P = spdGo(spdMain(anaSides(P0), v0), +v0.slow || 1); const sled = !v0.phase || v0.phase === 'auto' ? spdSled(P) : v0.phase === RUN_SLED, AU = !sled && (!v0.phase || v0.phase === 'auto'); let v = sled ? {...v0, phase: 'acc'} : v0;
+  let A = spdRun0.call(this, v, P), pq = null;
+  // v262 : la phase vient du départ vu, du tronc et de la vitesse qui monte, plus du tronc seul.
+  if (AU && A?.kind === 'run') { pq = phaseRead(P.F, P.W, v0.phB); const w = A.go ? 'depart' : pq?.ph; if (A.go) pq = {...pq, ph: 'depart', sure: true, why: 'une main au sol au début'}; if (w) { v = {...v0, phase: w}; if (w !== A.ph) { const B = spdRun0.call(this, v, P); if (B?.kind === 'run') A = B; else v = v0; } } }
   // Les appuis de la silhouette sont préférés s'ils avancent bien dans le sens de la course (un pied plus loin à chaque appui).
   const L0 = P.F.filter(f => f.p), dirS = A?.dir || (L0.length >= 2 ? Math.sign((L0.at(-1).p[23][0] + L0.at(-1).p[24][0]) - (L0[0].p[23][0] + L0[0].p[24][0])) || 1 : 1);
   const tOut = A?.go ? Math.max(A.go.t ?? -1, A.go.h ?? -1) * (+v.slow || 1) : null, gc = vCam(v) === 'side' ? anaChain(P, dirS, +v.slow || 1, tOut) : [];
@@ -1436,10 +1484,11 @@ anaRun = function (v0, P0) {
   // coach-sprint), Oscar n'est plus dans ses premiers appuis. Les repères du départ (tronc à 45°, pied derrière la hanche)
   // seraient faux ; ceux de la vitesse max s'appliquent.
   const C = A?.chrono, vm = C?.avg?.v || 0;
-  if (A?.kind === 'run' && !sled && (!v.phase || v.phase === 'auto') && A.ph !== 'vmax' && vm >= 8.8) {
+  if (A?.kind === 'run' && AU && !A.go && A.ph !== 'vmax' && vm >= 8.8) {
     const g2 = (A.sil && gc.length >= 3) ? {...(v.m || {}), poses: gc.map(c => c.ti), offs: gc.map(c => c.t1 + P.step * .1), sx: gc.map(c => c.x), mx: gc.map(c => c.mx), ss: gc.map(c => c.s), t0: gc.map(c => c.t0), tm: gc.map(c => (c.t1 - c.t0) / (+v.slow || 1)), fe: gc.map(c => c.fe)} : v.m;
-    const B = spdRun0.call(this, {...v, phase: 'vmax', m: g2}, P); if (B?.kind === 'run' && (B.steps?.length || 0) >= (A.steps?.length || 0)) A = {...B, sil: A.sil, manual: A.manual, chrono: C, phWhy: 'vitesse'};
+    const B = spdRun0.call(this, {...v, phase: 'vmax', m: g2}, P); if (B?.kind === 'run' && (B.steps?.length || 0) >= (A.steps?.length || 0)) A = {...B, sil: A.sil, manual: A.manual, chrono: C, phWhy: 'vitesse'}; if (A.phWhy) pq = {...pq, ph: 'vmax', sure: true, why: `${fx(vm, 1)} m/s`};
   }
+  if (pq && A?.kind === 'run') A.phQ = {ph: A.ph, sure: !!pq.sure, why: pq.why, tr: pq.tr, k: pq.k};
   if (A?.kind === 'run' && C && !C.err && C.rate) {
     // Une seule fréquence à l'écran : (appuis − 1) / (dernière pose − première), comme le protocole coach-sprint.
     const acc = A.ph === 'depart' || A.ph === 'acc', fq = C.rate, lv = acc ? anLv(fq, 4.0, 3.6, true) : anLv(fq, 4.4, 4.1, true);
@@ -1837,7 +1886,7 @@ Object.assign(AN_IMP, {vbar: 8, bardev: 8, barfwd: 7, bdrop: 6, bloop: 6, vloss:
     } finally { URL.revokeObjectURL(url); el.remove(); }
   }
   const VDX = {stop: false};
-  return {IO, VDX, vdScan, vdLook, vdbGet, vdbPut, vdbDel, vidMeta, vidTimes, capSnap, vidDayOf, vidHour, anaPose, anaPick, anaSig, sigD, sigMid, anaSlow, anaCompute, anaIntent, anaTop, anaSmooth, anaFrameAt, AXE_CUE, K_AXE, AN_SIDE, AN_IMP, anImp, anCue, LIFT_EX, OLY, BAR_OLY, anSeek, anVidEl, anMed, anMean, anDist, anA3, vCam, vKind, barSettle, barTrack, barKin, barStats, barRows, barFacing, barSegs, rcDrawPose, RC_SEG, RC_COL, rcPoseLoad, rcPoseMany, rcPoseSeg, ANA, anH, spdCalc, spdGround, spdMain, spdSled, anaUsable, anaRely, anaChain, anaToes, anaSides, spdLeg, anaGo, anSides, anaCyc, cycStance, cycRead, anVA, anDg, anMid};
+  return {phaseRead, phaseLook, IO, VDX, vdScan, vdLook, vdbGet, vdbPut, vdbDel, vidMeta, vidTimes, capSnap, vidDayOf, vidHour, anaPose, anaPick, anaSig, sigD, sigMid, anaSlow, anaCompute, anaIntent, anaTop, anaSmooth, anaFrameAt, AXE_CUE, K_AXE, AN_SIDE, AN_IMP, anImp, anCue, LIFT_EX, OLY, BAR_OLY, anSeek, anVidEl, anMed, anMean, anDist, anA3, vCam, vKind, barSettle, barTrack, barKin, barStats, barRows, barFacing, barSegs, rcDrawPose, RC_SEG, RC_COL, rcPoseLoad, rcPoseMany, rcPoseSeg, ANA, anH, spdCalc, spdGround, spdMain, spdSled, anaUsable, anaRely, anaChain, anaToes, anaSides, spdLeg, anaGo, anSides, anaCyc, cycStance, cycRead, anVA, anDg, anMid};
 };
 const veLoad = async () => (VE ||= mkVE());
 
@@ -1860,7 +1909,7 @@ async function vidSave(v) {
 }
 
 // La phase d'une vidéo de course : on ne compare jamais un départ, un lancé et un traîneau entre eux.
-const vPh = v => v.an?.sled || v.an?.ph === 'sled' ? 'sled' : ['depart', 'acc', 'vmax'].includes(v.an?.ph) ? v.an.ph : ['depart', 'acc', 'vmax'].includes(v.phase) ? v.phase : 'run';
+const vPh = v => v.an?.sled || v.an?.ph === 'sled' ? 'sled' : ['depart', 'acc', 'vmax'].includes(v.an?.ph) ? v.an.ph : ['depart', 'acc', 'vmax'].includes(v.phase) ? v.phase : v.phB || 'run';
 // Une course dont les appuis se lisent : seule elle se compare et entre dans la progression.
 const runOk = v => vStepsOf(v).length >= 3 && !(v.an?.read < .6);
 const PH_N = {depart: 'Départ', acc: 'Accélération', vmax: 'Vitesse max', sled: 'Traîneau', run: 'Course'};
@@ -1896,11 +1945,11 @@ async function vidImport(f, kind, ph, x) {
   let E; try { E = await veLoad(); } catch (e) { toast(e.message); return; }
   const LK = D.app?.vLook, M = await E.vidMeta(f), ms = M.taken || f.lastModified || Date.now(), id = 'v' + uid();
   const v = {id, d: E.vidDayOf(ms), taken: ms, at: Date.now(), kind, axes: [], slow: M.slow || 1, fps: M.fps || 30, cam: 'side', m: {},
-    meta: {fps: M.fps || null, capFps: M.capFps || null, date: M.taken ? 'video' : 'fichier'}, title: (kind === 'lift' ? 'Muscu' : 'Course') + ' du ' + fmtShort(E.vidDayOf(ms)), ...(kind === 'lift' ? liftGuess(E.vidDayOf(ms)) : {phase: ph || 'auto'}), ...(M.clip ? {clip: M.clip} : {}), ...(x || {})}; if (kind !== 'lift' && LK?.[v.d]) v.sig = LK[v.d];
+    meta: {fps: M.fps || null, capFps: M.capFps || null, date: M.taken ? 'video' : 'fichier'}, title: (kind === 'lift' ? 'Muscu' : 'Course') + ' du ' + fmtShort(E.vidDayOf(ms)), ...(kind === 'lift' ? liftGuess(E.vidDayOf(ms)) : {phase: ph === 'sled' ? ph : 'auto', ...(ph && ph !== 'sled' && ph !== 'auto' ? {phB: ph} : {})}), ...(M.clip ? {clip: M.clip} : {}), ...(x || {})}; if (kind !== 'lift' && LK?.[v.d]) v.sig = LK[v.d];
   try { await E.vdbPut(id, f); } catch (e) { toast('Pas assez de place sur le téléphone pour garder la vidéo'); return; }
   vidThumb(f).then(async th => { if (!th) return; await E.vdbPut('t:' + id, th); VTH[id] = URL.createObjectURL(th); }).catch(() => {});
   VP.cur = v; E.IO.cur = v; VP.st = 'setup';
-  vidSheet(id);
+  vidSheet(id); phLook();
 }
 const vidOpen = id => { const v = (D.app?.videos || []).find(x => x.id === id); if (!v) return; VP.cur = {...v}; VP.st = v.an || v.bar ? 'done' : 'setup'; vidSheet(v.id); };
 
@@ -1995,7 +2044,7 @@ function setupView(v) {
   const lift = v.kind === 'lift', cap = vCap(v), auto = v.meta?.capFps || v.meta?.fps;
   return `${card('Réglages', `
     ${lift ? `<p class="lbl" style="margin-top:0">Exercice</p><div class="chips">${LIFTS.map(([k, n]) => `<button type="button" class="chip" data-act="vEx" data-arg="${k}" aria-pressed="${v.ex === k}">${n}</button>`).join('')}</div>
-      <p class="lbl">Charge</p><div class="hstack"><input class="field" style="max-width:120px" inputmode="decimal" data-vkg value="${esc(v.kg ?? '')}" placeholder="kg" aria-label="Charge en kg"><span class="muted">kg sur la barre</span></div>` : `<p class="lbl" style="margin-top:0">Phase</p><div class="chips">${PHASES.concat(v.phase === 'sled' ? [['sled', 'Traîneau, retenu']] : []).map(([k, n]) => `<button type="button" class="chip" data-act="vPh" data-arg="${k}" aria-pressed="${(v.phase || 'auto') === k}">${n}</button>`).join('')}</div>`}
+      <p class="lbl">Charge</p><div class="hstack"><input class="field" style="max-width:120px" inputmode="decimal" data-vkg value="${esc(v.kg ?? '')}" placeholder="kg" aria-label="Charge en kg"><span class="muted">kg sur la barre</span></div>` : `<p class="lbl" style="margin-top:0">Phase</p>${phRow(v, 'vPh')}`}
     <p class="lbl">Images par seconde</p>${VX.cap ? `<div class="chips">${CAPS.filter(c => c >= (+v.fps || 30) * .8).map(c => `<button type="button" class="chip" data-act="vCap" data-arg="${c}" aria-pressed="${cap === c}">${c} i/s</button>`).join('')}</div>` : `<div class="hstack"><span class="grow">${auto || v.capU || v.slowA ? cap + ' i/s' + (v.slow > 1 ? ', ralenti × ' + v.slow : '') : 'Trouvées pendant l\'analyse'}</span><button type="button" class="btn ghost sm" data-act="vCapO">Changer</button></div>`}
     ${lift ? '' : `<p class="lbl">Plots</p><div class="hstack">${v.cal ? `<span class="grow">${v.cal.est ? (calEstD(v) ? `2 plots à environ ${fx(calEstD(v), 1)} m (estimé)` : '2 plots, distance estimée pendant l\'analyse') : `2 plots à ${fx(v.cal.d, 1)} m`}</span><button type="button" class="btn ghost sm" data-act="vCal"${VP.el ? '' : ' disabled'}>Changer</button><button type="button" class="btn ghost sm" data-act="vCalX">Enlever</button>` : `<span class="grow muted">Sans plots : échelle par ta taille (± 5 %)</span><button type="button" class="btn ghost sm" data-act="vCal"${VP.el ? '' : ' disabled'}>Poser</button>`}</div>${calRow()}${pickRow(v)}`}`)}${lift ? '' : filmCard()}
     ${VP.mark ? `<div class="card acc"><p class="t" style="margin:0">Doigt au centre du disque, glisse jusqu'à son bord.</p><div class="btns"><button type="button" class="btn ghost" data-act="vMarkX">Annuler</button></div></div>`
@@ -2009,8 +2058,22 @@ function calRow() {
     ${n === 2 ? `<div class="hstack" style="margin-top:8px"><input class="field" style="max-width:110px" inputmode="decimal" data-vcald value="${VP.cal.d ? esc(String(VP.cal.d).replace('.', ',')) : ''}" placeholder="?" aria-label="Distance en mètres"><span class="muted grow">m</span><button type="button" class="btn sm" data-act="vCalOk">Valider</button></div><p class="small muted" style="margin:8px 0 0">${VP.cal.look ? 'J\'estime la distance…' : VP.cal.g ? `Estimé d'après ta taille : environ ${fx(VP.cal.g, 1)} m. Corrige si tu connais la vraie distance.` : 'Tu ne sais plus ? Laisse vide : l\'appli l\'estime pendant l\'analyse.'}</p>` : ''}
     <div class="btns"><button type="button" class="btn ghost sm" data-act="vCalCancel">Annuler</button>${n ? '<button type="button" class="btn ghost sm" data-act="vCalRe">Reposer</button>' : ''}</div></div>`;
 }
+// v262 : la phase, trouvée dès l'envoi. phQ : ce que l'appli a trouvé (jamais écrit comme ton choix) ; phase : ton choix, s'il y en a un.
+const phNow = v => v.phase && v.phase !== 'auto' ? v.phase : v.an?.ph ? (v.an.sled ? 'sled' : v.an.ph) : v.phQ?.ph || 'auto';
+const phQOf = v => v.an?.phQ || v.phQ;
+function phRow(v, act) {
+  const now = phNow(v), my = v.phase && v.phase !== 'auto', q = phQOf(v), look = VP.phl?.id === v.id && !my && !v.an, L = PHASES.filter(x => x[0] !== 'auto').concat(now === 'sled' ? [['sled', 'Traîneau']] : []);
+  return `<div class="chips">${L.map(([k, n]) => `<button type="button" class="chip" data-act="${act}" data-arg="${k}" aria-pressed="${now === k}">${n}</button>`).join('')}</div>
+    <p class="small muted" style="margin:6px 0 0" data-phq>${look ? 'Je regarde la vidéo…' : my ? 'Choisie par toi.' : now === 'auto' ? 'Trouvée pendant l\'analyse.' : q ? `${q.sure ? 'Trouvée toute seule' : 'Pas sûr, regarde'} : ${esc(q.why)}.` : 'Trouvée toute seule.'}</p>`;
+}
+async function phLook() {
+  const v = VP.cur; if (!v || v.kind === 'lift' || v.phase !== 'auto' || v.an) return; const J = VP.phl = {id: v.id}; let q = null;
+  J.p = (async () => { try { const E = await veLoad(); q = await E.phaseLook(v, () => J.off || VP.id !== v.id || !VP.S); } catch (e) {} finally { if (VP.phl === J) VP.phl = null; } })(); await J.p;
+  if (VP.cur?.id !== v.id) return; if (q && !VP.cur.an) vUp({phQ: q}); if (VP.st === 'setup' && ROOT?.activeElement?.tagName !== 'INPUT') vidRe();
+}
 const vUp = patch => { VP.cur = {...VP.cur, ...patch}; if (typeof VE !== 'undefined') VE.IO.cur = VP.cur; };
 ACT.vEx = el => { vUp({ex: el.dataset.arg}); hap('tick'); vidRe(); };
+ACT.vPhD = async el => { if (phNow(VP.cur) === el.dataset.arg) return; vUp({phase: el.dataset.arg}); hap('tick'); vidRe(); await recompute(); };
 ACT.vPh = el => { vUp({phase: el.dataset.arg}); hap('tick'); vidRe(); };
 ACT.vCapO = () => { VX.cap = true; vidRe(); };
 ACT.vCap = el => { const c = +el.dataset.arg, f = +VP.cur.fps || 30; vUp({capU: 1, slow: f >= c * .8 ? 1 : Math.max(1, Math.round(c / f))}); hap('tick'); vidRe(); };
@@ -2046,7 +2109,7 @@ const calEstD = v => v?.cal?.est ? calPx(v.cal.a, v.cal.b) || v.cal.g || null : 
 function calGuess() { const c = VP.cal; c.g = calPx(...c.pts); if (c.own) return; c.d = c.g; if (!c.g) calLook(); }
 // v261 : vidéo pas encore analysée : 14 images suffisent pour trouver un corps debout près des plots, et donc l'échelle. La distance s'affiche en quelques secondes.
 async function calLook() {
-  const c = VP.cal, v = VP.cur; if (!c || c.look) return; c.look = 1; let el = null, url = '';
+  const c = VP.cal, v = VP.cur; if (!c || c.look) return; c.look = 1; if (VP.phl) await VP.phl.p; let el = null, url = '';
   try {
     const E = await veLoad(), B = c.B || (await (async () => {
       const blob = await E.vdbGet(v.id), lm = blob && await E.rcPoseMany(); if (!lm) return null; el = E.anVidEl(blob); url = el.src; await new Promise(ok => { el.onloadeddata = ok; el.onerror = ok; setTimeout(ok, 6000); });
@@ -2088,7 +2151,7 @@ function runView() {
 }
 const vProg = (f, msg) => { if (VP.cancel) throw new Error('cancel'); VP.prog = clamp(f, 0, 1); if (msg) VP.msg = msg; const b = $('[data-vprog]'); if (b) b.style.width = Math.round(VP.prog * 100) + '%'; const m = $('[data-anaprog]'); if (m && msg) m.textContent = msg; };
 ACT.vCancel = () => { VP.cancel = true; };
-async function vBegin() { const E = await veLoad(); VP.cancel = false; VP.st = 'run'; VP.prog = 0; VP.msg = 'Chargement du bonhomme (la 1re fois : environ 30 Mo, mieux en wifi)…'; E.IO.cur = VP.cur; wakeOn(); vidRe(); return E; }
+async function vBegin() { const E = await veLoad(); if (VP.phl) { VP.phl.off = 1; await VP.phl.p; } VP.cancel = false; VP.st = 'run'; VP.prog = 0; VP.msg = 'Chargement du bonhomme (la 1re fois : environ 30 Mo, mieux en wifi)…'; E.IO.cur = VP.cur; wakeOn(); vidRe(); return E; }
 function vFail(e) {
   wakeOff(); VP.st = 'setup';
   if (e?.message !== 'cancel') { VP.msg = ''; toast('L\'analyse a échoué : ' + (e?.message || e)); } else toast('Analyse annulée');
@@ -2279,6 +2342,7 @@ function doneView(v) {
         ${s.exo.length ? `<p class="lbl">À mettre dans ta prochaine séance</p><ul class="pts">${s.exo.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}`, {cls: 'acc'});
       if (s.unsure.length) body += `<p class="tiny dim" style="margin:0 4px 12px">À confirmer (pas assez précis sur cette vidéo, donc ni fort ni faible) : ${esc(s.unsure.map(r => r.n.toLowerCase()).join(', '))}.</p>`;
     }
+    if (run && !few) body += card('Phase', phRow(v, 'vPhD'));
     body += cmpCard(v);
     if (run) body += refCard(v);
   } else if (VP.tab === 'imgs') body += imgsView(v);

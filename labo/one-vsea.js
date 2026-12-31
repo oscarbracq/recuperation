@@ -20,9 +20,11 @@ async function vsRec(E, f, l, x) {
   const M = await E.vidMeta(f), ms = M.taken || f.lastModified || Date.now(), sig = S.app?.vLook?.[l.date];
   return {M, v: {id: 'v' + uid(), d: l.date, taken: ms, at: Date.now(), kind: 'run', axes: [], slow: M.slow || 1, fps: M.fps || 30, cam: 'side', m: {}, meta: {fps: M.fps || null, capFps: M.capFps || null, date: M.taken ? 'video' : 'fichier'}, title: 'Course du ' + fmtShort(l.date), phase: 'auto', ...(sig ? {sig} : {}), ...x}};
 }
+// v262 : la phase du bloc prévu n'est qu'un indice, la vidéo décide. Le traîneau, lui, est certain.
+function vsPh(ph) { return ph === 'sled' ? {phase: ph} : {phase: 'auto', ...(ph ? {phB: ph} : {})}; }
 function vsAdd(l, i, r) {
   const it = l.items[i], s = flmSpec(it), w = vsWords(l)[i];
-  vsFiles(false, async F => { const E = await TV.engine; try { const {v} = await vsRec(E, F[0], l, {phase: s?.ph || 'auto', ses: {id: l.id, n: s?.lb || exOf(it.ex).n, i, r}, ...(s?.pl ? {pl: s.pl} : {}), ...(w ? {mot: w} : {})}); await E.vdbPut(v.id, F[0]); await vsThumb(E, v.id, F[0]); await TV.save(v); vsPush([v]); } catch (e) { vsFail(e); } });
+  vsFiles(false, async F => { const E = await TV.engine; try { const {v} = await vsRec(E, F[0], l, {...vsPh(s?.ph), ses: {id: l.id, n: s?.lb || exOf(it.ex).n, i, r}, ...(s?.pl ? {pl: s.pl} : {}), ...(w ? {mot: w} : {})}); await E.vdbPut(v.id, F[0]); await vsThumb(E, v.id, F[0]); await TV.save(v); vsPush([v]); } catch (e) { vsFail(e); } });
 }
 async function vsThumb(E, id, f, th) { try { th = th || await TV.thumb(f); if (th) { await E.vdbPut('t:' + id, th); TV.setThumb(id, th); } } catch (e) {} }
 function vsFail(e) { if (e?.message !== 'cancel') { VS.err = e?.name === 'QuotaExceededError' ? 'Plus assez de place sur le téléphone.' : 'Vidéo pas lue : ' + (e?.message || e); } VS.on = VS.q.length > 0 && VS.on; paneRender(); }
@@ -32,7 +34,7 @@ async function vsLong(l, F) {
   try {
     for (let k = 0; k < F.length; k++) { const f = F[k], src = 'L' + uid(), nm = F.length > 1 ? `Vidéo ${k + 1} sur ${F.length} : ` : ''; await E.vdbPut(src, f); let kept = 0;
       try { const {M, v} = await vsRec(E, f, l, {}), R = await E.vdScan(src, v.sig || null, M.slow || 1, p => vsSay(nm + 'je cherche tes passages… ' + Math.round(p * 100) + ' %', p));
-        for (const o of R.L) { const r = {...v, id: 'v' + uid(), taken: v.taken + Math.round(o.a * 1000), src, clip: [o.a, o.b], sig: v.sig || (o.me ? R.sig : o.sig) || null, phase: ph.length === 1 ? ph[0] : 'auto', ses: {id: l.id}, ...(o.pick && !(R.L.length < 2) ? {pick: o.pick} : {}), ...(W.length === 1 ? {mot: W[0]} : {})}; if (!r.sig) delete r.sig; if (o.me) { r.n = 'Passage ' + ++n0; await vsThumb(E, r.id, null, o.th); await TV.save(r); add.push(r); kept++; } else VS.oth.push({r, th: o.th, u: o.th ? URL.createObjectURL(o.th) : ''}); }
+        for (const o of R.L) { const r = {...v, id: 'v' + uid(), taken: v.taken + Math.round(o.a * 1000), src, clip: [o.a, o.b], sig: v.sig || (o.me ? R.sig : o.sig) || null, ...vsPh(ph.length === 1 ? ph[0] : ''), ses: {id: l.id}, ...(o.pick && !(R.L.length < 2) ? {pick: o.pick} : {}), ...(W.length === 1 ? {mot: W[0]} : {})}; if (!r.sig) delete r.sig; if (o.me) { r.n = 'Passage ' + ++n0; await vsThumb(E, r.id, null, o.th); await TV.save(r); add.push(r); kept++; } else VS.oth.push({r, th: o.th, u: o.th ? URL.createObjectURL(o.th) : ''}); }
       } finally { if (!kept && !VS.oth.some(o => o.r.src === src)) await E.vdbDel(src); }
     }
     if (!add.length) VS.err = VS.oth.length ? 'Je ne t\'ai pas reconnu. Touche-toi plus bas.' : 'Aucun passage rapide trouvé dans cette vidéo.';

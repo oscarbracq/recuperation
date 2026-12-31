@@ -373,8 +373,9 @@ function hxSrc() {
 
 /* ---------- ce qui est nouveau dans la bêta : une ligne par ajout, et un bouton pour y aller ---------- */
 // Le nombre de lignes de la dernière version (en haut de la liste).
-const XNEWS_N = 3;
+const XNEWS_N = 1;
 const XNEWS = [
+  ['La phase trouvée toute seule', 'Envoie ta vidéo de sprint : départ, accélération ou vitesse max est déjà coché.', 'data-xvid'],
   ['Tes sauts, à l\'image près', 'L\'appli trouve le saut dans ta vidéo, tu valides chaque image.', 'data-vatest="cmj"'],
   ['Une loupe pour poser les plots', 'Reste appuyé et vise : le centre est vide.', 'data-xvid'],
   ['Ton contour en orange', 'Touche-toi sur la vidéo : tu vois qui est suivi.', 'data-xvid'],
