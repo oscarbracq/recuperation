@@ -6196,6 +6196,10 @@ function closeSheet() {
 /* ---------- sheet drag: pull down from the top to close, like iOS ---------- */
 // Scrolling is native: the card rises to the top and becomes a plain page. Back at the very top,
 // pulling further down (anywhere, or on the grey handle) moves the whole sheet down; far enough, it closes.
+// Un geste qui part de côté ne descend jamais la page. Sur une ligne qui défile de côté (une course, une frise, des jours),
+// il faut en plus tirer franchement vers le bas : le pouce fait toujours un petit arc. Renvoie 'x' (de côté), 'y' (vers le bas ou le haut), '' (trop tôt).
+const dragHs = e => e.composedPath().some(n => n.nodeType === 1 && n.scrollWidth > n.clientWidth + 4 && /auto|scroll/.test(getComputedStyle(n).overflowX));
+const dragAxis = (dx, dy, hs) => { const x = Math.abs(dx), y = Math.abs(dy); return Math.max(x, y) < (hs ? 10 : 6) ? '' : y > x * (hs ? 1.7 : 1) ? 'y' : 'x'; };
 const sheetEl = $('#sheet'), sheetScroll = $('#sheet-scroll');
 let sheetDrag = null, sheetY = 0;
 $('#sheet-gap').addEventListener('click', () => closeSheet());
@@ -6212,13 +6216,13 @@ function setSheetY(y, animate = true) {
 sheetEl.addEventListener('touchstart', e => {
   if (sheetEl.classList.contains('full') || e.target.closest('.chartbox, input, textarea, select')) return;
   const y = e.touches[0].clientY;
-  sheetDrag = {y0: y, start: sheetY, active: false, last: y, t: performance.now(), v: 0};
+  sheetDrag = {y0: y, x0: e.touches[0].clientX, hs: dragHs(e), start: sheetY, active: false, last: y, t: performance.now(), v: 0};
 }, {passive: true});
 sheetEl.addEventListener('touchmove', e => {
   const d = sheetDrag; if (!d) return;
   const y = e.touches[0].clientY, dy = y - d.y0;
   if (!d.active) {
-    if (Math.abs(dy) < 6) return;
+    const ax = dragAxis(e.touches[0].clientX - d.x0, dy, d.hs); if (!ax) return; if (ax === 'x') { sheetDrag = null; return; }
     // Only a downward pull at the very top moves the sheet; everything else is ordinary scrolling.
     if (dy > 0 && sheetScroll.scrollTop <= 0) { d.active = true; d.y0 = y; d.start = sheetY; }
     else { sheetDrag = null; return; }
@@ -6242,14 +6246,14 @@ sheetEl.addEventListener('touchend', () => {
   const set = (v, anim = true) => { y = v; el.classList.toggle('drag', !anim); el.style.setProperty('--sy', v + 'px'); $('#scrim').style.opacity = anim || P.stack.length > 1 ? '' : String(Math.max(0, Math.min(1, 1 - v / el.offsetHeight))); };
   el.addEventListener('touchstart', e => {
     if ((e.composedPath()[0] || e.target).closest?.('.chartbox, input, textarea, select, [data-nodrag]') || P.pop || P.stack.at(-1)?.fixed || P.stack[0]?.side) return;
-    const t = e.touches[0].clientY; d = {y0: t, start: y, active: false, last: t, t: performance.now(), v: 0};
+    const t = e.touches[0].clientY; d = {y0: t, x0: e.touches[0].clientX, hs: dragHs(e), start: y, active: false, last: t, t: performance.now(), v: 0};
   }, {passive: true});
   el.addEventListener('touchmove', e => {
     if (!d) return;
     if (PANE_LOCK && !d.active) { d = null; return; }
     const t = e.touches[0].clientY, dy = t - d.y0;
     if (!d.active) {
-      if (Math.abs(dy) < 6) return;
+      const ax = dragAxis(e.touches[0].clientX - d.x0, dy, d.hs); if (!ax) return; if (ax === 'x') { d = null; return; }
       if (dy > 0 && sc.scrollTop <= 0) { d.active = true; d.y0 = t; d.start = y; clearTimeout(PANE_T); if (P.stack.length > 1) paneUnder(true); } else { d = null; return; }
     }
     e.preventDefault();
