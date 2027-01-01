@@ -366,6 +366,9 @@ function hxSrc() {
 // Le nombre de lignes de la dernière version (en haut de la liste).
 const XNEWS_N = 3;
 const XNEWS = [
+  ['Mois par mois', 'Ta chronophotographie du mois ou de l\'année, avec les flèches pour comparer.', 'data-side="run"'],
+  ['En grand, à l\'horizontale', 'Un bouton tourne ta course. Le dos suit maintenant ta vraie courbe.', 'data-side="run"'],
+  ['Ta séance à l\'horizontale', 'Pendant une séance, le bouton en haut à droite tourne la page : pratique quand tu filmes.', ''],
   ['Chronophotographie', 'Ta course 0 à 100 m, image par image, avec ta posture idéale en vert par-dessus.', 'data-side="run"'],
   ['Supprimer en un toucher', 'La croix suffit, et « Annuler » la remet. Plus jamais deux fois la même vidéo.', 'data-side="run"'],
   ['Toi, en entier', 'Chaque vidéo montre ton corps en action, avec la partie de course et les mètres.', 'data-side="run"'],

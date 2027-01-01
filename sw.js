@@ -4,8 +4,8 @@
 // version se prépare derrière, dans sa propre réserve, avec une fiche posée en dernier (PRETE) : la page qui s'ouvre est toujours celle
 // de la version la plus récente rangée en entier, quel que soit le gardien en service.
 // Les données (Supabase) ne passent jamais par ici : l'appli les lit en direct et garde sa propre copie.
-const CACHE = 'recup-v274-d80bc1e481', INDEX = 'index.714f7ea60d.html', FILES = ["index.714f7ea60d.html", "app.4f206a1068.css", "db.99860615a6.js", "app.58c20953cd.js", "en.bafcc37938.js", "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js", "manifest.webmanifest", "icon-192.png", "icon-256.png", "apple-touch-icon.png"];
-const MOI = '9826686651', PRETE = new URL('./prete.json', self.location.href).href;
+const CACHE = 'recup-v275-9d60f3e67c', INDEX = 'index.13be62be0b.html', FILES = ["index.13be62be0b.html", "app.43d32d246c.css", "db.99860615a6.js", "app.b2e2224779.js", "en.7e3a9ca855.js", "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js", "manifest.webmanifest", "icon-192.png", "icon-256.png", "apple-touch-icon.png"];
+const MOI = '06751d1de7', PRETE = new URL('./prete.json', self.location.href).href;
 const ROOT = new URL('./', self.location.href).pathname, EMPREINTE = /\.[0-9a-f]{10}\.(js|css|html)$/, FIXE = u => EMPREINTE.test(u) || /^http/.test(u);
 const abs = u => new URL(u, self.location.href).href, MIENS = new Map(FILES.map(u => [abs(u), u]));
 const autres = async () => (await caches.keys()).filter(k => k.startsWith('recup-') && k !== CACHE);   // jamais celles des autres applis de la même adresse

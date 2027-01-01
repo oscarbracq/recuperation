@@ -226,3 +226,12 @@ function finBody() {
     <div class="mlegend"><span><i style="background:var(--bad)"></i>très sollicités</span><span><i style="background:var(--warn)"></i>moyennement</span><span><i style="background:var(--good)"></i>peu</span></div>
     ${top.length ? `<p class="small muted" style="margin:8px 2px 0">Le plus travaillé : ${esc(top.join(', ').toLowerCase())}.</p>` : ''}</div>`;
 }
+
+/* ---------- v275 : la séance à l'horizontale ----------
+   Oscar : « quand je filme, je note la séance et en même temps je prends des vidéos en horizontal […] que je puisse la mettre en version horizontale ».
+   Le bouton est en haut à droite de la séance. Il reste tourné d'une page à l'autre tant que la séance est ouverte ; fermer la séance remet l'écran droit. */
+var LTN = {on: false, fs: false};
+function liveTurnCss(how) { const p = $('#pane'); p.classList.toggle('lturn', !!how); p.classList.toggle('lrot', how === 'css'); }
+async function liveTurn(on) { if (on === LTN.on) return; LTN.on = on; oneHap(8); const sc = $('#pane-scroll'), y = sc.scrollTop / Math.max(1, sc.scrollHeight); if (on) { liveTurnCss(innerWidth > innerHeight ? 'os' : 'css'); const h = await oTurn(); if (!LTN.on) { oTurnOff(); return; } LTN.fs = !!document.fullscreenElement; liveTurnCss(h); } else { liveTurnCss(''); oTurnOff(); LTN.fs = false; } requestAnimationFrame(() => { sc.scrollTop = y * sc.scrollHeight; }); }
+document.addEventListener('fullscreenchange', () => { if (LTN.on && LTN.fs && !document.fullscreenElement) liveTurn(false); });
+const openLive0 = openLive; openLive = function (more) { const c = more?.onClose, phone = !(typeof isPC === 'function' && isPC()); return openLive0({...(phone ? {act: {icon: CRO_ROT, label: 'Mettre la séance à l\'horizontale', fn: () => liveTurn(!LTN.on)}} : {}), ...(more || {}), onClose: () => { if (LTN.on) liveTurn(false); c?.(); }}); };

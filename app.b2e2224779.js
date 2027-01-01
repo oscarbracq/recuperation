@@ -12451,6 +12451,11 @@ return `<div class="sec-label">Les muscles de cette séance</div><div class="car
     <div class="mlegend"><span><i style="background:var(--bad)"></i>très sollicités</span><span><i style="background:var(--warn)"></i>moyennement</span><span><i style="background:var(--good)"></i>peu</span></div>
     ${top.length ? `<p class="small muted" style="margin:8px 2px 0">Le plus travaillé : ${esc(top.join(', ').toLowerCase())}.</p>` : ''}</div>`;
 }
+var LTN = {on: false, fs: false};
+function liveTurnCss(how) { const p = $('#pane'); p.classList.toggle('lturn', !!how); p.classList.toggle('lrot', how === 'css'); }
+async function liveTurn(on) { if (on === LTN.on) return; LTN.on = on; oneHap(8); const sc = $('#pane-scroll'), y = sc.scrollTop / Math.max(1, sc.scrollHeight); if (on) { liveTurnCss(innerWidth > innerHeight ? 'os' : 'css'); const h = await oTurn(); if (!LTN.on) { oTurnOff(); return; } LTN.fs = !!document.fullscreenElement; liveTurnCss(h); } else { liveTurnCss(''); oTurnOff(); LTN.fs = false; } requestAnimationFrame(() => { sc.scrollTop = y * sc.scrollHeight; }); }
+document.addEventListener('fullscreenchange', () => { if (LTN.on && LTN.fs && !document.fullscreenElement) liveTurn(false); });
+const openLive0 = openLive; openLive = function (more) { const c = more?.onClose, phone = !(typeof isPC === 'function' && isPC()); return openLive0({...(phone ? {act: {icon: CRO_ROT, label: 'Mettre la séance à l\'horizontale', fn: () => liveTurn(!LTN.on)}} : {}), ...(more || {}), onClose: () => { if (LTN.on) liveTurn(false); c?.(); }}); };
 const CAP_PROC = {
 quest: ['Questionnaire du matin', 'jours', 7, k => !!M(k, 'mornAt')],
 sleep: ['Nuits de 8 h ou plus', 'nuits', 5, k => (+G(k, 'sleepS') || 0) >= 8 * 3600],
@@ -12622,7 +12627,7 @@ function vdb() { return VDB.db ||= new Promise((ok, ko) => { const r = indexedDB
 async function vdbPut(id, val) { const d = await vdb(); return new Promise((ok, ko) => { const t = d.transaction('v', 'readwrite'); t.objectStore('v').put(val, id); t.oncomplete = ok; t.onerror = () => ko(t.error); }); }
 async function vdbGet(id) { const d = await vdb(); return new Promise(ok => { const r = d.transaction('v').objectStore('v').get(id); r.onsuccess = () => ok(r.result || null); r.onerror = () => ok(null); }); }
 async function vdbDel(id) { const d = await vdb(); return new Promise(ok => { const t = d.transaction('v', 'readwrite'); t.objectStore('v').delete(id); t.oncomplete = ok; t.onerror = ok; }); }
-const vids = () => S.app?.videos || [];
+const vids = () => (S.app?.videos || []).filter(v => !S.app.vDel?.[v.id]);
 const vidTick = v => v.vu ? '<i class="vok" role="img" aria-label="Validée"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 12.500 4 4 8-9"/></svg></i>' : '';
 let VIDT = null;
 function vidSave(list, now) { S.app = {...(S.app || {}), videos: list}; clearTimeout(VIDT); const go = () => dbSet('settings/app', {...S.app, updatedAt: new Date().toISOString()}); if (now) go(); else VIDT = setTimeout(go, 700); }
@@ -12677,8 +12682,9 @@ const vidTitle = (kind, ms) => `${kind === 'lift' ? 'Muscu' : 'Course'} du ${fmt
 const VTH = {};
 const vidThOld = el => el.dataset.ok !== el.dataset.vth;
 async function vidThumbs() { for (const el of document.querySelectorAll('[data-vth]')) { if (!vidThOld(el)) continue; const id = el.dataset.ok = el.dataset.vth;
-if (!(id in VTH)) { const r = await vdbGet('t:' + id).catch(() => null); VTH[id] = r ? URL.createObjectURL(r) : ''; }
+if (!(id in VTH)) { const c = await vdbGet('t2:' + id).catch(() => null), r = c || await vdbGet('t:' + id).catch(() => null); VTH[id] = r ? URL.createObjectURL(r) : ''; if (!c && typeof TV !== 'undefined') TV.shot(id); }
 if (el.dataset.vth !== id) continue; el.style.backgroundImage = VTH[id] ? `url(${VTH[id]})` : ''; el.classList.toggle('none', !VTH[id]); } }
+function vidThNew(id) { document.querySelectorAll('[data-vth]').forEach(el => { if (el.dataset.vth === id) delete el.dataset.ok; }); vidThumbs(); }
 function vidThumb(file) { return new Promise(ok => { const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.preload = 'auto'; v.src = URL.createObjectURL(file);
 const done = b => { URL.revokeObjectURL(v.src); ok(b); }; setTimeout(() => done(null), 8000);
 v.onloadeddata = () => { v.currentTime = Math.min(.5, (v.duration || 1) / 3); };
@@ -12738,7 +12744,7 @@ if ((b = e.target.closest?.('[data-vm]'))) { const k = b.dataset.vm, t = el ? el
 vidUp(VP.id, x => { const m = {...(x.m || {})}; if (k === 'clear') return {...x, m: {}}; if (k === 't0' || k === 't1') m[k] = t; else { const f = k === 'pose' ? 'poses' : 'offs'; m[f] = [...(m[f] || []), t]; } return {...x, m}; }, true);
 const r = document.querySelector('[data-vres]'); if (r) r.innerHTML = vidResHtml(vids().find(x => x.id === VP.id)); oneHap?.(6); return; }
 if ((b = e.target.closest?.('[data-vtag]'))) { const a = b.dataset.vtag; vidUp(VP.id, x => ({...x, axes: (x.axes || []).includes(a) ? x.axes.filter(y => y !== a) : [...(x.axes || []), a]}), true); b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true'); return; }
-if (e.target.closest?.('[data-vdel]')) { if (!confirm('Supprimer cette vidéo ?')) return; const id = VP.id; vdbDel(id); vdbDel('t:' + id); vidSave(vids().filter(x => x.id !== id), true); closePane(); if (P.stack.length) { paneRender(); setTimeout(vidThumbs, 60); } toast('Vidéo supprimée'); }
+if (e.target.closest?.('[data-vdel]')) { const id = VP.id; closePane(); TV.del(id); if (P.stack.length) { paneRender(); setTimeout(vidThumbs, 60); } toast('Vidéo supprimée'); }
 });
 document.addEventListener('input', e => { if (!VP.id) return; const t = e.target;
 if (t.matches?.('[data-vtitle]')) vidUp(VP.id, x => ({...x, title: t.value}));
@@ -13894,7 +13900,7 @@ async function osSaveApp(patch) {
 S.app = {...(S.app || {}), ...patch}; osApply(); render(); try { renderMod(true); } catch (e) {} if (P.stack.length) paneRender();
 await dbSet('settings/app', {...S.app, updatedAt: new Date().toISOString()});
 }
-const OS_VER = '273'; let OS_CHK = 0;
+const OS_VER = '275'; let OS_CHK = 0;
 async function osFresh() {
 if (window.TNR_LEGER) return TNR_LEGER.fresh();
 if (document.hidden || !/^\d+$/.test(OS_VER) || Date.now() - OS_CHK < 6e4) return; OS_CHK = Date.now();
@@ -16343,7 +16349,7 @@ const w = Math.max(1, Math.round(.04 / dtr)), sp = i => { const a = Math.max(0, 
 let iS = -1, q = 0; for (let i = iH; i >= 0; i--) { if (sp(i) < .3) { if (++q >= Math.max(2, Math.round(.08 / dtr))) { iS = i + q - 1; break; } } else q = 0; }
 const i0 = iS < 0 ? iH : iS; let iM = i0; while (iM < n - 1 && sp(iM) < .3) iM++;
 const front = (ft(i0, 'G')[0] - ft(i0, 'D')[0]) * dir > 0 ? 'G' : 'D', F0 = ft(i0, front); let iT = i0, g = 0;
-for (let i = i0; i < n && g < 3; i++) { if (!ok[i]) { g++; continue; } const d = Math.min(anDist(ft(i, 'G'), F0), anDist(ft(i, 'D'), F0)); if (d < .16 * leg) { iT = i; g = 0; } else g++; }
+for (let i = i0, no = Math.max(3, Math.round(.07 / dtr)); i < n && g < no; i++) { if (!ok[i]) { g++; continue; } const d = Math.min(anDist(ft(i, 'G'), F0), anDist(ft(i, 'D'), F0)); if (d < .16 * leg) { iT = i; g = 0; } else g++; }
 return {iH, iS: iS < 0 ? null : iS, iM: iS < 0 ? null : iM, iT, front};
 }
 function anaStay(P, leg, dir, dtr) {
@@ -16543,7 +16549,7 @@ const FI = cycSteps(P, C, S, {slow, dir, leg: legT, acc: acc0, man: manual && !M
 if (!manual || M.sx) { const a = P.F[idx[0]].t + .1 * P.step, b = P.F[idx.at(-1)].t - .1 * P.step, X = S.filter((x, k) => { const c = C[k]; return !!x.cut || c.fe == null && (c.t0 != null ? c.t0 < a || c.t0 + c.tm * slow > b : c.a <= idx[0] || c.b >= idx.at(-1)); }); if (S.length - X.length >= 2) X.forEach(x => { x.ct = NaN; }); }
 let set = null, G = null; if (go) { const R3 = x => Number.isFinite(x) ? +x.toFixed(3) : null; G = {h: R3(real(go.iH)), t: R3(real(go.iT))};
 if (go.iS != null) { const i = go.iS, f = go.front, o = f === 'G' ? 'D' : 'G', low = pt(i, 15)[1] > pt(i, 16)[1] ? 15 : 16, w = pt(i, low), s = shC(i), arm = anDist(pt(i, low - 4), pt(i, low)) || leg / 2; set = {i, off: (s[0] - w[0]) * dir / arm};
-const e = go.iT, toe = pt(e, AN_SIDE[f].toe), q = [toe, pt(e, AN_SIDE[o].toe)].sort((p, r) => r[1] - p[1])[0], se = shC(e);
+const e = go.iT, toe = pt(e, AN_SIDE[f].toe), q = [toe, pt(e, AN_SIDE[o].toe)].sort((p, r) => (p[0] - r[0]) * dir)[0], se = shC(e);
 const Z = []; for (let j = i; j >= 0 && (i - j) * dtr <= .4; j--) if (ok[j] && anDist(hipC(j), hipC(i)) < .03 * leg && anDist(shC(j), shC(i)) < .04 * leg) Z.push(j); const zm = fn => anMed(Z.map(fn));
 set.off = zm(j => (shC(j)[0] - pt(j, low)[0]) * dir / (anDist(pt(j, low - 4), pt(j, low)) || arm)) || set.off;
 Object.assign(G, {s: R3(real(i)), m: R3(real(go.iM)), t: R3(real(e)), front: f, kf: Math.round(zm(j => knee(j, f))), kr: Math.round(zm(j => knee(j, o))), sh: Math.round(set.off * 100), tr: Math.round(zm(j => Math.atan2(shC(j)[1] - hipC(j)[1], (shC(j)[0] - hipC(j)[0]) * dir) * 180 / Math.PI)),
@@ -17521,7 +17527,7 @@ const VDX = {stop: false};
 return {phaseRead, phaseLook, IO, VDX, vdScan, vdPass, vdWho, vdLook, vdbGet, vdbPut, vdbDel, vidMeta, vidTimes, capSnap, vidDayOf, vidHour, anaPose, anaPick, anaSig, sigArm, anaGait, rcPoseStill, sigD, sigMid, anaSlow, anaLegs, anaCompute, anaIntent, anaTop, anaSmooth, anaFrameAt, AXE_CUE, K_AXE, AN_SIDE, AN_IMP, anImp, anCue, LIFT_EX, OLY, BAR_OLY, anSeek, anVidEl, anMed, anMean, anDist, anA3, vCam, vKind, barSettle, barTrack, barKin, barStats, barRows, barFacing, barSegs, rcDrawPose, RC_SEG, RC_COL, rcPoseLoad, rcPoseMany, rcPoseSeg, ANA, anH, spdCalc, spdGround, spdMain, spdSled, anaUsable, anaRely, anaChain, anaToes, anaSides, spdLeg, anaGo, anSides, anaCyc, cycStance, cycRead, anVA, anDg, anMid};
 };
 const veLoad = async () => (VE ||= mkVE());
-const vlist = () => (D.app?.videos || []).filter(v => v && v.id).slice().sort((a, b) => (b.taken || b.at || 0) - (a.taken || a.at || 0));
+const vlist = () => (D.app?.videos || []).filter(v => v && v.id && !D.app.vDel?.[v.id]).slice().sort((a, b) => (b.taken || b.at || 0) - (a.taken || a.at || 0));
 const vById = id => VP.cur?.id === id ? VP.cur : (D.app?.videos || []).find(v => v.id === id);
 const LIFTS = [['squat', 'Squat'], ['frontsquat', 'Squat avant'], ['halfsquat', 'Demi-squat'], ['deadlift', 'Soulevé de terre'], ['snatch', 'Arraché'], ['clean', 'Épaulé'], ['jerk', 'Jeté'], ['pull', 'Tirage'], ['hipthrust', 'Hip thrust'], ['lunge', 'Fente'], ['jump', 'Saut']];
 const liftName = ex => (LIFTS.find(x => x[0] === ex) || [])[1] || 'Muscu';
@@ -17530,8 +17536,17 @@ const CAPS = [30, 60, 120, 240];
 const vCap = v => { const c = (+v.fps || 30) * (+v.slow || 1); return [24, 25, 30, 50, 60, 120, 240, 480, 960].find(k => Math.abs(c / k - 1) < .06) || Math.round(c); };
 async function vFpsRe(E, v) { if (v.capU) return {}; const b = await E.vdbGet(v.id), M = b ? await E.vidMeta(b) : {}; if (!M.fps) return {}; const o = {fps: M.fps, meta: {...(v.meta || {}), fps: M.fps, capFps: M.capFps || null}, ...(M.capFps && !v.slowA ? {slow: M.slow} : {})}; Object.assign(v, o); return o; }
 function vSlowFix(E, v, P) { if (v.capU) return {}; const s0 = +v.slow || 1; let s = s0; if (s0 > 1) { if (vRun(v) && (P.sl1 || E.anaSlow(P, true))) s = 1; } else if (!v.meta?.capFps || P.dup) s = E.anaSlow(P); if (s === s0) return {}; const o = {slow: s, slowA: 1}; Object.assign(v, o); return o; }
-const vTitle = v => v.kind === 'lift' ? liftName(v.ex) + (+v.kg ? ' · ' + kgTxt(+v.kg) + ' kg' : '') : (v.ses?.n || v.n || (v.an?.sled ? 'Traîneau' : 'Sprint'));
+const VT_N = {depart: 'Départ', acc: 'Accélération', vmax: 'Vitesse max', sled: 'Retenu'};
+function vMet(v) {
+const num = s => +(/(\d+(?:[.,]\d+)?) m(?![a-z/])/.exec(s || '') || [])[1]?.replace(',', '.') || 0, ph = vPhT(v), sure = m => m ? {m, e: 0} : null; let r = sure(num(v.ses?.n)); if (r) return r;
+try { const l = v.ses?.id && globalThis.vsSes?.(v.ses.id); if (l) { const it = l.items?.[v.ses.i], d = +it?.reps?.[v.ses.r]?.dist || +it?.tg?.dist || +it?.reps?.[0]?.dist || 0; if (d) return sure(d); const B = [...new Set(flmBlocks(l.items, l.id).filter(s => s.ph === ph).map(s => num(s.lb)).filter(Boolean))]; if (B.length === 1) return sure(B[0]); } } catch (e) {}
+if (Array.isArray(v.zn) && v.zn[1] > v.zn[0]) return sure(v.zn[1] - v.zn[0]);
+const n = v.an?.steps?.length || 0, len = +v.an?.key?.len, m = v.dm > 2 ? v.dm : len > .5 && len < 3 && n > 1 ? len * n : n ? n * ({depart: 1.4, acc: 1.8, sled: 1.1}[ph] || 2.1) : 0; return m >= 1 ? {m: Math.max(1, Math.round(m)), e: 1} : null;
+}
+const vPhT = v => v.an?.sled || v.phase === 'sled' ? 'sled' : v.an?.ph || (v.phase !== 'auto' && v.phase) || v.phB || '';
+function vTitle(v) { if (v.kind === 'lift') return liftName(v.ex) + (+v.kg ? ' · ' + kgTxt(+v.kg) + ' kg' : ''); const m = vMet(v); return (VT_N[vPhT(v)] || 'Sprint') + (m ? ` · ${m.e ? '\u2248 ' : ''}${fx(m.m, m.m % 1 ? 1 : 0)} m` : ''); }
 async function vidSave(v) {
+if (D.app?.vDel?.[v.id]) return;
 const o = (D.app?.videos || []).find(x => x.id === v.id), L = (D.app?.videos || []).filter(x => x.id !== v.id); if (o) v = {...v, vu: o.vu || 0};
 await dbSet('settings/app', {...D.app, videos: [v, ...L].slice(0, 120)});
 }
@@ -17564,6 +17579,7 @@ return {ex: 'squat', kg: ''};
 async function vidImport(f, kind, ph, x) {
 toast('Lecture de la vidéo\u2026', {ms: 1400});
 let E; try { E = await veLoad(); } catch (e) { toast(e.message); return; }
+{ const d = await vTwin(f, kind).catch(() => null); if (d) { toast('Déjà dans tes vidéos : la voici'); vidOpen(d.id); return; } }
 const LK = D.app?.vLook, M = await E.vidMeta(f), ms = M.taken || f.lastModified || Date.now(), id = 'v' + uid();
 const v = {id, d: E.vidDayOf(ms), taken: ms, at: Date.now(), kind, axes: [], slow: M.slow || 1, fps: M.fps || 30, cam: 'side', m: {},
 meta: {fps: M.fps || null, capFps: M.capFps || null, date: M.taken ? 'video' : 'fichier'}, title: (kind === 'lift' ? 'Muscu' : 'Course') + ' du ' + fmtShort(E.vidDayOf(ms)), ...(kind === 'lift' ? liftGuess(E.vidDayOf(ms)) : {phase: ph === 'sled' ? ph : 'auto', ...(ph && ph !== 'sled' && ph !== 'auto' ? {phB: ph} : {})}), ...(M.clip ? {clip: M.clip} : {}), ...(x || {})}; if (kind !== 'lift' && LK?.[v.d]) v.sig = LK[v.d];
@@ -17779,7 +17795,7 @@ return /de face/.test(w) ? 'Filmé de face : il faut être de côté' : /de biai
 async function vAuto(v, onp, off) {
 const E = await veLoad(), old = E.IO.cur; E.IO.cur = v;
 try { await vFpsRe(E, v); const P = await E.anaPose(v.id, onp); vSlowFix(E, v, P); if (P.seg) v.seg = P.seg; if (P.mix) v.mix = P.mix;
-const A = E.anaCompute({...v, phase: v.phase === 'auto' ? undefined : v.phase}, P); v = {...v, an: slimAn(A)}; if (off?.()) return null; const bad = off && v.kind !== 'lift' ? vBad(E, v, P, A) : ''; if (bad) return {bad}; await vidSave(v); return v; } finally { E.IO.cur = old; }
+const A = E.anaCompute({...v, phase: v.phase === 'auto' ? undefined : v.phase}, P); v = {...v, an: slimAn(A)}; if (off?.()) return null; const bad = off && v.kind !== 'lift' ? vBad(E, v, P, A) : ''; if (bad) return {bad}; if (D.app?.vDel?.[v.id]) return null; v = vMark(v, P); if (off && vSameIn(v)) return {bad: 'Déjà dans tes vidéos'}; await vidSave(v); vShot(v.id, 1); return v; } finally { E.IO.cur = old; }
 }
 async function runLift(init) {
 let E; try { E = await vBegin(); } catch (e) { vFail(e); return; }
@@ -17847,7 +17863,8 @@ return JSON.parse(JSON.stringify({...A, ...(A.kind === 'run' ? {ver: RUN_VER} : 
 }
 async function vDone(v) {
 wakeOff(); VP.cur = v; VP.st = 'done'; VP.tab = 'sum'; VE.IO.cur = v; hap('done'); Object.assign(VX, {im: {}, sel: null, k: null, ang: false, first: null}); VX.kits.clear();
-await vidSave(v); if (VP.el && VP.cur?.id === v.id) { zoomTo(false, true); vFirst(true); vidRe(); }
+if (vRun(v)) { VP.cur = v = vMark(v, VP.P || await VE.vdbGet('p:' + v.id)); const d = (D.app?.videos || []).some(x => x.id === v.id) ? null : vSameIn(v); if (d) { closePane(); vPurge(v.id); toast('Déjà dans tes vidéos : la voici'); vidOpen(d.id); return; } }
+await vidSave(v); if (vRun(v)) vShot(v.id, 1); if (VP.el && VP.cur?.id === v.id) { zoomTo(false, true); vFirst(true); vidRe(); }
 toast(v.an?.rel && !v.an.rel.ok ? 'Analyse faite : vidéo peu fiable' : 'Analyse faite');
 }
 async function recompute() {
@@ -18056,13 +18073,72 @@ return card('Les repères, à vitesse max', T(['', 'meilleurs', 'national', 'toi
 ['Pied devant la hanche', '0,25\u20130,35 m', '0,30\u20130,38 m', td && Number.isFinite(+td.v) ? fx(td.v * .49 * (D.profile?.height || 177) / 100, 2) + ' m' + (rowSure(v, td) ? '' : ' ' + rel(false)) : td ? me('td') : '\u2013']], 'Haugen 2019 · Mann 2011 · Hunter 2004 · ta jambe \u2248 49 % de ta taille'));
 }
 ACT.vDel = async el => {
-if (!el.dataset.sure) { el.dataset.sure = '1'; el.textContent = 'Toucher encore'; setTimeout(() => { if (el.isConnected) { delete el.dataset.sure; el.textContent = 'Supprimer'; } }, 4000); return; }
 const v = VP.cur; if (!v) return; clearTimeout(noteT); closePane(); await vidDel(v.id);
 };
+let UND = null;
+const vShow = () => { renderMod(true); if (P.stack.length) paneRender(); };
+async function vPurge(id, src) { const E = await veLoad(); for (const k of ['', 't:', 't2:', 'p:', 'b:', 'c:']) await E.vdbDel(k + id); if (src && !vlist().some(x => x.src === src)) await E.vdbDel(src); }
+const vTomb = (add, rm) => { const T = {...(D.app?.vDel || {})}; for (const i of add || []) T[i] = Date.now(); for (const i of rm || []) delete T[i]; return Object.fromEntries(Object.entries(T).sort((a, b) => b[1] - a[1]).slice(0, 300)); };
 async function vidDel(id) {
-const v = vlist().find(x => x.id === id); if (!v) return; globalThis.vsOutQ?.(id); const w = dbSet('settings/app', {...D.app, videos: (D.app.videos || []).filter(x => x.id !== id)}), show = () => { renderMod(true); if (P.stack.length) paneRender(); };
-show(); if (await w === false) { await dbSet('settings/app', {...D.app, videos: [v, ...(D.app.videos || []).filter(x => x.id !== id)]}); show(); return; }
-const E = await veLoad(); for (const k of ['', 't:', 'p:', 'b:', 'c:']) await E.vdbDel(k + id); if (v.src && !vlist().some(x => x.src === v.src)) await E.vdbDel(v.src); toast('Vidéo supprimée');
+const v = vlist().find(x => x.id === id); if (!v) { vShow(); return; } globalThis.vsOutQ?.(id); if (globalThis.VS) VS.mos = VS.mos.filter(m => m.v.id !== id);
+(globalThis.VDEL ||= []).push(id); vsOutSet([...vsOutL().filter(x => x.id !== id), {id, src: v.src}]);
+const w = dbSet('settings/app', {...D.app, vDel: vTomb([id]), videos: (D.app.videos || []).filter(x => x.id !== id)}); vShow(); hap('tap'); undBar(v);
+if (await w === false) { undDrop([v]); await undBack([v]); }
+}
+async function undBack(L) { const I = L.map(v => v.id); VDEL = VDEL.filter(i => !I.includes(i)); vsOutSet(vsOutL().filter(x => !I.includes(x.id))); const w = dbSet('settings/app', {...D.app, vDel: vTomb(null, I), videos: [...L, ...(D.app.videos || []).filter(x => !I.includes(x.id))]}); vShow(); await w; }
+function undDrop(L) { if (!UND) return; UND.L = UND.L.filter(v => !L.includes(v)); if (!UND.L.length) undEnd(); }
+function undEnd() { const u = UND; if (!u) return; UND = null; clearTimeout(u.t); u.el.classList.remove('on'); setTimeout(() => u.el.remove(), 250); VDEL = VDEL.filter(i => !u.L.some(v => v.id === i)); globalThis.vsSweep?.(); }
+function undBar(v) {
+if (!UND) { const el = document.createElement('div'); el.className = 'vundo'; el.setAttribute('role', 'status'); el.innerHTML = '<span></span><button type="button">Annuler</button>'; document.body.append(el); UND = {el, L: []}; requestAnimationFrame(() => el.classList.add('on'));
+el.lastChild.addEventListener('click', e => { e.stopPropagation(); const L = UND?.L || []; if (!UND) return; UND.L = []; undEnd(); undBack(L); }); }
+UND.L.push(v); const n = UND.L.length; UND.el.firstChild.textContent = n > 1 ? `${n} vidéos supprimées` : 'Vidéo supprimée'; clearTimeout(UND.t); UND.t = setTimeout(undEnd, 7000);
+}
+async function vFp(b) { const n = b.size, k = 65536, B = await new Blob([b.slice(0, k), b.slice(Math.max(0, (n >> 1) - k / 2), (n >> 1) + k / 2), b.slice(Math.max(0, n - k))]).arrayBuffer(); let h = 2166136261, g = 5381; for (const x of new Uint8Array(B)) { h = Math.imul(h ^ x, 16777619); g = (Math.imul(g, 33) + x) | 0; } return `${n}.${h >>> 0}.${g >>> 0}`; }
+async function vTwin(f, kind, long) {
+const E = await veLoad(), seen = new Set(); let fp = null;
+for (const v of vlist()) { if ((v.kind === 'lift') !== (kind === 'lift') || !!v.src !== !!long) continue; const k = v.src || v.id; if (seen.has(k)) continue; seen.add(k); const b = await E.vdbGet(k).catch(() => null); if (!b?.size || b.size !== f.size) continue; if (await vFp(b) === (fp ||= await vFp(f))) return v; } return null;
+}
+const vT0 = v => (+v.taken || 0) - (v.src && v.clip ? v.clip[0] / vSl(v) * 1000 : 0);
+function vSame(a, b) {
+if (a.id === b.id || a.kind === 'lift' || b.kind === 'lift') return false; const near = (x, y, e) => Math.abs(x - y) <= e, sl = vSl(a);
+if (a.src && a.src === b.src) return !!a.clip && !!b.clip && Math.min(a.clip[1], b.clip[1]) - Math.max(a.clip[0], b.clip[0]) > .6 * Math.min(a.clip[1] - a.clip[0], b.clip[1] - b.clip[0]);
+const A = vStepsOf(a).map(x => x.t), B = vStepsOf(b).map(x => x.t), ok = a.meta?.date === 'video' && b.meta?.date === 'video'; if (Math.min(A.length, B.length) < 3) return ok && a.taken === b.taken && !!a.seg && !!b.seg && sl === vSl(b) && near(a.seg[0], b.seg[0], .1) && near(a.seg[1], b.seg[1], .1);
+if (ok && near(vT0(a), vT0(b), 1500)) { const n = A.filter(t => B.some(u => near(t, u, .03))).length; if (n >= 3 && n >= .7 * Math.min(A.length, B.length)) return true; }
+const X = a.tr, Y = b.tr; if (!X?.length || !Y?.length || ok && !near(+a.taken, +b.taken, 60000)) return false; const ed = ok ? .012 : .005, et = ok ? .03 : .014, need = ok ? 3 : 4;
+for (const p of X) for (const q of Y) { const d = q[0] - p[0]; let n = 0; for (const x of X) if (Y.some(y => near(y[0] - x[0], d, et) && near(x[1], y[1], ed) && near(x[2], y[2], ed))) n++; if (n >= need && n >= .7 * Math.min(X.length, Y.length)) return true; } return false;
+}
+const vSameIn = v => vlist().find(x => x.an && vSame(v, x)) || null;
+function vMark(v, P) {
+if (!vRun(v) || !v.an || !P) return v; try { const K = bodyKit(v, P); if (!K) return v; const r = x => +x.toFixed(4), L = keySteps(v, K).slice(0, 12).map(x => { const h = K.hip(x.f); return [+x.t.toFixed(3), r(h[0] / P.W), r(h[1] / P.H)]; }), X = K.I.map(i => K.hip(i)[0]).sort((a, b) => a - b), d = (X[Math.floor(.98 * (X.length - 1))] - X[Math.ceil(.02 * (X.length - 1))]) / K.leg * .49 * (D.profile?.height || 177) / 100;
+return {...v, tr: L, tk: 1, ...((v.an.view?.drift ?? 0) < .05 && d > 2 && d < 60 ? {dm: +d.toFixed(1)} : {})}; } catch (e) { return v; }
+}
+let TIDY = 0;
+async function vTidy() {
+if (TIDY || globalThis.VS?.on || !Array.isArray(D.app?.videos)) return; TIDY = 1;
+try { const E = await veLoad(), U = {}, idle = () => new Promise(ok => window.requestIdleCallback ? requestIdleCallback(ok, {timeout: 800}) : setTimeout(ok, 60));
+for (const v of vlist()) { if (!vRun(v) || !v.an || v.tk || VP.cur?.id === v.id && VP.S) continue; await idle(); const P = await E.vdbGet('p:' + v.id); if (!P) continue; const y = v.an.go?.s != null && !runOld(v) ? runCalc(E, v, P) : null, w = vMark(y || v, P); U[v.id] = {w, at: v.an.at}; if (globalThis.VS?.on) break; }
+const R = {}, here = {}; for (const v of vlist()) if (vRun(v)) here[v.id] = !!await E.vdbGet(v.id).catch(() => null);
+const cur = x => { const u = U[x.id]; return u && x.an && u.at === x.an.at ? {...x, an: u.w.an, tr: u.w.tr, tk: u.w.tk, ...(u.w.dm ? {dm: u.w.dm} : {})} : x; }, L = vlist().map(cur), sc = v => (here[v.id] ? 100 : 0) + (v.vu ? 20 : 0) + (v.note ? 8 : 0) + (v.coach ? 8 : 0) + (v.cal && !v.cal.est ? 4 : 0) + (v.an ? 2 : 0) + (v.at || 0) / 1e14;
+L.forEach((a, i) => { for (const b of L.slice(i + 1)) if (!R[a.id] && !R[b.id] && (here[a.id] || here[b.id]) && VP.cur?.id !== a.id && VP.cur?.id !== b.id && vSame(a, b)) { const [k, x] = sc(a) >= sc(b) ? [a, b] : [b, a]; R[x.id] = k.id; } });
+const G = Object.keys(R); if (!G.length && !Object.keys(U).length) return; const old = (D.app.videos || []).filter(x => R[x.id]);
+if (G.length) { try { localStorage.setItem('tnr-vdoubles', JSON.stringify([...JSON.parse(localStorage.getItem('tnr-vdoubles') || '[]'), ...old].slice(-20))); } catch (e) {} vsOutSet([...vsOutL(), ...old.map(x => ({id: x.id, src: x.src}))]); }
+const w = await dbSet('settings/app', {...D.app, ...(G.length ? {vDel: vTomb(G)} : {}), videos: (D.app.videos || []).filter(x => !R[x.id]).map(x => { let y = cur(x); for (const o of old) if (R[o.id] === x.id) y = {...y, ...(!y.note && o.note ? {note: o.note} : {}), ...(!y.coach && o.coach ? {coach: o.coach} : {}), ...(!y.ses && o.ses ? {ses: o.ses} : {})}; return y; })});
+if (w !== false && G.length) { await globalThis.vsSweep?.(); toast(G.length > 1 ? `${G.length} vidéos en double retirées` : '1 vidéo en double retirée', {ms: 4000}); } vShow();
+} catch (e) { console.error(e); } finally { TIDY = 0; }
+}
+let SHQ = Promise.resolve(); const SHN = new Set();
+function vShot(id, again) { if (SHN.has(id) && !again) return; SHN.add(id); SHQ = SHQ.then(() => vShot1(id)).catch(e => console.warn('image', e)); }
+async function vShot1(id) {
+const v = vlist().find(x => x.id === id); if (!v || !vRun(v) || !v.an || globalThis.VS?.on && VS.cur?.id === id) return; const E = await veLoad(), P = await E.vdbGet('p:' + id), blob = P && await E.vdbGet(id); if (!blob) return; const K = bodyKit(v, P); if (!K) return;
+const sl = vSl(v), St = keySteps(v, K), dep = v.an.ph === 'depart', ex = dep ? vExit(v, K) : null, t0 = ex != null ? P.F[ex].t : -1, t1 = dep ? (St[2]?.t ?? 1e9) * sl : 1e9, box = i => { const p = K.L[i], X = p.map(z => z[0]), Y = p.map(z => z[1]); return [Math.min(...X) - .06 * K.leg, Math.min(Math.min(...Y), (p[7][1] + p[8][1]) / 2 - .17 * K.leg), Math.max(...X) + .06 * K.leg, Math.max(...Y) + .05 * K.leg]; };
+let b = null; for (const i of K.I) { const t = P.F[i].t, p = P.F[i].p; if (!p || t < t0 - .001 || t > t1) continue; const q = box(i), h = q[3] - q[1], cut = q[0] < 2 || q[1] < 2 || q[2] > P.W - 2 || q[3] > P.H - 2; const s = Math.min(110, Math.abs(K.thigh(i, 'G') - K.thigh(i, 'D'))) / 110 + .5 * h / P.H - (cut ? 2 : 0); if (!b || s > b.s) b = {s, i, q}; } if (!b) return;
+const [x0, y0, x1, y1] = b.q; let h = Math.max((y1 - y0) / .86, (x1 - x0) / .86 / 1.6), w; h = Math.min(h, P.H, P.W / 1.6); w = h * 1.6; const X = clamp((x0 + x1) / 2 - w / 2, 0, P.W - w), Y = clamp((y0 + y1) / 2 - h / 2, 0, P.H - h);
+const el = E.anVidEl(blob), url = el.src; try { await new Promise(ok => { if (el.readyState >= 2) return ok(); el.onloadeddata = ok; setTimeout(ok, 6000); }); if (el.readyState < 2) return; await E.anSeek(el, P.F[b.i].t); const k = el.videoWidth / P.W, c = document.createElement('canvas'); c.width = 560; c.height = 350; const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(el, X * k, Y * k, w * k, h * k, 0, 0, 560, 350);
+const bl = await new Promise(ok => c.toBlob(ok, 'image/jpeg', .84)); if (!bl || D.app?.vDel?.[id]) return; await E.vdbPut('t2:' + id, bl); VTH[id] = URL.createObjectURL(bl); globalThis.vidThNew?.(id); } finally { URL.revokeObjectURL(url); el.remove(); }
+}
+function vExit(v, K) {
+const G = v.an?.go, sl = vSl(v); if (!G || G.t == null && G.h == null) return null; const S0 = vStepsOf(v)[0]?.t, a = Math.max(G.h ?? 0, G.m ?? 0), b = Math.min(S0 != null ? S0 + .06 : 1e9, Math.max(G.t ?? 0, a) + .25); let m = null;
+for (const i of K.I) { const t = K.P.F[i].t / sl; if (t < a || t > b) continue; const h = K.hip(i); for (const j of [27, 28]) { const p = K.L[i][j], e = Math.hypot(p[0] - h[0], p[1] - h[1]); if ((h[0] - p[0]) * K.dir > .35 * K.leg && (!m || e > m.e)) m = {e, i}; } } return m ? m.i : null;
 }
 function points(kind) {
 const N = {};
@@ -18237,11 +18313,12 @@ const pickRow = v => `<p class="lbl">L'athlète</p>${VX.pick ? '<div class="card
 : `<div class="hstack">${v.pick ? '<span class="grow">Celui que tu as touché</span><button type="button" class="btn ghost sm" data-act="vPick">Changer</button><button type="button" class="btn ghost sm" data-act="vPickX">Enlever</button>' : `<span class="grow muted">Celui qui court est trouvé tout seul</span><button type="button" class="btn ghost sm" data-act="vPick" ${VP.el ? '' : 'disabled'}>Le toucher</button>`}</div>`}`;
 const filmCard = () => `<details class="card film"><summary>Comment bien filmer${vi('next')}</summary><table class="tbl">${[['Où', 'de côté : 6 m pour un départ, 10 m pour le reste'], ['Hauteur', 'à la hanche'], ['Téléphone', 'posé, il ne bouge pas'], ['Images', 'ralenti, 240 images/s'], ['Départ', 'garde 2 s sans bouger au « prêt »'], ['Vitesse max', 'en face des 40 m'], ['Distances', '2 plots dans l\'image : 5 m d\'écart au départ, 10 m après']].map(([a, b]) => `<tr><td><b>${a}</b></td><td>${b}</td></tr>`).join('')}</table></details>`;
 async function vCuts(v) {
-const E = await veLoad(), old = await E.vdbGet('c:' + v.id); if (old && old.at === v.an?.at && old.v === 2) return old; const P = await E.vdbGet('p:' + v.id); if (!P) return null; const K = bodyKit(v, P); if (!K) return null;
+const E = await veLoad(), old = await E.vdbGet('c:' + v.id); if (old && old.at === v.an?.at && old.v === 4) return old; const P = await E.vdbGet('p:' + v.id); if (!P) return null; const K = bodyKit(v, P); if (!K) return null;
 const St = keySteps(v, K), sl = vSl(v), G = v.an?.go, gy = i => { const n = St.length ? St.reduce((a, x) => Math.min(Math.abs(x.f - i), Math.abs(x.e - i)) < Math.min(Math.abs(a.f - i), Math.abs(a.e - i)) ? x : a) : null; return n?.fy != null ? n.fy * P.H : K.box(i)[3]; }, L = [];
 const put = (i, k, s, n = -1) => { const p = K.P.F[i]?.p || K.L[i]; if (!p) return; const b = K.box(i); if (b[0] < .02 * P.W || b[2] > .98 * P.W) return; const h = K.hip(i), y = k === 'set' || k === 'exit' ? Math.max(gy(i), b[3]) : gy(i); L.push({i, t: P.F[i].t, k, s, n, h: h[0], y, p: p.map(z => [+((z[0] - h[0]) * K.dir / K.leg).toFixed(3), +((z[1] - y) / K.leg).toFixed(3)])}); };
-if (G?.s != null) put(K.near(G.s * sl), 'set', ''); if (G?.t != null) put(K.near(G.t * sl), 'exit', ''); for (const x of St) { put(x.f, 'td', x.s, x.i); if (x.e > x.f) put(x.e, 'off', x.s, x.i); }
-const o = {v: 2, N: St.length, at: v.an?.at, leg: K.leg, dir: K.dir, tall: K.tall, L}; await E.vdbPut('c:' + v.id, o); return o;
+const ex = vExit(v, K); if (G?.s != null) put(K.near(G.s * sl), 'set', ''); if (ex != null) { put(ex, 'exit', ''); const q = L.at(-1), z = L.find(x => x.k === 'set'); if (q?.k === 'exit' && z && globalThis.chrGap?.(z.p, q.p) < 14) L.pop(); } for (const x of St) { put(x.f, 'td', x.s, x.i); if (x.e > x.f) put(x.e, 'off', x.s, x.i); }
+{ const st = K.P.step / sl; if (st < .0105) for (const q of L) { const A = []; for (const d of [1, -1, 2, -2, 3, -3]) { const j = q.i + d, f = K.P.F[j], p = f?.p; if (!p || Math.abs(d) * st > .0125) continue; const h = K.hip(j)[0]; A.push({t: f.t, h, p: p.map(z => [+((z[0] - h) * K.dir / K.leg).toFixed(3), +((z[1] - q.y) / K.leg).toFixed(3)])}); } q.nb = A.slice(0, 4); } }
+const o = {v: 4, N: St.length, at: v.an?.at, leg: K.leg, dir: K.dir, tall: K.tall, L}; await E.vdbPut('c:' + v.id, o); return o;
 }
 function cutBox(a, N, r) { const o = new Float32Array(N * N), t = new Float32Array(N * N); for (let y = 0; y < N; y++) { let s = 0; for (let x = -r; x < N; x++) { if (x + r < N) s += a[y * N + x + r]; if (x - r - 1 >= 0) s -= a[y * N + x - r - 1]; if (x >= 0) t[y * N + x] = s / (Math.min(N - 1, x + r) - Math.max(0, x - r) + 1); } }
 for (let x = 0; x < N; x++) { let s = 0; for (let y = -r; y < N; y++) { if (y + r < N) s += t[(y + r) * N + x]; if (y - r - 1 >= 0) s -= t[(y - r - 1) * N + x]; if (y >= 0) o[y * N + x] = s / (Math.min(N - 1, y + r) - Math.max(0, y - r) + 1); } } return o; }
@@ -18252,23 +18329,69 @@ for (let i = 0; i < n; i++) { const vr = mii[i] - mi[i] * mi[i]; A[i] = (mip[i] 
 for (let i = 0; i < n; i++) out[i] = clamp((out[i] / w[i] - .32) / .36, 0, 1); return out;
 }
 function cutOne(a, N, seed) { const L = new Uint8Array(N * N), st = []; for (const i of seed) if (i >= 0 && i < N * N && a[i] > .3 && !L[i]) { L[i] = 1; st.push(i); } while (st.length) { const i = st.pop(), x = i % N; for (const j of [x ? i - 1 : -1, x < N - 1 ? i + 1 : -1, i - N, i + N]) if (j >= 0 && j < N * N && !L[j] && a[j] > .12) { L[j] = 1; st.push(j); } } for (let i = 0; i < a.length; i++) if (!L[i]) a[i] = 0; }
+function cutBack(M, T, U, at, dir) {
+const md = (i, j) => { const A = at(i), B = at(j); return [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2]; }, H = md(23, 24), S = md(11, 12), dx = S[0] - H[0], dy = S[1] - H[1], tl = Math.hypot(dx, dy); if (tl < 20) return null; const u = [dx / tl, dy / tl], n = dir > 0 ? [u[1], -u[0]] : [-u[1], u[0]], L = [];
+const dS = (p, a, b) => { const vx = b[0] - a[0], vy = b[1] - a[1], s = clamp(((p[0] - a[0]) * vx + (p[1] - a[1]) * vy) / (vx * vx + vy * vy || 1), 0, 1); return Math.hypot(p[0] - a[0] - s * vx, p[1] - a[1] - s * vy); };
+for (let t = .05; t <= 1.001; t += .05) { const c = [H[0] + dx * t, H[1] + dy * t]; let d = 0, e = null; for (; d < .45 * U; d++) { const x = Math.round(c[0] + n[0] * d), y = Math.round(c[1] + n[1] * d); if (x < 1 || y < 1 || x > T - 2 || y > T - 2) break; if (M[y * T + x] < .5) { e = [x, y]; break; } }
+if (!e || d < .03 * U) continue; if ([0, 1].some(o => dS(e, at(13 + o), at(15 + o)) < .085 * U || t < .8 && dS(e, at(11 + o), at(13 + o)) < .1 * U || dS(e, at(23 + o), at(25 + o)) < .06 * U)) continue; L.push([t, d / tl]); }
+const w = (a, b) => { const Q = L.filter(x => x[0] >= a && x[0] <= b); return Q.length < 2 ? null : [Q.reduce((s, x) => s + x[0], 0) / Q.length, Q.reduce((s, x) => s + x[1], 0) / Q.length]; }, a = w(.04, .21), b = w(.88, 1.01), l = w(.24, .43), h = w(.57, .77); if (!a || !b || !l && !h) return null;
+const off = (x, lo, hi) => x ? +clamp(x[1] - a[1] - (b[1] - a[1]) * (x[0] - a[0]) / (b[0] - a[0]), lo, hi).toFixed(3) : 0; return [off(l, -.08, .08), off(h, -.04, .12)];
+}
+function meCol(px, T, A, B, a, b) { const R = [[], [], []]; for (let k = 0; k <= 10; k++) { const s = a + (b - a) * k / 10, x = Math.round(A[0] + (B[0] - A[0]) * s), y = Math.round(A[1] + (B[1] - A[1]) * s); if (x < 1 || y < 1 || x > T - 2 || y > T - 2) continue; for (const o of [0, 1, -1]) { const i = 4 * (y * T + x + o); for (let c = 0; c < 3; c++) R[c].push(px[i + c]); } } return R[0].length < 9 ? null : R.map(z => z.sort((x, y) => x - y)[z.length >> 1]); }
+function meDif(a, b) { const l = c => Math.log((c[0] + c[1] + c[2]) / 3 + 8), s = (c, i) => (c[i] + 4) / (c[0] + c[1] + c[2] + 12); return Math.hypot(.9 * Math.max(0, Math.abs(l(a) - l(b)) - .25), 7 * (s(a, 0) - s(b, 0)), 7 * (s(a, 2) - s(b, 2))); }
+function meRead(px, T, U, p, cx, cy, dir) {
+const at = j => [T / 2 + dir * (p[j][0] - cx) * U, T / 2 + (p[j][1] - cy) * U], ds = (a, b) => Math.hypot(p[a][0] - p[b][0], p[a][1] - p[b][1]), md = (a, b) => [(p[a][0] + p[b][0]) / 2, (p[a][1] + p[b][1]) / 2], E = md(7, 8), S0 = md(11, 12), H = md(23, 24);
+const hid = (a, b) => { const m = md(a, b), vx = S0[0] - H[0], vy = S0[1] - H[1], s = clamp(((m[0] - H[0]) * vx + (m[1] - H[1]) * vy) / (vx * vx + vy * vy || 1), 0, 1); return Math.hypot(m[0] - H[0] - s * vx, m[1] - H[1] - s * vy) < .17; };
+return {A: [0, 1].map(o => ({c: hid(13 + o, 15 + o) ? null : meCol(px, T, at(13 + o), at(15 + o), .25, .8), s: hid(13 + o, 15 + o) ? [] : [.1, .2, .3, .4, .5, .6, .7].map(k => meCol(px, T, at(13 + o), at(15 + o), k, k + .1)).filter(Boolean), l: [ds(11 + o, 13 + o), ds(13 + o, 15 + o)]})), L: [0, 1].map(o => ({c: meCol(px, T, at(25 + o), at(27 + o), .25, .8), f: meCol(px, T, at(27 + o), at(31 + o), .3, .9), l: [ds(23 + o, 25 + o), ds(25 + o, 27 + o)]})), h: Math.hypot(E[0] - S0[0], E[1] - S0[1])};
+}
+function meRef(L) {
+const ok = L.filter(q => q.im && q.me), one = ok.filter(q => q.mx < .05 && !(q.ov > .01)), G = one.length >= 3 ? one : ok; if (G.length < 3) return null; const mid = A => { const a = A.filter(Number.isFinite).sort((x, y) => x - y); return a.length ? a[a.length >> 1] : null; }, col = f => { const A = G.flatMap(f).filter(Boolean); return A.length < 4 ? null : [0, 1, 2].map(i => mid(A.map(c => c[i]))); };
+return {n: one.length, arm: col(q => q.me.A.map(a => a.c)), calf: col(q => q.me.L.map(a => a.c)), shoe: col(q => q.me.L.map(a => a.f)), la: [0, 1].map(i => mid(G.flatMap(q => q.me.A.map(a => a.l[i])))), ll: [0, 1].map(i => mid(G.flatMap(q => q.me.L.map(a => a.l[i])))), h: mid(G.filter(q => q.k !== 'set').map(q => q.me.h))};
+}
+function meBad(m, R, k) {
+if (!m || !R) return []; const B = [], far = (c, r, t) => c && r && meDif(c, r) > t; for (const o of [0, 1]) { const a = m.A[o], l = m.L[o]; if (far(a.c, R.arm, .95) || a.s?.length > 4 && R.arm && a.s.filter(c => meDif(c, R.arm) > .8).length > .4 * a.s.length || a.l.some((z, i) => z > 1.45 * R.la[i])) B.push('A' + o); if (far(l.c, R.calf, .95) || far(l.f, R.shoe, 1.25) || l.l.some((z, i) => z > 1.35 * R.ll[i])) B.push('L' + o); } if (m.h > (k === 'set' ? 1.5 : 1.4) * R.h) B.push('H'); return B;
+}
+function meGap(p, c) { const d = (i, j) => Math.hypot(p[i][0] - c[j][0], p[i][1] - c[j][1]), g = (a, b) => Math.min(Math.max(d(a, a), d(a + 1, a + 1), d(b, b), d(b + 1, b + 1)), Math.max(d(a, a + 1), d(a + 1, a), d(b, b + 1), d(b + 1, b))); return Math.max(g(13, 15), g(25, 27), Math.hypot((p[7][0] + p[8][0] - c[7][0] - c[8][0]) / 2, (p[7][1] + p[8][1] - c[7][1] - c[8][1]) / 2)); }
 async function vCut(v, L, on) {
 const E = await veLoad(), C = await vCuts(v); if (!C) return; const todo = []; for (const p of L) { const q = C.L.find(x => x.i === p.i && x.k === p.k); if (!q) continue; if (q.im) { Object.assign(p, q); if (await on(p, q.im) === false) return; } else if (!q.no) todo.push([p, q]); } if (!todo.length) return;
 const blob = await E.vdbGet(v.id), lm = blob && await E.rcPoseSeg(); if (!lm) return; const el = E.anVidEl(blob), url = el.src, N = 512, c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d', {willReadFrequently: true});
 try { await new Promise(ok => { if (el.readyState >= 2) return ok(); el.onloadeddata = ok; setTimeout(ok, 6000); });
-for (const [p, q] of todo) { const xs = q.p.map(z => z[0]), ys = q.p.map(z => z[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2 - .05; let w, b = null; await E.anSeek(el, q.t);
-const T = 384, W = Math.max(x1 - x0, y1 - y0) * 1.3 + .1, U = T / W, X0 = q.h + C.dir * cx * C.leg, Y0 = q.y + cy * C.leg, M = new Float32Array(T * T), M2 = new Float32Array(T * T), tc = document.createElement('canvas'); tc.width = tc.height = T; const tg = tc.getContext('2d', {willReadFrequently: true}); w = W; let ok = 0;
-for (const k of [1.3, 1.75, 1.12]) { const z = Math.max(x1 - x0, y1 - y0) * k + .1, s = z * C.leg; g.fillStyle = '#000'; g.fillRect(0, 0, N, N); g.drawImage(el, X0 - s / 2, Y0 - s / 2, s, s, 0, 0, N, N); E.ANA.ts = Math.max(performance.now(), E.ANA.ts + 2000); const R = lm.detectForVideo(c, E.ANA.ts); b = null;
-R.landmarks.forEach((u, i) => { let d = 0; for (const j of [11, 12, 23, 24, 25, 26, 27, 28]) d += Math.hypot(u[j].x * z - z / 2 - C.dir * (q.p[j][0] - cx), u[j].y * z - z / 2 - (q.p[j][1] - cy)); d /= 8; if (!b || d < b.d) b = {d, m: R.segmentationMasks?.[i]}; });
-if (b?.m && b.d <= .4) { const mw = b.m.width, mh = b.m.height, a = b.m.getAsFloat32Array(), mc = document.createElement('canvas'); mc.width = mw; mc.height = mh; const mg = mc.getContext('2d'), im = mg.createImageData(mw, mh); for (let i = 0; i < a.length; i++) im.data[i * 4 + 3] = 255 * a[i]; mg.putImageData(im, 0, 0); tg.clearRect(0, 0, T, T); const e = T * z / W; tg.imageSmoothingQuality = 'high'; tg.drawImage(mc, (T - e) / 2, (T - e) / 2, e, e); const D = tg.getImageData(0, 0, T, T).data; for (let i = 0; i < M.length; i++) { const x = D[i * 4 + 3] / 255; if (x > M[i]) { M2[i] = M[i]; M[i] = x; } else if (x > M2[i]) M2[i] = x; } ok++; } R.close?.(); }
-if (!ok) { q.no = 1; continue; }
-const at = j => [T / 2 + C.dir * (q.p[j][0] - cx) * U, T / 2 + (q.p[j][1] - cy) * U], md = (i, j) => { const A = at(i), B = at(j); return [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2]; }; tg.clearRect(0, 0, T, T); tg.lineCap = tg.lineJoin = 'round'; tg.strokeStyle = tg.fillStyle = '#000'; const ln = (l, ...P) => { tg.lineWidth = l * U; tg.beginPath(); P.forEach((z, i) => i ? tg.lineTo(...z) : tg.moveTo(...z)); tg.stroke(); };
-const body = e => { tg.clearRect(0, 0, T, T); for (const o of [0, 1]) { ln(.1 + e, at(23 + o), at(25 + o)); ln(.07 + e, at(25 + o), at(27 + o)); ln(.055 + e, at(27 + o), at(29 + o), at(31 + o), at(27 + o)); ln(.05 + e, at(11 + o), at(13 + o), at(15 + o)); } const hd = md(7, 8), sh = md(11, 12), hu = [hd[0] - sh[0], hd[1] - sh[1]], hl = Math.hypot(...hu) || 1; tg.beginPath(); tg.arc(hd[0] + hu[0] / hl * .05 * U, hd[1] + hu[1] / hl * .05 * U, (.115 + e / 2) * U, 0, 7); tg.fill(); return tg.getImageData(0, 0, T, T).data; }, B2 = body(.13), D = body(0);
+const one = async q => { const xs = q.p.map(z => z[0]), ys = q.p.map(z => z[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2 - .05; let w, b = null; await E.anSeek(el, q.t);
+const T = 384, W = Math.max(x1 - x0, y1 - y0) * 1.3 + .1, U = T / W, X0 = q.h + C.dir * cx * C.leg, Y0 = q.y + cy * C.leg, M = new Float32Array(T * T), M2 = new Float32Array(T * T), tc = document.createElement('canvas'); tc.width = tc.height = T; const tg = tc.getContext('2d', {willReadFrequently: true}); w = W; let ok = 0, bd = 9;
+const OT = [], CD = []; let tr = 0; for (const k of [1.3, 1.75, 1.12, 1.5, 1.2, 2]) { if (++tr > 3 && ok && bd <= .17) break; const z = Math.max(x1 - x0, y1 - y0) * k + .1, s = z * C.leg; g.fillStyle = '#000'; g.fillRect(0, 0, N, N); g.drawImage(el, X0 - s / 2, Y0 - s / 2, s, s, 0, 0, N, N); E.ANA.ts = Math.max(performance.now(), E.ANA.ts + 2000); const R = lm.detectForVideo(c, E.ANA.ts); b = null;
+R.landmarks.forEach((u, i) => { let d = 9; for (const w of [0, 1]) { let e = 0; for (const j of [11, 12, 23, 24, 25, 26, 27, 28]) { const m = w ? (j % 2 ? j + 1 : j - 1) : j; e += Math.hypot(u[m].x * z - z / 2 - C.dir * (q.p[j][0] - cx), u[m].y * z - z / 2 - (q.p[j][1] - cy)); } d = Math.min(d, e / 8); } if (!b || d < b.d) b = {d, i, m: R.segmentationMasks?.[i]}; });
+R.landmarks.forEach((u, i) => { const Q = u.map(o => [o.x * z - z / 2, o.y * z - z / 2]); if (b && i === b.i) { if (b.d <= .4) CD.push(Q); } else OT.push(Q); });
+if (b) bd = Math.min(bd, b.d); if (b?.m && b.d <= .4) { const mw = b.m.width, mh = b.m.height, a = b.m.getAsFloat32Array(), mc = document.createElement('canvas'); mc.width = mw; mc.height = mh; const mg = mc.getContext('2d'), im = mg.createImageData(mw, mh); for (let i = 0; i < a.length; i++) im.data[i * 4 + 3] = 255 * a[i]; mg.putImageData(im, 0, 0); tg.clearRect(0, 0, T, T); const e = T * z / W; tg.imageSmoothingQuality = 'high'; tg.drawImage(mc, (T - e) / 2, (T - e) / 2, e, e); const D = tg.getImageData(0, 0, T, T).data; for (let i = 0; i < M.length; i++) { const x = D[i * 4 + 3] / 255; if (x > M[i]) { M2[i] = M[i]; M[i] = x; } else if (x > M2[i]) M2[i] = x; } ok++; } R.close?.(); }
+{ const rc = document.createElement('canvas'); rc.width = rc.height = T; const rg = rc.getContext('2d', {willReadFrequently: true}); rg.drawImage(el, X0 - W * C.leg / 2, Y0 - W * C.leg / 2, W * C.leg, W * C.leg, 0, 0, T, T); const px = rg.getImageData(0, 0, T, T).data, to = Q => Q.map(z => [cx + C.dir * z[0], cy + z[1]]);
+q.me = meRead(px, T, U, q.p, cx, cy, C.dir); q.cd = CD.slice(0, 6).map(Q => { const p = to(Q).map(z => [+z[0].toFixed(3), +z[1].toFixed(3)]); return {p, me: meRead(px, T, U, p, cx, cy, C.dir)}; }); }
+if (!ok || bd > .17) return null;
+const at0 = j => [T / 2 + C.dir * (q.p[j][0] - cx) * U, T / 2 + (q.p[j][1] - cy) * U], at = at0, md = (i, j) => { const A = at(i), B = at(j); return [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2]; }; tg.clearRect(0, 0, T, T); tg.lineCap = tg.lineJoin = 'round'; tg.strokeStyle = tg.fillStyle = '#000'; const ln = (l, ...P) => { tg.lineWidth = l * U; tg.beginPath(); P.forEach((z, i) => i ? tg.lineTo(...z) : tg.moveTo(...z)); tg.stroke(); };
+const full = (e, at = at0) => { const md = (i, j) => { const A = at(i), B = at(j); return [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2]; }; tg.clearRect(0, 0, T, T); const dot = (z, r) => { tg.beginPath(); tg.arc(z[0], z[1], (r + e) * U, 0, 7); tg.fill(); }, limb = (A, B, a, b, c) => { for (let k = 0; k <= 14; k++) { const s = k / 14; dot([A[0] + (B[0] - A[0]) * s, A[1] + (B[1] - A[1]) * s], s < .4 ? a + (b - a) * s / .4 : b + (c - b) * (s - .4) / .6); } }, far = (A, B, f) => [A[0] + (B[0] - A[0]) * f, A[1] + (B[1] - A[1]) * f];
+for (const o of [0, 1]) { limb(at(23 + o), at(25 + o), .125, .11, .08); limb(at(25 + o), at(27 + o), .08, .085, .055); limb(at(27 + o), at(29 + o), .05, .05, .045); limb(at(27 + o), far(at(27 + o), at(31 + o), 1.15), .055, .05, .045); limb(at(29 + o), at(31 + o), .045, .045, .045); limb(at(11 + o), at(13 + o), .085, .075, .06); limb(at(13 + o), at(15 + o), .06, .06, .045); limb(at(15 + o), far(at(15 + o), md(17 + o, 19 + o), 2.1), .045, .06, .05); }
+const hd = md(7, 8), sh = md(11, 12), hp = md(23, 24); limb(hp, sh, .165, .15, .13); limb(sh, hd, .09, .08, .09); const hu = [hd[0] - sh[0], hd[1] - sh[1]], hl = Math.hypot(...hu) || 1; dot([hd[0] + hu[0] / hl * .03 * U, hd[1] + hu[1] / hl * .03 * U], .14); return tg.getImageData(0, 0, T, T).data; };
+const body = e => { tg.clearRect(0, 0, T, T); for (const o of [0, 1]) { ln(.1 + e, at(23 + o), at(25 + o)); ln(.07 + e, at(25 + o), at(27 + o)); ln(.055 + e, at(27 + o), at(29 + o), at(31 + o), at(27 + o)); ln(.05 + e, at(11 + o), at(13 + o), at(15 + o)); } const hd = md(7, 8), sh = md(11, 12), hu = [hd[0] - sh[0], hd[1] - sh[1]], hl = Math.hypot(...hu) || 1; tg.beginPath(); tg.arc(hd[0] + hu[0] / hl * .05 * U, hd[1] + hu[1] / hl * .05 * U, (.115 + e / 2) * U, 0, 7); tg.fill(); return tg.getImageData(0, 0, T, T).data; }, B2 = full(.04), D = body(0);
+{ let m = 0, a = 0; for (let i = 0; i < M.length; i++) if (D[i * 4 + 3] > 127) { a++; if (M[i] < .2) m++; } q.hl = +(m / (a || 1)).toFixed(3); if (q.hl > .06) return null; }
 for (let i = 0; i < M.length; i++) M[i] = Math.max(clamp(((ok < 2 || B2[i * 4 + 3] > 127 ? M[i] : M2[i]) - .2) / .6, 0, 1), D[i * 4 + 3] / 255);
 const O = document.createElement('canvas'); O.width = O.height = T; const og = O.getContext('2d', {willReadFrequently: true}); og.imageSmoothingQuality = 'high'; og.drawImage(el, X0 - W * C.leg / 2, Y0 - W * C.leg / 2, W * C.leg, W * C.leg, 0, 0, T, T);
-const im = og.getImageData(0, 0, T, T), A = cutEdge(im.data, M, T); cutOne(A, T, [23, 24, 11, 12, 25, 26, 27, 28].map(j => { const z = at(j); return Math.round(z[1]) * T + Math.round(z[0]); })); for (let i = 0; i < A.length; i++) im.data[i * 4 + 3] = Math.min(im.data[i * 4 + 3], 255 * A[i]); og.putImageData(im, 0, 0);
+const im = og.getImageData(0, 0, T, T);
+{ const Z = full(.05); let far = 0, all = 0; for (let i = 0; i < M.length; i++) if (M[i] > .5) { all++; if (Z[i * 4 + 3] < 128) far++; }
+const me0 = full(0); let ov = 0; for (const Q of OT) { const a2 = j => [T / 2 + Q[j][0] * U, T / 2 + Q[j][1] * U]; if ([11, 12, 23, 24].reduce((s, j) => s + Math.hypot(a2(j)[0] - at(j)[0], a2(j)[1] - at(j)[1]), 0) < .5 * U) continue; const D2 = full(.03, a2); for (let i = 0; i < M.length; i++) if (D2[i * 4 + 3] > 127 && M[i] > .5 && me0[i * 4 + 3] < 128) { M[i] = 0; ov++; } }
+q.ov = +(ov / (all || 1)).toFixed(3);
+if (q.mx = +(far / (all || 1)).toFixed(3), far > .05 * all || ov > .01 * all) { const Q = full(.012), R1 = new Float32Array(M.length); for (let i = 0; i < M.length; i++) R1[i] = Q[i * 4 + 3] / 255; const S1 = cutBox(R1, T, 3); for (let i = 0; i < M.length; i++) M[i] = Math.min(M[i], S1[i]); } }
+if (q.mx > .1 && q.k === 'set') return null;
+if (q.mx > .03 || q.ov > .01) for (const [a, b, r] of [[13, 15, .06], [14, 16, .06], [25, 27, .085], [26, 28, .085]]) { const A = at(a), B = at(b), vx = B[0] - A[0], vy = B[1] - A[1], l2 = vx * vx + vy * vy || 1, c = meCol(im.data, T, A, B, .2, .85); if (!c) continue; const R = (r + .03) * U, x0 = Math.max(0, Math.floor(Math.min(A[0], B[0]) - R)), x1 = Math.min(T - 1, Math.ceil(Math.max(A[0], B[0]) + R)), y0 = Math.max(0, Math.floor(Math.min(A[1], B[1]) - R)), y1 = Math.min(T - 1, Math.ceil(Math.max(A[1], B[1]) + R));
+for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const s = ((x - A[0]) * vx + (y - A[1]) * vy) / l2; if (s < .15 || s > .9) continue; const d = Math.hypot(x - A[0] - s * vx, y - A[1] - s * vy); if (d < .6 * r * U || d > R) continue; const i = y * T + x; if (M[i] > 0 && meDif([im.data[i * 4], im.data[i * 4 + 1], im.data[i * 4 + 2]], c) > 1.1) M[i] = 0; } }
+const A = cutEdge(im.data, M, T);
+{ const B1 = new Float32Array(M.length); for (let i = 0; i < M.length; i++) B1[i] = M[i] > .5 ? 1 : 0; const I = cutBox(B1, T, 3); for (let i = 0; i < A.length; i++) A[i] = Math.max(Math.min(A[i], clamp(I[i] * 6, 0, 1)), clamp((I[i] - .55) / .3, 0, 1)); }
+q.sp = q.mx > .05 ? null : cutBack(M, T, U, at, C.dir); cutOne(A, T, [23, 24, 11, 12, 25, 26, 27, 28].map(j => { const z = at(j); return Math.round(z[1]) * T + Math.round(z[0]); })); for (let i = 0; i < A.length; i++) im.data[i * 4 + 3] = Math.min(im.data[i * 4 + 3], 255 * A[i]); og.putImageData(im, 0, 0);
 if (C.dir < 0) { tg.globalCompositeOperation = 'source-over'; tg.clearRect(0, 0, T, T); tg.save(); tg.translate(T, 0); tg.scale(-1, 1); tg.drawImage(O, 0, 0); tg.restore(); og.clearRect(0, 0, T, T); og.drawImage(tc, 0, 0); }
-const bl = await new Promise(ok => O.toBlob(ok, 'image/webp', .86)); Object.assign(q, {im: bl, x0: cx - w / 2, y0: cy - w / 2, w}); Object.assign(p, q); if (await on(p, bl) === false) break; }
+const bl = await new Promise(ok => O.toBlob(ok, 'image/webp', .86)); Object.assign(q, {im: bl, x0: cx - w / 2, y0: cy - w / 2, w}); return bl; };
+const near = async (q, R) => { let bl = await one(q); if (bl && R && meBad(q.me, R, q.k).length) bl = null; for (const a of bl ? [] : q.nb || []) { const z = {...q, ...a}; if (globalThis.chrSane && !chrSane(z.p, q.k, '')) continue; bl = await one(z); if (bl && R && meBad(z.me, R, q.k).length) bl = null; if (bl) { Object.assign(q, z); break; } } return bl; };
+let cn = 0, stop = false; for (const [p, q] of todo) { const bl = await near(q); if (!bl) q.no = 1; Object.assign(p, q); if (++cn % 4 === 0) await E.vdbPut('c:' + v.id, C); if (await on(p, bl) === false) { stop = true; break; } }
+if (!C.me && !C.L.some(q => !q.im && !q.no)) { const R = meRef(C.L); if (R) for (const q of C.L) { const mix = q.mx > .06 || q.ov > .02, cd = q.cd || [], bad = meBad(q.me, R, q.k); if (mix && cd.length > 1 && !cd.some(c => meGap(q.p, c.p) < .26)) bad.push('?'); q.wb = bad.join(''); if (!bad.length && q.im) continue;
+const keep = q.p, nb = q.nb, good = cd.find(c => !meBad(c.me, R, q.k).length && cd.filter(x => x !== c && meGap(x.p, c.p) < .1).length >= (mix ? 2 : 1)); q.im = null; let bl = null;
+if (good && globalThis.chrSane?.(good.p, q.k, '')) { q.p = good.p; q.nb = []; bl = await near(q, R); q.nb = nb; if (bl) q.fx = 1; } if (!bl && !bad.includes('?')) { q.p = keep; bl = await near(q, R); } if (bl) delete q.no; else { q.p = keep; q.no = 1; delete q.im; } }
+C.me = R || 1; for (const q of C.L) { delete q.nb; delete q.cd; delete q.me; } }
 await E.vdbPut('c:' + v.id, C);
 } finally { URL.revokeObjectURL(url); el.remove(); }
 }
@@ -18609,7 +18732,7 @@ el.addEventListener('pointercancel', end);
 }
 const fresh = async () => { if (VP.rest || VP.st === 'run' || !vlist().some(runOld)) return; runRest(await veLoad()); };
 const still = () => { VC.play = 0; try { VP.el?.pause(); } catch (e) {} };
-return {still, fresh, bad: vBad, del: vidDel, old: v => barOld(v) || runOld(v), sure: rowSure, add: vidNew, take: vidImport, auto: vAuto, save: vidSave, say, cuts: vCuts, cut: vCut, thumb: vidThumb, setThumb: (id, b) => { VTH[id] = URL.createObjectURL(b); }, rows: anRowsOf, kinds: vPh, cap: vCap, runOk, speed: vSpeed, exo: k => EXO[k] || [], open: vidOpen, ring, list: vlist, title: vTitle, line, points, progress, get state() { return VP; }, get engine() { return veLoad(); }};
+return {still, fresh, bad: vBad, del: vidDel, twin: vTwin, tidy: vTidy, shot: vShot, same: vSame, met: vMet, exit: vExit, kit: bodyKit, old: v => barOld(v) || runOld(v), sure: rowSure, add: vidNew, take: vidImport, auto: vAuto, save: vidSave, say, cuts: vCuts, cut: vCut, thumb: vidThumb, setThumb: (id, b) => { VTH[id] = URL.createObjectURL(b); }, rows: anRowsOf, kinds: vPh, cap: vCap, runOk, speed: vSpeed, exo: k => EXO[k] || [], open: vidOpen, ring, list: vlist, title: vTitle, line, points, progress, get state() { return VP; }, get engine() { return veLoad(); }};
 })();
 (function calme(n) { setTimeout(() => { if (S.rd?.app && !S.live && !document.hidden && !P.stack.length) TV.fresh(); else if (n < 8) calme(n + 1); }, 15000); })(0);
 const tvCloseAll0 = closeAllPanes; closeAllPanes = function (...a) { TV.still(); return tvCloseAll0.apply(this, a); };
@@ -20969,6 +21092,12 @@ return (t.r ? `<div class="rowbtn xr nx"><span class="xm"><b>${esc(t.n)}</b><spa
 }
 const XNEWS_N = 3;
 const XNEWS = [
+['Mois par mois', 'Ta chronophotographie du mois ou de l\'année, avec les flèches pour comparer.', 'data-side="run"'],
+['En grand, à l\'horizontale', 'Un bouton tourne ta course. Le dos suit maintenant ta vraie courbe.', 'data-side="run"'],
+['Ta séance à l\'horizontale', 'Pendant une séance, le bouton en haut à droite tourne la page : pratique quand tu filmes.', ''],
+['Chronophotographie', 'Ta course 0 à 100 m, image par image, avec ta posture idéale en vert par-dessus.', 'data-side="run"'],
+['Supprimer en un toucher', 'La croix suffit, et « Annuler » la remet. Plus jamais deux fois la même vidéo.', 'data-side="run"'],
+['Toi, en entier', 'Chaque vidéo montre ton corps en action, avec la partie de course et les mètres.', 'data-side="run"'],
 ['Ma posture idéale', 'Sur ta course 0 à 100 m : en vert, la posture à viser, avec tes longueurs de jambes.', 'data-side="run"'],
 ['Que des vrais sprints', 'Marche, trot, mauvaise personne, vidéo pas fiable : retirés tout seuls, avec la raison.', 'data-side="run"'],
 ['C\'est toi ?', 'Une longue vidéo : touche les carrés où ce n\'est pas toi, ils sont retirés.', 'data-side="run"'],
@@ -22576,7 +22705,7 @@ function vsSes(id) { return S.live?.id === id ? S.live : S.logs[id]; }
 function vsVids(id) { try { return TV.list().filter(v => v.ses?.id === id).sort((a, b) => (a.taken || 0) - (b.taken || 0)); } catch (e) { return []; } }
 function vsItems(l) { return (l.items || []).map(it => ({...(it.tg || {}), ex: it.ex, p: it.p, note: it.note || it.tg?.note || '', mot: it.mot || it.tg?.mot || '', dist: +it.tg?.dist || +it.reps?.[0]?.dist || 0, reps: Array.isArray(it.reps) ? it.reps.length : 1, blocks: 0})); }
 function vsWords(l) { try { const p = planForK(l.date, 'track'); return motsOf({...(p || {}), kind: 'track', all: null, items: vsItems(l)}); } catch (e) { return []; } }
-var VSX = 'tnr-vretire';
+var VSX = 'tnr-vretire', VDEL = [];
 function vsHid(v) { return !v.an && VS.mos.some(m => m.v.id === v.id) && vsMosOn(); }
 function vsMosOn() { return VS.mos.length > 0 && (VS.on || !!VS.who); }
 function vsMosHtml(id) {
@@ -22598,8 +22727,8 @@ const M = VS.mos; VS.mos = []; for (const d of new Set(M.map(m => m.lk).filter(B
 await vsSweep();
 }
 async function vsSweep() {
-const X = vsOutL(); if (!X.length || VS.mos.length || !Array.isArray(S.app?.videos)) return; vsOutSet([]); const E = await TV.engine, on = q => TV.list().some(q);
-for (const x of X) { if (on(v => v.id === x.id)) continue; for (const k of ['', 't:', 'p:', 'b:', 'c:']) await E.vdbDel(k + x.id); if (x.src && !on(v => v.src === x.src) && !vsPend().some(o => o.src === x.src) && !VS.oth.some(o => o.src === x.src)) await E.vdbDel(x.src); }
+const X = vsOutL(); if (!X.length || VS.mos.length || !Array.isArray(S.app?.videos)) return; vsOutSet(X.filter(x => VDEL.includes(x.id))); const E = await TV.engine, on = q => TV.list().some(q);
+for (const x of X) { if (VDEL.includes(x.id) || on(v => v.id === x.id)) continue; for (const k of ['', 't:', 't2:', 'p:', 'b:', 'c:']) await E.vdbDel(k + x.id); if (x.src && !on(v => v.src === x.src) && !vsPend().some(o => o.src === x.src) && !VS.oth.some(o => o.src === x.src)) await E.vdbDel(x.src); }
 }
 var VSN = 'tnr-vpasgarde';
 function vsNo(why, n) { const L = vsNoL(), x = L.find(o => o.w === why); if (x) x.n += n || 1; else L.push({w: why, n: n || 1}); try { localStorage.setItem(VSN, JSON.stringify(L)); } catch (e) {} }
@@ -22641,7 +22770,7 @@ const mine = !VS.on; if (mine) vsOn(s?.id || '', 'Lecture de la vidéo\u2026'); 
 if (VS.stop) { VS.stop = false; vsOff(); return; }
 if (o?.sig) for (const f of short) { const M = await E.vidMeta(f).catch(() => ({})); await vsLookPut((s?.id && vsSes(s.id)?.date) || E.vidDayOf(M.taken || f.lastModified || Date.now()), o.sig); }
 if (!long.length && short.length === 1) { if (mine) vsOff(); TV.take(short[0], 'run', s && !s.any ? s.ph : null, s && !s.any ? flmTie(s) : null); return; }
-for (const f of short) { const M = await E.vidMeta(f), ms = M.taken || f.lastModified || Date.now(), d = E.vidDayOf(ms), id = s?.id || vsDayId(d), v = {id: 'v' + uid(), d, taken: ms, at: Date.now(), kind: 'run', axes: [], slow: M.slow || 1, fps: M.fps || 30, cam: 'side', m: {}, meta: {fps: M.fps || null, capFps: M.capFps || null, date: M.taken ? 'video' : 'fichier'}, title: 'Course du ' + fmtShort(d), ...vsPh(s?.ph), ...(s && !s.any ? flmTie(s) : id ? {ses: {id}} : {}), ...(M.clip ? {clip: M.clip} : {}), ...(S.app?.vLook?.[d] ? {sig: S.app.vLook[d]} : {})};
+for (const f of short) { if (await TV.twin(f, 'run')) { vsNo('Déjà dans tes vidéos'); continue; } const M = await E.vidMeta(f), ms = M.taken || f.lastModified || Date.now(), d = E.vidDayOf(ms), id = s?.id || vsDayId(d), v = {id: 'v' + uid(), d, taken: ms, at: Date.now(), kind: 'run', axes: [], slow: M.slow || 1, fps: M.fps || 30, cam: 'side', m: {}, meta: {fps: M.fps || null, capFps: M.capFps || null, date: M.taken ? 'video' : 'fichier'}, title: 'Course du ' + fmtShort(d), ...vsPh(s?.ph), ...(s && !s.any ? flmTie(s) : id ? {ses: {id}} : {}), ...(M.clip ? {clip: M.clip} : {}), ...(S.app?.vLook?.[d] ? {sig: S.app.vLook[d]} : {})};
 try { await E.vdbPut(v.id, f); await vsThumb(E, v.id, f); await TV.save(v); VS.q.push(v); } catch (e) { vsFail(e); break; } }
 if (mine) VS.on = false; if (!long.length) vsRun(); else await vsLong(s?.id ? {id: s.id, date: S.logs?.[s.id]?.date || S.live?.date} : null, long, s, o?.sig);
 }
@@ -22670,14 +22799,14 @@ if (VS.on || VS.who) { toast('Finis d\'abord la vidéo en cours'); return; } clo
 function impRun() { const L = IMP.L.map(id => TV.list().find(v => v.id === id)).filter(v => v && !v.an && !VS.q.some(q => q.id === v.id)); closePane(); if (!IMP.s?.id) sidePane('run'); if (L.length) vsPush(L); }
 async function vsCut(F, s, sig) {
 const E = await TV.engine, ids = []; VS.err = ''; toast(F.length > 1 ? `Lecture des ${F.length} vidéos\u2026` : 'Lecture de la vidéo\u2026', {ms: 1800});
-for (const f of F) try { const M = await E.vidMeta(f), ms = M.taken || f.lastModified || Date.now(), d = (s?.id && vsSes(s.id)?.date) || E.vidDayOf(ms), id = s?.id || vsDayId(d); if (sig && S.app?.vLook?.[d] !== sig) await vsLookPut(d, sig);
+for (const f of F) try { if (await TV.twin(f, 'run')) { vsNo('Déjà dans tes vidéos'); toast('Déjà dans tes vidéos'); continue; } const M = await E.vidMeta(f), ms = M.taken || f.lastModified || Date.now(), d = (s?.id && vsSes(s.id)?.date) || E.vidDayOf(ms), id = s?.id || vsDayId(d); if (sig && S.app?.vLook?.[d] !== sig) await vsLookPut(d, sig);
 const g = sig || S.app?.vLook?.[d], v = {id: 'v' + uid(), d, taken: ms, at: Date.now(), kind: 'run', axes: [], slow: M.slow || 1, fps: M.fps || 30, cam: 'side', m: {}, meta: {fps: M.fps || null, capFps: M.capFps || null, date: M.taken ? 'video' : 'fichier'}, title: 'Course du ' + fmtShort(d), cut: 1, ...vsPh(s && !s.any ? s.ph : null), ...(s && !s.any ? flmTie(s) : id ? {ses: {id}} : {}), ...(M.clip ? {clip: M.clip} : {}), ...(g ? {sig: g} : {})};
 await E.vdbPut(v.id, f); await vsThumb(E, v.id, f); await TV.save(v); ids.push(v.id); } catch (e) { VS.err = e?.name === 'QuotaExceededError' ? 'Plus assez de place sur le téléphone.' : 'Une vidéo n\'a pas pu être lue.'; }
 return ids;
 }
 async function vsLong(l, F, s, sig) {
 if (VS.on || VS.who) { toast('Finis d\'abord la vidéo en cours'); return; } const E = await TV.engine, k = l?.date || ''; vsOn(l?.id || '', 'Lecture de la vidéo\u2026'); const L = [];
-try { for (const f of F) { const M = await E.vidMeta(f), src = 'L' + uid(), ms = M.taken || f.lastModified || Date.now(), d = k || E.vidDayOf(ms); await E.vdbPut(src, f); const o = {src, id: l?.id || vsDayId(d), d, taken: ms, slow: M.slow || 1, fps: M.fps || 30, meta: {fps: M.fps || null, capFps: M.capFps || null, date: M.taken ? 'video' : 'fichier'}, at: 0, ...(s && !s.any ? {n: s.lb, ph: s.ph, pl: s.pl} : {})}; vsPendUp(o); L.push(o); } if (sig) for (const d of new Set(L.map(x => x.d))) await vsLookPut(d, sig); } catch (e) { vsOff(); vsFail(e); return; }
+try { for (const f of F) { const tw = await TV.twin(f, 'run', 1), M = await E.vidMeta(f), src = tw?.src || 'L' + uid(), ms = M.taken || f.lastModified || Date.now(), d = k || E.vidDayOf(ms); if (!tw) await E.vdbPut(src, f); const o = {src, id: l?.id || vsDayId(d), d, taken: ms, slow: M.slow || 1, fps: M.fps || 30, meta: {fps: M.fps || null, capFps: M.capFps || null, date: M.taken ? 'video' : 'fichier'}, at: 0, ...(s && !s.any ? {n: s.lb, ph: s.ph, pl: s.pl} : {})}; vsPendUp(o); L.push(o); } if (sig) for (const d of new Set(L.map(x => x.d))) await vsLookPut(d, sig); } catch (e) { vsOff(); vsFail(e); return; }
 vsOff(); await vsGo(L);
 }
 function vsDayId(d) { return logsOn(d).find(l => l.kind === 'track')?.id || (S.live?.kind === 'track' && S.live.date === d ? S.live.id : ''); }
@@ -22707,10 +22836,11 @@ const go = A.reduce((s, x) => s + Math.sign(x.vx), 0), way = A.length > 2 && Mat
 for (let i = 0; i < C.length; i++) { vsStopChk(); vsSay(`Je garde tes passages\u2026 ${i + 1} sur ${C.length}`, .8 + .2 * i / C.length); const x = C[i], z = await E.vdPass(o.src, o.slow, x, ref); if (!z) continue; let d = z.d ?? 1; if (d > VS_MAY) continue; if (z.gait && z.gait.knee > 125 && z.gait.split < 58) { if (d <= VS_ME) walk++; continue; }
 if (!arm && E.sigArm(z.sig, 1)) continue; if (!arm && E.sigArm(z.sig) || way && z.dir && z.dir !== way) d = Math.max(d, VS_ME + .01);
 const dup = got.find(q => Math.min(q.z.b, z.b) - Math.max(q.z.a, z.a) > .6 * (z.b - z.a) && Math.abs((q.x.x + q.x.vx * (x.t - q.x.t)) - x.x) < .2); if (dup) { if (d < dup.d) Object.assign(dup, {x, z, d}); continue; } got.push({x, z, d}); }
+const had = TV.list().filter(v => v.src === o.src && v.clip), n0 = got.length; for (let i = got.length; i--;) { const z = got[i].z; if (had.some(v => Math.min(v.clip[1], z.b) - Math.max(v.clip[0], z.a) > .6 * Math.min(v.clip[1] - v.clip[0], z.b - z.a))) got.splice(i, 1); } if (n0 > got.length) vsNo('Déjà dans tes vidéos', n0 - got.length);
 let n = l ? vsVids(l.id).filter(v => v.src).length : 0; got.sort((a, b) => a.z.a - b.z.a);
 for (const {x, z, d} of got) { const v = {id: 'v' + uid(), d: o.d, taken: o.taken + Math.round(z.a / o.slow * 1000), at: Date.now(), kind: 'run', axes: [], slow: o.slow, fps: o.fps, cam: 'side', m: {}, meta: o.meta, title: 'Course du ' + fmtShort(o.d), src: o.src, clip: [z.a, z.b], sig: ref, pick: z.pk || {t: x.t, x: x.x, y: x.y}, ...vsPh(o.ph || (ph.length === 1 ? ph[0] : '')), ...(o.pl ? {pl: o.pl} : {}), ...(l ? {ses: {id: l.id, ...(o.n ? {n: o.n} : {})}} : {}), ...(mot.length === 1 ? {mot: mot[0]} : {}), ...(vsCal(o.src) ? {cal: vsCal(o.src)} : {})};
 if (d <= VS_ME) { v.n = 'Passage ' + ++n; await vsThumb(E, v.id, null, z.th); await TV.save(v); add.push(v); VS.mos.push({v: {...v}, lk: first ? o.d : null}); } else may.push({r: v, th: z.th, u: URL.createObjectURL(z.th), src: o.src}); }
-VS.oth.push(...may); if (walk) vsNo('Tu marches, tu ne sprintes pas', walk); await vsPendDel(o.src, add.length + may.length > 0); if (!add.length) VS.err = may.length ? 'Je ne suis pas sûr que ce soit toi : regarde plus bas.' : 'Je n\'ai pas pu suivre tes passages sur cette vidéo.'; VS.q.push(...add);
+VS.oth.push(...may); if (walk) vsNo('Tu marches, tu ne sprintes pas', walk); await vsPendDel(o.src, add.length + may.length + had.length > 0); if (!add.length && n0 === got.length) VS.err = may.length ? 'Je ne suis pas sûr que ce soit toi : regarde plus bas.' : 'Je n\'ai pas pu suivre tes passages sur cette vidéo.'; VS.q.push(...add);
 }
 function vsCal(src) { return TV.list().find(v => v.src === src && v.cal && !v.cal.est)?.cal || null; }
 async function vsLookPut(k, sig) { const M = {...(S.app?.vLook || {}), [k]: sig}; for (const d of Object.keys(M).sort().slice(0, -6)) { delete M[d]; TV.engine.then(E => E.vdbDel('t:look' + d)); } S.app = {...(S.app || {}), vLook: M}; await dbSet('settings/app', {...S.app, updatedAt: new Date().toISOString()}); }
@@ -22768,7 +22898,7 @@ if (!P) return ''; const v = x => TV.list().find(y => y.id === x.id), row = (x, 
 return `${P.good.length ? `<div class="card vspts"><h3>Points forts</h3>${P.good.slice(0, n).map(x => row(x)).join('')}</div>` : ''}${P.bad.length ? `<div class="card vspts"><h3>Points faibles</h3>${P.bad.slice(0, n).map(x => row(x, 1)).join('')}</div>` : ''}
     ${!P.good.length && !P.bad.length ? '<div class="card"><p class="t" style="margin:0">Images trop floues pour juger : filme au ralenti, en 240.</p></div>' : ''}`;
 }
-function vidCard(v, sub) { return `<div class="vcw"><button type="button" class="vcard" data-vidplay="${esc(v.id)}"><span class="vth" data-vth="${esc(v.id)}">${vidTick(v)}</span><b>${esc(TV.title(v))}</b><small>${esc(sub ?? TV.line(v))}</small></button><button type="button" class="vcx" data-vx="${esc(v.id)}" aria-label="Supprimer cette vidéo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg></button></div>`; }
+function vidCard(v, sub) { return `<div class="vcw"><button type="button" class="vcard" data-vidplay="${esc(v.id)}"><span class="vth" data-vth="${esc(v.id)}">${vidTick(v)}</span><b>${esc(TV.title(v))}</b><small>${esc([v.n, sub ?? TV.line(v)].filter(Boolean).join(' · '))}</small></button><button type="button" class="vcx" data-vx="${esc(v.id)}" aria-label="Supprimer cette vidéo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg></button></div>`; }
 function vsCard(v) { return vidCard(v, VS.q.some(x => x.id === v.id) ? 'en attente' : null); }
 function vsBusyHtml(id) {
 const W = VS.who, P = VS.on || W ? [] : vsPend().filter(o => id == null || o.id === id), N = VS.on || W ? [] : TV.list().filter(v => (v.src || v.cut) && !v.an && (id == null || v.ses?.id === id));
@@ -22778,7 +22908,7 @@ return `${VS.on ? `<div class="card vspr" data-vsp><b>${esc(VS.t)}</b><span clas
     ${vsOthHtml(id)}${vsNoHtml()}`;
 }
 function vsPane(id) {
-if (!VS.on) VS.err = ''; openPane({title: 'Vidéos de la séance', key: 'vs' + id, render: () => {
+if (!VS.on) { VS.err = ''; TV.tidy(); } openPane({title: 'Vidéos de la séance', key: 'vs' + id, render: () => {
 const l = vsSes(id); if (!l) return ''; const V = vsVids(id), free = V.filter(v => v.ses.r == null && !vsHid(v)), W = vsWords(l), own = (i, r) => V.filter(v => v.ses.i === i && v.ses.r === r);
 return `${vsBusyHtml(id)}
       ${vsPtHtml(id)}<div class="vsad"><button type="button" class="card vslk" data-vslong="${esc(id)}">${FLM_PLAY}<span class="grow"><b>Une vidéo de toute la séance</b><small>Je garde seulement tes sprints</small></span></button></div>
@@ -22799,7 +22929,7 @@ if (at('[data-vsnone]')) { VS.who?.u.forEach(URL.revokeObjectURL); VS.who = null
 if ((b = at('[data-vsre]'))) { const o = vsPend().find(x => x.src === b.dataset.vsre); if (o) vsGo([o]); return; }
 if ((b = at('[data-vspx]'))) { const src = b.dataset.vspx; if (!b.dataset.sure) { b.dataset.sure = '1'; b.classList.add('sure'); toast('Touche encore pour la supprimer'); setTimeout(() => { delete b.dataset.sure; b.classList.remove('sure'); }, 4000); return; } vsPendDel(src).then(() => paneRender()); return; }
 if ((b = at('[data-vsan]'))) { const id = b.dataset.vsan, L = TV.list().filter(v => (v.src || v.cut) && !v.an && (!id || v.ses?.id === id) && !VS.q.some(q => q.id === v.id)).reverse(); VS.q.push(...L); VS.mos.push(...VS.q.filter(v => v.src && !VS.mos.some(m => m.v.id === v.id)).map(v => ({v}))); vsRun(); return; }
-if ((b = at('[data-vx]'))) { e.preventDefault(); e.stopPropagation(); if (!b.dataset.sure) { b.dataset.sure = '1'; b.classList.add('sure'); oneHap(8); toast('Touche encore pour la supprimer'); setTimeout(() => { delete b.dataset.sure; b.classList.remove('sure'); }, 4000); return; } vsOutQ(b.dataset.vx); VS.mos = VS.mos.filter(m => m.v.id !== b.dataset.vx); TV.del(b.dataset.vx); return; }
+if ((b = at('[data-vx]'))) { e.preventDefault(); e.stopPropagation(); TV.del(b.dataset.vx); return; }
 if ((b = at('[data-vsmo]'))) { vsMosTap(+b.dataset.vsmo); return; }
 if ((b = at('[data-vslong]'))) { const l = vsSes(b.dataset.vslong); if (l) impOpen({id: l.id, any: 1}); return; }
 if (at('[data-imlook]')) { vsFiles(false, F => impLook(F[0])); return; }
@@ -22832,43 +22962,56 @@ function chrScore(v) { let a = 0, b = 0; for (const r of chrRows(v)) { const g =
 function chrOk(v) { return v.kind !== 'lift' && v.an?.rows?.length && !TV.old(v) && !(v.an.rel && !v.an.rel.ok) && !v.an.sled; }
 var chrT = t => window.tnrEn?.(t) || t;
 var chrIm = () => S.app?.chr2 === 'im';
+var chrId = () => S.app?.chrI !== false;
+function chrPure(A, i) { if (A.length < 2) return A; const m = v => { const n = v.seg ? (v.seg[1] - v.seg[0]) * (+v.fps || 30) : 0; return n > 5 && v.mix ? Math.min(1, v.mix / n) : 0; }, c = x => m(x.v) - .1 * (chrQ()[chrKeyOf(x.v)] || 0); return A.filter(x => x.v.d === A[0].v.d).map((x, k) => [c(x), k, x]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(x => x[2]); }
+var chrPer = () => ({mois: 7, an: 4})[S.app?.chrP] || 0;
+function chrAll() { return TV.list().filter(chrOk).map(v => ({v, z: chrZone(v)})).filter(x => x.z); }
+function chrKeys() { const n = chrPer(); if (!n) return []; const K = [...new Set(chrAll().map(x => String(x.v.d).slice(0, n)))].sort(); if (!K.includes(CRO.pk)) CRO.pk = K.at(-1); return K; }
 function chrBoxes() {
-const im = chrIm(), V = TV.list().filter(chrOk).map(v => ({v, z: chrZone(v)})).filter(x => x.z).sort((a, b) => String(b.v.d).localeCompare(String(a.v.d)) || (b.v.taken || 0) - (a.v.taken || 0));
-return CRO_PH.map((ph, i) => { const c = 10 * i + 5, on = V.filter(x => x.z.z[0] < c + 1 && x.z.z[1] > c - 1), sr = on.filter(x => x.z.sure), has = A => { const Q = A.filter(x => !CRO.no.has(x.v.id)); return Q.length ? Q : A; }, e = im ? has(sr.length && has(sr).some(x => !CRO.no.has(x.v.id)) ? sr : on).slice(0, 1) : has(on).slice(0, CRO_LAST), n = e.length || im || ph === 'fin' ? [] : has(V.filter(x => flmPh(x.v) === ph)).slice(0, CRO_LAST), X = e.length ? e : n, sc = X.map(x => chrScore(x.v)).filter(x => x != null);
-return {i, ph, L: X.map(x => x.v), v: X[0]?.v || null, z: X.map(x => x.z), q: e.length ? 2 : n.length ? 1 : 0, sure: e.length > 0 && e.every(x => x.z.sure), s: sc.length ? sc.reduce((a, b) => a + b, 0) / sc.length : null}; });
+const pn = chrPer(); if (pn) chrKeys(); const im = chrIm(), V = chrAll().filter(x => !pn || String(x.v.d).slice(0, pn) === CRO.pk).sort((a, b) => String(b.v.d).localeCompare(String(a.v.d)) || (b.v.taken || 0) - (a.v.taken || 0));
+return CRO_PH.map((ph, i) => { const c = 10 * i + 5, on = V.filter(x => x.z.z[0] < c + 1 && x.z.z[1] > c - 1), sr = on.filter(x => x.z.sure), has = A => { const Q = A.filter(x => !CRO.no.has(x.v.id)); return Q.length ? Q : A; }, e = im ? chrPure(has(sr.length && has(sr).some(x => !CRO.no.has(x.v.id)) ? sr : on), i).slice(0, 1) : has(on).slice(0, CRO_LAST), n = e.length || im || ph === 'fin' ? [] : has(V.filter(x => flmPh(x.v) === ph)).slice(0, CRO_LAST), X = e.length ? e : n, sc = X.map(x => chrScore(x.v)).filter(x => x != null);
+return {i, ph, L: X.map(x => x.v), v: X[0]?.v || null, z: X.map(x => x.z), alt: im && i === 0 ? chrPure(on.filter(x => x !== X[0] && x.v.an?.go?.s != null), 0).concat(on.filter(x => x !== X[0] && x.v.d !== on[0].v.d && x.v.an?.go?.s != null)).filter((x, k, A) => A.indexOf(x) === k).slice(0, 4).map(x => x.v) : [], q: e.length ? 2 : n.length ? 1 : 0, sure: e.length > 0 && e.every(x => x.z.sure), s: sc.length ? sc.reduce((a, b) => a + b, 0) / sc.length : null}; });
 }
 function chrCol(s) { const h = (a, b, t) => { const p = c => [1, 3, 5].map(k => parseInt(c.slice(k, k + 2), 16)), A = p(a), B = p(b); return `rgb(${A.map((x, k) => Math.round(x + (B[k] - x) * t)).join(',')})`; }; return s >= .85 ? CRO_GO : s >= .6 ? h(CRO_MID, CRO_GO, (s - .6) / .25) : s >= .35 ? h(CRO_NO, CRO_MID, (s - .35) / .25) : CRO_NO; }
 function chrWord(s) { return s >= .85 ? 'bien' : s >= .65 ? 'assez bien' : s >= .35 ? 'à travailler' : 'à corriger'; }
 function chrHtml() {
 if (!TV.list().some(chrOk)) return ''; const B = chrBoxes(), on = B.filter(b => b.v); if (!on.length) return ''; clearTimeout(CRO.tm); CRO.tm = setTimeout(chrFill, 40);
-if (CRO.i == null || !B[CRO.i]) CRO.i = on[0].i; const im = chrIm();
-return `<div class="card chr"><div class="cht"><h3>Ta course, 0 à 100 m</h3><div class="seg chs" role="group" aria-label="Bonhomme ou images"><button type="button" data-chm="bon" aria-pressed="${!im}">Bonhomme</button><button type="button" data-chm="im" aria-pressed="${im}">Images</button></div></div>
-    <button type="button" class="chp" data-chp aria-pressed="${!!S.app?.chrI}"><i></i>Ma posture idéale</button>
-    <div class="chw" data-noswipe><div class="chin"><canvas data-chr></canvas><div class="chl">${B.map((x, i) => `<button type="button" data-chi="${i}" aria-pressed="${i === CRO.i}" aria-label="${10 * i} à ${10 * i + 10} m, ${x.s == null ? 'pas filmé' : chrWord(x.s)}"></button>`).join('')}</div></div></div>
+if (CRO.i == null || !B[CRO.i]) CRO.i = on[0].i;
+return `<div class="card chr"><div class="cht"><h3>Chronophotographie<small>0 à 100 m</small></h3>${chrCtl()}</div><div class="chq">${chrPq()}</div>
+    ${chrStrip(B)}
     ${chrBox(B[CRO.i])}</div>`;
 }
+function chrCtl() { const im = chrIm(); return `<div class="chk"><div class="seg chs" role="group" aria-label="Bonhomme ou images"><button type="button" data-chm="bon" aria-pressed="${!im}">Bonhomme</button><button type="button" data-chm="im" aria-pressed="${im}">Images</button></div><button type="button" class="chp" data-chp aria-pressed="${chrId()}"><i></i>Posture idéale</button></div>`; }
+function chrPq() {
+const n = chrPer(), K = chrKeys(), i = K.indexOf(CRO.pk), m = n === 7 ? cap(new Intl.DateTimeFormat('fr-FR', {month: 'long', year: 'numeric'}).format(new Date(CRO.pk + '-15T12:00:00'))) : CRO.pk;
+return `<div class="chq1"><div class="seg" role="group" aria-label="Période">${[['', 'Tout'], ['mois', 'Mois'], ['an', 'Année']].map(([k, l]) => `<button type="button" data-chq="${k}" aria-pressed="${(S.app?.chrP || '') === k}">${l}</button>`).join('')}</div><button type="button" class="chrot" data-chfs aria-label="Voir en grand, à l'horizontale">${CRO_ROT}</button></div>${n ? `<div class="pnav"><button type="button" data-chv="-1" aria-label="Période précédente" ${i > 0 ? '' : 'disabled'}>\u2039</button><b>${esc(m)}</b><button type="button" data-chv="1" aria-label="Période suivante" ${i < K.length - 1 ? '' : 'disabled'}>\u203a</button></div>` : ''}`;
+}
+var CRO_ROT = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="10.5" width="18" height="10" rx="2.2"/><path d="M8 6.5A7 7 0 0 1 17 5"/><path d="M14.6 2.6 17.2 5l-2.4 2.5"/></svg>';
+function chrStrip(B) { return `<div class="chw" data-noswipe><div class="chin"><div class="chcv">${B.map(() => '<canvas></canvas>').join('')}</div><div class="chl">${B.map((x, i) => `<button type="button" data-chi="${i}" aria-pressed="${i === CRO.i}" aria-label="${10 * i} à ${10 * i + 10} m, ${x.s == null ? 'pas filmé' : chrWord(x.s)}"></button>`).join('')}</div></div><div class="chload" hidden><span></span><i><b></b></i></div></div>`; }
 function chrBox(b) {
 const im = chrIm(), P = b.L.length ? vsPoint(null, b.L) : null, n = b.L.length, it = (x, ok) => { const M = b.L.filter(v => v.an.ph === x.ph).map(v => TV.rows(v).find(r => r.k === x.k && (r.lvl === 'good') === ok && r.lvl !== 'none')).filter(r => r && Number.isFinite(+r.v)), r = M.length > 1 && x.k !== 'sym' ? {...x.r, v: M.reduce((a, q) => a + +q.v, 0) / M.length} : x.r, s = TV.say(b.L.find(v => v.id === x.id), r);
 return `<button type="button" class="chd ${ok ? 'ok' : 'no'}" data-vdf="${esc(x.id)}|${x.k}"><span><b>${esc(s.t)}</b><small>${esc(s.me)}${x.of > 1 ? ` · vu ${x.c} fois sur ${x.of}` : ''}</small></span>${ICON.chev}</button>`; };
 const how = !n ? (b.ph === 'fin' ? 'Filme la fin d\'un 80, 100 ou 120 m.' : 'Pas encore filmé.') : im ? `Vidéo du ${fmtShort(b.v.d).replace(/\.$/, '')}.` : b.q === 1 ? 'Pas filmé ici : repris de tes vidéos les plus proches.' : n > 1 ? `Moyenne de tes ${n} dernières vidéos.` : 'Une seule vidéo pour l\'instant.';
-return `<div class="chb"><p><b>${10 * b.i} à ${10 * b.i + 10} m</b><span>${CRO_N[b.ph]}</span>${b.s != null ? `<em style="color:${chrCol(b.s)}">${cap(chrWord(b.s))}</em>` : ''}</p>${S.app?.chrI ? `<small class="chpn">En vert : des angles mesurés sur des sprinteurs de ta taille, dont Coleman et Su, posés sur tes longueurs de jambes et de buste.</small>` : ''}<small>${how}${b.q === 2 && !b.sure ? ' Placé d\'après ta posture, pas au mètre près.' : ''}</small>${P ? P.bad.slice(0, 3).map(x => it(x, false)).join('') + P.good.slice(0, P.bad.length ? 1 : 3).map(x => it(x, true)).join('') : ''}</div>`;
+return `<div class="chb"><p><b>${10 * b.i} à ${10 * b.i + 10} m</b><span>${CRO_N[b.ph]}</span>${b.s != null ? `<em style="color:${chrCol(b.s)}">${cap(chrWord(b.s))}</em>` : ''}</p>${chrId() ? `<small class="chpn">En vert : des angles mesurés sur des sprinteurs de ta taille, dont Coleman et Su, posés sur tes longueurs de jambes et de buste.</small>` : ''}<small>${how}${b.q === 2 && !b.sure ? ' Placé d\'après ta posture, pas au mètre près.' : ''}</small>${P ? P.bad.slice(0, 3).map(x => it(x, false)).join('') + P.good.slice(0, P.bad.length ? 1 : 3).map(x => it(x, true)).join('') : ''}</div>`;
 }
 var CRO_KID = [[7, 0], [8, 0], [0, 0], [13, 11], [14, 12], [15, 13], [16, 14], [25, 23], [26, 24], [27, 25], [28, 26], [29, 27], [30, 28], [31, 27], [32, 28]];
 var CRO_SW = p => { const q = p.slice(); for (const a of [7, 11, 13, 15, 23, 25, 27, 29, 31]) { q[a] = p[a + 1]; q[a + 1] = p[a]; } return q; };
+function chrSp(p, b) { if (!b) return p; const m = (a, c) => [(p[a][0] + p[c][0]) / 2, (p[a][1] + p[c][1]) / 2], H = m(23, 24), S0 = m(11, 12), x = S0[0] - H[0], y = S0[1] - H[1], at = (t, k) => [H[0] + x * t + y * k, H[1] + y * t - x * k], q = p.slice(0, 33); q[33] = at(1 / 3, b[0]); q[34] = at(2 / 3, b[1]); return q; }
+function chrBow(p) { if (!p[34]) return null; const m = (a, c) => [(p[a][0] + p[c][0]) / 2, (p[a][1] + p[c][1]) / 2], H = m(23, 24), S0 = m(11, 12), x = S0[0] - H[0], y = S0[1] - H[1], l = x * x + y * y || 1; return [33, 34].map(j => ((p[j][0] - H[0]) * y - (p[j][1] - H[1]) * x) / l); }
 function chrMean(A, s) {
 if (A.length === 1) return A[0][0]; const W = A.reduce((a, x) => a + x[1], 0), av = f => A.reduce((a, [p, w]) => a + w * f(p), 0) / W, mid = (p, a, b) => [(p[a][0] + p[b][0]) / 2, (p[a][1] + p[b][1]) / 2], o = A[0][0].map(z => z.slice());
 const bone = (F, G) => { let x = 0, y = 0, l = 0; for (const [p, w] of A) { const a = F(p), b = G(p), dx = b[0] - a[0], dy = b[1] - a[1], n = Math.hypot(dx, dy) || 1e-6; x += w * dx / n; y += w * dy / n; l += w * n; } const n = Math.hypot(x, y) || 1; return [x / n * l / W, y / n * l / W]; };
 const H = p => mid(p, 23, 24), S = p => mid(p, 11, 12), h = [av(p => H(p)[0]), av(p => H(p)[1])], t = bone(H, S), sh = [h[0] + t[0], h[1] + t[1]];
 for (const j of [23, 24]) o[j] = [h[0] + av(p => p[j][0] - H(p)[0]), h[1] + av(p => p[j][1] - H(p)[1])]; for (const j of [11, 12]) o[j] = [sh[0] + av(p => p[j][0] - S(p)[0]), sh[1] + av(p => p[j][1] - S(p)[1])];
 for (const [j, k] of CRO_KID) { const d = k ? bone(p => p[k], p => p[j]) : bone(S, p => p[j]), a = k ? o[k] : sh; o[j] = [a[0] + d[0], a[1] + d[1]]; }
-const F = s === 'D' ? [30, 32] : [29, 31], low = p => Math.max(p[F[0]][1], p[F[1]][1]), dy = av(low) - low(o); return o.map(z => [z[0], z[1] + dy]);
+const F = s === 'D' ? [30, 32] : [29, 31], low = p => Math.max(p[F[0]][1], p[F[1]][1]), dy = av(low) - low(o), B = A.map(x => [chrBow(x[0]), x[1]]).filter(x => x[0]), bw = B.reduce((a, x) => a + x[1], 0), q = o.slice(0, 33).map(z => [z[0], z[1] + dy]); return B.length ? chrSp(q, [0, 1].map(j => B.reduce((a, x) => a + x[0][j] * x[1], 0) / bw)) : q;
 }
 var CRO_SEG = [[23, 25, 1], [25, 27, 1], [24, 26, 1], [26, 28, 1], [11, 13, .4], [13, 15, .4], [12, 14, .4], [14, 16, .4]];
 var chrLen = (p, a, b) => Math.hypot(p[a][0] - p[b][0], p[a][1] - p[b][1]);
 function chrSane(p, k, s) {
 const m = (a, b, i) => (p[a][i] + p[b][i]) / 2, hy = m(23, 24, 1), sy = m(11, 12, 1), lo = o => Math.max(p[27 + o][1], p[29 + o][1], p[31 + o][1]); if (p.some(z => !Number.isFinite(z[0] + z[1]))) return false;
 const th = [chrLen(p, 23, 25), chrLen(p, 24, 26)], sh = [chrLen(p, 25, 27), chrLen(p, 26, 28)]; if (Math.min(...th, ...sh) < .24 || Math.max(...th, ...sh) > .75) return false; if (k === 'set') return -hy > .35;
-const lean = Math.atan2(m(11, 12, 0) - m(23, 24, 0), hy - sy) * 180 / Math.PI, a = s === 'D' ? 1 : 0; if (lean < -20 || lean > 72 || m(7, 8, 1) > sy - .05 || -hy < .55 || -hy > 1.3) return false;
+const lean = Math.atan2(m(11, 12, 0) - m(23, 24, 0), hy - sy) * 180 / Math.PI, a = s === 'D' ? 1 : 0; if (k === 'exit') return lean > 15 && lean < 92 && -hy > .4 && -hy < 1.3; if (lean < -20 || lean > 72 || m(7, 8, 1) > sy - .05 || -hy < .55 || -hy > 1.3) return false;
 return k === 'exit' || !s || lo(a) > -.16 && lo(a) > lo(1 - a) - .1;
 }
 function chrGap(p, q) { const an = (z, a, b) => Math.atan2(z[b][0] - z[a][0], z[b][1] - z[a][1]), df = (a, b) => { const d = Math.abs(a - b) % (2 * Math.PI); return Math.min(d, 2 * Math.PI - d); }, M = z => [(z[11][0] + z[12][0] - z[23][0] - z[24][0]), (z[23][1] + z[24][1] - z[11][1] - z[12][1])]; let d = 1.5 * df(Math.atan2(...M(p)), Math.atan2(...M(q))), w = 1.5; for (const [a, b, g] of CRO_SEG) { d += g * df(an(p, a, b), an(q, a, b)); w += g; } return d / w * 180 / Math.PI; }
@@ -22878,90 +23021,137 @@ return L.filter(y => chrGap(b.x[0], y[0]) < 20);
 }
 var CRO_ID = {td: [[0, 48, 30, 48, -30, 92, 20], [2, 43, 28, 35, -14, 84, 16], [4, 36, 28, 27, -4, 74, 14], [8, 26, 28, 15, 4, 60, 11], [13, 15, 27, 6, 9, 50, 8], [20, 5, 27, 0, 12, 42, 6]],
 off: [[-1, 50, -41, 60, 62, 88, 62], [0, 46, -38, 60, 64, 86, 66], [2, 41, -35, 57, 65, 84, 68], [8, 24, -30, 53, 65, 80, 68], [13, 13, -27, 51, 65, 78, 68], [20, 5, -22, 49, 66, 76, 66]]}, CRO_U = [0, 9, 14, 18, 20, 20, 20, 20, 20, 20];
+var CRO_BK = {set: [.012, .04], acc: [0, .035], run: [-.022, .035]};
 function chrKit(D) { const P = D.flatMap(b => (b.A || b.P).map(p => p.p)).filter(p => chrSane(p, 'x', '')), q = (f, x) => { const L = P.flatMap(f).sort((a, b) => a - b); return L[Math.floor((L.length - 1) * x)]; }, two = (a, b) => p => [chrLen(p, a, b), chrLen(p, a + 1, b + 1)], M = (p, a, b) => [(p[a][0] + p[b][0]) / 2, (p[a][1] + p[b][1]) / 2], ds = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]); if (!P.length) return null;
 return {th: q(two(23, 25), .7), sh: q(two(25, 27), .7), ft: q(two(27, 31), .7), hl: q(two(27, 29), .5), tr: q(p => [ds(M(p, 11, 12), M(p, 23, 24))], .6), ua: q(two(11, 13), .75), fa: q(two(13, 15), .75), hd: q(p => [ds(M(p, 7, 8), M(p, 11, 12))], .5)}; }
 function chrIdeal(p, i, K) {
 if (!K) return null; const R = Math.PI / 180, o = Array.from({length: 33}, () => [0, 0]), v = (l, t) => [Math.sin(t * R) * l, Math.cos(t * R) * l], add = (a, b) => [a[0] + b[0], a[1] + b[1]], r = p.p, mid = (a, b) => [(r[a][0] + r[b][0]) / 2, (r[a][1] + r[b][1]) / 2], h = Math.min(.085, K.ft * .6), tx = Math.sqrt(Math.max(1e-4, K.ft ** 2 - h * h)), hx = Math.sqrt(Math.max(4e-4, K.hl ** 2 - h * h));
-const foot = (a, g) => { const t = (x, y) => { const c = Math.cos(g * R), s = Math.sin(g * R); return [o[27 + a][0] + x * c - y * s, o[27 + a][1] + x * s + y * c]; }; o[31 + a] = t(tx, h); o[29 + a] = t(-hx, h); }, body = lean => { const s = v(-K.tr, -lean), H = add(s, v(-K.hd, -lean * .9)); o[11] = o[12] = s; o[7] = o[8] = o[0] = H; return s; };
+const foot = (a, g) => { const t = (x, y) => { const c = Math.cos(g * R), s = Math.sin(g * R); return [o[27 + a][0] + x * c - y * s, o[27 + a][1] + x * s + y * c]; }; o[31 + a] = t(tx, h); o[29 + a] = t(-hx, h); }, body = lean => { const s = v(-K.tr, -lean), H = add(s, v(-K.hd, -lean * .9)); o[11] = o[12] = s; o[7] = o[8] = H; o[0] = add(H, v(.12, 90 - lean * .9)); return s; };
 if (p.k === 'set') {
-const ar = Math.max(1, .66 / (K.ua + K.fa)), arm = (K.ua + K.fa) * ar, dn = Math.sin(15 * R) * K.tr, S0 = [Math.cos(15 * R) * K.tr, dn], top = -(arm + dn); o[11] = o[12] = S0; o[7] = o[8] = o[0] = add(S0, v(K.hd, 72)); o[13] = o[14] = add(S0, [0, K.ua * ar]); o[15] = o[16] = add(S0, [0, arm]);
-const d = r[31][0] + r[27][0] > r[32][0] + r[28][0] ? 0 : 1, leg = (a, kn, ay, sg, g) => { let D2 = Math.sqrt(K.th ** 2 + K.sh ** 2 - 2 * K.th * K.sh * Math.cos(kn * R)); const y = -top - ay; D2 = Math.min(.995 * (K.th + K.sh), Math.max(D2, y * 1.02)); const x = sg * Math.sqrt(Math.max(0, D2 * D2 - y * y)), A = Math.acos(clamp((K.th ** 2 + D2 ** 2 - K.sh ** 2) / (2 * K.th * D2), -1, 1)) / R, t = Math.atan2(x, y) / R + A; o[25 + a] = v(K.th, t); o[27 + a] = [x, y]; foot(a, g); }; leg(d, 92, .1, -1, 42); leg(1 - d, 115, .16, -1, 55);
-return o.map(z => [z[0], z[1] + top]); }
+const ar = Math.max(1, .66 / (K.ua + K.fa)), arm = (K.ua + K.fa) * ar, dn = Math.sin(15 * R) * K.tr, S0 = [Math.cos(15 * R) * K.tr, dn], top = -(arm + dn); o[11] = o[12] = S0; o[7] = o[8] = add(S0, v(K.hd, 72)); o[0] = add(o[7], v(.12, -12)); o[13] = o[14] = add(S0, [0, K.ua * ar]); o[15] = o[16] = add(S0, [0, arm]);
+const d = r[31][0] + r[27][0] > r[32][0] + r[28][0] ? 0 : 1, leg = (a, kn, ay, sg, g) => { let D2 = Math.sqrt(K.th ** 2 + K.sh ** 2 - 2 * K.th * K.sh * Math.cos(kn * R)); const y = -top - ay; D2 = Math.min(.995 * (K.th + K.sh), Math.max(D2, y * 1.02)); const x = sg * Math.sqrt(Math.max(0, D2 * D2 - y * y)), A = Math.acos(clamp((K.th ** 2 + D2 ** 2 - K.sh ** 2) / (2 * K.th * D2), -1, 1)) / R, t = Math.atan2(x, y) / R + A; o[25 + a] = v(K.th, t); o[27 + a] = [x, y]; foot(a, g); }; const up = g => tx * Math.sin(g * R) + h * Math.cos(g * R); leg(d, 92, up(42), -1, 42); leg(1 - d, 115, up(55) + .05, -1, 55);
+return chrSp(o.map(z => [z[0], z[1] + top]), CRO_BK.set); }
 const u = p.k === 'exit' ? -1 : i === 0 ? Math.min(7, p.n ?? (typeof p.lab === 'number' ? p.lab : 2)) : CRO_U[i], T = CRO_ID[p.k === 'td' ? 'td' : 'off'], j = Math.max(1, T.findIndex(x => x[0] >= u)), A = T[j - 1], B = T[j], w = clamp((u - A[0]) / (B[0] - A[0]), 0, 1), [, lean, th, sh, t2, k2, ft] = A.map((x, k) => x + (B[k] - x) * w);
 const a = p.k === 'exit' ? (r[31][1] > r[32][1] ? 0 : 1) : p.s === 'D' ? 1 : 0, f = 1 - a; o[25 + a] = v(K.th, th); o[27 + a] = add(o[25 + a], v(K.sh, -sh)); foot(a, ft); o[25 + f] = v(K.th, t2); { const b = t2 - (180 - k2); o[27 + f] = add(o[25 + f], v(K.sh, b)); foot(f, -b - 4); }
 const S0 = body(lean), sR = mid(11, 12), hR = mid(23, 24), turn = lean - Math.atan2(sR[0] - hR[0], hR[1] - sR[1]) / R; for (const x of [0, 1]) { const g = (c, d, l) => v(l, Math.atan2(r[d][0] - r[c][0], r[d][1] - r[c][1]) / R - turn); o[13 + x] = add(S0, g(11 + x, 13 + x, K.ua)); o[15 + x] = add(o[13 + x], g(13 + x, 15 + x, K.fa)); }
-const low = Math.max(o[31 + a][1], o[29 + a][1]); return o.map(z => [z[0], z[1] - low]);
+const low = Math.max(o[31 + a][1], o[29 + a][1]); return chrSp(o.map(z => [z[0], z[1] - low]), lean > 30 ? CRO_BK.acc : CRO_BK.run);
 }
 function chrSteps(C, z, i) {
 const m = new Map(); for (const x of C.L) if (x.n >= 0) { const o = m.get(x.n) || {n: x.n, s: x.s}; o[x.k] = x; m.set(x.n, o); } const L = [...m.values()].sort((a, b) => a.n - b.n), N = C.N || L.length, w = z.z[1] - z.z[0]; if (!z.sure || w <= 10) return L;
 const R = L.filter(o => Math.min(9, Math.floor((z.z[0] + (o.n + .5) / N * w) / 10)) === i); return R.length ? R : L;
 }
 function chrAlt(D) {
-if (!chrIm()) return D; let last = '', vid = '', n = 0;
-for (const b of D) { const A = b.A || (b.A = b.P), out = [], G = []; for (const p of A) { if (p.bad) continue; if (p.k === 'set' || p.k === 'exit') { out.push(p); continue; } const o = G.at(-1); if (o?.n === p.n) o.L.push(p); else G.push({n: p.n, see: p.see, v: p.v.id, L: [p]}); }
-for (const o of G) { if (o.see === last) continue; last = o.see; if (o.v !== vid) { vid = o.v; n = 0; } n++; for (const p of o.L) { p.lab = b.i === 0 ? p.n : n - 1; out.push(p); } } b.P = out; }
+if (!chrIm()) return D; let last = '';
+for (const b of D) { const G = [], out = []; for (const p of b.P) { if (p.k === 'set' || p.k === 'exit') { out.push(p); continue; } const o = G.at(-1); if (o?.n === p.n) o.L.push(p); else G.push({n: p.n, see: p.see, L: [p]}); }
+for (const o of G) { if (o.see === last) continue; last = o.see; out.push(...o.L); } b.P = out; }
 return D;
 }
+function chrLeg(c) {
+const T = c.L.filter(x => x.n >= 0).sort((a, b) => a.n - b.n || a.t - b.t), m = new Map(); for (const x of T) if (!m.has(x.n)) m.set(x.n, x); const A = [...m.values()], dt = A.slice(1).map((x, i) => (x.t - A[i].t) / Math.max(1, x.n - A[i].n)).sort((a, b) => a - b), md = dt[dt.length >> 1] || 1; let r = 0, v = 0; const R = new Map();
+A.forEach((x, i) => { if (i) r += Math.max(1, Math.round((x.t - A[i - 1].t) / md)); R.set(x.n, r); v += (r % 2 ? -1 : 1) * (x.s === 'G' ? 1 : -1); }); const s0 = v >= 0 ? 'G' : 'D', o = s0 === 'G' ? 'D' : 'G'; const f = n => R.has(n) ? R.get(n) % 2 ? o : s0 : ''; f.r = n => R.get(n); return f;
+}
+function chrFoot() { const L = TV.list().filter(v => chrOk(v) && v.an.ph === 'vmax' && +v.an.key?.len > 1.6 && +v.an.key.len < 2.7).slice(0, 5).map(v => +v.an.key.len).sort((a, b) => a - b), m = L.length ? L[L.length >> 1] : 1.2 * (+S.profile?.height || 177) / 100, X = [.45]; for (let n = 1; X.at(-1) < 100 && n < 90; n++) X.push(X.at(-1) + m * (1 - .55 * Math.exp(-n / 6.5))); return X; }
+function chrData0(x) { const S2 = new Map(); for (const k of ['td', 'off', 'set', 'exit']) { const L = x.L.filter(q => q.k === k && q.sp).map(q => q.sp); if (L.length) S2.set(k, [0, 1].map(j => { const A = L.map(z => z[j]).sort((a, b) => a - b); return A[A.length >> 1]; })); } return {...x, L: x.L.map(q => { const m = S2.get(q.k); let b = m; if (q.sp) { b = q.sp.map((z, j) => .5 * z + .5 * m[j]); const c = (b[0] + b[1]) / 2, h = clamp((b[1] - b[0]) / 2, -.035, .035); b = [c - h, c + h]; } return {...q, p: chrSp(q.p, b)}; })}; }
 async function chrData(B) {
-const C = {}; for (const id of new Set(B.flatMap(b => b.L.map(v => v.id)))) C[id] = await TV.cuts(TV.list().find(v => v.id === id)); const im = chrIm(); let last = 'D';
+const C = {}; for (const id of new Set(B.flatMap(b => b.L.map(v => v.id)))) C[id] = await TV.cuts(TV.list().find(v => v.id === id)); for (const v of B[0].alt || []) C[v.id] ||= await TV.cuts(v); for (const k in C) if (C[k]?.L) C[k] = chrData0(C[k]); const im = chrIm(), FT = chrFoot(); let ft = '', num = 0;
+const first = (m, foot) => { let n = Math.max(num + 1, FT.findIndex(x => x >= m) + 1 || FT.length); if (foot && ft && (n % 2 === 1) !== (foot === ft)) n++; return n; };
 return B.map(b => {
 const X = b.L.map((v, k) => ({v, C: C[v.id], z: b.z[k]})).filter(x => x.C?.L?.length); b = {...b, no: b.L.filter(v => !C[v.id]?.L?.length).map(v => v.id)}; if (!X.length) return {...b, P: []}; const P = [];
-if (im) { const {v, C: c, z} = X[0], put = (x, lab) => P.push({...x, v, see: (c.dir < 0) === (x.s === 'G') ? 'D' : 'G', id: `${v.id}|${v.an?.at || ''}|${x.i}|${x.k}`, lab}); if (b.i === 0) for (const x of c.L) if (x.k === 'set' || x.k === 'exit') put(x, x.k === 'set' ? 'Prêt' : 'Sortie'); for (const o of chrSteps(c, z, b.i)) for (const k of ['td', 'off']) if (o[k] && chrSane(o[k].p, k, o.s)) put(o[k], o.n); return {...b, P}; }
-const T = X.map(x => chrSteps(x.C, x.z, b.i)), mean = (sel, k, s) => { const A = []; T.forEach(L => { const M = L.filter(sel).map(o => o[k] && [o[k].p, o.s]).filter(Boolean); for (const [p, q] of M) A.push([q === s ? p : CRO_SW(p), 1 / M.length]); }); const G = chrTyp(A, k, s); return G.length ? {k, s, p: chrMean(G, s), m: G.length} : null; };
-if (b.i === 0) { const ot = s => s === 'G' ? 'D' : 'G', V = T.flatMap(L => L.map(o => o.n % 2 ? ot(o.s) : o.s)), s0 = V.filter(x => x === 'G').length * 2 >= V.length ? 'G' : 'D';
-for (const k of ['set', 'exit']) { const A = X.map((x, j) => { const q = x.C.L.find(z => z.k === k), o = T[j][0], f = o && (o.n % 2 ? ot(o.s) : o.s); return q && [f && f !== s0 ? CRO_SW(q.p) : q.p, 1]; }).filter(Boolean), G = chrTyp(A, k, ''); if (G.length) P.push({k, s: '', p: chrMean(G, ''), lab: k === 'set' ? 'Prêt' : 'Sortie'}); }
-const N = Math.min(8, Math.max(...T.map(L => L.length ? L.at(-1).n + 1 : 0))); for (let n = 0; n < N; n++) { if (!T.some(L => L.some(o => o.n === n))) continue; const s = n % 2 ? ot(s0) : s0; for (const k of ['td', 'off']) { const x = mean(o => o.n === n, k, s); if (x) P.push({...x, lab: n}); } last = s; } }
-else for (let j = 0; j < 2; j++) { const s = last === 'G' ? 'D' : 'G', own = T.some(L => L.some(o => o.s === s)); for (const k of ['td', 'off']) { const x = mean(own ? o => o.s === s : () => true, k, s); if (x) P.push({...x, lab: s}); } last = s; }
+if (im) { const {v, C: c, z} = X[0], lg = chrLeg(c), put = (y, lab) => { const x = y.n >= 0 ? {...y, s: lg(y.n) || y.s} : y; P.push({...x, v, see: (c.dir < 0) === (x.s === 'G') ? 'D' : 'G', id: `${v.id}|${v.an?.at || ''}|${x.i}|${x.k}`, lab}); }; const see = x => x && x.im && !x.no;
+if (b.i === 0) { for (const k of ['set', 'exit']) { let x = c.L.find(q => q.k === k), w = v; if (k === 'set' && !see(x)) for (const a of b.alt || []) { const y = C[a.id]?.L.find(q => q.k === 'set'); if (see(y)) { x = y; w = a; break; } } if (see(x)) P.push({...x, v: w, see: '', id: `${w.id}|${w.an?.at || ''}|${x.i}|${x.k}`, lab: k === 'set' ? 'Prêt' : 'Sortie'}); } }
+const L = chrSteps(c, z, b.i), R = new Map(); let n0 = 0, r0 = 0; L.forEach((o, j) => { const s = lg(o.n) || o.s, r = lg.r(o.n) ?? o.n; if (b.i === 0) { if (!ft && j === 0) ft = o.n % 2 ? (s === 'G' ? 'D' : 'G') : s; R.set(o.n, o.n + 1); return; } if (!n0) { n0 = first(z.z[1] - z.z[0] > 10 && z.sure ? Math.max(10 * b.i, z.z[0]) : z.z[0], s); r0 = r; } R.set(o.n, n0 + r - r0); });
+for (const o of L) { const n = R.get(o.n); num = Math.max(num, n); for (const k of ['td', 'off']) if (see(o[k]) && chrSane(o[k].p, k, '')) put(o[k], b.i === 0 ? n - 1 : '\u2248 ' + chrLab(n - 1)); } return {...b, P}; }
+const T = X.map(x => chrSteps(x.C, x.z, b.i)), mean = (sel, k, s) => { const A = []; T.forEach(L => { const M = L.filter(sel).map(o => o[k] && !o[k].no && [o[k].p, o.s]).filter(Boolean); for (const [p, q] of M) A.push([q === s ? p : CRO_SW(p), 1 / M.length]); }); const G = chrTyp(A, k, s); return G.length ? {k, s, p: chrMean(G, s), m: G.length} : null; };
+if (b.i === 0) { const ot = s => s === 'G' ? 'D' : 'G', V = T.flatMap(L => L.map(o => o.n % 2 ? ot(o.s) : o.s)), s0 = V.filter(x => x === 'G').length * 2 >= V.length ? 'G' : 'D'; ft = s0;
+for (const k of ['set', 'exit']) { const A = X.map((x, j) => { const q = x.C.L.find(z => z.k === k && !z.no), o = T[j][0], f = o && (o.n % 2 ? ot(o.s) : o.s); return q && [f && f !== s0 ? CRO_SW(q.p) : q.p, 1]; }).filter(Boolean), G = chrTyp(A, k, ''); if (G.length) P.push({k, s: '', p: chrMean(G, ''), lab: k === 'set' ? 'Prêt' : 'Sortie'}); }
+const N = Math.min(8, Math.max(...T.map(L => L.length ? L.at(-1).n + 1 : 0))); for (let n = 0; n < N; n++) { if (!T.some(L => L.some(o => o.n === n))) continue; const s = n % 2 ? ot(s0) : s0; for (const k of ['td', 'off']) { const x = mean(o => o.n === n, k, s); if (x) { P.push({...x, lab: n}); num = n + 1; } } } }
+else { ft ||= 'G'; const end = FT.findIndex(x => x >= 10 * b.i + 10), n0 = first(10 * b.i), n1 = Math.max(n0 + 3, end < 0 ? FT.length : end); for (let n = n0; n <= n1; n++) { const s = n % 2 ? ft : ft === 'G' ? 'D' : 'G', own = T.some(L => L.some(o => o.s === s)); for (const k of ['td', 'off']) { const x = mean(own ? o => o.s === s : () => true, k, s); if (x) P.push({...x, lab: '\u2248 ' + chrLab(n - 1)}); } num = n; } }
 return {...b, P}; });
 }
 var chrSol = p => { if (p.k !== 'td' && p.k !== 'off' || !p.s) return 0; const o = p.s === 'D' ? 1 : 0, y = Math.max(p.p[29 + o][1], p.p[31 + o][1]); return Math.abs(y) < .16 ? -y : 0; };
 var CRO_LEG = 52, CRO_GY = 142, CRO_H = 206;
 var chrX = p => p._x ||= [-Math.min(...[15, 16, 25, 26, 27, 28, 29, 30, 31, 32].map(j => p.p[j][0]), -.25), Math.max(...[7, 15, 16, 25, 26, 27, 28, 31, 32].map(j => p.p[j][0]), .25)];
-var chrW = p => chrX(p)[0] + chrX(p)[1] + (chrIm() ? -.02 : .14);
-function chrLab(l) { return l === 'G' ? 'Appui gauche' : l === 'D' ? 'Appui droit' : typeof l === 'number' ? (l ? `${l + 1}e appui` : '1er appui') : l; }
+var CRO_PAS = 1.9;
+function chrLab(l) { return typeof l === 'number' ? (l ? `${l + 1}e appui` : '1er appui') : l; }
+var chrW = () => document.querySelector('.chfs .chw') || document.querySelector('.card.chr .chw');
+var CRO_BG = '#565D68';
 function chrDraw() {
-const cv = document.querySelector('canvas[data-chr]'), D = CRO.D; if (!cv || !D) return; const im = chrIm(), L = CRO_LEG, X = []; let x = 0;
-for (const b of D) { const w = b.P.length ? Math.max(120, b.P.reduce((a, p) => a + chrW(p), 0) * L + 16) : 120; X.push([x, w]); x += w; } CRO.X = X; const dpr = Math.min(2, devicePixelRatio || 1, 15000 / x);
-cv.width = Math.round(x * dpr); cv.height = CRO_H * dpr; cv.style.width = x + 'px'; cv.style.height = CRO_H + 'px'; const bt = document.querySelectorAll('.chl [data-chi]'); X.forEach(([, w], i) => { if (bt[i]) bt[i].style.width = w + 'px'; });
-const g = cv.getContext('2d'); g.scale(dpr, dpr); const cs = getComputedStyle(cv), fg = cs.color, f2 = cs.getPropertyValue('--fg2') || '#999', F = (w, z) => { g.font = `${w} ${z}px system-ui,-apple-system,Roboto,sans-serif`; }, y0 = CRO_GY + 1, col = b => b?.s != null ? chrCol(b.s) : null;
-D.forEach((b, i) => { const [a, w] = X[i], c = col(b); g.textAlign = 'center';
-if (c) { const G = g.createLinearGradient(a, 0, a + w, 0), mx = o => { const q = col(o); if (!q) return c; const n = s => s[0] === '#' ? [1, 3, 5].map(k => parseInt(s.slice(k, k + 2), 16)) : s.match(/\d+/g).map(Number), A = n(c), B = n(q); return `rgb(${A.map((z, k) => Math.round((z + B[k]) / 2)).join(',')})`; }; G.addColorStop(0, mx(D[i - 1])); G.addColorStop(.2, c); G.addColorStop(.8, c); G.addColorStop(1, mx(D[i + 1])); g.fillStyle = G; g.globalAlpha = b.q === 2 ? 1 : .4; g.fillRect(a, y0, w + .5, 12); g.globalAlpha = 1; }
-else { g.strokeStyle = f2; g.globalAlpha = .6; g.lineWidth = 3; g.setLineDash([4, 7]); g.beginPath(); g.moveTo(a + 4, y0 + 6); g.lineTo(a + w - 4, y0 + 6); g.stroke(); g.setLineDash([]); g.globalAlpha = 1; }
-if (!b.P.length) { g.fillStyle = f2; F(600, 13); g.fillText(chrT(b.v ? 'Vidéo absente' : 'Pas filmé'), a + w / 2, CRO_GY - 48); } });
-for (let i = 0; i <= 10; i++) { const a = i < 10 ? X[i][0] : x; g.fillStyle = fg; g.fillRect(clamp(a - 1, 0, x - 2), y0 - 3, 2, 20); g.textAlign = i === 0 ? 'left' : i === 10 ? 'right' : 'center'; F(700, 14); g.fillText(10 * i + ' m', clamp(a, 2, x - 2), y0 + 56); }
-if (im) D.forEach((b, i) => { if (!b.P.length) return; const [a, w] = X[i], G = g.createLinearGradient(0, 0, 0, CRO_GY); G.addColorStop(0, 'rgba(150,165,185,0)'); G.addColorStop(.45, 'rgba(150,165,185,.20)'); G.addColorStop(1, 'rgba(150,165,185,.42)'); g.fillStyle = G; g.fillRect(a, 0, w + .5, CRO_GY + 1);
-if (!b.P.some(p => CRO.img.has(p.id))) { g.fillStyle = f2; F(600, 13); g.textAlign = 'center'; g.fillText(chrT(VS.on ? 'Après l\'analyse' : 'Tes images arrivent'), a + w / 2, CRO_GY - 62); } });
-const idl = !!S.app?.chrI, ID = [], KT = idl ? chrKit(D) : null;
-D.forEach((b, i) => { const [a, w] = X[i], sum = b.P.reduce((z, p) => z + chrW(p), 0) * L; let q = a + (w - sum) / 2; const N = []; for (const p of b.P) { const pw = chrW(p) * L, hx = q + (chrX(p)[0] + (im ? -.01 : .07)) * L, n = N.at(-1); if (n && n.l === p.lab) n.b = q + pw; else N.push({l: p.lab, a: q, b: q + pw}); q += pw; const gy = CRO_GY + chrSol(p) * L; g.globalAlpha = b.q === 2 ? 1 : .5; const I = im && CRO.img.get(p.id);
-if (I) { g.save(); g.translate(hx, gy); g.imageSmoothingQuality = 'high'; g.drawImage(I.b, I.x0 * L, I.y0 * L, I.w * L, I.w * L); g.restore(); } else if (!im) { if (idl) g.globalAlpha *= .55; chrMan(g, p, hx, gy, L, fg); } if (idl && (I || !im)) ID.push([p, hx, i]); } g.globalAlpha = 1;
-F(600, 12); g.fillStyle = f2; g.textAlign = 'center'; for (const n of N) g.fillText(chrT(chrLab(n.l)), (n.a + n.b) / 2, y0 + 32); });
-for (const [p, hx, i] of ID) { const q = chrIdeal(p, i, KT); if (q) chrMan(g, {p: q}, hx, CRO_GY, L, fg, CRO_GO, im ? .72 : 1); }
+const wr = chrW(), D = CRO.D; if (!wr || !D) return; const im = chrIm(), L = CRO_LEG, X = [], fs = !!wr.closest('.chfs'), k = fs ? clamp(wr.clientHeight / CRO_H, 1, 3) : 1; let x = 0;
+for (const b of D) { const w = b.P.length ? Math.max(120, b.P.length * CRO_PAS * L + 16) : 120; X.push([x, w]); x += w; } CRO.X = X.map(z => z.map(v => v * k)); const dpr = Math.min(fs ? 2 : 2.5, devicePixelRatio || 1), cvs = [...wr.querySelectorAll('.chcv canvas')]; wr.querySelectorAll('.chl [data-chi]').forEach((e, i) => { e.style.width = X[i][1] * k + 'px'; });
+const cs = getComputedStyle(wr), fg = cs.color, f2 = cs.getPropertyValue('--fg2') || '#999', y0 = CRO_GY, col = b => b?.s != null ? chrCol(b.s) : null, idl = chrId(), KT = idl ? chrKit(D) : null, M = [], N = [];
+D.forEach((b, i) => { const [a, w] = X[i]; let q = a + (w - b.P.length * CRO_PAS * L) / 2; for (const p of b.P) { const pw = CRO_PAS * L, [xl, xr] = chrX(p), n = N.at(-1); if (n && n.i === i && n.l === p.lab) n.b = q + pw; else N.push({i, l: p.lab, a: q, b: q + pw}); M.push({p, b, i, hx: q + pw / 2 + (xl - xr) / 2 * L, gy: CRO_GY + chrSol(p) * L}); q += pw; } });
+for (const m of M) if (KT) m.q = chrIdeal(m.p, m.i, KT);
+X.forEach(([tx, tw], t) => { const cv = cvs[t]; if (!cv) return; cv.width = Math.ceil(tw * k * dpr); cv.height = Math.round(CRO_H * k * dpr); cv.style.width = tw * k + 'px'; cv.style.height = CRO_H * k + 'px'; const g = cv.getContext('2d'); g.scale(cv.width / tw, k * dpr); g.translate(-tx, 0); const F = (w, z) => { g.font = `${w} ${z}px system-ui,-apple-system,Roboto,sans-serif`; };
+g.fillStyle = CRO_BG; g.fillRect(tx - 1, 0, tw + 2, y0 + 1);
+for (let i = Math.max(0, t - 1); i <= Math.min(9, t + 1); i++) { const b = D[i], [a, w] = X[i], c = col(b); g.textAlign = 'center';
+if (c) { g.fillStyle = c; g.globalAlpha = b.q === 2 ? 1 : .45; g.fillRect(a, y0, w + .5, 6); g.globalAlpha = 1; } else { g.fillStyle = f2; g.globalAlpha = .35; g.fillRect(a, y0, w + .5, 6); g.globalAlpha = 1; }
+if (!b.P.length) { g.fillStyle = 'rgba(255,255,255,.78)'; F(600, 13); g.fillText(chrT(b.v ? 'Image illisible' : 'Pas filmé'), a + w / 2, CRO_GY - 62); } }
+for (let i = 0; i <= 10; i++) { const a = i < 10 ? X[i][0] : x; if (a < tx - 60 || a > tx + tw + 60) continue; g.fillStyle = fg; g.fillRect(clamp(a - 1, 0, x - 2), y0, 2, 14); g.textAlign = i === 0 ? 'left' : i === 10 ? 'right' : 'center'; F(700, 14); g.fillText(10 * i + ' m', clamp(a, 4, x - 4), y0 + 54); }
+const Z = M.filter(m => m.hx > tx - 130 && m.hx < tx + tw + 130);
+for (const {p, b, hx, gy} of Z) { g.globalAlpha = b.q === 2 ? 1 : .6; const I = im && CRO.img.get(p.id);
+if (I) { g.save(); g.translate(hx, gy); g.imageSmoothingQuality = 'high'; g.filter = 'brightness(1.22) contrast(1.03)'; g.drawImage(I.b, I.x0 * L, I.y0 * L, I.w * L, I.w * L); g.filter = 'none'; g.restore(); } else if (!im) { if (idl) g.globalAlpha *= .6; chrMan(g, p, hx, gy, L, '#fff'); } } g.globalAlpha = 1;
+F(600, 12); g.fillStyle = f2; g.textAlign = 'center'; for (const n of N) if (Math.abs((n.a + n.b) / 2 - tx - tw / 2) < tw / 2 + 80) g.fillText(chrT(chrLab(n.l)), (n.a + n.b) / 2, y0 + 30);
+for (const m of Z) if (m.q) chrMan(g, {p: m.q}, m.hx, CRO_GY, L, fg, CRO_GO, im ? .72 : 1); });
 }
 function chrMan(g, p, hx, gy, L, fg, one, z = 1) {
 const q = j => [hx + p.p[j][0] * L, gy + p.p[j][1] * L], m = (a, b) => { const A = q(a), B = q(b); return [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2]; }, ln = (P, c, w) => { g.beginPath(); P.forEach((z, i) => i ? g.lineTo(...z) : g.moveTo(...z)); g.strokeStyle = c; g.lineWidth = w; g.stroke(); }; g.lineCap = g.lineJoin = 'round'; const h = m(23, 24), s = m(11, 12), hd = m(7, 8), A = g.globalAlpha;
+const no = q(0), nx = no[0] - hd[0], ny = no[1] - hd[1], nl = Math.hypot(nx, ny), back = (c, w) => { const nk = [hd[0] + (s[0] - hd[0]) * .5, hd[1] + (s[1] - hd[1]) * .5], P = p.p[34] ? [h, q(33), q(34), s, nk] : [h, s, nk]; g.beginPath(); g.moveTo(...P[0]); for (let i = 0; i < P.length - 1; i++) { const a = P[i - 1] || P[i], b = P[i], d = P[i + 1], e = P[i + 2] || d; g.bezierCurveTo(b[0] + (d[0] - a[0]) / 6, b[1] + (d[1] - a[1]) / 6, d[0] - (e[0] - b[0]) / 6, d[1] - (e[1] - b[1]) / 6, d[0], d[1]); } g.strokeStyle = c; g.lineWidth = w; g.stroke(); },
+head = (r, c, w) => { g.beginPath(); g.arc(hd[0], hd[1], r, 0, 7); g.strokeStyle = c; g.lineWidth = w; g.stroke(); if (nl > .02 * L) ln([[hd[0] + nx / nl * r, hd[1] + ny / nl * r], [hd[0] + nx / nl * r * 1.42, hd[1] + ny / nl * r * 1.42]], c, w); };
 if (one) {
-for (const [c, e] of [['rgba(0,0,0,.6)', 2.4], [one, 0]]) { for (const o of [0, 1]) { ln([h, q(25 + o), q(27 + o), q(31 + o)], c, 3 * z + e); ln([s, q(13 + o), q(15 + o)], c, 2 * z + e); } ln([h, s], c, 3.2 * z + e); g.beginPath(); g.arc(hd[0], hd[1], .15 * L, 0, 7); g.strokeStyle = c; g.lineWidth = 2.4 * z + e; g.stroke(); } return; }
-const side = o => { const c = o ? '#FF9F0A' : '#5AC8FA'; ln([h, q(25 + o), q(27 + o), q(31 + o)], c, 3.6); g.globalAlpha = A * .75; ln([s, q(13 + o), q(15 + o)], c, 2.4); g.globalAlpha = A; }; side(1); side(0); ln([h, s], fg, 4); g.beginPath(); g.arc(hd[0], hd[1], .165 * L, 0, 7); g.strokeStyle = fg; g.lineWidth = 2.6; g.stroke();
+for (const [c, e] of [['rgba(0,0,0,.6)', 2.4], [one, 0]]) { for (const o of [0, 1]) { ln([h, q(25 + o), q(27 + o), q(31 + o)], c, 3 * z + e); ln([s, q(13 + o), q(15 + o)], c, 2 * z + e); } back(c, 3.2 * z + e); head(.14 * L, c, 2.4 * z + e); } return; }
+const side = o => { const c = o ? '#FF9F0A' : '#5AC8FA'; ln([h, q(25 + o), q(27 + o), q(31 + o)], c, 3.6); g.globalAlpha = A * .75; ln([s, q(13 + o), q(15 + o)], c, 2.4); g.globalAlpha = A; }; side(1); side(0); back(fg, 4); head(.15 * L, fg, 2.6);
 }
-function chrAt() { const w = document.querySelector('.chw'), X = CRO.X; if (!w || !X) return null; const t = X[9][0] + X[9][1], m = t - w.clientWidth; if (m <= 0) return null; const x = Math.max(0, Math.min(1, w.scrollLeft / m)) * t; const i = X.findIndex(([a, l]) => x < a + l); return i < 0 ? 9 : i; }
+function chrAt() { const w = chrW(), X = CRO.X; if (!w || !X) return null; const t = X[9][0] + X[9][1], m = t - w.clientWidth; if (m <= 0) return null; const x = Math.max(0, Math.min(1, w.scrollLeft / m)) * t; const i = X.findIndex(([a, l]) => x < a + l); return i < 0 ? 9 : i; }
+var chrKeyOf = v => v.id + '|' + (v.an?.at || '');
+var chrQ = () => { if (!CRO.qn) try { CRO.qn = JSON.parse(localStorage.getItem('tnr-chrq') || '{}'); } catch (e) { CRO.qn = {}; } return CRO.qn; };
+var chrNeed = C => (C?.L || []).filter(x => !x.im && !x.no);
+async function chrCut(v, L, on) { CRO.want = (CRO.want || 0) + 1; const before = CRO.lock || Promise.resolve(); let free; CRO.lock = new Promise(r => { free = r; }); await before; CRO.want--; try { await TV.cut(v, L, on); } finally { free(); } }
+async function chrReady(B, live, say) {
+const V = [...new Map(B.filter(b => b.v).map(b => [b.v.id, b.v])).values()], J = []; let n = 0, all = 0; for (const v of V) { const C = await TV.cuts(v), L = chrNeed(C); if (L.length) { J.push([v, L]); all += L.length; } }
+for (const [v, L] of J) { if (!live()) return false; say(n, all); await chrCut(v, L, async () => { say(++n, all); return live(); }); }
+const b = B[0], ok = async v => { const x = (await TV.cuts(v))?.L.find(q => q.k === 'set'); return x ? x.im && !x.no ? 1 : x.no ? 0 : x : 0; };
+if (b.v && await ok(b.v) !== 1) for (const a of b.alt || []) { let r = await ok(a); if (r && r !== 1) { if (!live()) return false; await chrCut(a, [r], async () => live()); r = await ok(a); } if (r === 1) break; }
+return live();
+}
+function chrLoad(t, p) { const e = chrW()?.querySelector('.chload'); if (!e) return; e.hidden = t == null; if (t != null) { e.querySelector('span').textContent = t; e.querySelector('b').style.width = Math.round(100 * (p || 0)) + '%'; } }
 async function chrFill() {
-const cv = document.querySelector('canvas[data-chr]'); if (!cv) return; const wr = cv.closest('.chw'); if (!wr._on) { wr._on = 1; wr.addEventListener('scroll', () => { CRO.sc = wr.scrollLeft; if (Date.now() < (CRO.lk || 0) || CRO.rf) return; CRO.rf = requestAnimationFrame(() => { CRO.rf = 0; const i = chrAt(); if (i != null) chrGo(i, true); }); }, {passive: true}); }
-const key = B => (chrIm() ? 'im' : 'bon') + B.map(b => b.L.map(v => v.id + (v.an?.at || '')).join('+') || '-').join(); let B = chrBoxes(), sig = key(B);
-if (CRO.D && CRO.sig === sig) { CRO.D.forEach((b, i) => { b.s = B[i].s; }); chrDraw(); CRO.lk = Date.now() + 120; wr.scrollLeft = CRO.sc; if (CRO.busy || CRO.full) return; } else CRO.D && CRO.mode === chrIm() && chrDraw();
-const job = ++CRO.job; CRO.sig = sig; CRO.busy = true; CRO.full = false; const first = !CRO.D || CRO.mode !== chrIm(); CRO.mode = chrIm();
-try { let D = await chrData(B); if (job !== CRO.job) return;
-for (let k = 0; k < 6; k++) { const no = [...new Set(D.flatMap(b => b.no))].filter(id => !CRO.no.has(id)); if (!no.length) break; no.forEach(id => CRO.no.add(id)); B = chrBoxes(); CRO.sig = key(B); D = await chrData(B); if (job !== CRO.job) return; if (!B[CRO.i]?.v) CRO.i = B.find(b => b.v).i; }
-CRO.D = chrAlt(D); chrDraw(); chrTop(); if (first) chrSee(); else { CRO.lk = Date.now() + 120; wr.scrollLeft = CRO.sc; }
-if (chrIm()) { const need = {}; for (const b of D) for (const p of b.P) if (!CRO.img.has(p.id)) (need[p.v.id] ||= {v: p.v, L: []}).L.push(p);
-for (const {v, L} of Object.values(need)) { if (VS.on) break; const U = [...new Map(L.map(p => [p.id, p])).values()]; await TV.cut(v, U, async (p, bl) => { try { CRO.img.set(p.id, {b: await createImageBitmap(bl), x0: p.x0, y0: p.y0, w: p.w}); } catch (e) {} if (job === CRO.job) chrDraw(); return job === CRO.job && !VS.on; }); if (job !== CRO.job) return; } } CRO.full = !VS.on; if (chrIm() && CRO.full) { D.forEach(b => (b.A || []).forEach(p => { p.bad = !CRO.img.has(p.id); })); chrAlt(D); chrDraw(); }
-} catch (e) { console.error(e); } finally { if (job === CRO.job) CRO.busy = false; }
+const wr = chrW(); if (!wr) return; if (!wr._on) { wr._on = 1; wr.addEventListener('scroll', () => { if (chrW() !== wr) return; CRO.sc = wr.scrollLeft; if (Date.now() < (CRO.lk || 0) || CRO.rf) return; CRO.rf = requestAnimationFrame(() => { CRO.rf = 0; const i = chrAt(); if (i != null) chrGo(i, true); }); }, {passive: true}); }
+const key = B => (chrIm() ? 'im' : 'bon') + B.map(b => b.L.concat(b.alt || []).map(chrKeyOf).join('+') || '-').join(); let B = chrBoxes(), sig = key(B);
+const same = CRO.D && CRO.sig === sig; if (same) { CRO.D.forEach((b, i) => { b.s = B[i].s; }); if (CRO.full) { chrDraw(); CRO.lk = Date.now() + 120; wr.scrollLeft = CRO.sc; } } if (CRO.sig === sig && (CRO.full || CRO.busy)) { if (CRO.busy && CRO.say) chrLoad(...CRO.say); return; }
+const job = ++CRO.job, live = () => job === CRO.job; CRO.sig = sig; CRO.busy = true; CRO.full = false; CRO.say = null; const first = !CRO.D || CRO.mode !== chrIm() || CRO.dk !== CRO.pk; CRO.mode = chrIm(); CRO.dk = CRO.pk;
+const wait = setTimeout(() => { if (live() && !CRO.full) { CRO.say ||= ['Préparation de tes images', 0]; chrLoad(...CRO.say); } }, 220);
+try { let D = await chrData(B); if (!live()) return;
+for (let k = 0; k < 6; k++) { const no = [...new Set(D.flatMap(b => b.no))].filter(id => !CRO.no.has(id)); if (!no.length) break; no.forEach(id => CRO.no.add(id)); B = chrBoxes(); CRO.sig = key(B); D = await chrData(B); if (!live()) return; if (!B[CRO.i]?.v) CRO.i = (B.find(b => b.v) || B[0]).i; }
+if (chrIm()) { if (!VS.on) { await chrReady(B, () => live() && !VS.on, (n, t) => { if (!live()) return; CRO.say = [`Préparation de tes images · ${n} sur ${t}`, n / t]; if (n) chrLoad(...CRO.say); }); if (!live()) return; }
+D = await chrData(B); const U = new Map(D.flatMap(b => b.P).filter(p => p.im && !CRO.img.has(p.id)).map(p => [p.id, p])); await Promise.all([...U.values()].map(async p => { try { CRO.img.set(p.id, {b: await createImageBitmap(p.im), x0: p.x0, y0: p.y0, w: p.w}); } catch (e) {} })); if (!live()) return; }
+CRO.D = chrAlt(D); CRO.full = !(chrIm() && VS.on); clearTimeout(wait); chrLoad(null); chrDraw(); chrTop(); const w2 = chrW(); if (first) chrSee(); else if (w2) { CRO.lk = Date.now() + 120; w2.scrollLeft = CRO.sc; }
+} catch (e) { console.error(e); if (live()) chrLoad(null); } finally { clearTimeout(wait); if (live()) CRO.busy = false; }
 }
-function chrSee(soft) { const w = document.querySelector('.chw'), X = CRO.X; if (!w || !X?.[CRO.i]) return; const t = X[9][0] + X[9][1], [a, l] = X[CRO.i], x = CRO.i === 0 ? 0 : a + l / 2, s = x / t * Math.max(0, t - w.clientWidth); CRO.lk = Date.now() + (soft ? 700 : 120); if (soft && !matchMedia('(prefers-reduced-motion:reduce)').matches) w.scrollTo({left: s, behavior: 'smooth'}); else w.scrollLeft = s; CRO.sc = s; }
+async function chrPrep() {
+const calm = n => performance.now() - (ONE.act || 0) > n, pane = P.stack.at(-1)?.key === 'side', free = () => !VS.on && !S.live && !document.hidden && (!P.stack.length || P.stack.at(-1)?.key === 'side') && !CRO.want && !CRO.busy; if (CRO.pp || !S.rd?.app || !free() || !calm(6000)) return;
+const V = chrAll().map(x => x.v); if (!V.length) return; const mk = '4:' + V.map(chrKeyOf).sort().join(); try { if (localStorage.getItem('tnr-chrok') === mk) return; } catch (e) {} CRO.pp = true; let all = true, did = false;
+try { const im = new Set(chrBoxes().flatMap(b => b.L.map(v => v.id))); V.sort((a, b) => im.has(b.id) - im.has(a.id));
+for (const v of V) { const C = await TV.cuts(v), L = chrNeed(C); if (!L.length) continue; if (!free()) { all = false; break; } did = true; await chrCut(v, L, async () => free() && calm(2500)); if (chrNeed(await TV.cuts(v)).length) { all = false; break; } }
+{ const Q = {}; for (const v of V) { const C = await TV.cuts(v); if (C && !chrNeed(C).length) Q[chrKeyOf(v)] = C.L.filter(x => x.im && chrSane(x.p, x.k, '')).length; } CRO.qn = Q; try { localStorage.setItem('tnr-chrq', JSON.stringify(Q)); } catch (e) {} }
+if (all) try { localStorage.setItem('tnr-chrok', mk); } catch (e) {} if (did && pane && !CRO.busy && chrW()) { CRO.sig = ''; chrFill(); }
+} catch (e) { console.error(e); } finally { CRO.pp = false; }
+}
+setInterval(() => { if (!document.hidden) { chrPrep(); if (!VS.on && !CRO.full && !CRO.busy && chrW()) chrFill(); } }, 10000);
+function chrSee(soft) { const w = chrW(), X = CRO.X; if (!w || !X?.[CRO.i]) return; const t = X[9][0] + X[9][1], [a, l] = X[CRO.i], x = CRO.i === 0 ? 0 : a + l / 2, s = x / t * Math.max(0, t - w.clientWidth); CRO.lk = Date.now() + (soft ? 700 : 120); if (soft && !matchMedia('(prefers-reduced-motion:reduce)').matches) w.scrollTo({left: s, behavior: 'smooth'}); else w.scrollLeft = s; CRO.sc = s; }
+async function oTurn() { const f = () => screen.orientation.lock('landscape'); try { await f(); return 'os'; } catch (e) {} if (matchMedia('(pointer:coarse)').matches && screen.orientation?.lock) { try { await document.documentElement.requestFullscreen({navigationUI: 'hide'}); await f(); return 'os'; } catch (e) { if (document.fullscreenElement) await document.exitFullscreen().catch(() => {}); } } return innerWidth > innerHeight ? 'os' : 'css'; }
+function oTurnOff() { try { screen.orientation?.unlock?.(); } catch (e) {} if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); }
+async function chrFs() {
+if (document.querySelector('.chfs')) { olClose(); return; } oneHap(8); const B = chrBoxes(), d = document.createElement('div'); d.className = 'olay chfs'; d.innerHTML = `<div class="chfs-in"><div class="chfs-t"><h3>Chronophotographie<small>${chrPer() ? esc(document.querySelector('.card.chr .pnav b')?.textContent || '') : '0 à 100 m'}</small></h3>${chrCtl()}<button type="button" class="chrot" data-olx aria-label="Fermer"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>${chrStrip(B)}</div>`;
+for (const ev of ['touchstart', 'touchmove', 'touchend', 'wheel']) d.addEventListener(ev, e => e.stopPropagation(), {passive: true});
+const fit = () => { if (!d.isConnected) return; d.classList.toggle('rot', innerHeight > innerWidth); if (CRO.full) { chrDraw(); chrSee(); } }, out = () => { if (!document.fullscreenElement && d._fs && OL.on?.d === d) olClose(); };
+olClose(); OL.on = {d, tok: Date.now(), close: () => { removeEventListener('resize', fit); document.removeEventListener('fullscreenchange', out); oTurnOff(); chrDraw(); chrSee(); }}; document.body.appendChild(d); bkSoon(); fit(); chrFill().then(fit); addEventListener('resize', fit); document.addEventListener('fullscreenchange', out); await oTurn(); d._fs = !!document.fullscreenElement; fit();
+}
+function chrTurn() { const c = document.querySelector('.card.chr'); if (!c) return; c.querySelector('.chq').innerHTML = chrPq(); const B = chrBoxes(); if (!B[CRO.i]?.v) CRO.i = (B.find(x => x.v) || B[0]).i; chrTop(); chrFill(); if (CRO.full) chrSee(); }
 function chrGo(i, stay) { if (CRO.i === i) return; oneHap(8); CRO.i = i; chrTop(); if (!stay) chrSee(true); }
-function chrTop() { const c = document.querySelector('.card.chr'), b = c && chrBoxes()[CRO.i]; if (!b) return; c.querySelectorAll('[data-chi]').forEach((x, i) => x.setAttribute('aria-pressed', i === CRO.i)); const t = document.createElement('template'); t.innerHTML = chrBox(b); c.querySelector('.chb').replaceWith(t.content.firstElementChild); }
+function chrTop() { const c = document.querySelector('.card.chr'), b = c && chrBoxes()[CRO.i]; if (!b) return; document.querySelectorAll('.chl [data-chi]').forEach((x, i) => x.setAttribute('aria-pressed', i % 10 === CRO.i)); const t = document.createElement('template'); t.innerHTML = chrBox(b); c.querySelector('.chb').replaceWith(t.content.firstElementChild); }
 function sideN(k) { return TV.list().filter(v => (v.kind === 'lift') === (k === 'lift')); }
 function sidePane(kind) {
-SDV.k = kind === 'lift' ? 'lift' : 'run'; SDV.all = false; CRO.i = null; if (!VS.on) { VS.err = ''; vsSweep(); }
+SDV.k = kind === 'lift' ? 'lift' : 'run'; SDV.all = false; CRO.i = null; if (!VS.on) { VS.err = ''; vsSweep(); setTimeout(() => TV.tidy(), 400); }
 openPane({title: 'Mes vidéos', key: 'side', render: () => { const k = SDV.k, run = k === 'run', L = sideN(k).filter(v => !vsHid(v)), seen = SDV.all ? L : L.slice(0, 6), pr = TV.progress(k);
 const p = run ? null : TV.points('lift'), pl = (A, c) => A.slice(0, 4).map(o => `<button type="button" class="xpt ${c}" data-vidplay="${esc(o.id)}"><b>${esc(o.n)}</b><small>${esc(o.txt)} · vu ${o.cnt} fois</small></button>`).join('');
 return `<div class="seg flmsg" role="group" aria-label="Sprint ou musculation">${[['run', 'Sprint'], ['lift', 'Musculation']].map(([a, n]) => `<button type="button" data-sdk="${a}" aria-pressed="${k === a}">${n}</button>`).join('')}</div>
@@ -22979,8 +23169,11 @@ if (at('[data-sdall]')) { SDV.all = !SDV.all; paneRender(); return; }
 if (at('[data-sdhow]')) { flmPane(SDV.k, null, null, true); return; }
 if ((b = at('[data-sdgo]'))) { if (b.dataset.sdgo === '0' && SDV.k === 'run') { impOpen(); return; } FLM.k = SDV.k; FLM.L = []; FLM.i = 0; flmPick(b.dataset.sdgo === '1'); return; }
 if ((b = at('[data-chi]'))) { chrGo(+b.dataset.chi); return; }
-if ((b = at('[data-chm]'))) { oneHap(8); if (chrIm() === (b.dataset.chm === 'im')) return; S.app = {...(S.app || {}), chr2: b.dataset.chm}; document.querySelectorAll('[data-chm]').forEach(x => x.setAttribute('aria-pressed', x === b)); { const B = chrBoxes(); if (!B[CRO.i]?.v) CRO.i = (B.find(x => x.v) || B[0]).i; } chrTop(); chrFill(); dbSet('settings/app', {...S.app, updatedAt: new Date().toISOString()}); return; }
-if ((b = at('[data-chp]'))) { oneHap(8); S.app = {...(S.app || {}), chrI: !S.app?.chrI}; b.setAttribute('aria-pressed', !!S.app.chrI); chrTop(); chrDraw(); dbSet('settings/app', {...S.app, updatedAt: new Date().toISOString()}); return; }
+if ((b = at('[data-chm]'))) { oneHap(8); if (chrIm() === (b.dataset.chm === 'im')) return; S.app = {...(S.app || {}), chr2: b.dataset.chm}; document.querySelectorAll('[data-chm]').forEach(x => x.setAttribute('aria-pressed', x.dataset.chm === b.dataset.chm)); { const B = chrBoxes(); if (!B[CRO.i]?.v) CRO.i = (B.find(x => x.v) || B[0]).i; } chrTop(); chrFill(); dbSet('settings/app', {...S.app, updatedAt: new Date().toISOString()}); return; }
+if (at('[data-chfs]')) { chrFs(); return; }
+if ((b = at('[data-chq]'))) { if ((S.app?.chrP || '') === b.dataset.chq) return; oneHap(8); CRO.pk = null; S.app = {...(S.app || {}), chrP: b.dataset.chq}; chrTurn(); dbSet('settings/app', {...S.app, updatedAt: new Date().toISOString()}); return; }
+if ((b = at('[data-chv]'))) { const K = chrKeys(), i = K.indexOf(CRO.pk) + +b.dataset.chv; if (K[i]) { oneHap(8); CRO.pk = K[i]; chrTurn(); } return; }
+if ((b = at('[data-chp]'))) { oneHap(8); S.app = {...(S.app || {}), chrI: !chrId()}; document.querySelectorAll('[data-chp]').forEach(x => x.setAttribute('aria-pressed', chrId())); chrTop(); chrDraw(); dbSet('settings/app', {...S.app, updatedAt: new Date().toISOString()}); return; }
 if ((b = at('[data-vdf]'))) { const [id, k] = b.dataset.vdf.split('|'); TV.open(id, k); }
 });
 var REUK, REUP;
