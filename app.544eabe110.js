@@ -4294,6 +4294,8 @@ S.sheet = null; bkSoon(); sheetDrag = null; $('#scrim').style.opacity = ''; shee
 const under = P.stack.length > 0; if (!under) $('#scrim').classList.remove('on'); if (!under && !$('#promap.on')) document.body.style.overflow = '';
 clearTimeout(SHEET_T); if (sheetEl.classList.contains('over')) { $('#scrim').classList.remove('over', 'owide'); SHEET_T = setTimeout(() => sheetEl.classList.remove('over', 'owide'), 520); }
 }
+const dragHs = e => e.composedPath().some(n => n.nodeType === 1 && n.scrollWidth > n.clientWidth + 4 && /auto|scroll/.test(getComputedStyle(n).overflowX));
+const dragAxis = (dx, dy, hs) => { const x = Math.abs(dx), y = Math.abs(dy); return Math.max(x, y) < (hs ? 10 : 6) ? '' : y > x * (hs ? 1.7 : 1) ? 'y' : 'x'; };
 const sheetEl = $('#sheet'), sheetScroll = $('#sheet-scroll');
 let sheetDrag = null, sheetY = 0;
 $('#sheet-gap').addEventListener('click', () => closeSheet());
@@ -4308,13 +4310,13 @@ $('#scrim').style.opacity = animate ? '' : String(Math.max(0, Math.min(1, 1 - y 
 sheetEl.addEventListener('touchstart', e => {
 if (sheetEl.classList.contains('full') || e.target.closest('.chartbox, input, textarea, select')) return;
 const y = e.touches[0].clientY;
-sheetDrag = {y0: y, start: sheetY, active: false, last: y, t: performance.now(), v: 0};
+sheetDrag = {y0: y, x0: e.touches[0].clientX, hs: dragHs(e), start: sheetY, active: false, last: y, t: performance.now(), v: 0};
 }, {passive: true});
 sheetEl.addEventListener('touchmove', e => {
 const d = sheetDrag; if (!d) return;
 const y = e.touches[0].clientY, dy = y - d.y0;
 if (!d.active) {
-if (Math.abs(dy) < 6) return;
+const ax = dragAxis(e.touches[0].clientX - d.x0, dy, d.hs); if (!ax) return; if (ax === 'x') { sheetDrag = null; return; }
 if (dy > 0 && sheetScroll.scrollTop <= 0) { d.active = true; d.y0 = y; d.start = sheetY; }
 else { sheetDrag = null; return; }
 }
@@ -4335,14 +4337,14 @@ let d = null, y = 0;
 const set = (v, anim = true) => { y = v; el.classList.toggle('drag', !anim); el.style.setProperty('--sy', v + 'px'); $('#scrim').style.opacity = anim || P.stack.length > 1 ? '' : String(Math.max(0, Math.min(1, 1 - v / el.offsetHeight))); };
 el.addEventListener('touchstart', e => {
 if ((e.composedPath()[0] || e.target).closest?.('.chartbox, input, textarea, select, [data-nodrag]') || P.pop || P.stack.at(-1)?.fixed || P.stack[0]?.side) return;
-const t = e.touches[0].clientY; d = {y0: t, start: y, active: false, last: t, t: performance.now(), v: 0};
+const t = e.touches[0].clientY; d = {y0: t, x0: e.touches[0].clientX, hs: dragHs(e), start: y, active: false, last: t, t: performance.now(), v: 0};
 }, {passive: true});
 el.addEventListener('touchmove', e => {
 if (!d) return;
 if (PANE_LOCK && !d.active) { d = null; return; }
 const t = e.touches[0].clientY, dy = t - d.y0;
 if (!d.active) {
-if (Math.abs(dy) < 6) return;
+const ax = dragAxis(e.touches[0].clientX - d.x0, dy, d.hs); if (!ax) return; if (ax === 'x') { d = null; return; }
 if (dy > 0 && sc.scrollTop <= 0) { d.active = true; d.y0 = t; d.start = y; clearTimeout(PANE_T); if (P.stack.length > 1) paneUnder(true); } else { d = null; return; }
 }
 e.preventDefault();
@@ -13890,7 +13892,7 @@ async function osSaveApp(patch) {
 S.app = {...(S.app || {}), ...patch}; osApply(); render(); try { renderMod(true); } catch (e) {} if (P.stack.length) paneRender();
 await dbSet('settings/app', {...S.app, updatedAt: new Date().toISOString()});
 }
-const OS_VER = '268'; let OS_CHK = 0;
+const OS_VER = '270'; let OS_CHK = 0;
 async function osFresh() {
 if (window.TNR_LEGER) return TNR_LEGER.fresh();
 if (document.hidden || !/^\d+$/.test(OS_VER) || Date.now() - OS_CHK < 6e4) return; OS_CHK = Date.now();
@@ -21935,7 +21937,7 @@ const run = FLM.k !== 'lift', L = FLM.L, s0 = L[FLM.i] || L[0], s = run ? flmWid
 return `${FLM.two ? `<div class="seg flmsg" role="group" aria-label="Sprint ou musculation">${[['run', 'Sprint'], ['lift', 'Musculation']].map(([k, n]) => `<button type="button" data-flmk="${k}" aria-pressed="${FLM.k === k}">${n}</button>`).join('')}</div>` : ''}${run && L.length > 1 ? `<div class="seg flmsg${L.length > 3 ? ' roll' : ''}" role="group" aria-label="Le bloc à filmer">${L.map((x, i) => `<button type="button" data-flmi="${i}" aria-pressed="${x === s0}">${esc(x.lb)}</button>`).join('')}</div>` : ''}
     ${V.length ? `<div class="vgrid xvids flmv2">${V.map(v => vidCard(v)).join('')}</div>` : ''}${run && s0.id ? vsBusyHtml(s0.id) : ''}
     ${open ? '' : `<button type="button" class="linkbtn flmhow" data-flmhow>Revoir où poser le téléphone</button>`}
-    ${!open ? '' : `<div class="flmg">${run ? `<div class="card flmc w top"><b class="flmt">${esc(s.t)}</b><div class="seg flmw" role="group" aria-label="Largeur filmée">${Object.keys(FLM_W).map(w => `<button type="button" data-flmw="${w}" aria-pressed="${+w === s.W}">${w} m</button>`).join('')}</div>${flmTop(s)}<p>À <b>${s.d} m</b> du couloir, ${esc(s.w)}.</p><div class="flmpas"><span><b>${flmPas(s.d)}</b>pas normaux</span><i>ou</i><span><b>${s.d}</b>très grands pas</span></div>${s.a ? '<small>Avec ou sans plots.</small>' : ''}${s.c.map(x => `<small>${esc(x)}</small>`).join('')}</div>` + c('À la hanche', 'Trépied au plus haut.', flmHip()) + c('Ralenti, en 240', 'Chaque appui, 8 fois plus net.', flmFps()) + `<div class="card flmc w"><ul class="flmgr">${FLM_G.map(([t, p]) => `<li><svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg>${esc(t)}</li>`).join('')}</ul></div>`
+    ${!open ? '' : `<div class="flmg">${run ? `<div class="card flmc w top"><b class="flmt">${esc(s.t)}</b><div class="seg flmw" role="group" aria-label="Largeur filmée">${Object.keys(FLM_W).map(w => `<button type="button" data-flmw="${w}" aria-pressed="${+w === s.W}">${w} m</button>`).join('')}</div>${flmTop(s)}<p>À <b>${s.d} m</b> du couloir, ${esc(s.w)}.</p><div class="flmpas"><span><b>${flmPas(s.d)}</b>pas normaux</span></div>${s.a ? '<small>Avec ou sans plots.</small>' : ''}${s.c.map(x => `<small>${esc(x)}</small>`).join('')}</div>` + c('À la hanche', 'Trépied au plus haut.', flmHip()) + c('Ralenti, en 240', 'Chaque appui, 8 fois plus net.', flmFps()) + `<div class="card flmc w"><ul class="flmgr">${FLM_G.map(([t, p]) => `<li><svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg>${esc(t)}</li>`).join('')}</ul></div>`
 : c('De côté, à 3 ou 4 m', 'Face au disque, dans l\'axe de la barre.', flmBar(), 1) + c('Posé, à la hanche', 'Il ne bouge pas.', flmHip(true)) + c('Le disque entier', 'Du début à la fin du mouvement.', flmDsk())}</div>`}
     <div class="flmok two"><button type="button" class="btn" data-flmgo="1">Filmer<small>vidéo normale</small></button><button type="button" class="btn ghost" data-flmgo="0">Importer<small>${run ? 'ton ralenti' : 'depuis ta galerie'}</small></button></div>`;
 }

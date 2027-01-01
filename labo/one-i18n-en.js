@@ -13829,7 +13829,6 @@ const I18N_EN = {
   "Je ne suis pas sûr que ce soit toi : touche-toi plus bas.": "I'm not sure it's you: tap yourself below.",
   "Je n'ai pas pu suivre tes passages sur cette vidéo.": "I couldn't follow your runs in this video.",
   "pas normaux": "normal steps",
-  "très grands pas": "very big steps",
   "ou": "or",
   "Avec ou sans plots.": "With or without cones.",
   "Revoir où poser le téléphone": "See again where to put the phone",
