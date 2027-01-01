@@ -59,7 +59,7 @@ function formApply() {
   if (on.includes('plio')) { for (let i = L.items.length - 1; i >= 0; i--) if (formJump(L.items[i]) && !L.items[i].keep && !liveRows(L.items[i]).some(x => x.done)) liveOut(i, {plio: 1}); }
   else { const R = L.removed || []; for (let n = 0; n < R.length;) { if (!R[n].plio) { n++; continue; } const [r] = R.splice(n, 1); liveIn(r, R.slice(n)); } }
   for (const it of L.items) {
-    if (!it.sets) continue; const n = it.sets.some(x => x.side) ? 2 : 1, free = k => it.sets.slice(-k).every(x => !x.done);
+    if (!it.sets || it.tx) continue; const n = it.sets.some(x => x.side) ? 2 : 1, free = k => it.sets.slice(-k).every(x => !x.done);
     if (!on.includes('set')) { if (it.cut) { it.sets.push(...it.cut); delete it.cut; } } else if (!it.cut && it.sets.length > n && free(n)) it.cut = it.sets.splice(-n);
     if (!(on.includes('set+') && it.first)) { if (it.plus) { if (free(it.plus)) it.sets.splice(-it.plus); delete it.plus; } } else if (!it.plus) { it.sets.push(...it.sets.slice(-n).map(x => ({...x, done: false}))); it.plus = n; }
     if (on.includes('rpe')) it.tg = {...(it.tg || {}), cap: 7}; else if (it.tg?.cap) { it.tg = {...it.tg}; delete it.tg.cap; }
@@ -70,7 +70,7 @@ function formApply() {
 function formSync() {
   const L = S.live; if (!L || L.kind !== 'gym' || L.past || L.fill || liveStarted()) return;
   if (L.formBase) { L.items = L.formBase; delete L.formBase; delete L.form; }        // commencée avec la version d'avant
-  if (!L.items.some(x => x.first)) { const a = L.items.find(x => x.sets); if (a) a.first = 1; }
+  if (!L.items.some(x => x.first)) { const a = L.items.find(x => x.sets && !x.tx); if (a) a.first = 1; }
   if (L.form?.touched) return; const n = formNew(L.items), key = f => JSON.stringify([f?.lvl, f?.on, f?.sig, f?.inj]); if (L.form && key(L.form) === key(n)) return;
   L.form = n; formApply(); saveLive();
 }

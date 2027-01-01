@@ -50,7 +50,7 @@ const hxJ = (type, D) => { const A = jumps(); return A.filter(j => j.type === ty
 function hxRm(id, D) {
   const c = S.tset?.rm?.[id], L = [];
   if (c?.kg && c.date && !c.est && hxIn(c, D)) L.push({kg: +c.kg, date: c.date});
-  for (const t of tests()) if (t.type === '5rm' && t.ex === id && hxIn(t, D) && xfRm(t).ok) L.push({kg: Math.round(e1rm(+t.kg, +t.reps || 5)), date: t.date});
+  for (const t of tests()) if (t.type === '5rm' && t.ex === id && hxIn(t, D) && xfRm(t).ok) L.push({kg: Math.round(e1rm(+t.kg, (+t.reps || 5) + (+t.rir || 0))), date: t.date});
   return L.sort((a, b) => b.date.localeCompare(a.date))[0] || null;
 }
 const hxT = (type, D, ok) => tests().filter(t => t.type === type && hxIn(t, D) && (!ok || ok(t).ok)).sort((a, b) => b.date.localeCompare(a.date));

@@ -17,7 +17,7 @@ function planTable(p, day = TODAY) {
     const e = exOf(it.ex), lab = L[i] ? `<span class="exlbl">${L[i]}</span>` : '';
     const rAt = j => { const R = Array.isArray(it.rests) && it.rests.length ? it.rests : null; return R ? R[Math.min(j, R.length - 1)] : it.rest; };
     let head = '', rows = '';
-    if (e.t === 'test') { head = '<span>#</span><span>Essai</span>'; rows = Array.from({length: it.reps || 3}, (_, j) => `<div class="ptbr p2"><span class="n">${j + 1}</span>${cell('essai')}</div>`).join(''); }
+    if (e.t === 'test') { head = e.test === '5rm' ? '<span>#</span><span>Charge</span><span>Rép.</span><span>Récup</span>' : '<span>#</span><span>Essai</span><span></span><span>Récup</span>'; rows = txPlanRows(it, gy).map(r => `<div class="ptbr${e.test === '5rm' ? '' : ' ptj'}"><span class="n">${r[0]}</span>${cell(esc(String(r[1])))}${e.test === '5rm' ? cell(String(r[2])) : ''}${cell(r[3])}</div>`).join(''); }
     else if (it.min || e.u === 'min') { head = '<span></span><span>Durée</span>'; rows = `<div class="ptbr p2"><span class="n">1</span>${cell((it.min || it.reps || '') + ' min')}</div>`; }
     else if (it.seq) {
       // Comme en muscu : une ligne par course (4 × 100 m = 4 lignes). Si une série enchaîne plusieurs distances
@@ -42,7 +42,7 @@ function planTable(p, day = TODAY) {
     const sub = [it.from && !no ? 'à la place de : ' + exLow(it.from) : '', it.rpct ? 'retenu à ' + it.rpct + ' %' : '', it.pct && !(e.t === 'track' || trk) ? it.pct + ' % du max' : '', it.ct && it.ct !== 'iso' ? ctName(it.ct) : it.ct === 'iso' ? 'isométrique' : '', it.link ? 'enchaîné avec le précédent' : '', !trk && it.shoe && it.shoe !== 'carbon' && typeof shoeTxt === 'function' ? shoeTxt(it.shoe) : '', typeof planAim === 'function' ? planAim(it, trk, true) : ''].filter(Boolean).join(' · ');
     // Le bloc conseillé pour la vidéo : où poser le téléphone se regarde avant d'y aller.
     const cam = FO?.i !== i ? '' : FO.cel ? `<button type="button" class="flb on" data-xo="cel">${xIc('cell')}<b>Cellule photo</b></button>` : `<button type="button" class="flb on" data-flblk="${esc('|' + day + '|' + (flmSpec(it)?.lb || ''))}">${FLM_CAM}<b>À filmer</b></button>`;
-    return `<div class="ptab${it.link ? ' plink' : ''}"><button type="button" class="ptab-h" data-tex="${it.ex}">${lab}<b>${esc(e.n)}</b><span class="ptab-go" aria-hidden="true">›</span></button>
+    return `<div class="ptab${it.link ? ' plink' : ''}"><button type="button" class="ptab-h" data-tex="${it.ex}">${lab}<b>${esc(e.t === 'test' ? txName(it) : e.n)}</b><span class="ptab-go" aria-hidden="true">›</span></button>
       ${SH[i] || cam ? `<div class="ptab-x">${shoeBlkP(p, i, SH[i], day)}${cam}</div>` : ''}${trk ? motHtml(MW[i], p, i) + (it.note ? `<p class="cn">${esc(it.note)}</p>` : '') : cnHtml(it, p, day)}${sub ? `<p class="ptab-s">${esc(sub)}${trk && /Temps visé/.test(sub) ? iB('vise') : ''}</p>` : ''}${no ? `<p class="ptab-s no">à la place de : ${esc(exLow(it.from))}</p>` : gy && gymNo(it, gy) ? '<p class="ptab-s no">pas de matériel ici</p>' : ''}
       <div class="ptbr hd${head.split('<span').length - 1 === 2 ? ' p2' : ''}">${head}</div>${rows}
       ${own ? GRIP_BTN : ''}</div>`;

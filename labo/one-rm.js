@@ -10,18 +10,18 @@ const xrGymS = g => g ? gymName(g).replace('Decathlon ', '').replace('Marcq-en-B
 const xrPill = g => g ? `<i class="xgym">${esc(xrGymS(g))}</i>` : '';
 const xrKey = (id, g, side) => id + (side ? '|' + side : '') + (machineEx(id) && g ? '@' + g : '');
 const xrTests = (id, g, side = '') => { const b = xrBg(id); return tests().filter(t => b ? t.type === 'olym' && t.n === b[0] : t.type === '5rm' && t.ex === id && (t.side || '') === side && (!machineEx(id) || (t.gym || null) === (g || null))); };
-const xrOne = t => +t.reps > 1 || (t.type === '5rm' && !t.reps) ? Math.round(rmEst(+t.kg, +t.reps || 5) * 2) / 2 : +t.kg;
+const xrOne = t => +t.reps > 1 || (t.type === '5rm' && !t.reps) ? Math.round(rmEst(+t.kg, (+t.reps || 5) + (+t.rir || 0)) * 2) / 2 : +t.kg;
 // Le max d'une séance : la meilleure série de 5 répétitions ou moins, avec 3 en réserve au plus ; au-delà, ce serait trop flou.
 function xrLog(id, g) {
   const by = {};
-  for (const {it, date, gym} of exHistory(id, g)) if (unitOf(it) === 'reps') for (const s of it.sets || []) {
+  for (const {it, date, gym} of exHistory(id, g)) if (!it.test && unitOf(it) === 'reps') for (const s of it.sets || []) {
     const kg = +s.kg, r = +s.reps, rpe = +s.rpe || (s.rir != null && s.rir !== '' ? 10 - +s.rir : 0); if (!(kg > 0 && r > 0 && r <= 5) || setEasy(s)) continue;
     const v = e1rm(kg, r + rirOf(s)); if (!by[date] || v > by[date].v) by[date] = {d: date, v: Math.round(v * 2) / 2, ok: false, gym, rpe, s: `${xKg(kg)} kg × ${r}`}; }
   return Object.values(by);
 }
 // Tous les points d'un exercice, du plus ancien au plus récent.
 function xrPts(id, g, side = '') {
-  const b = xrBg(id), T = xrTests(id, g, side).map(t => ({d: t.date, v: xrOne(t), ok: true, gym: t.gym || null, t, s: (t.reps || 5) + 'RM à ' + xKg(t.kg) + ' kg'})), days = new Set(T.map(x => x.d));
+  const b = xrBg(id), T = xrTests(id, g, side).map(t => ({d: t.date, v: xrOne(t), ok: true, gym: t.gym || null, t, off: !!(t.wait || t.no), s: (t.real ? 'vrai max' : t.est ? `${xKg(t.kg)} kg × ${t.reps}, ${t.rir} en réserve, estimé` : (t.reps || 5) + 'RM à ' + xKg(t.kg) + ' kg') + (t.wait ? ', à valider' : t.no ? ', pas utilisé' : '')})), days = new Set(T.map(x => x.d));
   if (b) { const o = +bgData().done?.[b[0]]; if (o && !T.length) T.push({d: '', v: o, ok: true, gym: null, s: 'noté dans ta table'}); return T.sort((x, y) => x.d.localeCompare(y.d)); }
   const c = S.tset?.rm?.[xrKey(id, g, side)]; if (c?.kg && !(c.date && days.has(c.date))) T.push({d: c.date || '', v: +c.kg, ok: !c.est, est: !!c.est, gym: machineEx(id) ? g : null, key: xrKey(id, g, side), s: c.est ? 'max suivi en séance' : 'max noté'});
   const all = new Set(T.map(x => x.d)); if (!side) for (const x of xrLog(id, g)) if (!all.has(x.d)) T.push(x);
@@ -31,7 +31,7 @@ function xrPts(id, g, side = '') {
 }
 // Le max à afficher : le dernier vrai test, ou plus haut si une série faite depuis le dépasse.
 function xrNow(id, g, side = '') {
-  const P = xrPts(id, g, side), t0 = P.filter(x => x.ok).at(-1), e = P.filter(x => x.est).at(-1), t = e && (!t0 || e.d >= t0.d) ? e : t0, no = S.tset?.rmNo?.[xrKey(id, g, side)] || '', up = P.filter(x => !x.ok && !x.est && x.d > no && (!t || x.d > t.d)).sort((a, b) => b.v - a.v)[0], m = t && up ? (up.v > t.v ? up : t) : t || up;
+  const P = xrPts(id, g, side).filter(x => !x.off), t0 = P.filter(x => x.ok).at(-1), e = P.filter(x => x.est).at(-1), t = e && (!t0 || e.d >= t0.d) ? e : t0, no = S.tset?.rmNo?.[xrKey(id, g, side)] || '', up = P.filter(x => !x.ok && !x.est && x.d > no && (!t || x.d > t.d)).sort((a, b) => b.v - a.v)[0], m = t && up ? (up.v > t.v ? up : t) : t || up;
   const a = xrBg(id) || side || t ? 0 : bestE1rm(id, g); if (m && !(a > m.v + .5)) return m;
   return a ? {d: '', v: Math.round(a * 2) / 2, ok: false, gym: g || null, s: 'séries de plus de 5 répétitions', far: true} : null;
 }
@@ -67,16 +67,16 @@ function xrHtml() {
       <div class="seg rmseg" role="group" aria-label="Nombre de répétitions">${[1, 2, 3, 4, 5].map(n => `<button type="button" data-xrr="${n}" aria-pressed="${XR.r === n}">${n}RM</button>`).join('')}</div>
       <div class="rmin"><input class="mini-in big" inputmode="decimal" id="xr-kg" placeholder="kg" aria-label="Charge en kilos" value="${esc(XR.kg)}"><button type="button" class="btn" data-xrsave>Enregistrer</button></div>
       <div class="xrf"><label>Date<input type="date" class="mini-in" id="xr-date" max="${TODAY}" value="${esc(XR.date || TODAY)}"></label><label>Salle<select class="mini-in" id="xr-gym"${mach ? ' disabled' : ''}><option value="">–</option>${GYMS.map(([x]) => `<option value="${x}"${XR.g === x ? ' selected' : ''}>${esc(xrGymS(x))}</option>`).join('')}</select></label></div></div>
-    <details class="card xfilm"><summary>Le protocole</summary><table><tr><td>Échauffement</td><td>10 rép. à 50 %, 5 à 70 %, 3 à 80 %, 1 à 90 %</td></tr><tr><td>Essais</td><td>4 au plus, 3 à 5 min de repos, + 2,5 à 5 %</td></tr><tr><td>Fiabilité</td><td>1RM : la vraie valeur. 2 à 5RM : la formule ajoute quelques %</td></tr><tr><td>Vrai progrès</td><td>+ 2,5 à 5 % au moins</td></tr><tr><td>Arrêt</td><td>douleur, ou technique qui se casse</td></tr></table></details>
+    <details class="card xfilm"><summary>Le protocole</summary><table><tr><td>Montée</td><td>5 rép. à 40 %, 3 à 55 %, 2 à 70 %, 1 à 80 %, 2 min de repos</td></tr><tr><td>Max estimé</td><td>puis 2 ou 3 rép. lourdes, 1 en réserve, toutes les 4 à 6 semaines</td></tr><tr><td>Vrai max</td><td>1 à 90 %, puis 3 essais au plus, + 2,5 à 5 kg, 3 à 5 min de repos ; 2 à 3 fois par an</td></tr><tr><td>Fiabilité</td><td>1RM : la vraie valeur. 2 à 5RM : la formule ajoute quelques %</td></tr><tr><td>Vrai progrès</td><td>+ 2,5 à 5 % au moins</td></tr><tr><td>Arrêt</td><td>douleur, ou technique qui se casse</td></tr></table></details>
     ${P.length ? `<div class="sec-label">Historique</div><div class="list">${[...P].reverse().slice(0, 24).map(x => `<div class="row xhist"><span class="l"><b>${xKg(x.v)} kg</b><span class="xsub">${x.d ? esc(cap(fmtShort(x.d))) + ' · ' : ''}${esc(x.s)}</span></span>${xrPill(mach ? g : xrWhere(id, x))}${x.t ? oX(x.t).replace('data-otdel', 'data-xrdel') : x.key ? `<button type="button" class="chip" data-xrdel="rm" aria-label="Supprimer ce max">×</button>` : ''}</div>`).join('')}</div>` : ''}
     ${b ? '<button type="button" class="btn ghost" style="margin-top:14px" data-baroga>Voir ma table d\'haltérophilie</button>' : `<button type="button" class="btn ghost" style="margin-top:14px" data-tex="${id}">Voir l'exercice</button>`}`;
 }
 const xrKeep = () => { XR.kg = $('#xr-kg')?.value || ''; XR.date = $('#xr-date')?.value || ''; const s = $('#xr-gym'); if (s && !s.disabled) XR.g = s.value || null; };
 // Après un ajout ou un effacement : la fiche du max suit le test le plus récent.
 function xrSync(L, id, g, side) {
-  const b = xrBg(id), T = L.filter(t => b ? t.type === 'olym' && t.n === b[0] : t.type === '5rm' && t.ex === id && (t.side || '') === side && (!machineEx(id) || (t.gym || null) === (g || null))).sort((x, y) => x.date.localeCompare(y.date)), t = T.at(-1);
+  const b = xrBg(id), T = L.filter(t => !t.wait && !t.no).filter(t => b ? t.type === 'olym' && t.n === b[0] : t.type === '5rm' && t.ex === id && (t.side || '') === side && (!machineEx(id) || (t.gym || null) === (g || null))).sort((x, y) => x.date.localeCompare(y.date)), t = T.at(-1);
   if (b) { const done = {...(bgData().done || {})}; if (t) done[b[0]] = xrOne(t); else delete done[b[0]]; return {olym: {...bgData(), done}}; }
-  const rm = {...(S.tset?.rm || {})}, k = xrKey(id, g, side); if (t) rm[k] = {kg: xrOne(t), date: t.date, from: (t.reps || 5) + 'RM'}; else delete rm[k]; return {rm};
+  const rm = {...(S.tset?.rm || {})}, k = xrKey(id, g, side); if (t) rm[k] = {kg: xrOne(t), date: t.date, ...(t.est ? {est: true} : {}), from: (t.reps || 5) + 'RM'}; else delete rm[k]; return {rm};
 }
 async function xrSave() {
   xrKeep(); const kg = +String(XR.kg).replace(',', '.'), {id, side, r} = XR, b = xrBg(id), g = XR.g; if (!(kg > 0)) { toast('Écris la charge en kilos'); return; }

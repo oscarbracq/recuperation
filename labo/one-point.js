@@ -203,7 +203,8 @@ function pdJson(t) {
 const PD_GYM = [['sets', 1, 20], ['reps', 1, 400], ['pct', 10, 130], ['kg', .5, 400], ['rest', 0, 1200], ['dist', 1, 400], ['rpe', 1, 10], ['rir', 0, 9], ['min', 1, 90]];
 const PD_TRK = [['blocks', 1, 30], ['reps', 1, 40], ['dist', 5, 1000], ['pct', 30, 110], ['kg', .5, 200], ['run', 1, 60], ['rest', 0, 2400], ['brest', 0, 2400], ['rpct', 1, 100], ['rpe', 1, 10], ['min', 1, 90]];
 function pdItem(r, kd, o, near, unk) {
-  const ex = pdEx(r?.ex), trk = kd === 'track'; if (!ex || (trk && exOf(ex).t !== 'track')) { unk.add(String(r?.ex || '?')); return null; }
+  const ex = pdEx(r?.ex), trk = kd === 'track'; if (ex && exOf(ex).t === 'test') return {ex, reps: pdNum(r.reps, 1, 5) ?? 3, ...(pdEx(r.on) ? {on: pdEx(r.on)} : {}), ...(r.mode === 'max' ? {mode: 'max'} : {})};
+  if (!ex || (trk && exOf(ex).t !== 'track')) { unk.add(String(r?.ex || '?')); return null; }
   const it = {ex}, has = k => r[k] != null && r[k] !== '';
   for (const [k, lo, hi] of trk ? PD_TRK : PD_GYM) { const v = has(k) ? pdNum(r[k], lo, hi) : undefined; if (v != null) it[k] = v; }
   for (const k of trk ? ['start', 'res', 'tw', 'im', 'shoe'] : ['u', 'ct']) if (has(k)) it[k] = String(r[k]).slice(0, 12);

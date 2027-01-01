@@ -6,10 +6,10 @@
    - Fin de séance : le corps avec les muscles de CETTE séance (rouge = le plus sollicité, orange = moyen, vert = peu). */
 // Les deux coquilles vides posées par la page : ltPaint() les remplit, la page ne les refait jamais (data-own).
 const LT_BOX = '<div class="card ltime" data-lt data-own data-key="lt"></div>', LT_MINI = '<div class="ltmini" data-ltmini data-own></div>';
-const liveRows = it => it?.sets || it?.reps || [];
+const liveRows = it => it?.sets || it?.reps || it?.tr || [];
 // Une séance remplie après coup (montre, jour passé) n'a pas de chrono.
 const liveTimed = () => { const L = S.live; return !!(L?.start && L.items.length && !L.past && !L.fill); };
-const liveAll = it => it.test ? !!it.done : (a => a.length > 0 && a.every(x => x.done))(liveRows(it));
+const liveAll = it => it.tx ? !!it.tx.end : it.test ? !!it.done : (a => a.length > 0 && a.every(x => x.done))(liveRows(it));
 const liveFull = g => g.every(k => liveAll(S.live.items[k]));
 const liveStarted = () => !!S.live?.items.some(it => it.fin || it.done || it.ramp?.some(Boolean) || liveRows(it).some(x => x.done));
 // L'échauffement, de 0 (pas commencé) à 1 (fini, ou une première série déjà faite).
@@ -33,8 +33,9 @@ function liveRow(it, i, j) {
 // Un exercice, en minutes : d le temps prévu, x la part déjà faite, at la dernière case cochée (r : la récup qui la suit), e la dernière récup.
 function liveItemT(it, i) {
   const A = liveRows(it), o = {d: 0, x: 0, at: 0, r: 0, e: 0}, put = (t, r) => { if (t && t >= o.at) { o.at = t; o.r = r / 60; } };
+  if (it.tr) { A.forEach((s, j) => { const w = 20 + (s.r || 0); o.d += w / 60; o.e = (s.r || 0) / 60; if (s.done) { o.x += w / 60; put(s.at, s.r || 0); } }); if (it.fin || it.tx.end) { o.x = o.d; put(it.fin || it.tx.end, 0); } return o; }
   if (it.test || !A.length) { o.d = it.test ? 5 : +it.tg?.min || 0; if (it.done || it.fin) { o.x = o.d; put(it.fin || it.done, it.fin ? 0 : o.d * 60); } return o; }
-  const M = it.sets ? rampOf(it) : [], some = A.some(x => x.done), full = A.every(x => x.done); let d = M.length * 75, x = some ? d : M.filter(m => m.done).length * 75;
+  const M = it.sets ? rampOf(it) : [], some = A.some(x => x.done), full = !!it.tx?.end || A.every(x => x.done); let d = M.length * 75, x = some ? d : M.filter(m => m.done).length * 75;
   if (M.some(m => m.done)) put(it.rampAt, 45);
   A.forEach((s, j) => { const [w, r] = liveRow(it, i, j); d += w + r; o.e = r / 60; if (s.done) { x += w + r; put(s.at, r); } });
   if (it.fin && !full) put(it.fin, 0);
@@ -47,7 +48,7 @@ const liveTick = it => Math.max(0, it.re || 0, it.test && it.done || 0, it.ramp?
    -1 : tout est fait. */
 function liveCur() {
   const A = S.live.items.map((it, i) => ({i, it, t: liveTick(it)})), late = L => L.filter(x => x.t).sort((a, b) => b.t - a.t)[0], last = late(A);
-  if (last && !last.it.fin && !last.it.test) return last.i;
+  if (last && !last.it.fin && (!last.it.test || last.it.tx && !last.it.tx.end)) return last.i;
   const T = A.filter(x => !x.it.fin && !liveAll(x.it)); return (late(T) || T[0])?.i ?? -1;
 }
 // Où poser le bloc : en haut de la page (échauffement), au-dessus d'un exercice (son numéro), à la fin, ou nulle part (null).
@@ -139,7 +140,7 @@ function liveSort() {
 }
 function exFinBox(it, i) {
   const A = liveRows(it), n = A.filter(x => x.done).length, x = liveTimed() ? livePlanT()[i] : null;
-  return `<div class="exbox exdone"><span class="exck">${TICK}</span><span class="exdt"><b>${esc(exOf(it.ex).n)}</b><small>${n}/${A.length} série${A.length > 1 ? 's' : ''}${x?.d != null ? ` · <i class="${gapCls(x.d)}">${gapTxt(x.d)}</i>` : ''}</small></span><button type="button" class="chip" data-tlreopen="${i}">Rouvrir</button></div>`;
+  return `<div class="exbox exdone"><span class="exck">${TICK}</span><span class="exdt"><b>${esc(exOf(it.ex).n)}</b><small>${it.tx?.res?.v ? `${it.tx.res.real ? 'Vrai max' : 'Max estimé'} ${kgT(it.tx.res.v)}` : it.tx?.res?.ok ? esc(it.tx.res.ok) : `${n}/${A.length} série${A.length > 1 ? 's' : ''}`}${x?.d != null ? ` · <i class="${gapCls(x.d)}">${gapTxt(x.d)}</i>` : ''}</small></span><button type="button" class="chip" data-tlreopen="${i}">Rouvrir</button></div>`;
 }
 document.addEventListener('click', e => {
   const L = S.live, at = q => e.target.closest?.(q); if (!L) return; let b;
@@ -183,7 +184,7 @@ function binLine(kd) { const b = binGet(); if (!b || kd && b.L.kind !== kd) retu
 const liveSug = it => it?.sets ? suggest({...(it.tg || {}), ex: it.ex, u: it.u}, formF(it)) : null;
 // Les séries pas encore faites, et pas écrites par lui, reprennent la charge proposée.
 function liveLoads(it) {
-  if (!it.sets) return; const sg = liveSug(it), k = (formF(it) || recFactor()).k;
+  if (!it.sets || it.tx) return; const sg = liveSug(it), k = (formF(it) || recFactor()).k;
   for (const s of it.sets) if (!s.done && !s.own) { if (sg) s.kg = sg.kg; else if (s.b) s.kg = k === 1 ? s.b : wKg(it.ex, s.b * k); }
 }
 // Un autre exercice à la place (variante, remplaçant, douleur) : autant de séries, SA charge à lui, ses secondes ou ses répétitions. Rend l'exercice du programme.

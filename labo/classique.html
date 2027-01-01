@@ -6930,7 +6930,7 @@ const EX_CLIP = {squat: 'squat', deadlift: 'sdt', legpress: 'presse', glutebridg
 // Tests of the app that can open a session: the filmed jumps and sprints, the 5RM, symmetry, force-velocity, My Jump.
 const TESTS = [['tst_cmj', 'Test CMJ', 'cmj'], ['tst_abk', 'Test CMJ bras libres', 'abk'], ['tst_sj', 'Test squat jump', 'sj'], ['tst_cmju', 'Test CMJ une jambe', 'cmju'], ['tst_rsimod', 'Test RSI modifié', 'rsimod'],
   ['tst_dj', 'Test drop jump', 'dj'], ['tst_rj105', 'Test 10/5', 'rj105'], ['tst_pogo', 'Test pogo jumps', 'pogo'], ['tst_hfv', 'Test sprint 30 m (profil F-V)', 'hfv'], ['tst_sprint', 'Test sprint chronométré', 'sprint'],
-  ['tst_5rm', 'Test 5RM', '5rm'], ['tst_sym', 'Test symétrie gauche / droite', 'sym'], ['tst_fv', 'Profil force-vitesse (squat jumps chargés)', 'fv'], ['tst_myjump', 'Saut mesuré avec My Jump', 'myjump']];
+  ['tst_broad', 'Test saut en longueur', 'broad'], ['tst_5rm', 'Test de max', '5rm'], ['tst_sym', 'Test symétrie gauche / droite', 'sym'], ['tst_fv', 'Profil force-vitesse (squat jumps chargés)', 'fv'], ['tst_myjump', 'Saut mesuré avec My Jump', 'myjump']];
 for (const [id, n, key] of TESTS) EX.push({id, n, t: 'test', cat: 'Test', m: '', c: '', u: 'test', eq: 'Test', test: key});
 // French names everywhere, except the ones everybody calls by their English name (hip thrust, leg extension, dead bug…).
 // The English name stays searchable.
@@ -7692,7 +7692,7 @@ function estGym(p0) {
 }
 function estCalc(p) {
   const v = (p.warm ? warmMin(p.warm) : 0) + (p.cool?.min || 0) + p.items.reduce((a, it, i) => {
-    const e = exOf(it.ex); if (e.t === 'test') return a + 5;
+    const e = exOf(it.ex); if (e.t === 'test') return a + txMin(it);
     if (e.t !== 'gym' || it.seq) return a + (+it.min || 0) + (restSum(it) + (+(it.sets || it.reps || 0) || 0) * (it.dist ? it.dist / 6 : 40)) / 60;
     const n = +it.sets || 1, R = Array.isArray(it.rests) && it.rests.length ? it.rests : null, link = p.items[i + 1]?.link;
     const rest = [...Array(n)].reduce((x, _, k) => x + (link ? 15 : +(R ? R[Math.min(k, R.length - 1)] : it.rest) || 60), 0), ramp = unitOf(it) === 'reps' && e.u === 'kg' ? rampSets(it.ex, suggest(it, FK_ONE)?.kg || 0, +it.reps || 0).length : 0;
@@ -7820,7 +7820,7 @@ const CT_F = {conc: .7, exc: 1.35, iso: .75};
 const ctName = c => (CT.find(x => x[0] === (c || ''))?.[1] || 'Classique').toLowerCase();
 function itemText(it) {
   it = planFix(it); const e = exOf(it.ex);
-  if (e.t === 'test') return (it.reps || 3) + ' essais';
+  if (e.t === 'test') return txText(it);
   if (it.min) return it.min + ' min';
   if (it.seq) return `${it.seq.length > 1 ? it.seq.join(' + ') + ' m × ' + it.blocks + ' blocs' : it.blocks + ' × ' + it.seq[0] + ' m'}${it.pct ? ' · ' + it.pct + ' %' : ''}${it.brest && it.seq.length > 1 ? ' · ' + fmtRest(it.brest) + ' entre blocs' : ''}`;
   if (e.t === 'track') return `${it.reps} × ${it.dist} m${it.pct ? ' · ' + it.pct + ' %' : ''}`;
@@ -7828,6 +7828,8 @@ function itemText(it) {
 }
 
 /* ---------- history, records and suggested loads ---------- */
+// La dernière fois, hors test (un test n'est pas une séance de travail).
+const exPrev = (id, g) => exHistory(id, g).find(x => !x.it.test);
 // A machine weighs differently from one gym to the next: its history is the one of this gym. A session saved at a gym
 // that has no such machine was saved with the wrong gym: it still counts, as long as this gym has nothing yet.
 const exLogs = passMemo('exLogs', () => { const M = new Map(); for (const l of logs()) for (const it of l.items) (M.get(it.ex) || M.set(it.ex, []).get(it.ex)).push([l, it]); return M; });
@@ -7852,7 +7854,8 @@ const setEasy = s => { const r = rirRaw(s); return r != null && r > 3 && r <= 6;
 const setMax = s => setEasy(s) ? 0 : e1rm(+s.kg, +s.reps + rirOf(s));
 function bestE1rm(id, g = curGym(), from = '', strict = false, easy = false) {
   let lo = 0, hi = 0;
-  for (const {it, date} of exHistory(id, g)) if (date > from && unitOf(it) === 'reps') for (const s of it.sets || []) {
+  // Un test ne compte pas ici : son max ne change les charges qu'avec son accord (labo/one-testex.js).
+  for (const {it, date} of exHistory(id, g)) if (date > from && !it.test && unitOf(it) === 'reps') for (const s of it.sets || []) {
     const kg = +s.kg, r = +s.reps; if (!(kg > 0 && r > 0) || setEasy(s) && !easy) continue;
     const v = e1rm(kg, r + rirOf(s));
     if (r <= 5) lo = Math.max(lo, v); else if (r <= 12) hi = Math.max(hi, v);
@@ -7896,7 +7899,7 @@ const numFr = v => v == null ? '' : String(v).replace('.', ',');
 const kgT = x => fx(x, x % 1 ? 1 : 0) + ' kg';
 // La meilleure série de la dernière fois : la plus lourde, puis celle qui a le plus de répétitions. En course : la plus rapide.
 function lastTop(id) {
-  const h = exHistory(id)[0], n = v => +v || 0; if (!h) return null;
+  const h = exPrev(id), n = v => +v || 0; if (!h) return null;
   if (h.it.sets) { const s = h.it.sets.reduce((b, x) => !b || n(x.kg) > n(b.kg) || n(x.kg) === n(b.kg) && n(x.reps) > n(b.reps) ? x : b, null); return s ? {date: h.date, kg: n(s.kg), reps: s.reps, it: h.it} : null; }
   const r = (h.it.reps || []).filter(x => +x.t > 0).sort((a, b) => (n(b.dist) || 1) / b.t - (n(a.dist) || 1) / a.t)[0]; return r ? {date: h.date, t: +r.t, dist: n(r.dist), it: h.it} : null;
 }
@@ -7929,7 +7932,7 @@ function suggest(it, f) {
   // La charge réelle la plus proche, sans sortir de la fourchette quand une charge y tient.
   const inside = (x, lo, hi) => { x = Math.min(Math.max(x, lo), hi); const a = wKg(it.ex, x), b = a < lo - .01 ? step(a, 1) : a > hi + .01 ? step(a, -1) : a; return b >= lo - .01 && b <= hi + .01 ? b : a; };
   // Le texte dit la charge vraiment proposée : l'écart avec la dernière fois, la part du max, la forme.
-  const top = last ? Math.max(last, ...exHistory(it.ex).filter(h => agoN(h.date) <= 56).flatMap(h => (h.it.sets || []).map(s => +s.kg || 0))) : 0, max = top ? Math.max(top * 1.1, step(wKg(it.ex, top), 1)) : Infinity;
+  const top = last ? Math.max(last, ...exHistory(it.ex).filter(h => agoN(h.date) <= 56 && (!h.it.test || m?.date >= h.date)).flatMap(h => (h.it.sets || []).map(s => +s.kg || 0))) : 0, max = top ? Math.max(top * 1.1, step(wKg(it.ex, top), 1)) : Infinity;
   const out = (kg0, why = '', own) => { const aim = wKg(it.ex, kg0 * f.k), kg = own ? aim : wKg(it.ex, Math.min(kg0, max) * f.k), d = last ? kg - last : 0, cut = aim - kg >= 2.5; if (!(kg > 0)) return null;
     return {kg, big: d >= 5 && kg > max + 1.25, why: [why, like && !last ? 'estimé avec ' + like.from : '', !last ? '' : !d ? 'même charge' : (d > 0 ? '+' : '−') + kgT(Math.abs(d)), cut ? `par étapes, le programme vise ${kgT(aim)}` : m ? Math.round(kg / m.kg * 100) + ' % du max' : '', f.why].filter(Boolean).join(' · ')}; };
   // La charge écrite dans son programme passe avant tout : il l'a écrite en coach.
@@ -10305,7 +10308,7 @@ function editBody() {
   const rest = (i, v, ph, it) => `<input class="mini-in big" inputmode="${it?.rests?.length > 1 ? 'text' : 'numeric'}" data-edrest="${i}" value="${it ? restsIn(it, restMask) : restMask(v)}" placeholder="${String(ph).replace(':', "'")}"${it ? ` title="Une récup par série : 1'30 / 1'30 / 3'00"` : ''}>`;
   LBL = itemLabels(ED.items); ED.items.forEach((x, j) => { if (x.tw) LBL[j] = ''; });
   const edItem = (it, i) => { const e = exOf(it.ex), rm = !trk && e.u === 'kg' ? rmOf(it.ex)?.kg : null, kg = rm && it.pct ? r25(rm * it.pct / 100) : null; return `<div class="exbox edx${it.link ? ' linked' : ''}" data-edi="${i}"><h3><span class="pcmv"><button type="button" data-edmv="${i}.-1" aria-label="Monter"${i ? '' : ' disabled'}>↑</button><button type="button" data-edmv="${i}.1" aria-label="Descendre"${i < ED.items.length - 1 ? '' : ' disabled'}>↓</button></span>${it.seq ? `Partie ${ED.items.slice(0, i + 1).filter(x => x.seq).length}<small>${esc(exOf(it.ex).cat)}</small>` : `${LBL[i] ? `<span class="exlbl">${LBL[i]}</span>` : ''}${esc(e.n)}<small>${esc(e.eq || e.cat)}</small>`}</h3>
-      ${e.t === 'test' ? `<div class="edrow" style="grid-template-columns:1fr"><label>Essais${num(i, 'reps', it.reps, '3')}</label></div><p class="hint" style="margin:4px 2px 0">Fait juste après l'échauffement. Pendant la séance, « Lancer le test » ouvre le protocole ; le résultat va dans la page Tests.</p>`
+      ${e.test === '5rm' ? txEdit(it, i) : e.t === 'test' ? `<div class="edrow" style="grid-template-columns:1fr"><label>Essais${num(i, 'reps', it.reps, '3')}</label></div><p class="hint" style="margin:4px 2px 0">Juste après l'échauffement. Tu valides chaque essai dans la séance ; le résultat va dans la page Tests.</p>`
       : it.ex === 'warmup' ? `<div class="edrow" style="grid-template-columns:1fr"><label>Minutes${num(i, 'min', it.min, '15')}</label></div>`
         : it.seq ? partBody(it, i, num, rest)
         : e.t === 'track' && it.tw === 'haies' ? hurdleRow(it, i, num, rest)
@@ -10628,7 +10631,8 @@ function startSession(id, n, ver) {
   const p = sesOf(p0, ver), gym = p.gym; GYM_CTX = gym;
   // La forme du jour d'abord : les charges de la séance sont celles que « Visualiser » montrait.
   S.live = {id: uid(), plan: p.id, name: p.name, kind: p.kind, date: TODAY, start: new Date().toISOString(), gym, items: [], ...(p.kind === 'gym' ? {form: formNew(p.items)} : {}), warm: p.warm || (p.kind === 'track' ? jbmWarm() : null), cool: p.cool || null, place: p.place || null, ...(ver && ver !== 'full' ? {ver} : {})};
-  S.live.items = p.items.map(it => liveItem(it, formF())); const a = S.live.items.find(x => x.sets); if (a) a.first = 1;
+  S.live.items = p.items.map(it => liveItem(it, formF())); const a = S.live.items.find(x => x.sets && !x.tx); if (a) a.first = 1;
+  txStart(ver);
   if (typeof sp4Start === 'function') sp4Start(p);
   saveLive(); closeAllPanes(); openLive();
 }
@@ -10641,11 +10645,11 @@ const runP = it => ({start: it.start || (it.ex === 'fly' ? 'fly' : 'stand'), pct
 function planFix(it) { if (!it || it.seq || exOf(it.ex).t !== 'gym' || !(+it.reps < 5) || unitOf(it) !== 'm') return it; const m = String(it.note || '').match(/(\d+)\s*m\b/); return m && +m[1] >= 5 ? {...it, reps: +m[1]} : it; }
 function liveItem(it, f) {
   it = planFix(it); const e = exOf(it.ex);
-  if (e.t === 'test') return {ex: it.ex, tg: it, test: true, done: false};
+  if (e.t === 'test') return txItem(it) || {ex: it.ex, tg: it, test: true, done: false};
   if (it.seq) return {ex: it.ex, tg: it, p: runP(it), reps: Array.from({length: it.blocks || 1}).flatMap((_, b) => it.seq.map(d => ({dist: d, blk: b + 1, t: '', done: false})))};
   if (e.t === 'track') return {ex: it.ex, tg: it, p: runP(it), reps: Array.from({length: it.min ? 1 : it.reps || 1}, () => ({dist: it.dist || '', t: '', done: false}))};
   // Sans proposition (traîneau, tenue avec un poids…) : la charge du programme, sinon celle de la dernière fois, gardée dans b.
-  const sg = suggest(it, f), k = sg ? 1 : (f || recFactor()).k, hs = sg ? [] : exHistory(it.ex)[0]?.it.sets || [], b0 = j => +it.kg > 0 ? +it.kg : +(hs[j] || hs.at(-1))?.kg || 0;
+  const sg = suggest(it, f), k = sg ? 1 : (f || recFactor()).k, hs = sg ? [] : exPrev(it.ex)?.it.sets || [], b0 = j => +it.kg > 0 ? +it.kg : +(hs[j] || hs.at(-1))?.kg || 0;
   const mk = (side, j) => { const b = sg ? 0 : b0(j); return {kg: sg ? sg.kg : b ? (k === 1 ? b : wKg(it.ex, b * k)) : '', ...(b ? {b} : {}), reps: it.reps || '', done: false, ...(side ? {side} : {})}; };
   return {ex: it.ex, tg: it, u: unitOf(it), ...(it.ct ? {ct: it.ct} : {}), sets: Array.from({length: it.sets || 1}, (_, n) => isUni(it) ? [mk('D', 2 * n), mk('G', 2 * n + 1)] : [mk('', n)]).flat()};
 }
@@ -10667,7 +10671,7 @@ function fillFromWatch(kd) {
   const w = watchDue(TODAY).find(x => x.kd === (kd || '')); if (!w) return; const p0 = w.p, a = w.a;
   const ver = p0 ? verOf(p0.kind) : 'full', p = p0 ? sesOf(p0, ver) : null; GYM_CTX = p?.gym || null;
   const items = (p ? p.items : []).map(it => liveItem(it));
-  for (const it of items) for (const x of it.sets || it.reps || []) x.done = true;
+  for (const it of items) if (!it.tx) for (const x of it.sets || it.reps || []) x.done = true;
   S.live = {id: uid(), plan: p?.id || null, name: p?.name || a.name || (ACT[a.type] || ['Séance'])[0], kind: p?.kind || (a.type === 'strength_training' ? 'gym' : 'track'),
     date: TODAY, start: new Date().toISOString(), gym: p?.gym || null, items, ...(ver !== 'full' ? {ver} : {}), fill: !!p, past: true, garmin: {min: a.min, start: a.start, avgHr: a.avgHr || null}};
   if (p && typeof sp4Start === 'function') sp4Start(p);
@@ -10681,7 +10685,7 @@ function openLive(more) { if (!S.live) return; openPane({title: S.live.name, liv
 function liveBody() {
   const L = S.live; if (!L) return '<div class="empty">Séance terminée.</div>';
   const gA = L.garmin, lt = livePlace();
-  const doneSets = L.items.reduce((s, it) => s + (it.sets || it.reps || []).filter(x => x.done).length, 0), all = L.items.reduce((s, it) => s + (it.sets || it.reps || []).length, 0);
+  const doneSets = L.items.reduce((s, it) => s + liveRows(it).filter(x => x.done).length, 0), all = L.items.reduce((s, it) => s + liveRows(it).length, 0);
   const wt = warmText(L.warm), ct = coolText(L.cool), wn = (L.warm?.sel?.length || 0) + (L.warmX?.length || 0), wd = Object.values(L.warmOk || {}).filter(Boolean).length;
   // L'échauffement se replie tout seul dès qu'il est fini (tout coché, ou une série faite).
   return `${LT_MINI}${lt === 'top' ? LT_BOX : ''}${formCard()}${wt.length || L.warmX?.length ? `<details class="card wtxt" style="margin-top:12px"${liveWarm() >= 1 ? '' : ' open'}><summary class="eyebrow">Échauffement · ${warmMin(L.warm)} min${wn ? ` · <span class="wcnt${wd >= wn ? ' ok' : ''}">${wd}/${wn}</span>` : ''}</summary>${warmTable(L.warm, false, L, !!L.sp4?.w)}</details>` : ''}
@@ -10702,7 +10706,7 @@ function liveTable(lt) {
   const rmr = (a, b) => (h => h ? `<tr class="lx"><td></td><td colspan="8">${h}</td></tr>` : '')(liveRms(a, b));
   const rows = L.items.map((it, i) => rmr(i, i + 1) + (() => {
     const e = exOf(it.ex), tg = it.tg || {}, u = unitOf({...tg, ex: it.ex, u: it.u}), ul = {reps: 'rép.', s: 'sec.', m: 'm'}[u], g = G.find(x => x.includes(i)), tb = g[0] === i && g.includes(lt) ? box(9) : '';
-    if (!it.sets) return `${tb}<tr class="lx"><td class="lb">${LB[i] || ''}</td><td colspan="8">${liveBox(it, i)}</td></tr>`;
+    if (!it.sets || it.tx) return `${tb}<tr class="lx"><td class="lb">${LB[i] || ''}</td><td colspan="8">${liveBox(it, i)}</td></tr>`;
     if (g.every(k => L.items[k].fin)) return `${tb}<tr class="lx lxfin"><td class="lb">${LB[i] || ''}</td><td colspan="8">${exFinBox(it, i)}</td></tr>`;
     const sg = liveSug(it), tr = effGoal(tg), em = effMode(it), tv = tr == null ? null : em === 'rir' ? Math.max(0, 10 - tr) : tr, tgt = [tg.pct ? tg.pct + ' %' : '', tv != null ? em.toUpperCase() + ' ' + fx(tv, tv % 1 ? 1 : 0) : ''].filter(Boolean).join(' · '), last = lastText(it.ex), nd = it.sets.filter(x => x.done).length;
     const rl = [...Array(Math.max(0, nSets(it) - 1))].map((_, n) => restAt(it, n)), rtx = rl.length && rl.some(v => v !== rl[0]) ? rl.map(v => mmss(v)).join(' · ') : (it.rest ?? tg.rest) ? mmss(it.rest ?? tg.rest) : '–';
@@ -10737,7 +10741,7 @@ const effUnfill = x => { if (x?.effAuto) { delete x.rpe; delete x.effAuto; } };
 // What he did last time on this row: same set number, same side. Sessions saved before the sides were kept list right
 // then left in pairs when they were done one leg at a time (more sets than the plan had), else one line per set.
 function prevSet(it, j) {
-  const h = exHistory(it.ex)[0], H = h?.it.sets || [], s = it.sets?.[j]; if (!H.length || !s) return null;
+  const h = exPrev(it.ex), H = h?.it.sets || [], s = it.sets?.[j]; if (!H.length || !s) return null;
   const n = setNo(it, j), sided = H.some(x => x.side);
   if (!s.side) return (sided ? H.filter(x => x.side !== 'G')[j] : H[j]) ?? null;
   if (sided) return H.filter(x => x.side === s.side)[n] ?? null;
@@ -10823,6 +10827,7 @@ function serHead(it, j) {
   return `${j && b ? `<div class="serp">Pause ${b % 60 ? restTxt(b) : b / 60 + ' min'}</div>` : ''}<div class="serh">Série ${it.reps[j].blk}</div>`;
 }
 function liveBox(it, i) {
+  if (it.tx) return txBox(it, i);
   const e = exOf(it.ex), tg = it.tg || {}, last = lastText(it.ex), sg = it.sets && !it.sets.every(x => x.done) ? liveSug(it) : null;
   if (it.test) return `<div class="exbox"><h3>${esc(e.n)}<small>${tg.reps || 3} essais</small></h3><div class="tools" style="border:0;padding-top:4px"><button class="btn" data-ltest="${e.test}">Faire le test</button><button class="rm" data-tlrm="${i}" data-xtrm="${it.ex}">Une autre fois</button></div></div>`;
   const ok = (a, done) => `<button class="ok" data-tok="${a}" aria-label="Valider" aria-pressed="${done}">${TICK}</button>`;
@@ -10838,7 +10843,7 @@ function liveBox(it, i) {
     }).join('');
   } else {
     // L'en-tête de la colonne dit depuis combien de jours : c'est ce qu'il a fait la dernière fois, pas ce que le programme demande.
-    const h0 = exHistory(it.ex)[0], em = effMode(it), nu = U_NEXT[unitOf(it)], ns = nSets(it);
+    const h0 = exPrev(it.ex), em = effMode(it), nu = U_NEXT[unitOf(it)], ns = nSets(it);
     const effV = st => st[em] != null && st[em] !== '' ? st[em] : em === 'rpe' && st.rir != null && st.rir !== '' ? 10 - st.rir : em === 'rir' && st.rpe != null && st.rpe !== '' ? 10 - st.rpe : '';
     rows = allRow(it, i, em, 'e6') + `<div class="setrow e6 hd"><span>#</span><span class="prevh" title="${h0 ? 'Ce que tu as fait le ' + esc(fmtShort(h0.date)) : 'Pas encore fait'}">${h0 ? agoCol(h0.date) : 'Avant'}</span><span>${e.u === 'kg' ? 'kg' : e.u === 's' ? '' : '+ kg'}</span><button type="button" class="hdtog" data-tlu="${i}.${nu}" aria-label="Compter en ${nu === 's' ? 'secondes' : nu === 'm' ? 'mètres' : 'répétitions'}">${{s: 'Sec.', m: 'Mèt.', reps: 'Rép.'}[unitOf(it)]} ⇄</button><button type="button" class="hdtog" data-tleff="${i}" aria-label="Noter en ${em === 'rpe' ? 'RIR' : 'RPE'}">${em.toUpperCase()} ⇄</button><span></span></div>` + rampBox(it, i) + it.sets.map((s, j) => {
       const n = setNo(it, j), end = j === it.sets.length - 1 || setNo(it, j + 1) !== n || (s.side && it.sets[j + 1]?.side === s.side);
@@ -10869,7 +10874,7 @@ const effKind = it => it && unitOf(it) === 's' ? 's' : 'reps';
 const effMode = it => { const k = effKind(it), v = localStorage.getItem('tnr.effm.' + k); return v === 'rpe' || v === 'rir' ? v : k === 's' ? 'rpe' : 'rir'; };
 // La montée d'un exercice : calculée sur la charge de la 1re série, sauf ce qu'il a changé ou déjà coché (it.rv), qui ne bouge plus.
 function rampOf(it) {
-  if (!it?.sets || unitOf(it) !== 'reps') return [];
+  if (!it?.sets || it.tx || unitOf(it) !== 'reps') return [];
   const s0 = it.sets[0] || {}, tr = +it.tg?.reps || 0, B = rampSets(it.ex, +s0.kg || (s0.kg === '' || s0.kg == null ? liveSug(it)?.kg : 0) || 0, s0.done ? tr || +s0.reps : +s0.reps || tr), own = it.rv || {}, dn = it.ramp || [];
   const n = Math.max(B.length, dn.lastIndexOf(true) + 1, ...Object.keys(own).map(k => +k + 1));
   return Array.from({length: n}, (_, k) => { const b = B[k] || B.at(-1) || ['', ''], o = own[k] || {}; return {kg: o.kg ?? b[0], reps: o.reps ?? b[1], done: !!dn[k]}; });
@@ -11029,7 +11034,7 @@ function finishPane() {
     <div class="list"><div class="row col"><label for="fin-rpe">Difficulté ressentie (RPE)<span class="hint">${auto ? `${sr.length > 1 ? `Moyenne de tes ${sr.length} séries ${fx(mAll, 1)}, tiers le plus dur ${fx(mTop, 1)}` : `Une seule série notée, ${fx(mAll, 1)}`} : RPE de séance ${auto}. Les séries dures comptent plus que la moyenne, car le RPE d'une séance noté après coup est plus haut que la moyenne de ses séries (Day et al. 2004). RIR converti : RPE = 10 − RIR. Tu peux l'ajuster.` : '1 = très facile · 10 = effort maximal'}</span></label><div class="rangeline"><input type="range" id="fin-rpe" min="1" max="10" value="${rpe}" data-finrpe><output>${rpe}</output></div></div>
     <div class="row"><label for="fin-min">Durée<span class="hint${chrono || L.garmin ? '' : ' dt'}">${chrono ? 'ton chrono, du début à la fin de la séance' : L.garmin ? 'enregistrée par ta montre' : 'estimée, modifiable'}</span></label><input inputmode="text" data-dur="1" id="fin-min" value="${durTxt(min)}" style="width:96px;text-align:right" class="mini-in"></div></div>
     ${L.kind === 'gym' ? `<div class="sec-label">Salle</div><div class="chips2b">${GYMS_LOG.map(([g, n]) => `<button type="button" class="chip" data-fingym="${g}" aria-pressed="${L.gym === g}">${esc(n)}</button>`).join('')}</div>` : ''}
-    ${typeof btLiveCard === 'function' ? btLiveCard(L, min) : ''}${typeof sp4Fin === 'function' ? sp4Fin() : ''}${finBody()}
+    ${typeof btLiveCard === 'function' ? btLiveCard(L, min) : ''}${typeof sp4Fin === 'function' ? sp4Fin() : ''}${txCards()}${finBody()}
     <div class="sec-label">Note</div><textarea id="fin-note" rows="3" placeholder="Sensations, douleurs, consignes du coach…">${esc(L.note || '')}</textarea>
     <p class="note" style="text-align:left">En enregistrant, la séance est ajoutée à « Ma journée » dans ${modName('R')} : elle compte dans ton effort du jour et dans ta récupération.</p>
     <div style="margin-top:14px"><button class="btn" data-tsave>Enregistrer la séance</button></div>`});
@@ -11039,8 +11044,10 @@ async function saveLive2() {
   const L = S.live; if (!L) return;
   const rpe = +($('#fin-rpe')?.value || 7), min = parseDur($('#fin-min')?.value) || 1, note = ($('#fin-note')?.value || '').trim();
   // A set validated without a number keeps the RPE aimed at (the one greyed in the box).
-  for (const it of L.items) if (it.sets) it.sets.forEach((s, j) => { if (s.done) effFill(it, j); });
-  const items = L.items.filter(it => !it.test).map(it => it.reps ? {ex: it.ex, pct: (it.p?.pct ?? it.tg?.pct) || null, ...(it.p?.res ? {res: it.p.res} : {}), ...(it.p?.res === 'sled' && +it.p.kg ? {kg: +it.p.kg} : {}), ...(it.p?.res === 'band' && +it.p.rpct ? {rpct: +it.p.rpct} : {}), ...(+it.p?.run ? {run: +it.p.run, runp: +it.p.runp || 70} : {}), ...(exOf(it.ex).u === 'min' ? {min: it.reps.filter(r => r.done).reduce((a, r) => a + (+r.min || +it.tg?.min || 0), 0)} : {}), ...((it.rest ?? it.tg?.rest) ? {rest: it.rest ?? it.tg.rest} : {}), ...(it.p?.start && !it.tg?.tw ? {start: it.p.start} : {}), ...(it.p?.shoe ? {shoe: it.p.shoe, ...(it.p.gid ? {gid: it.p.gid} : {})} : {}), ...(+it.p?.cb && it.p.shoe !== 'carbon' ? {cb: it.reps.slice(0, +it.p.cb).filter(r => r.done).length} : {}), ...(it.tg?.tw ? {tw: it.tg.tw, ...(+it.tg.feet ? {feet: +it.tg.feet, ...(+it.tg.cones ? {cones: +it.tg.cones} : {})} : {}), ...(+it.tg.hn ? {hn: +it.tg.hn, hh: +it.tg.hh || null, ...(it.ex === 'h_rhythm' ? {hsp: +it.tg.hsp || null, hstep: +it.tg.hstep || null} : {})} : {}), ...(it.tg.focus?.length ? {focus: it.tg.focus} : {})} : {}), reps: it.reps.filter(r => r.done).map(r => ({dist: +r.dist || 0, t: +r.t || null, ...(+r.t > 0 && r.cel && String(r.cel) === String(r.t) ? {src: 'cel'} : {}), ...(+r.v ? {v: +r.v} : {}), ...(r.rpe !== undefined && r.rpe !== '' && !isNaN(+r.rpe) ? {rpe: +r.rpe} : {})}))}
+  for (const it of L.items) if (it.sets && !it.tx) it.sets.forEach((s, j) => { if (s.done) effFill(it, j); });
+  // Un test de force : ses séries lourdes, et sa montée à part. test : 'est' (max estimé) ou 'max' (vrai max).
+  const txLog = it => ({ex: it.ex, test: it.tx.mode, sets: it.sets.filter(s => s.done && !s.fail && !s.w).map(s => ({kg: +s.kg || 0, reps: +s.reps || 0, ...(s.h ? {rpe: 10 - (+s.rir || 0), rir: +s.rir || 0} : {})})), ramp: it.sets.filter(s => s.done && s.w).map(s => ({kg: +s.kg || 0, reps: +s.reps || 0}))});
+  const items = L.items.filter(it => !it.test).map(it => it.tx ? txLog(it) : it.reps ? {ex: it.ex, pct: (it.p?.pct ?? it.tg?.pct) || null, ...(it.p?.res ? {res: it.p.res} : {}), ...(it.p?.res === 'sled' && +it.p.kg ? {kg: +it.p.kg} : {}), ...(it.p?.res === 'band' && +it.p.rpct ? {rpct: +it.p.rpct} : {}), ...(+it.p?.run ? {run: +it.p.run, runp: +it.p.runp || 70} : {}), ...(exOf(it.ex).u === 'min' ? {min: it.reps.filter(r => r.done).reduce((a, r) => a + (+r.min || +it.tg?.min || 0), 0)} : {}), ...((it.rest ?? it.tg?.rest) ? {rest: it.rest ?? it.tg.rest} : {}), ...(it.p?.start && !it.tg?.tw ? {start: it.p.start} : {}), ...(it.p?.shoe ? {shoe: it.p.shoe, ...(it.p.gid ? {gid: it.p.gid} : {})} : {}), ...(+it.p?.cb && it.p.shoe !== 'carbon' ? {cb: it.reps.slice(0, +it.p.cb).filter(r => r.done).length} : {}), ...(it.tg?.tw ? {tw: it.tg.tw, ...(+it.tg.feet ? {feet: +it.tg.feet, ...(+it.tg.cones ? {cones: +it.tg.cones} : {})} : {}), ...(+it.tg.hn ? {hn: +it.tg.hn, hh: +it.tg.hh || null, ...(it.ex === 'h_rhythm' ? {hsp: +it.tg.hsp || null, hstep: +it.tg.hstep || null} : {})} : {}), ...(it.tg.focus?.length ? {focus: it.tg.focus} : {})} : {}), reps: it.reps.filter(r => r.done).map(r => ({dist: +r.dist || 0, t: +r.t || null, ...(+r.t > 0 && r.cel && String(r.cel) === String(r.t) ? {src: 'cel'} : {}), ...(+r.v ? {v: +r.v} : {}), ...(r.rpe !== undefined && r.rpe !== '' && !isNaN(+r.rpe) ? {rpe: +r.rpe} : {})}))}
     : {ex: it.ex, ...(it.tg?.tw ? {tw: it.tg.tw} : {}), ...(it.u === 's' ? {u: 's'} : {}), ...(it.ct ? {ct: it.ct} : {}), ...(it.cn ? {cn: it.cn} : {}), sets: it.sets.filter(s => s.done).map(s => ({kg: +s.kg || 0, reps: +s.reps || 0, ...(s.rpe !== undefined && s.rpe !== '' ? {rpe: +s.rpe} : s.rir !== undefined && s.rir !== '' ? {rpe: 10 - +s.rir, rir: +s.rir} : {}), ...(s.side ? {side: s.side} : {})})),
       // The side of each set is kept (next time « avant » shows right with right), and the rests he changed.
       // La montée en charge faite, gardée à part : elle ne compte pas dans les séries de travail.
@@ -11085,7 +11092,7 @@ function logView(id) {
 }
 // Ce qu'il a fait : chaque exercice avec ses séries, et sa note.
 function logItems(l) {
-  return `${l.items?.length ? `<div class="list" style="margin-top:12px">${l.items.map(it => `<div class="rowbtn" style="display:block">${l.kind === 'track' && typeof flmBtn === 'function' ? flmBtn(it, l.id, l.items, l.date) : ''}<b>${esc(exOf(it.ex).n)}</b>${it.ramp?.length ? `<span class="meta">Montée : ${it.ramp.map(s => kgT(s.kg) + ' × ' + s.reps).join(' · ')}</span>` : ''}<span class="meta">${it.sets ? it.sets.map(s => (s.kg ? fx(s.kg, s.kg % 1 ? 1 : 0) + ' kg × ' : '') + s.reps).join(' · ') : it.reps.map(r => r.dist + ' m' + (r.t ? ' en ' + fx(r.t, 2) + ' s' : '') + (r.v ? (r.t ? ', ' : ' à ') + fx(r.v, 1) + ' m/s' : '')).join(' · ')}</span></div>`).join('')}</div>` : ''}
+  return `${l.items?.length ? `<div class="list" style="margin-top:12px">${l.items.map(it => `<div class="rowbtn" style="display:block">${l.kind === 'track' && typeof flmBtn === 'function' ? flmBtn(it, l.id, l.items, l.date) : ''}<b>${esc(exOf(it.ex).n)}</b>${it.test ? `<span class="meta">Test, ${it.test === 'max' ? 'vrai max' : 'max estimé'}</span>` : ''}${it.ramp?.length ? `<span class="meta">Montée : ${it.ramp.map(s => kgT(s.kg) + ' × ' + s.reps).join(' · ')}</span>` : ''}<span class="meta">${it.sets ? it.sets.map(s => (s.kg ? fx(s.kg, s.kg % 1 ? 1 : 0) + ' kg × ' : '') + s.reps).join(' · ') : it.reps.map(r => r.dist + ' m' + (r.t ? ' en ' + fx(r.t, 2) + ' s' : '') + (r.v ? (r.t ? ', ' : ' à ') + fx(r.v, 1) + ' m/s' : '')).join(' · ')}</span></div>`).join('')}</div>` : ''}
     ${l.note ? `<div class="card" style="margin-top:12px"><span class="eyebrow">Note</span><p style="margin:6px 0 0">${esc(l.note)}</p></div>` : ''}${typeof vsLink === 'function' ? vsLink(l) : ''}`;
 }
 const logEnd = l => `${l.kind === 'gym' ? `<div class="card" style="margin-top:12px"><span class="eyebrow">Salle</span><div class="chips2b" style="margin-top:8px">${GYMS_LOG.map(([g, n]) => `<button type="button" class="chip" data-loggym="${l.id}|${g}" aria-pressed="${l.gym === g}">${esc(n)}</button>`).join('')}</div><p class="small muted" style="margin:6px 2px 0">Les charges sur machine de cette séance comptent pour le max de cette salle.</p></div>` : ''}
