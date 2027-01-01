@@ -72,9 +72,11 @@ const vidDayOf = ms => { const d = new Date(ms); return `${d.getFullYear()}-${St
 const vidHour = ms => { const d = new Date(ms); return `${d.getHours()} h ${String(d.getMinutes()).padStart(2, '0')}`; };
 const vidTitle = (kind, ms) => `${kind === 'lift' ? 'Muscu' : 'Course'} du ${fmtShort(vidDayOf(ms))} ${new Date(ms).getFullYear()} · ${vidHour(ms)}`;
 const VTH = {};
-async function vidThumbs() { for (const el of document.querySelectorAll('[data-vth]:not([data-ok])')) { el.dataset.ok = 1; const id = el.dataset.vth;
+// v273 : la page réutilise ses blocs. Quand une vidéo part, le bloc suivant prend sa place : son image est relue, sinon celle de la vidéo supprimée restait.
+const vidThOld = el => el.dataset.ok !== el.dataset.vth;
+async function vidThumbs() { for (const el of document.querySelectorAll('[data-vth]')) { if (!vidThOld(el)) continue; const id = el.dataset.ok = el.dataset.vth;
   if (!(id in VTH)) { const r = await vdbGet('t:' + id).catch(() => null); VTH[id] = r ? URL.createObjectURL(r) : ''; }
-  if (VTH[id]) el.style.backgroundImage = `url(${VTH[id]})`; else el.classList.add('none'); } }
+  if (el.dataset.vth !== id) continue; el.style.backgroundImage = VTH[id] ? `url(${VTH[id]})` : ''; el.classList.toggle('none', !VTH[id]); } }
 // Une image du début de la vidéo, en petit, pour la liste.
 function vidThumb(file) { return new Promise(ok => { const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.preload = 'auto'; v.src = URL.createObjectURL(file);
   const done = b => { URL.revokeObjectURL(v.src); ok(b); }; setTimeout(() => done(null), 8000);
@@ -148,4 +150,4 @@ document.addEventListener('input', e => { if (!VP.id) return; const t = e.target
 document.addEventListener('change', e => { if (!VP.id) return; const t = e.target; if (!t.matches?.('[data-vset]')) return;
   vidUp(VP.id, x => ({...x, [t.dataset.vset]: +t.value}), true); const r = document.querySelector('[data-vres]'); if (r) r.innerHTML = vidResHtml(vids().find(x => x.id === VP.id)); });
 // Chaque fois qu'une liste de vidéos ou un lecteur apparaît (ouverture, retour, page redessinée), ses images sont remises.
-new MutationObserver(() => { if (document.querySelector('[data-vth]:not([data-ok])')) vidThumbs(); if (VP.id && document.querySelector('[data-vvid]:not([data-on])')) vidLoad(); }).observe(document.body, {childList: true, subtree: true});
+new MutationObserver(() => { if ([...document.querySelectorAll('[data-vth]')].some(vidThOld)) vidThumbs(); if (VP.id && document.querySelector('[data-vvid]:not([data-on])')) vidLoad(); }).observe(document.body, {childList: true, subtree: true, attributes: true, attributeFilter: ['data-vth']});

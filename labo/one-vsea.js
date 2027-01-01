@@ -5,13 +5,60 @@
    · Rangement : v.ses = {id de la séance, n: le bloc, i: l'exercice, r: la série} ; un passage d'une longue vidéo : v.src (le fichier) et v.clip = [entrée, sortie].
    · settings/app.vLook = {jour: les couleurs de sa tenue}, 6 jours gardés.
    · L'ordre des points : la fiabilité de la vidéo, le nombre de fois où ça revient, puis ce que ça peut faire gagner. */
-var VS = {id: '', on: false, t: '', p: 0, q: [], oth: [], err: '', op: null, who: null, stop: false};
+var VS = {id: '', on: false, t: '', p: 0, q: [], oth: [], err: '', op: null, who: null, stop: false, mos: [], cur: null, out: []};
 var vsMid = x => { const L = x.filter(Number.isFinite); return L.length ? L.reduce((a, b) => a + b, 0) / L.length : 0; };
 function vsSes(id) { return S.live?.id === id ? S.live : S.logs[id]; }
 function vsVids(id) { try { return TV.list().filter(v => v.ses?.id === id).sort((a, b) => (a.taken || 0) - (b.taken || 0)); } catch (e) { return []; } }
 // Les exercices de la séance, écrits comme un plan : pour retrouver le mot et la partie de course de chaque bloc.
 function vsItems(l) { return (l.items || []).map(it => ({...(it.tg || {}), ex: it.ex, p: it.p, note: it.note || it.tg?.note || '', mot: it.mot || it.tg?.mot || '', dist: +it.tg?.dist || +it.reps?.[0]?.dist || 0, reps: Array.isArray(it.reps) ? it.reps.length : 1, blocks: 0})); }
 function vsWords(l) { try { const p = planForK(l.date, 'track'); return motsOf({...(p || {}), kind: 'track', all: null, items: vsItems(l)}); } catch (e) { return []; } }
+
+/* ---------- C'est toi ? (v273) ----------
+   Oscar, le 1er janvier : une petite mosaïque, un carré par passage trouvé ; « il faut qu'on me repère vraiment bien sur l'image » ; « je commence par la
+   première, et quand il l'analyse, j'enlève en fonction de ce qui est pas moi ». Un toucher retire, un autre remet. Retiré = plus dans la liste, donc plus
+   dans aucun calcul ; ses fichiers partent quand la mosaïque se ferme (ou à la prochaine ouverture si l'appli a été coupée : VSX). */
+var VSX = 'tnr-vretire';
+function vsHid(v) { return !v.an && VS.mos.some(m => m.v.id === v.id) && vsMosOn(); }
+function vsMosOn() { return VS.mos.length > 0 && (VS.on || !!VS.who); }
+function vsMosHtml(id) {
+  if (!vsMosOn()) return ''; const L = VS.mos.map((m, i) => [m, i]).filter(([m]) => id == null || m.v.ses?.id === id); if (!L.length) return '';
+  return `<div class="card vsmo"><h3>C'est toi ?</h3><div class="vsmg">${L.map(([m, i]) => `<button type="button" data-vsmo="${i}" class="${m.rm ? 'rm' : VS.cur?.id === m.v.id && !VS.cur.out ? 'now' : ''}" aria-pressed="${!m.rm}" aria-label="${m.rm ? 'Remettre ce passage' : 'Ce n\'est pas moi : retirer ce passage'}"><span class="vth" data-vth="${esc(m.v.id)}"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${m.rm ? 'M8 5 4.5 8.5 8 12M5 8.5h9a5 5 0 0 1 0 10H9' : 'M7 7l10 10M17 7 7 17'}"/></svg></button>`).join('')}</div></div>`;
+}
+function vsSet(L) { S.app = {...(S.app || {}), videos: L.slice(0, 120)}; return dbSet('settings/app', {...S.app, updatedAt: new Date().toISOString()}); }
+function vsOutL() { try { return JSON.parse(localStorage.getItem(VSX) || '[]'); } catch (e) { return []; } }
+function vsOutSet(L) { try { localStorage.setItem(VSX, JSON.stringify(L)); } catch (e) {} }
+function vsOutQ(id) { VS.q = VS.q.filter(x => { if (x.id !== id) return true; x.out = 1; return x === VS.cur; }); }
+function vsMosTap(i) {
+  const m = VS.mos[i]; if (!m) return; const L = S.app?.videos || [], id = m.v.id; oneHap(10);
+  if (m.rm) { const {out, ...r} = m.v; m.v = r; m.rm = 0; vsOutSet(vsOutL().filter(x => x.id !== id)); vsSet([m.v, ...L.filter(x => x.id !== id)]); if (!m.v.an) VS.q.push({...m.v}); }
+  else { m.v = L.find(x => x.id === id) || m.v; m.rm = 1; vsOutSet([...vsOutL().filter(x => x.id !== id), {id, src: m.v.src}]); vsOutQ(id); vsSet(L.filter(x => x.id !== id)); }
+  paneRender(); setTimeout(() => renderMod(true), 0);
+}
+// La mosaïque se ferme : les passages retirés s'effacent du téléphone. Plus aucun passage gardé ce jour-là : la tenue lue dessus n'était pas la sienne.
+async function vsMosEnd() {
+  const M = VS.mos; VS.mos = []; for (const d of new Set(M.map(m => m.lk).filter(Boolean))) if (M.filter(m => m.lk === d).every(m => m.rm) && S.app?.vLook?.[d]) { const K = {...S.app.vLook}; delete K[d]; S.app = {...S.app, vLook: K}; await dbSet('settings/app', {...S.app, updatedAt: new Date().toISOString()}); (await TV.engine).vdbDel('t:look' + d); }
+  await vsSweep();
+}
+async function vsSweep() {
+  const X = vsOutL(); if (!X.length || VS.mos.length || !Array.isArray(S.app?.videos)) return; vsOutSet([]); const E = await TV.engine, on = q => TV.list().some(q);
+  for (const x of X) { if (on(v => v.id === x.id)) continue; for (const k of ['', 't:', 'p:', 'b:', 'c:']) await E.vdbDel(k + x.id); if (x.src && !on(v => v.src === x.src) && !vsPend().some(o => o.src === x.src) && !VS.oth.some(o => o.src === x.src)) await E.vdbDel(x.src); }
+}
+
+/* Pas gardées (v273) : retirées toutes seules, avec la raison. « à la fin de l'analyse, tu mets un petit message ». Reste jusqu'à son « OK », même appli fermée. */
+var VSN = 'tnr-vpasgarde';
+function vsNo(why, n) { const L = vsNoL(), x = L.find(o => o.w === why); if (x) x.n += n || 1; else L.push({w: why, n: n || 1}); try { localStorage.setItem(VSN, JSON.stringify(L)); } catch (e) {} }
+function vsNoL() { try { return JSON.parse(localStorage.getItem(VSN) || '[]'); } catch (e) { return []; } }
+function vsNoHtml() { const L = VS.on || VS.who ? [] : vsNoL(), n = L.reduce((a, x) => a + x.n, 0); return n ? `<div class="card vsno"><h3>${n > 1 ? `${n} vidéos pas gardées` : '1 vidéo pas gardée'}</h3>${L.map(x => `<p><b>${x.n}</b><span>${esc(x.w)}</span></p>`).join('')}<small>${n > 1 ? 'Les originaux restent' : 'L\'original reste'} dans ta galerie.</small><button type="button" class="btn ghost sm" data-vsnok>OK</button></div>` : ''; }
+// Peut-être lui : il retire ceux qui ne sont pas lui, puis « Analyser » ou « Annuler ».
+function vsOthHtml(id) {
+  if (VS.on || VS.who || !VS.oth.length || id != null && VS.id !== id) return ''; const n = VS.oth.filter(m => !m.rm).length;
+  return `<div class="card vsmo"><h3>Peut-être toi</h3><div class="vsmg">${VS.oth.map((m, i) => `<button type="button" data-vsme="${i}" class="${m.rm ? 'rm' : ''}" aria-pressed="${!m.rm}" aria-label="${m.rm ? 'Remettre ce passage' : 'Ce n\'est pas moi : retirer ce passage'}"><span class="vth" style="background-image:url(${m.u})"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${m.rm ? 'M8 5 4.5 8.5 8 12M5 8.5h9a5 5 0 0 1 0 10H9' : 'M7 7l10 10M17 7 7 17'}"/></svg></button>`).join('')}</div><div class="btnrow two vsmb"><button type="button" class="btn ghost" data-vsothx>Annuler</button><button type="button" class="btn" data-vsothgo ${n ? '' : 'disabled'}>Analyser${n ? ` (${n})` : ''}</button></div></div>`;
+}
+async function vsOthGo() {
+  const E = await TV.engine, K = VS.oth.filter(m => !m.rm), D = VS.oth.filter(m => m.rm); VS.oth = []; D.forEach(m => URL.revokeObjectURL(m.u)); vsOutSet([...vsOutL(), ...D.map(m => ({id: m.r.id, src: m.src}))]); const L = [];
+  for (const o of K) { o.r.n = 'Passage ' + ((o.r.ses ? vsVids(o.r.ses.id) : TV.list().filter(v => v.d === o.r.d)).filter(v => v.src).length + 1); o.r.pickU = 1; await vsThumb(E, o.r.id, null, o.th); await TV.save(o.r); L.push(o.r); URL.revokeObjectURL(o.u); }
+  if (L.length) vsPush(L); else await vsSweep(); paneRender();
+}
 
 /* ---------- importer ---------- */
 function vsFiles(many, go) { const i = document.createElement('input'); i.type = 'file'; i.accept = 'video/*'; i.multiple = !!many; i.onchange = () => { const F = [...(i.files || [])]; if (F.length) go(F); }; i.click(); }
@@ -104,7 +151,7 @@ async function vsGo(L) {
       if (!mine && (ref || G.length > 1)) {   // tenue connue mais personne ne la porte ici : il se touche
         VS.who = {o, G, L, u: G.map(g => URL.createObjectURL(g.th))}; vsOff(); oneHap(12); return; }
       await vsKeep(o, Z.L, ref || G[0].sig, ref ? null : G[0].L[0]); L.shift(); } } catch (e) { vsOff(); vsFail(e); if (e?.message === 'cancel') toast('Arrêté. Ta vidéo est gardée.'); return; } finally { lock?.release?.().catch(() => {}); }
-  vsOff(); if (VS.q.length) vsRun();
+  vsOff(); if (VS.q.length) vsRun(); else vsMosEnd();
 }
 // Il s'est touché : sa tenue est relue sur tout son passage, puis comparée à celle des autres coureurs.
 async function vsMe(i) {
@@ -116,12 +163,16 @@ async function vsKeep(o, A, sig, first) {
   const E = await TV.engine, add = [], may = [], l = vsSes(o.id), ph = l ? [...new Set(flmBlocks(l.items, l.id).map(s => s.ph))] : [], mot = l ? [...new Set(vsWords(l).filter(Boolean))] : []; let ref = sig;
   if (first) { const z = await E.vdPass(o.src, o.slow, first); if (z?.sig) ref = z.sig; await vsLookPut(o.d, ref); await vsThumb(E, 'look' + o.d, null, z?.th || first.th); }
   const C = A.filter(x => { const d = E.sigD(ref, x.sig); return d == null || d < .55; }), got = [];
-  for (let i = 0; i < C.length; i++) { vsStopChk(); vsSay(`Je garde tes passages… ${i + 1} sur ${C.length}`, .8 + .2 * i / C.length); const x = C[i], z = await E.vdPass(o.src, o.slow, x, ref); if (!z) continue; const d = z.d ?? 1; if (d > VS_MAY) continue;
+  // v273 : « on court toujours dans une direction ». Le sens de presque tous les sprints de la vidéo ; à contresens, c'est souvent le retour à la ligne de départ.
+  const go = A.reduce((s, x) => s + Math.sign(x.vx), 0), way = A.length > 2 && Math.abs(go) >= .4 * A.length ? Math.sign(go) : 0, arm = E.sigArm(ref) ?? 0; let walk = 0;
+  for (let i = 0; i < C.length; i++) { vsStopChk(); vsSay(`Je garde tes passages… ${i + 1} sur ${C.length}`, .8 + .2 * i / C.length); const x = C[i], z = await E.vdPass(o.src, o.slow, x, ref); if (!z) continue; let d = z.d ?? 1; if (d > VS_MAY) continue; if (z.gait && z.gait.knee > 125 && z.gait.split < 58) { if (d <= VS_ME) walk++; continue; }
+    // Bras nus alors que sa tenue a des manches : ce n'est pas lui. Un doute, ou à contresens : il vérifie lui-même.
+    if (!arm && E.sigArm(z.sig, 1)) continue; if (!arm && E.sigArm(z.sig) || way && z.dir && z.dir !== way) d = Math.max(d, VS_ME + .01);
     const dup = got.find(q => Math.min(q.z.b, z.b) - Math.max(q.z.a, z.a) > .6 * (z.b - z.a) && Math.abs((q.x.x + q.x.vx * (x.t - q.x.t)) - x.x) < .2); if (dup) { if (d < dup.d) Object.assign(dup, {x, z, d}); continue; } got.push({x, z, d}); }
   let n = l ? vsVids(l.id).filter(v => v.src).length : 0; got.sort((a, b) => a.z.a - b.z.a);
   for (const {x, z, d} of got) { const v = {id: 'v' + uid(), d: o.d, taken: o.taken + Math.round(z.a / o.slow * 1000), at: Date.now(), kind: 'run', axes: [], slow: o.slow, fps: o.fps, cam: 'side', m: {}, meta: o.meta, title: 'Course du ' + fmtShort(o.d), src: o.src, clip: [z.a, z.b], sig: ref, pick: z.pk || {t: x.t, x: x.x, y: x.y}, ...vsPh(o.ph || (ph.length === 1 ? ph[0] : '')), ...(o.pl ? {pl: o.pl} : {}), ...(l ? {ses: {id: l.id, ...(o.n ? {n: o.n} : {})}} : {}), ...(mot.length === 1 ? {mot: mot[0]} : {}), ...(vsCal(o.src) ? {cal: vsCal(o.src)} : {})};
-    if (d <= VS_ME) { v.n = 'Passage ' + ++n; await vsThumb(E, v.id, null, z.th); await TV.save(v); add.push(v); } else may.push({r: v, th: z.th, u: URL.createObjectURL(z.th), src: o.src}); }
-  VS.oth.push(...may); await vsPendDel(o.src, add.length + may.length > 0); if (!add.length) VS.err = may.length ? 'Je ne suis pas sûr que ce soit toi : touche-toi plus bas.' : 'Je n\'ai pas pu suivre tes passages sur cette vidéo.'; VS.q.push(...add);
+    if (d <= VS_ME) { v.n = 'Passage ' + ++n; await vsThumb(E, v.id, null, z.th); await TV.save(v); add.push(v); VS.mos.push({v: {...v}, lk: first ? o.d : null}); } else may.push({r: v, th: z.th, u: URL.createObjectURL(z.th), src: o.src}); }
+  VS.oth.push(...may); if (walk) vsNo('Tu marches, tu ne sprintes pas', walk); await vsPendDel(o.src, add.length + may.length > 0); if (!add.length) VS.err = may.length ? 'Je ne suis pas sûr que ce soit toi : regarde plus bas.' : 'Je n\'ai pas pu suivre tes passages sur cette vidéo.'; VS.q.push(...add);
 }
 // Les plots posés sur un passage valent pour tous ceux de la même vidéo : le téléphone n'a pas bougé.
 function vsCal(src) { return TV.list().find(v => v.src === src && v.cal && !v.cal.est)?.cal || null; }
@@ -129,8 +180,8 @@ async function vsLookPut(k, sig) { const M = {...(S.app?.vLook || {}), [k]: sig}
 function vsPush(L) { VS.q.push(...L); VS.id = L[0]?.ses?.id || VS.id; paneRender(); if (!VS.on) vsRun(); }
 async function vsRun() {
   if (VS.on) return; VS.on = true; VS.stop = false; VS.err = ''; let n = 0; let lock = null; try { lock = await navigator.wakeLock?.request('screen'); } catch (e) {} paneRender();
-  while (VS.q.length) { const v = VS.q[0], T = n + VS.q.length; vsSay(`Analyse ${n + 1} sur ${T}`, 0); try { vsStopChk(); await TV.auto({...v}, p => { vsStopChk(); vsSay(`Analyse ${n + 1} sur ${n + VS.q.length} : ${Math.round(p * 100)} %`, p); }); } catch (e) { if (VS.stop) { VS.q = []; toast('Arrêté. Tes vidéos sont gardées.'); break; } VS.err = `${TV.title(v)} : analyse ratée (${e?.message || e}).`; } VS.q.shift(); n++; paneRender(); }
-  VS.on = false; lock?.release?.().catch(() => {}); paneRender(); if (typeof oneHap === 'function') oneHap(12);
+  while (VS.q.length) { const v = VS.q[0], T = n + VS.q.length; VS.cur = v; paneRender(); vsSay(`Analyse ${n + 1} sur ${T}`, 0); try { vsStopChk(); const r = await TV.auto({...v}, p => { vsStopChk(); if (v.out) throw new Error('out'); vsSay(`Analyse ${n + 1} sur ${n + VS.q.length} : ${Math.round(p * 100)} %`, p); }, () => v.out); if (r?.bad && !v.out) { vsNo(r.bad); vsOutSet([...vsOutL(), {id: v.id, src: v.src}]); VS.mos = VS.mos.filter(m => m.v.id !== v.id); vsSet((S.app?.videos || []).filter(x => x.id !== v.id)); } } catch (e) { if (VS.stop) { VS.q = []; toast('Arrêté. Tes vidéos sont gardées.'); break; } if (!v.out) VS.err = `${TV.title(v)} : analyse ratée (${e?.message || e}).`; } VS.q = VS.q.filter(x => x !== v); if (!v.out) n++; }
+  VS.cur = null; VS.on = false; lock?.release?.().catch(() => {}); vsMosEnd(); paneRender(); if (typeof oneHap === 'function') oneHap(12);
 }
 function vsStop() { VS.stop = true; TV.engine.then(E => { E.VDX.stop = true; }); vsSay('J\'arrête…', VS.p); }
 
@@ -200,14 +251,14 @@ function vsCard(v) { return vidCard(v, VS.q.some(x => x.id === v.id) ? 'en atten
 // Ce qui se passe en ce moment, et les vidéos à reprendre. id : une séance ; sans id : toutes.
 function vsBusyHtml(id) {
   const W = VS.who, P = VS.on || W ? [] : vsPend().filter(o => id == null || o.id === id), N = VS.on || W ? [] : TV.list().filter(v => (v.src || v.cut) && !v.an && (id == null || v.ses?.id === id));
-  return `${VS.on ? `<div class="card vspr" data-vsp><b>${esc(VS.t)}</b><span class="vsbar"><i style="transform:scaleX(${VS.p})"></i></span><div class="vsft"><small>Laisse cette page ouverte.</small><button type="button" class="btn ghost sm" data-vsstop>Annuler</button></div></div>` : ''}${W ? `<div class="card vswho"><h3>Touche-toi</h3><p>Une seule fois : je garde tous tes passages.</p><div class="vsgr">${W.G.slice(0, 12).map((g, i) => `<button type="button" data-vsi="${i}" style="background-image:url(${W.u[i]})" aria-label="C'est moi, ${g.L.length} passage${g.L.length > 1 ? 's' : ''}"></button>`).join('')}</div><button type="button" class="btn ghost sm" data-vsnone>Plus tard</button></div>` : ''}${VS.err ? `<div class="card alert"><p class="t" style="margin:0">${esc(VS.err)}</p></div>` : ''}
+  return `${VS.on ? `<div class="card vspr" data-vsp><b>${esc(VS.t)}</b><span class="vsbar"><i style="transform:scaleX(${VS.p})"></i></span><div class="vsft"><small>Laisse cette page ouverte.</small><button type="button" class="btn ghost sm" data-vsstop>Annuler</button></div></div>` : ''}${vsMosHtml(id)}${W ? `<div class="card vswho"><h3>Touche-toi</h3><p>Une seule fois : je garde tous tes passages.</p><div class="vsgr">${W.G.slice(0, 12).map((g, i) => `<button type="button" data-vsi="${i}" style="background-image:url(${W.u[i]})" aria-label="C'est moi, ${g.L.length} passage${g.L.length > 1 ? 's' : ''}"></button>`).join('')}</div><button type="button" class="btn ghost sm" data-vsnone>Plus tard</button></div>` : ''}${VS.err ? `<div class="card alert"><p class="t" style="margin:0">${esc(VS.err)}</p></div>` : ''}
     ${P.map(o => `<div class="card vsre"><span class="grow"><b>Vidéo à reprendre</b><small>${esc(cap(fmtShort(o.d)))}${o.at > .01 && o.at < 1 ? ` · ${Math.round(o.at * 100)} % déjà lus` : ''}</small></span><button type="button" class="btn sm" data-vsre="${esc(o.src)}">Reprendre</button><button type="button" class="vcx in" data-vspx="${esc(o.src)}" aria-label="Supprimer cette vidéo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg></button></div>`).join('')}
     ${N.length ? `<button type="button" class="card vslk" data-vsan="${esc(id ?? '')}">${FLM_PLAY}<span class="grow"><b>Analyser ${N.length > 1 ? 'les ' + N.length + ' passages' : 'le passage'} en attente</b></span></button>` : ''}
-    ${!VS.on && VS.oth.length && (id == null || VS.id === id) ? `<div class="sec-label">Peut-être toi <small>touche si c'est toi</small></div><div class="vsoth">${VS.oth.map((o, i) => `<button type="button" data-vsme="${i}" style="background-image:url(${o.u})" aria-label="C'est moi"></button>`).join('')}</div>` : ''}`;
+    ${vsOthHtml(id)}${vsNoHtml()}`;
 }
 function vsPane(id) {
   if (!VS.on) VS.err = ''; openPane({title: 'Vidéos de la séance', key: 'vs' + id, render: () => {
-    const l = vsSes(id); if (!l) return ''; const V = vsVids(id), free = V.filter(v => v.ses.r == null), W = vsWords(l), own = (i, r) => V.filter(v => v.ses.i === i && v.ses.r === r);
+    const l = vsSes(id); if (!l) return ''; const V = vsVids(id), free = V.filter(v => v.ses.r == null && !vsHid(v)), W = vsWords(l), own = (i, r) => V.filter(v => v.ses.i === i && v.ses.r === r);
     return `${vsBusyHtml(id)}
       ${vsPtHtml(id)}<div class="vsad"><button type="button" class="card vslk" data-vslong="${esc(id)}">${FLM_PLAY}<span class="grow"><b>Une vidéo de toute la séance</b><small>Je garde seulement tes sprints</small></span></button></div>
       ${free.length ? `<div class="sec-label">Tes passages</div><div class="vgrid xvids">${free.map(vsCard).join('')}</div>` : ''}
@@ -228,8 +279,9 @@ document.addEventListener('click', function (e) {
   if (at('[data-vsnone]')) { VS.who?.u.forEach(URL.revokeObjectURL); VS.who = null; paneRender(); return; }
   if ((b = at('[data-vsre]'))) { const o = vsPend().find(x => x.src === b.dataset.vsre); if (o) vsGo([o]); return; }
   if ((b = at('[data-vspx]'))) { const src = b.dataset.vspx; if (!b.dataset.sure) { b.dataset.sure = '1'; b.classList.add('sure'); toast('Touche encore pour la supprimer'); setTimeout(() => { delete b.dataset.sure; b.classList.remove('sure'); }, 4000); return; } vsPendDel(src).then(() => paneRender()); return; }
-  if ((b = at('[data-vsan]'))) { const id = b.dataset.vsan; VS.q.push(...TV.list().filter(v => (v.src || v.cut) && !v.an && (!id || v.ses?.id === id)).reverse()); vsRun(); return; }
-  if ((b = at('[data-vx]'))) { e.preventDefault(); e.stopPropagation(); if (!b.dataset.sure) { b.dataset.sure = '1'; b.classList.add('sure'); oneHap(8); toast('Touche encore pour la supprimer'); setTimeout(() => { delete b.dataset.sure; b.classList.remove('sure'); }, 4000); return; } VS.q = VS.q.filter(x => x.id !== b.dataset.vx); TV.del(b.dataset.vx); return; }
+  if ((b = at('[data-vsan]'))) { const id = b.dataset.vsan, L = TV.list().filter(v => (v.src || v.cut) && !v.an && (!id || v.ses?.id === id) && !VS.q.some(q => q.id === v.id)).reverse(); VS.q.push(...L); VS.mos.push(...VS.q.filter(v => v.src && !VS.mos.some(m => m.v.id === v.id)).map(v => ({v}))); vsRun(); return; }
+  if ((b = at('[data-vx]'))) { e.preventDefault(); e.stopPropagation(); if (!b.dataset.sure) { b.dataset.sure = '1'; b.classList.add('sure'); oneHap(8); toast('Touche encore pour la supprimer'); setTimeout(() => { delete b.dataset.sure; b.classList.remove('sure'); }, 4000); return; } vsOutQ(b.dataset.vx); VS.mos = VS.mos.filter(m => m.v.id !== b.dataset.vx); TV.del(b.dataset.vx); return; }
+  if ((b = at('[data-vsmo]'))) { vsMosTap(+b.dataset.vsmo); return; }
   if ((b = at('[data-vslong]'))) { const l = vsSes(b.dataset.vslong); if (l) impOpen({id: l.id, any: 1}); return; }
   if (at('[data-imlook]')) { vsFiles(false, F => impLook(F[0])); return; }
   if ((b = at('[data-imkeep]'))) { oneHap(8); Object.assign(IMP, {k: b.dataset.imkeep, sig: S.app?.vLook?.[b.dataset.imkeep] || null, st: 2, err: ''}); paneRender(); return; }
@@ -239,5 +291,8 @@ document.addEventListener('click', function (e) {
   if ((b = at('[data-impick]'))) { TV.ring(b.dataset.impick); return; }
   if (at('[data-imrun]')) { oneHap(10); impRun(); return; }
   if ((b = at('[data-vsadd]'))) { const [id, i, r] = b.dataset.vsadd.split('|'), l = vsSes(id); if (l) vsAdd(l, +i, +r); return; }
-  if ((b = at('[data-vsme]'))) { const o = VS.oth.splice(+b.dataset.vsme, 1)[0]; if (o) (async () => { const E = await TV.engine; o.r.n = 'Passage ' + ((o.r.ses ? vsVids(o.r.ses.id) : TV.list().filter(v => v.d === o.r.d)).filter(v => v.src).length + 1); URL.revokeObjectURL(o.u); await vsThumb(E, o.r.id, null, o.th); await TV.save(o.r); vsPush([o.r]); })(); }
+  if ((b = at('[data-vsme]'))) { const o = VS.oth[+b.dataset.vsme]; if (o) { oneHap(10); o.rm = o.rm ? 0 : 1; paneRender(); } return; }
+  if (at('[data-vsothgo]')) { oneHap(10); vsOthGo(); return; }
+  if (at('[data-vsothx]')) { oneHap(10); VS.oth.forEach(o => { o.rm = 1; }); vsOthGo(); return; }
+  if (at('[data-vsnok]')) { oneHap(8); localStorage.removeItem(VSN); paneRender(); return; }
 });

@@ -378,6 +378,8 @@ function anaSig(src, p, k = 1, ox = 0, oy = 0) {
   const read = Q => { const R = [[], [], []]; for (const q of Q) { if (q[2] < .4) continue; const x = Math.floor((q[0] - x0) / w * 48), y = Math.floor((q[1] - y0) / h * 96); if (x < 0 || y < 0 || x > 47 || y > 95) continue; const o = (y * 48 + x) * 4, r = I[o], g = I[o + 1], z = I[o + 2]; R[0].push((r + g + z) / 3); R[1].push(r - g); R[2].push((r + g) / 2 - z); } return R[0].length < 2 ? null : R.map(L => Math.round(md(L))); };
   const sh = mix(11, 12, .5), hp = mix(23, 24, .5), T = []; for (const u of [.15, .35, .55, .75]) for (const i of [11, 12]) { const j = i + 12, c = mix(i, j, u), o = [sh[0] + (hp[0] - sh[0]) * u, sh[1] + (hp[1] - sh[1]) * u]; T.push([c[0] + (o[0] - c[0]) * .5, c[1] + (o[1] - c[1]) * .5, c[2]]); }
   return [read(T), read([.1, .22, .35].flatMap(u => [mix(23, 25, u), mix(24, 26, u)])), read([.3, .5, .7].flatMap(u => [mix(25, 27, u), mix(26, 28, u)])), read([.3, .7].flatMap(u => [mix(29, 31, u), mix(30, 32, u)])), read([[...p[7]], [...p[8]], [...p[0]]]),
+    // v273 : le haut du bras, juste sous l'épaule : du tissu (manche) ou de la peau (débardeur).
+    read([.16, .28, .4].flatMap(u => [mix(11, 13, u), mix(12, 14, u)])),
     // Puis chaque avant-bras et chaque jambe à part : pour voir si l'un d'eux est celui d'un autre.
     ...[[13, 15], [14, 16], [25, 27], [26, 28]].map(([i, j]) => read([.35, .5, .65, .8].map(u => mix(i, j, u))))];
 }
@@ -385,7 +387,14 @@ function anaSig(src, p, k = 1, ox = 0, oy = 0) {
 function sigD(a, b) {
   if (!a || !b) return null; let s = 0, w = 0; SIGW.forEach((k, i) => { const p = a[i], q = b[i]; if (!p || !q) return; s += k * Math.min(1, Math.hypot(.45 * (p[0] - q[0]), 1.3 * (p[1] - q[1]), 1.1 * (p[2] - q[2])) / 85); w += k; }); return w >= 3 ? s / w : null;
 }
-function sigMid(L) { L = L.filter(Boolean); if (!L.length) return null; return SIGW.map((_, i) => { const P = L.map(s => s[i]).filter(Boolean); return P.length ? [0, 1, 2].map(j => anMed(P.map(p => p[j]))) : null; }); }
+function sigMid(L) { L = L.filter(Boolean); if (!L.length) return null; return [...SIGW, 0].map((_, i) => { const P = L.map(s => s[i]).filter(Boolean); return P.length ? [0, 1, 2].map(j => anMed(P.map(p => p[j]))) : null; }); }
+// v273 : deux coureurs habillés pareil se distinguent aux manches ; les manches attendues sont celles de la tenue du jour.
+// 1 : bras nus dès l'épaule ; 0 : des manches ; null : pas lisible.
+function sigArm(s, hi) { const a = s?.[0], b = s?.[5]; if (!a || !b) return null; const d = Math.hypot(.45 * (a[0] - b[0]), 1.3 * (a[1] - b[1]), 1.1 * (a[2] - b[2])) / 85; return d > (hi ? .36 : .27) ? 1 : d < .17 ? 0 : null; }
+// v273 : sprint, trot ou marche, lu sur la forme du corps seulement. La vitesse ne suffit pas : une marche dans un fichier pris pour un ralenti a l'air rapide.
+// split : le plus grand écart entre les deux cuisses ; knee : le genou le plus plié.
+function anaGait(L) { const S = [], K = [], R = 180 / Math.PI; for (const p of L) { const a = []; for (const o of [0, 1]) { const h = p[23 + o], k = p[25 + o], n = p[27 + o]; if (Math.min(h[2], k[2]) > .35) a.push(Math.atan2(k[0] - h[0], k[1] - h[1]) * R); if (Math.min(h[2], k[2], n[2]) > .35) { const u = [h[0] - k[0], h[1] - k[1]], w = [n[0] - k[0], n[1] - k[1]]; K.push(Math.acos(clamp((u[0] * w[0] + u[1] * w[1]) / (Math.hypot(...u) * Math.hypot(...w) || 1), -1, 1)) * R); } } if (a.length > 1) S.push(Math.abs(a[0] - a[1])); }
+  if (S.length < 5) return null; S.sort((a, b) => b - a); K.sort((a, b) => a - b); return {split: Math.round(S[Math.floor(S.length * .07)]), knee: Math.round(K[Math.floor(K.length * .05)]), n: S.length}; }
 // Quand quelqu'un passe devant lui, le bonhomme peut prendre la jambe ou le bras de l'autre : un segment d'un coup trop long, ou un pied qui saute plus vite
 // qu'un pied ne va (26 m/s). Ce membre ne compte plus ; à partir de trois, l'image entière est écartée. Seulement quand un autre corps le touche.
 function anaMix(F, B, slow, cross) {
@@ -396,9 +405,9 @@ function anaMix(F, B, slow, cross) {
   const O = B.map((L, i) => L.filter(x => x !== F[i].p0 && !(F[i].p0 && anaTwin(F[i].p0, x))).map(anBox).filter(b => b && b.n > 12)), near = F.map((f, i) => { const m = BX[i]; if (!m) return false; if (cross?.(F[i].t) || O[i].some(b => hit(m, b))) return true;
     for (let a = i - 1; a >= Math.max(0, i - 14 * wk); a--) for (const p of O[a]) for (let z = i + 1; z <= Math.min(F.length - 1, a + 20 * wk); z++) for (const q of O[z]) { if (q.h / p.h < .6 || q.h / p.h > 1.6) continue; const u = (i - a) / (z - a); if (hit(m, {cx: p.cx + (q.cx - p.cx) * u, cy: p.cy + (q.cy - p.cy) * u, w: (p.w + q.w) / 2, h: (p.h + q.h) / 2})) return true; }
     return false; });
-  const own = k => { const L = F.map((f, i) => f.p && !near[i] ? f.g?.[5 + k] : null).filter(Boolean); return L.length > 3 ? [0, 1, 2].map(c => anMed(L.map(x => x[c]))) : null; }, C = [0, 1, 2, 3].map(own), cd = (p, q) => Math.hypot(.45 * (p[0] - q[0]), 1.3 * (p[1] - q[1]), 1.1 * (p[2] - q[2])) / 85;
+  const own = k => { const L = F.map((f, i) => f.p && !near[i] ? f.g?.[6 + k] : null).filter(Boolean); return L.length > 3 ? [0, 1, 2].map(c => anMed(L.map(x => x[c]))) : null; }, C = [0, 1, 2, 3].map(own), cd = (p, q) => Math.hypot(.45 * (p[0] - q[0]), 1.3 * (p[1] - q[1]), 1.1 * (p[2] - q[2])) / 85;
   let l = null; F.forEach((f, i) => { if (!f.p) return;
-    if (near[i]) { const p = f.p.map(q => q.slice()); const R = S.map((s, j) => { const len = (a, b) => anDist(p[a], p[b]), far = len(s[0], s[1]) > 1.3 * M[j][0] || len(s[1], s[2]) > 1.3 * M[j][1], c = C[j] && f.g?.[5 + j] ? cd(C[j], f.g[5 + j]) : .3;
+    if (near[i]) { const p = f.p.map(q => q.slice()); const R = S.map((s, j) => { const len = (a, b) => anDist(p[a], p[b]), far = len(s[0], s[1]) > 1.3 * M[j][0] || len(s[1], s[2]) > 1.3 * M[j][1], c = C[j] && f.g?.[6 + j] ? cd(C[j], f.g[6 + j]) : .3;
         const dt = l ? f.t - l.t : 9, hop = l && j > 1 && dt < .2 && l.p[s[2]][2] > .2 && anDist(p[s[2]], l.p[s[2]]) > Math.max(.2 * leg, 22 * dt / slow * leg / .85); return {ko: far || hop || c > .5, c}; });
       // Une jambe est à quelqu'un d'autre : la deuxième ne compte que si sa couleur est bien la sienne.
       if (R[2].ko && R[3].c > .25) R[3].ko = true; if (R[3].ko && R[2].c > .25) R[2].ko = true;
@@ -659,7 +668,7 @@ async function anaPose(id, onp) {
     for (let i = y + 1; i < z; i++) { const u = (F[i].t - A.t) / dt; F[i].i = 1; F[i].p = A.p.map((q, k) => [q[0] + (B2[k][0] - q[0]) * u, q[1] + (B2[k][1] - q[1]) * u, Math.min(q[2], B2[k][2])]); } }); }
   const mix = F.filter(f => f.x).length; for (const f of F) { delete f.p0; delete f.g; }
   const sg = sigMid(S1.map((p, k) => p ? SG[k]?.[C2[k].indexOf(p)] : null)), IN = F.filter((f, k) => S1[k]);
-  const P = {W, H, step, step2, wa: a, wb: b, fps, F, v: 3, sig: sg?.slice(0, 5) || null, mix, seg: IN.length ? [+IN[0].t.toFixed(3), +IN.at(-1).t.toFixed(3)] : null, ...(exact ? {x: 1} : {}), ...(dupN ? {dup: +dupN.toFixed(2)} : {}), ...(sl1 ? {sl1} : {})}; await vdbPut('p:' + id, P); ANA.cache[id] = P; return P;
+  const P = {W, H, step, step2, wa: a, wb: b, fps, F, v: 3, sig: sg?.slice(0, 6) || null, run: anaGait(F.filter(f => f.p).map(f => f.p)), mix, seg: IN.length ? [+IN[0].t.toFixed(3), +IN.at(-1).t.toFixed(3)] : null, ...(exact ? {x: 1} : {}), ...(dupN ? {dup: +dupN.toFixed(2)} : {}), ...(sl1 ? {sl1} : {})}; await vdbPut('p:' + id, P); ANA.cache[id] = P; return P;
 }
 // v256 : le lissage dure le même temps quelle que soit la cadence (environ 11 ms de chaque côté). Avant, toujours une image de chaque côté : à 240, il ne lissait presque plus.
 const anRad = dtr => dtr > 0 ? clamp(Math.round(.011 / dtr), 1, 6) : 1;
@@ -2023,7 +2032,7 @@ Object.assign(AN_IMP, {vbar: 8, bardev: 8, barfwd: 7, bdrop: 6, bloop: 6, vloss:
       const lm = await rcPoseStill(true), zc = document.createElement('canvas'); zc.width = zc.height = 384; const zg = zc.getContext('2d', {willReadFrequently: true}); if (!lm) throw new Error('Le bonhomme ne se charge pas (connexion ?).');
       // Le corps lu là où est la tache, sur l'image affichée : sa tenue, et s'il est vraiment entier.
       const body = b => { const s = Math.max(60, 2.4 * tall(b) * W / w), x = b.cx * W / w - s / 2, y = b.y0 * W / w - .22 * s; zg.fillStyle = '#000'; zg.fillRect(0, 0, 384, 384); zg.drawImage(el, x, y, s, s, 0, 0, 384, 384); ANA.ts = Math.max(performance.now(), ANA.ts + 2000); let r = null; try { r = lm.detect(zc); } catch (e) {}
-        const L = (r?.landmarks || []).map(p => p.map(q => [q.x * 384, q.y * 384, q.visibility ?? 1])).map(p => [p, anBox(p)]).filter(z => z[1] && z[1].h > 90).sort((p, q) => Math.abs(p[1].cx - 192) - Math.abs(q[1].cx - 192))[0]; if (!L || Math.abs(L[1].cx - 192) > 100) return null; const q = anaSig(zc, L[0]); return q ? {sig: q.slice(0, 5), h: L[1].h / 384 * s} : null; };
+        const L = (r?.landmarks || []).map(p => p.map(q => [q.x * 384, q.y * 384, q.visibility ?? 1])).map(p => [p, anBox(p)]).filter(z => z[1] && z[1].h > 90).sort((p, q) => Math.abs(p[1].cx - 192) - Math.abs(q[1].cx - 192))[0]; if (!L || Math.abs(L[1].cx - 192) > 100) return null; const q = anaSig(zc, L[0]); return q ? {sig: q.slice(0, 6), h: L[1].h / 384 * s} : null; };
       const snap = () => vdShot(zc);
       const R = [], bg = new Uint8ClampedArray(w * h * 4), dl = .12 * slow; let i = Math.max(0, T.findIndex(t => t >= from)); const i00 = i; const seen = b => out.some(o => Math.abs(o.t - b.t) < 2.6 * slow && Math.abs(o.x + o.vx * (b.t - o.t) - b.x) < .9 * o.h * H / W);
       if (from > D) i = T.length; for (; i < T.length; i++) {
@@ -2047,13 +2056,21 @@ Object.assign(AN_IMP, {vbar: 8, bardev: 8, barfwd: 7, bdrop: 6, bloop: 6, vloss:
       const P = z.P, u = .25 * slow; let top = 0; for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) { const dt = P[j].t - P[i].t; if (dt < u) continue; top = Math.max(top, Math.abs(P[j].x - P[i].x) / z.hh / dt * slow); break; }
       if (Math.abs(P.at(-1).x - P[0].x) < 1.2 * z.hh || top < SPRINT_V) return null; 
       // Sa tenue relue sur 5 images du passage, et une image de lui en pleine course.
-      const lm = await rcPoseStill(true), zc = document.createElement('canvas'); zc.width = zc.height = 512; const zg = zc.getContext('2d', {willReadFrequently: true}), sg = []; let th = null;
-      for (const f of [.25, .4, .5, .6, .75]) { const t = P[0].t + (P.at(-1).t - P[0].t) * f, c = z(t); if (!c) continue; await anSeek(el, t); zg.fillStyle = '#000'; zg.fillRect(0, 0, 512, 512); zg.drawImage(el, c.x, c.y, c.s, c.s, 0, 0, 512, 512); if (f >= .5 && !th) th = await vdShot(zc);
-        ANA.ts = Math.max(performance.now(), ANA.ts + 2000); let r = null; try { r = lm.detect(zc); } catch (e) {} const B = (r?.landmarks || []).map(p => p.map(q => [q.x * 512, q.y * 512, q.visibility ?? 1])).map(p => [p, anBox(p)]).filter(x => x[1] && x[1].h > 150).sort((p, q) => Math.abs(p[1].cx - 256) - Math.abs(q[1].cx - 256))[0]; const q = B && anaSig(zc, B[0]); if (q) sg.push(q.slice(0, 5)); }
+      const lm = await rcPoseStill(true), zc = document.createElement('canvas'); zc.width = zc.height = 512; const zg = zc.getContext('2d', {willReadFrequently: true}), sg = [], bc = document.createElement('canvas'); bc.width = bc.height = 420; let th = null, bs = -9; const GP = [];
+      for (const f of [.15, .25, .33, .4, .45, .5, .55, .6, .67, .75, .85]) { const five = [.25, .4, .5, .6, .75].includes(f); const t = P[0].t + (P.at(-1).t - P[0].t) * f, c = z(t); if (!c) continue; await anSeek(el, t); zg.fillStyle = '#000'; zg.fillRect(0, 0, 512, 512); zg.drawImage(el, c.x, c.y, c.s, c.s, 0, 0, 512, 512); if (f === .5) th = await vdShot(zc);
+        ANA.ts = Math.max(performance.now(), ANA.ts + 2000); let r = null; try { r = lm.detect(zc); } catch (e) {} const B = (r?.landmarks || []).map(p => p.map(q => [q.x * 512, q.y * 512, q.visibility ?? 1])).map(p => [p, anBox(p)]).filter(x => x[1] && x[1].h > 150).sort((p, q) => Math.abs(p[1].cx - 256) - Math.abs(q[1].cx - 256))[0]; if (!B) continue; const q = five && anaSig(zc, B[0]); if (q) sg.push(q.slice(0, 6));
+        // v273 : l'image de la mosaïque, celle où on le voit le mieux : entier, rien ni personne devant lui, loin des bords.
+        // Celui qu'on suit a la taille de la tache et reste au milieu du carré : un homme assis derrière lui n'est ni l'un ni l'autre.
+        const e = c.s / 512, far = o => Math.abs(o.cx - 256) * e / z.hh + Math.abs((o.y1 ?? o.cy + o.h / 2) * e + c.y - (c.y + c.s / 2 + z.hh / 2)) / z.hh + .8 * Math.abs(Math.log(o.h * e / z.hh)), [p, bx] = (r.landmarks || []).map(l => l.map(o => [o.x * 512, o.y * 512, o.visibility ?? 1])).map(l => [l, anBox(l)]).filter(o => o[1] && o[1].h > 100).sort((m, o) => far(m[1]) - far(o[1]))[0] || B; GP.push(p); const V = [[0, 0], [11, 12], [13, 14], [15, 16], [23, 24], [25, 26], [27, 28], [31, 32]].map(([i, j]) => Math.max(p[i][2], p[j][2])), G = p.filter((_, i) => [0, 11, 12, 15, 16, 23, 24, 25, 26, 27, 28, 31, 32].includes(i)).map(o => [c.x + o[0] * e, c.y + o[1] * e]);
+        const out = G.filter(([x, y]) => x < .01 * W || x > .99 * W || y < 0 || y > H).length, near = (r?.landmarks || []).map(l => anBox(l.map(o => [o.x * 512, o.y * 512, o.visibility ?? 1]))).filter(o => o && o.h > .45 * bx.h && Math.abs(o.cx - bx.cx) > .22 * bx.h).reduce((m, o) => Math.max(m, 1 - Math.abs(o.cx - bx.cx) / (.9 * bx.h)), 0);
+        const sc = Math.min(...V) + V.reduce((m, o) => m + o, 0) / V.length - .5 * out - 1.2 * near - (z.cross?.(t) ? .5 : 0) - 1.5 * far(bx) - .2 * Math.abs(f - .5); if (sc <= bs) continue; bs = sc;
+        const mx = c.x + c.s / 2, my = c.y + c.s / 2, X = [...G.map(o => o[0]), mx - .25 * z.hh, mx + .25 * z.hh], Y = [...G.map(o => o[1]), my - .4 * z.hh, my + .45 * z.hh], x0 = Math.min(...X), x1 = Math.max(...X), y1 = Math.max(...Y), y0 = Math.min(...Y) - .1 * (y1 - Math.min(...Y)), s = Math.min(Math.max((y1 - y0) / .66, (x1 - x0) / .8), W, H), cl = (m, M) => clamp(m - s / 2, 0, Math.max(0, M - s));
+        bc.getContext('2d').drawImage(el, cl((x0 + x1) / 2, W), cl((y0 + y1) / 2, H), s, s, 0, 0, 420, 420); }
+      if (bs > -9) th = await new Promise(ok => bc.toBlob(ok, 'image/jpeg', .86)) || th;
       const sig = sigMid(sg), still = !P[0].edge && P[0].x > .8 * z.hh && P[0].x < W - .8 * z.hh;   // parti dans l'image : on garde la position « prêt »
       // Le point de repère du passage : au plus près du milieu de l'image. À l'entrée, on ne voit qu'un bout de lui et le suivi décroche.
       const c0 = P.slice().sort((p, q) => Math.abs(p.x - W / 2) - Math.abs(q.x - W / 2))[0], c1 = z(c0.t), pk = c1 ? {t: +c0.t.toFixed(3), x: +(c0.x / W).toFixed(4), y: +((c1.y + c1.s / 2) / H).toFixed(4)} : null;
-      return {pk, a: +Math.max(0, P[0].t - (still ? 1.6 : .2) * slow).toFixed(3), b: +Math.min(D, P.at(-1).t + .25 * slow).toFixed(3), v: +top.toFixed(2), h: +(z.hh / H).toFixed(4), sig, d: sigD(ref, sig), th};
+      return {pk, a: +Math.max(0, P[0].t - (still ? 1.6 : .2) * slow).toFixed(3), b: +Math.min(D, P.at(-1).t + .25 * slow).toFixed(3), dir: Math.sign(P.at(-1).x - P[0].x), gait: anaGait(GP), v: +top.toFixed(2), h: +(z.hh / H).toFixed(4), sig, d: sigD(ref, sig), th};
     } finally { O.end(); }
   }
   // Les coureurs d'une vidéo rangés par personne (même tenue). ref : ta tenue si elle est déjà connue ce jour-là.
@@ -2066,12 +2083,12 @@ Object.assign(AN_IMP, {vbar: 8, bardev: 8, barfwd: 7, bdrop: 6, bloop: 6, vloss:
     const el = anVidEl(blob), url = el.src; try { await new Promise((ok, ko) => { el.onloadeddata = ok; el.onerror = () => ko(new Error('Vidéo illisible')); setTimeout(ok, 8000); });
       const D = Math.min(90, el.duration || 0), H = el.videoHeight, lm = await rcPoseStill(), sg = [];   // v272 : image par image, et toute la vidéo (un ralenti étiré dure 8 fois plus)
       if (!lm) throw new Error('Le bonhomme ne se charge pas (connexion ?).');
-      for (let i = 0; i < 14; i++) { await anSeek(el, D * (i + .5) / 14); ANA.ts = Math.max(performance.now(), ANA.ts + 1); let r = null; try { r = lm.detect(el); } catch (e) {} const p = r?.landmarks?.[0]?.map(q => [q.x * el.videoWidth, q.y * H, q.visibility ?? 1]), b = p && anBox(p); if (b && b.h > .3 * H) { const s = anaSig(el, p); if (s) sg.push(s.slice(0, 5)); } }
+      for (let i = 0; i < 14; i++) { await anSeek(el, D * (i + .5) / 14); ANA.ts = Math.max(performance.now(), ANA.ts + 1); let r = null; try { r = lm.detect(el); } catch (e) {} const p = r?.landmarks?.[0]?.map(q => [q.x * el.videoWidth, q.y * H, q.visibility ?? 1]), b = p && anBox(p); if (b && b.h > .3 * H) { const s = anaSig(el, p); if (s) sg.push(s.slice(0, 6)); } }
       return sg.length >= 4 ? {sig: sigMid(sg), n: sg.length} : null;
     } finally { URL.revokeObjectURL(url); el.remove(); }
   }
   const VDX = {stop: false};
-  return {phaseRead, phaseLook, IO, VDX, vdScan, vdPass, vdWho, vdLook, vdbGet, vdbPut, vdbDel, vidMeta, vidTimes, capSnap, vidDayOf, vidHour, anaPose, anaPick, anaSig, sigD, sigMid, anaSlow, anaLegs, anaCompute, anaIntent, anaTop, anaSmooth, anaFrameAt, AXE_CUE, K_AXE, AN_SIDE, AN_IMP, anImp, anCue, LIFT_EX, OLY, BAR_OLY, anSeek, anVidEl, anMed, anMean, anDist, anA3, vCam, vKind, barSettle, barTrack, barKin, barStats, barRows, barFacing, barSegs, rcDrawPose, RC_SEG, RC_COL, rcPoseLoad, rcPoseMany, rcPoseSeg, ANA, anH, spdCalc, spdGround, spdMain, spdSled, anaUsable, anaRely, anaChain, anaToes, anaSides, spdLeg, anaGo, anSides, anaCyc, cycStance, cycRead, anVA, anDg, anMid};
+  return {phaseRead, phaseLook, IO, VDX, vdScan, vdPass, vdWho, vdLook, vdbGet, vdbPut, vdbDel, vidMeta, vidTimes, capSnap, vidDayOf, vidHour, anaPose, anaPick, anaSig, sigArm, anaGait, rcPoseStill, sigD, sigMid, anaSlow, anaLegs, anaCompute, anaIntent, anaTop, anaSmooth, anaFrameAt, AXE_CUE, K_AXE, AN_SIDE, AN_IMP, anImp, anCue, LIFT_EX, OLY, BAR_OLY, anSeek, anVidEl, anMed, anMean, anDist, anA3, vCam, vKind, barSettle, barTrack, barKin, barStats, barRows, barFacing, barSegs, rcDrawPose, RC_SEG, RC_COL, rcPoseLoad, rcPoseMany, rcPoseSeg, ANA, anH, spdCalc, spdGround, spdMain, spdSled, anaUsable, anaRely, anaChain, anaToes, anaSides, spdLeg, anaGo, anSides, anaCyc, cycStance, cycRead, anVA, anDg, anMid};
 };
 const veLoad = async () => (VE ||= mkVE());
 
@@ -2359,10 +2376,19 @@ ACT.vRun = async () => {
   } catch (e) { vFail(e); }
 };
 // v253 : une vidéo analysée sans ouvrir sa fiche (les vidéos d'une séance, l'une après l'autre).
-async function vAuto(v, onp) {
+// v273 : pourquoi une vidéo ne peut pas servir, en mots simples ; '' si tout va bien. Oscar : « que ça soit la bonne personne, et que ça soit un passage de
+// course et pas autre chose », « les passages où la vidéo est pas assez fiable, supprime-la », « tu mets pourquoi ».
+function vBad(E, v, P, A) {
+  const n = P.F.filter(f => f.p).length, g = P.run, w = (A.rel?.why || []).join(' '), r = +A.chrono?.rate || 0, d = E.sigD(v.sig, P.sig), a = E.sigArm(P.sig, 1), b = E.sigArm(v.sig) ?? 0;
+  if (n < 8 || !g) return 'On ne te voit pas assez'; if (g.knee > 122 && g.split < 60) return 'Tu marches, tu ne sprintes pas';
+  if (v.sig && !v.pickU && !v.box && !(v.pick && !v.src) && (d > .42 || a === 1 && !b)) return a === 1 && !b ? 'En débardeur : ce n\'est pas toi' : 'Ce n\'est pas ta tenue';
+  if (A.rel?.lent || r && r < 3.1 && g.split < 75 && (A.steps || []).length > 2) return 'Tu trottines, tu ne sprintes pas'; if (A.rel?.ok !== false) return '';
+  return /de face/.test(w) ? 'Filmé de face : il faut être de côté' : /de biais/.test(w) ? 'Filmé de biais : les angles sont faux' : /se lisent mal/.test(w) ? 'Tes pieds sont coupés, cachés ou flous' : /appuis? exploitable/.test(w) ? 'Pas assez d\'appuis visibles : il en faut 3' : /entier|trouvée/.test(w) ? 'Ton corps n\'est pas assez visible' : 'Les mesures ne sont pas fiables';
+}
+async function vAuto(v, onp, off) {
   const E = await veLoad(), old = E.IO.cur; E.IO.cur = v;
   try { await vFpsRe(E, v); const P = await E.anaPose(v.id, onp); vSlowFix(E, v, P); if (P.seg) v.seg = P.seg; if (P.mix) v.mix = P.mix;
-    const A = E.anaCompute({...v, phase: v.phase === 'auto' ? undefined : v.phase}, P); v = {...v, an: slimAn(A)}; await vidSave(v); return v; } finally { E.IO.cur = old; }
+    const A = E.anaCompute({...v, phase: v.phase === 'auto' ? undefined : v.phase}, P); v = {...v, an: slimAn(A)}; if (off?.()) return null; const bad = off && v.kind !== 'lift' ? vBad(E, v, P, A) : ''; if (bad) return {bad}; await vidSave(v); return v; } finally { E.IO.cur = old; }
 }
 async function runLift(init) {
   let E; try { E = await vBegin(); } catch (e) { vFail(e); return; }
@@ -2672,15 +2698,14 @@ function refCard(v) {
 // Supprimer : deux touchers, puis la vidéo, son image et ses points partent du téléphone et de la liste.
 ACT.vDel = async el => {
   if (!el.dataset.sure) { el.dataset.sure = '1'; el.textContent = 'Toucher encore'; setTimeout(() => { if (el.isConnected) { delete el.dataset.sure; el.textContent = 'Supprimer'; } }, 4000); return; }
-  const v = VP.cur; if (!v) return; const E = await veLoad(); clearTimeout(noteT);
-  closePane(); await dbSet('settings/app', {...D.app, videos: (D.app.videos || []).filter(x => x.id !== v.id)});
-  for (const k of ['', 't:', 'p:', 'b:', 'c:']) await E.vdbDel(k + v.id); if (v.src && !vlist().some(x => x.src === v.src)) await E.vdbDel(v.src); renderMod(true); toast('Vidéo supprimée');
+  const v = VP.cur; if (!v) return; clearTimeout(noteT); closePane(); await vidDel(v.id);
 };
 // v265 : la croix d'une carte (deux touchers, comme le bouton Supprimer).
+// v273 : elle quitte l'écran tout de suite (avant, la page attendait le réseau, et par le bas de la fiche le bloc restait, mort).
 async function vidDel(id) {
-  const v = vlist().find(x => x.id === id); if (!v) return; const E = await veLoad();
-  await dbSet('settings/app', {...D.app, videos: (D.app.videos || []).filter(x => x.id !== id)}); renderMod(true); if (typeof paneRender === 'function') paneRender();
-  for (const k of ['', 't:', 'p:', 'b:', 'c:']) await E.vdbDel(k + id); if (v.src && !vlist().some(x => x.src === v.src)) await E.vdbDel(v.src); toast('Vidéo supprimée');
+  const v = vlist().find(x => x.id === id); if (!v) return; globalThis.vsOutQ?.(id); const w = dbSet('settings/app', {...D.app, videos: (D.app.videos || []).filter(x => x.id !== id)}), show = () => { renderMod(true); if (P.stack.length) paneRender(); };
+  show(); if (await w === false) { await dbSet('settings/app', {...D.app, videos: [v, ...(D.app.videos || []).filter(x => x.id !== id)]}); show(); return; }
+  const E = await veLoad(); for (const k of ['', 't:', 'p:', 'b:', 'c:']) await E.vdbDel(k + id); if (v.src && !vlist().some(x => x.src === v.src)) await E.vdbDel(v.src); toast('Vidéo supprimée');
 }
 // Ce qui revient sur tes vidéos : seulement les mesures sûres des vidéos fiables, vues au moins 2 fois.
 function points(kind) {
@@ -3324,7 +3349,7 @@ function scrubOn(el, get, set, tap, max = 1) {
 // Les anciennes analyses de course sont refaites une seule fois, au calme, sur le téléphone qui a gardé les repères du corps.
 const fresh = async () => { if (VP.rest || VP.st === 'run' || !vlist().some(runOld)) return; runRest(await veLoad()); };
 const still = () => { VC.play = 0; try { VP.el?.pause(); } catch (e) {} };
-return {still, fresh, del: vidDel, old: v => barOld(v) || runOld(v), sure: rowSure, add: vidNew, take: vidImport, auto: vAuto, save: vidSave, say, cuts: vCuts, cut: vCut, thumb: vidThumb, setThumb: (id, b) => { VTH[id] = URL.createObjectURL(b); }, rows: anRowsOf, kinds: vPh, cap: vCap, runOk, speed: vSpeed, exo: k => EXO[k] || [], open: vidOpen, ring, list: vlist, title: vTitle, line, points, progress, get state() { return VP; }, get engine() { return veLoad(); }};
+return {still, fresh, bad: vBad, del: vidDel, old: v => barOld(v) || runOld(v), sure: rowSure, add: vidNew, take: vidImport, auto: vAuto, save: vidSave, say, cuts: vCuts, cut: vCut, thumb: vidThumb, setThumb: (id, b) => { VTH[id] = URL.createObjectURL(b); }, rows: anRowsOf, kinds: vPh, cap: vCap, runOk, speed: vSpeed, exo: k => EXO[k] || [], open: vidOpen, ring, list: vlist, title: vTitle, line, points, progress, get state() { return VP; }, get engine() { return veLoad(); }};
 })();
 (function calme(n) { setTimeout(() => { if (S.rd?.app && !S.live && !document.hidden && !P.stack.length) TV.fresh(); else if (n < 8) calme(n + 1); }, 15000); })(0);
 const tvCloseAll0 = closeAllPanes; closeAllPanes = function (...a) { TV.still(); return tvCloseAll0.apply(this, a); };

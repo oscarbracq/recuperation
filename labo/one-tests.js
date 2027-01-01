@@ -364,8 +364,11 @@ function hxSrc() {
 
 /* ---------- ce qui est nouveau dans la bêta : une ligne par ajout, et un bouton pour y aller ---------- */
 // Le nombre de lignes de la dernière version (en haut de la liste).
-const XNEWS_N = 1;
+const XNEWS_N = 3;
 const XNEWS = [
+  ['Ma posture idéale', 'Sur ta course 0 à 100 m : en vert, la posture à viser, avec tes longueurs de jambes.', 'data-side="run"'],
+  ['Que des vrais sprints', 'Marche, trot, mauvaise personne, vidéo pas fiable : retirés tout seuls, avec la raison.', 'data-side="run"'],
+  ['C\'est toi ?', 'Une longue vidéo : touche les carrés où ce n\'est pas toi, ils sont retirés.', 'data-side="run"'],
   ['Importer, en deux questions', 'Envoie ta tenue, puis tes vidéos coupées ou pas : l\'appli te retrouve.', 'data-side="run"'],
   ['Tes vidéos validées', 'Regarde une vidéo, touche « Valider » : la coche reste sur son image.', 'data-side="run"'],
   ['La frise de ta saison', 'Page Séances : touche le nom de ta période.', 'data-frise'],
