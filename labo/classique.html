@@ -9248,7 +9248,7 @@ document.addEventListener('click', e => {
 document.addEventListener('click', async e => { const b = e.target.closest('[data-proputp]'); if (!b) return; const [k, kind, ref] = b.dataset.proputp.split('|'); closePane(); await boardPlace(k, kind, ref, null); toast(`${refName(ref) || 'Séance'} calée le ${fmtShort(k)}${mvTold(k, kind, ref)}`); paneRender(); window.proMapRender?.(); });
 // Le petit carré Planification (à droite du titre Séances) : le bloc de la saison en cours, il ouvre Ma saison.
 function seasonChip() { const n = seasonNow(TODAY), on = n && !n.before && !n.after;
-  return `<button type="button" class="seachip" data-tseason aria-label="Planification : ouvrir Ma saison"><span>Planification</span><b>${esc(on ? seLab(n.name) : 'Ma saison')}</b></button>`; }
+  return `<button type="button" class="seachip" data-frise aria-label="Planification : ouvrir Ma saison"><span>Planification</span><b>${esc(on ? seLab(n.name) : 'Ma saison')}</b></button>`; }
 function tSessions() {
   if (S.tkind === 'class') S.tkind = 'gym';
   const k = S.tkind, mine = myPlans().filter(p => p.kind === k), base = BUILTIN.filter(p => p.kind === k);
