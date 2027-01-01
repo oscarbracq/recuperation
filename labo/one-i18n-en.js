@@ -14105,4 +14105,7 @@ const I18N_EN = {
   "Saison {}": "Season {}",
   "Tests": "Tests",
   "Compétitions": "Competitions",
+  "Tes vidéos validées": "Your approved videos",
+  "Regarde une vidéo, touche « Valider » : la coche reste sur son image.": "Watch a video, tap “Confirm”: the tick stays on its picture.",
+  "Validée": "Confirmed",
 };

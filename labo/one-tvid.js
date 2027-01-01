@@ -123,6 +123,7 @@ button:active{opacity:.75}button:focus-visible{outline:2px solid var(--acc);outl
 .btns>*{flex:1}
 .btn svg{width:20px;height:20px;flex:none}
 .btn.icn{flex:0 0 52px;width:52px;padding:0}
+.vokb{margin:0 0 12px;background:rgba(255,255,255,.06);color:var(--ink);border:1px solid var(--ln2)}.vokb svg{width:24px;height:24px;padding:4px;box-sizing:border-box;border-radius:50%;border:2px solid var(--ink3);fill:none;stroke:transparent;stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round}.vokb.on{background:rgba(48,209,88,.14);border-color:rgba(48,209,88,.45)}.vokb.on svg{background:#30D158;border-color:#30D158;stroke:#06260f}
 .btns .btn.sm{white-space:nowrap;padding:0 12px;gap:6px}
 .seg{position:relative;display:flex;padding:3px;border-radius:14px;background:rgba(255,255,255,.07)}
 .seg button{position:relative;z-index:1;flex:1;height:40px;border-radius:11px;font-size:15.5px;font-weight:650;color:var(--ink2);text-align:center;transition:color .2s}
@@ -2087,7 +2088,8 @@ async function vFpsRe(E, v) { if (v.capU) return {}; const b = await E.vdbGet(v.
 function vSlowFix(E, v, P) { if (v.capU) return {}; const s0 = +v.slow || 1; let s = s0; if (s0 > 1) { if (vRun(v) && (P.sl1 || E.anaSlow(P, true))) s = 1; } else if (!v.meta?.capFps || P.dup) s = E.anaSlow(P); if (s === s0) return {}; const o = {slow: s, slowA: 1}; Object.assign(v, o); return o; }
 const vTitle = v => v.kind === 'lift' ? liftName(v.ex) + (+v.kg ? ' · ' + kgTxt(+v.kg) + ' kg' : '') : (v.ses?.n || v.n || (v.an?.sled ? 'Traîneau' : 'Sprint'));
 async function vidSave(v) {
-  const L = (D.app?.videos || []).filter(x => x.id !== v.id);
+  // v271 : une analyse finit parfois après que tu as validé la vidéo : la coche rangée gagne toujours.
+  const o = (D.app?.videos || []).find(x => x.id === v.id), L = (D.app?.videos || []).filter(x => x.id !== v.id); if (o) v = {...v, vu: o.vu || 0};
   await dbSet('settings/app', {...D.app, videos: [v, ...L].slice(0, 120)});
 }
 
@@ -2208,11 +2210,15 @@ function vidDraw() {
   if (VX.want == null) frizCur(t);
 }
 
+// v271 : « Valider » sous la vidéo : je l'ai regardée, elle est bien. Retoucher enlève la coche. Lu dans la fiche rangée, jamais dans la copie ouverte.
+const okOf = id => !!(D.app?.videos || []).find(x => x.id === id)?.vu;
+const okRow = v => { if (VP.st === 'run' || VP.st === 'mark' || VP.cal || !(D.app?.videos || []).some(x => x.id === v.id)) return ''; const on = okOf(v.id); return `<button type="button" class="btn vokb${on ? ' on' : ''}" data-act="vOk" aria-pressed="${on}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 12.500 4 4 8-9"/></svg>${on ? 'Validée' : 'Valider'}</button>`; };
+ACT.vOk = async () => { const id = VP.cur?.id, L = D.app?.videos || [], on = !okOf(id); if (!L.some(x => x.id === id)) return; if (await dbSet('settings/app', {...D.app, videos: L.map(x => x.id === id ? {...x, vu: on ? Date.now() : 0} : x)}) === false) return; hap(on ? 'ok' : 'tick'); vidRe(); };
 /* ---------- ce que montre la feuille ---------- */
 function vidView() {
   const v = VP.cur; if (!v) return '';
   const fr = VP.el ? frizHtml(v) : '', head = `<div data-vslot data-own style="margin:0 0 10px">${VP.box ? '' : '<div class="vwrap" style="height:220px;display:grid;place-items:center"><span class="small" style="color:#bbb">Chargement de la vidéo…</span></div>'}</div>
-    ${VP.el ? `${fr || '<div class="tbr"><div class="tbar" data-tbar aria-hidden="true"><i></i><b></b></div><span class="num vt" data-vt data-own></span></div>'}<div class="vctl"><button type="button" class="prs" data-act="vStep" data-arg="-1" aria-label="Image précédente">${vi('prev')}</button><button type="button" class="prs pl" data-act="vPlay" aria-label="Lire">${vi('play')}</button><button type="button" class="prs" data-act="vStep" data-arg="1" aria-label="Image suivante">${vi('next')}</button><span class="grow"></span><div class="seg" style="width:auto" role="group" aria-label="Vitesse de lecture">${[[.25, '¼'], [1, '1×']].map(([r, l]) => `<button type="button" data-act="vRate" data-arg="${r}" aria-pressed="${(VP.el.playbackRate || 1) === r}" style="min-width:44px">${l}</button>`).join('')}</div><button type="button" class="prs" data-act="vFull" aria-label="Plein écran">${vi('full')}</button></div>${toolRow(v)}` : ''}`;
+    ${VP.el ? `${fr || '<div class="tbr"><div class="tbar" data-tbar aria-hidden="true"><i></i><b></b></div><span class="num vt" data-vt data-own></span></div>'}<div class="vctl"><button type="button" class="prs" data-act="vStep" data-arg="-1" aria-label="Image précédente">${vi('prev')}</button><button type="button" class="prs pl" data-act="vPlay" aria-label="Lire">${vi('play')}</button><button type="button" class="prs" data-act="vStep" data-arg="1" aria-label="Image suivante">${vi('next')}</button><span class="grow"></span><div class="seg" style="width:auto" role="group" aria-label="Vitesse de lecture">${[[.25, '¼'], [1, '1×']].map(([r, l]) => `<button type="button" data-act="vRate" data-arg="${r}" aria-pressed="${(VP.el.playbackRate || 1) === r}" style="min-width:44px">${l}</button>`).join('')}</div><button type="button" class="prs" data-act="vFull" aria-label="Plein écran">${vi('full')}</button></div>${toolRow(v)}` : ''}${okRow(v)}`;
   const pg = b => `<div class="vpg"><div class="vpl">${head}</div><div class="vpr">${b}</div></div>`;
   if (VP.msg && !VP.box) return pg(`<div class="card alert"><p class="t" style="margin:0">${esc(VP.msg)}</p></div>`);
   if (VP.st === 'run') return pg(runView());

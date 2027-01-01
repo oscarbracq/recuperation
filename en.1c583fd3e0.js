@@ -13823,7 +13823,6 @@ const I18N_EN = {
 "Je ne suis pas sûr que ce soit toi : touche-toi plus bas.": "I'm not sure it's you: tap yourself below.",
 "Je n'ai pas pu suivre tes passages sur cette vidéo.": "I couldn't follow your runs in this video.",
 "pas normaux": "normal steps",
-"très grands pas": "very big steps",
 "ou": "or",
 "Avec ou sans plots.": "With or without cones.",
 "Revoir où poser le téléphone": "See again where to put the phone",
@@ -14100,4 +14099,7 @@ const I18N_EN = {
 "Saison {}": "Season {}",
 "Tests": "Tests",
 "Compétitions": "Competitions",
+"Tes vidéos validées": "Your approved videos",
+"Regarde une vidéo, touche « Valider » : la coche reste sur son image.": "Watch a video, tap \u201cConfirm\u201d: the tick stays on its picture.",
+"Validée": "Confirmed",
 };

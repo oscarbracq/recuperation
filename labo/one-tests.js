@@ -366,6 +366,7 @@ function hxSrc() {
 // Le nombre de lignes de la dernière version (en haut de la liste).
 const XNEWS_N = 1;
 const XNEWS = [
+  ['Tes vidéos validées', 'Regarde une vidéo, touche « Valider » : la coche reste sur son image.', 'data-side="run"'],
   ['La frise de ta saison', 'Page Séances : touche le nom de ta période.', 'data-frise'],
   ['Ta course moyenne', 'Le bonhomme fait la moyenne de tes 5 dernières vidéos.', 'data-side="run"'],
   ['Ta course en images', 'Mieux découpée, avec le 1er appui, le 2e, le 3e, gauche puis droite.', 'data-side="run"'],
