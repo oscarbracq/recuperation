@@ -40,7 +40,7 @@ function spContext() {
   return L.join('\n');
 }
 function spPrompt() {
-  return `Utilise le skill « coach-sprint » (coach de sprint et biomécanicien d'Oscar). Crée ses séances de piste pour les ${CSP.weeks} prochaines semaines.
+  return `Utilise le skill « coach-sprint » (coach de sprint et biomécanicien d'Oscar). ${DL_SK2} Crée ses séances de piste pour les ${CSP.weeks} prochaines semaines.
 
 Ce qu'Oscar demande :
 - Objectif : ${CSP.goal || 'courir plus vite sur 60 m (salle) puis 100 m, en corrigeant ses défauts, sans se blesser'}

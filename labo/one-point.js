@@ -136,7 +136,7 @@ const PD_FORM = `LA RÉPONSE
 function pdText() {
   if (PD.dol) return pdTextDol();
   const from = pdFrom(), s = (f, d = 'Pas de donnée.') => { try { return f() || d; } catch (e) { (window.__pdErr ||= []).push(String(e)); return d; } }, N = pdNext(), sk = PD.who === 'gym' ? 'le skill « prepa-physique »' : PD.who === 'track' ? 'le skill « coach-sprint »' : 'les skills « prepa-physique » et « coach-sprint »';
-  return `Utilise ${sk} (préparateurs physiques d'Oscar, sprinteur 60 / 100 m et coach de musculation). C'est son POINT DU DIMANCHE : lis tout ce qui s'est passé, puis réadapte la suite de son plan${PD.who === 'gym' ? ', la musculation seulement' : PD.who === 'track' ? ', le sprint seulement' : ', musculation et sprint'}. Tout est dans ce texte : pas besoin d'autre chose.
+  return `Utilise ${sk} (préparateurs physiques d'Oscar, sprinteur 60 / 100 m et coach de musculation). ${DL_SK2} C'est son POINT DU DIMANCHE : lis tout ce qui s'est passé, puis réadapte la suite de son plan${PD.who === 'gym' ? ', la musculation seulement' : PD.who === 'track' ? ', le sprint seulement' : ', musculation et sprint'}. Tout est dans ce texte : pas besoin d'autre chose.
 Nous sommes le ${pdDn(TODAY)}. Période relue : du ${from} au ${TODAY}.
 ${PD.say.trim() ? `\nCE QU'OSCAR AJOUTE\n${PD.say.trim()}\n` : ''}
 ${PD_RULE}
@@ -415,7 +415,8 @@ function pdDolHtml() {
   return `<div class="pd"><div class="card pddol">${Z.map(y => `<div class="pdz1"><b>${esc(cap(painTxt(y.z)))}</b><strong class="num">${y.c ? `<s>${y.c.v}</s> ` : ''}${y.v}<small>/10</small></strong></div>`).join('')}
       <p>${up ? 'Elle a monté depuis la dernière adaptation. Tes préparateurs et ton kiné revoient toutes tes séances à venir.' : 'Elle est un peu haute : tes prochaines séances peuvent être compliquées. Tes préparateurs et ton kiné les revoient une par une.'}</p></div>
     <div class="card" style="margin-top:12px"><span class="eyebrow">1 · Ma douleur et mes séances</span>
-      <label class="ctf"><span>Comment ça fait mal ?</span><textarea data-pdk="say" rows="2" placeholder="ex. ça tire au départ, rien au repos, depuis hier soir">${esc(PD.say)}</textarea></label>
+      <button type="button" class="btn ghost" style="width:100%;margin-top:10px" data-dlz="${esc(x.z)}">${dlX(x.z)?.n ? 'Mon explication' : 'Expliquer ma douleur'}</button>
+      <label class="ctf"><span>Autre chose à lui dire ?</span><textarea data-pdk="say" rows="2" placeholder="ex. course samedi, je veux garder les départs">${esc(PD.say)}</textarea></label>
       <button type="button" class="btn" style="width:100%;margin-top:12px" data-pdcopy>${PD.sent ? 'Copié · copier encore' : 'Copier pour Claude'}</button>
       ${PD.sent ? '<button type="button" class="btn ghost" style="width:100%;margin-top:8px" data-pdgo>Ouvrir Claude</button>' : ''}
       <button type="button" class="linkbtn pdsee" data-pdsee aria-expanded="${!!PD.txt}">${PD.txt ? 'Cacher' : 'Voir ce qui part'}</button>${PD.txt ? `<pre class="ctctx pdtxt">${esc(PD.txt)}</pre>` : ''}</div>
@@ -426,7 +427,11 @@ function pdDolHtml() {
 }
 const PD_RULE_DOL = `CE QUE TU FAIS, DANS CET ORDRE
 1. En kiné et médecin du sport : d'après la zone, l'heure, son mot et l'évolution, dis ce que ça peut être (jamais un diagnostic) et cherche les signes d'alerte. S'il y en a un, dis-le en premier : qui voir, et quand. Au-dessus de 5/10, ou si elle monte de jour en jour : kiné ou médecin, même si les séances sont adaptées.
-2. En préparateurs physiques : passe TOUTES les séances à venir au crible, muscu et sprint, exercice par exercice. Ce qui charge la zone est retiré, remplacé ou allégé ; ce qui ne la charge pas reste comme prévu, pour garder la forme.
+2. En préparateurs physiques : passe TOUTES les séances à venir au crible, muscu et sprint, exercice par exercice, et CIBLE.
+   - S'il a expliqué sa douleur (« Fait mal », « Ne fait rien », « Fait du bien ») ou s'il y a un bilan : juge chaque exercice sur son MOUVEMENT, son angle et sa vitesse, pas sur la zone. Tu changes seulement ce qui demande un mouvement noté « mal ». Ce qui ne fait rien ou fait du bien reste, même sur la même jambe et le même muscle.
+   - Change le moins possible, dans cet ordre : l'amplitude ou l'angle, puis la charge ou la vitesse, puis l'exercice (même muscle, même but, sans le mouvement qui fait mal), et le retirer en dernier.
+   - Écris dans "why" le mouvement précis qui a décidé (ex. « fentes : même flexion profonde que le squat qui fait mal »). Jamais « mal au genou, donc pas de jambes ».
+   - Pas d'explication : pose d'abord 3 questions courtes (quel mouvement, quel moment, ce qui fait du bien), ou écris ton hypothèse. Ce qui charge la zone est alors allégé avec prudence.
    - Remplace par un exercice qu'il connaît, du même but, sans douleur (3/10 au plus pendant l'effort, et revenu à la normale le lendemain matin).
    - Les premiers jours : le plus prudent. Ensuite, remonte par étapes jusqu'aux séances prévues, et écris dans "why" le signe qui permet de passer à l'étape d'après.
    - Pointes, sauts, départs, côtes, vitesse maximale : seulement si la zone le permet.
@@ -440,11 +445,11 @@ function pdTextDol() {
   const evo = z => { const id = painZone(z); return D.map(k => { const v = Object.entries(pains(k) || {}).filter(([l]) => painZone(l) === id).map(x => +x[1]); return v.length ? `${k} ${Math.max(...v)}/10${M(k, 'painAt')?.[z] ? ' à ' + M(k, 'painAt')[z] : ''}` : ''; }).filter(Boolean).join(' ; ') || 'première fois'; };
   const mots = z => dlDays(z, 21).flatMap(d => d.G.filter(x => x[2]).map(x => `${d.k}${x[0] ? ' à ' + x[0] : ''} : « ${x[2]} »`)).join(' ; ');
   const oth = Object.entries(pains(TODAY)).filter(([z, v]) => +v > 0 && !Z.some(x => x.z === z)).map(([z, v]) => `${painTxt(z)} ${v}/10`);
-  const top = `Utilise les skills « recup-kine » (kiné et médecin du sport), « prepa-physique » et « coach-sprint » (préparateurs physiques d'Oscar, sprinteur 60 / 100 m et coach de musculation). C'est un POINT POUR UNE DOULEUR : il a mal, réadapte toutes ses séances à venir, musculation et sprint. Tout est dans ce texte : pas besoin d'autre chose.
+  const top = `Utilise les skills « recup-kine » (kiné et médecin du sport), « prepa-physique » et « coach-sprint » (préparateurs physiques d'Oscar, sprinteur 60 / 100 m et coach de musculation). ${DL_SK2} C'est un POINT POUR UNE DOULEUR : il a mal, réadapte toutes ses séances à venir, musculation et sprint. Tout est dans ce texte : pas besoin d'autre chose.
 Nous sommes le ${pdDn(TODAY)}, il est ${new Date().toTimeString().slice(0, 5)}.
 
 LA DOULEUR
-${Z.map(x => `- ${cap(painTxt(x.z))} : ${x.v}/10 aujourd'hui${M(TODAY, 'painAt')?.[x.z] ? ' à ' + M(TODAY, 'painAt')[x.z] : ''}. ${x.c ? `Séances déjà adaptées le ${x.c.d}, quand elle était à ${x.c.v}/10 : elle a monté de ${x.v - x.c.v} points depuis.` : 'Pas encore adaptée.'}\n  Ses 3 dernières semaines : ${evo(x.z)}.${mots(x.z) ? `\n  Ses notes : ${mots(x.z)}` : ''}`).join('\n')}${oth.length ? `\n- Aussi : ${oth.join(', ')}.` : ''}
+${Z.map(x => `- ${cap(painTxt(x.z))} : ${x.v}/10 aujourd'hui${M(TODAY, 'painAt')?.[x.z] ? ' à ' + M(TODAY, 'painAt')[x.z] : ''}. ${x.c ? `Séances déjà adaptées le ${x.c.d}, quand elle était à ${x.c.v}/10 : elle a monté de ${x.v - x.c.v} points depuis.` : 'Pas encore adaptée.'}\n  Ses 3 dernières semaines : ${evo(x.z)}.${mots(x.z) ? `\n  Ses notes : ${mots(x.z)}` : ''}${dlSay(x.z) ? `\n${dlSay(x.z, '  ')}` : ''}`).join('\n')}${oth.length ? `\n- Aussi : ${oth.join(', ')}.` : ''}
 ${PD.say.trim() ? `\nCE QU'OSCAR EN DIT\n${PD.say.trim()}\n` : ''}
 ${PD_RULE_DOL}
 

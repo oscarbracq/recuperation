@@ -3888,7 +3888,7 @@ const grid = (at, v) => `<div class="painbtns" role="group" aria-label="Douleur 
 if (L.length && !draft._addp && !r) return und + L.map(([l]) => { const G = painLogOf(l), me = ed.l === l;
 return `<div class="row col painl"><div class="pnh"><b>${esc(cap(painTxt(l)))}</b><span class="pnev">${G.slice(-4).map(x => x[1]).join(' \u2192 ')}<small>/10</small></span></div>
         <div class="pnlog">${G.map(([t, n, w], i) => { const on = me && ed.i === i, a = esc(l) + '|' + i; return `<div class="pne"><div class="pner"><input type="time" class="mini-in" data-painat="${a}" value="${esc(t)}" aria-label="Heure de la douleur"><button type="button" class="pnn${n >= 3 ? ' hi' : ''}" data-pned="${a}|v" aria-label="Changer le chiffre">${n}/10</button>${w || on && ed.m === 'n' ? '' : `<button type="button" class="pnw" data-pned="${a}|n">Ajouter une note</button>`}<button type="button" class="pnx" data-pnx="${a}" aria-label="Retirer cette ligne">×</button></div>${on && ed.m === 'v' ? grid(`data-painfix="${a}`, n) : ''}${on && ed.m === 'n' ? `<textarea class="pnta" data-pnta="${a}" rows="3" placeholder="Comment ça fait mal ? Quel mouvement ? Depuis quand ?">${esc(w || '')}</textarea>` : w ? `<button type="button" class="pnq" data-pned="${a}|n">${esc(w)}</button>` : ''}</div>`; }).join('')}</div>
-        ${me && ed.i === -1 ? `<span class="eyebrow">Combien maintenant, sur 10</span>${nums(l, null)}` : `<div class="pnb"><button type="button" class="btn ghost sm" data-pned="${esc(l)}|-1|a">Noter encore</button><button type="button" class="btn sm" data-dlz="${esc(l)}">Comprendre</button></div>`}</div>`; }).join('')
+        ${me && ed.i === -1 ? `<span class="eyebrow">Combien maintenant, sur 10</span>${nums(l, null)}` : `<div class="pnb"><button type="button" class="btn ghost sm" data-pned="${esc(l)}|-1|a">Noter encore</button><button type="button" class="btn sm" data-dlz="${esc(l)}">Expliquer</button></div>`}</div>`; }).join('')
 + '<div class="row col"><button type="button" class="btn ghost pnadd" data-painadd="1">Une autre douleur</button></div>';
 const z = r ? r[1] + side : null, sel = r ? draft._st || (z in draft.pains || !L.some(([l]) => [...r[6], ...r[7]].some(s => s + side === l)) ? z : L.find(([l]) => [...r[6], ...r[7]].some(s => s + side === l))[0]) : null, ty = l => l === z ? 'zone' : r[7].some(s => s + side === l) ? 'joint' : 'muscle';
 const chip = (l, n) => `<button type="button" class="chip" data-struct="${esc(l)}" aria-pressed="${l === sel}">${esc(n)}</button>`, grp = (t, S2) => S2.length ? `<span class="eyebrow">${t}</span><div class="chips2b">${S2.map(s => chip(s + side, s)).join('')}</div>` : '';
@@ -6274,7 +6274,7 @@ if (gp || tk) days.push({k, gp, tk});
 }
 if (!days.length) return ['mid', `${head} Pas de séance à venir cette semaine : bouge la zone sans douleur et note son évolution chaque soir.`];
 const {k, gp, tk} = days[0], hits = [];
-if (tk) { const c = RUN_BASE, sh = Math.max(0, ...top.ks.map(m => c[m] || 0)); if (sh >= .5) hits.push({sc: sh * 1.4, t: `Sprint de ${tfr(tk.a)} : ${MUSI[top.ks.find(m => (c[m] || 0) === sh)]?.n.toLowerCase() || 'la zone'} ${sh >= .75 ? 'très sollicités' : 'sollicités'} à pleine vitesse. Courir à 85 % au lieu du maximum, accélérations de 30 m au plus, et un tiers de répétitions en moins`}); }
+if (tk && !(typeof dlTags === 'function' && dlTags(['dep', 'vit'], top)?.keep)) { const c = RUN_BASE, sh = Math.max(0, ...top.ks.map(m => c[m] || 0)); if (sh >= .5) hits.push({sc: sh * 1.4, t: `Sprint de ${tfr(tk.a)} : ${MUSI[top.ks.find(m => (c[m] || 0) === sh)]?.n.toLowerCase() || 'la zone'} ${sh >= .75 ? 'très sollicités' : 'sollicités'} à pleine vitesse. Courir à 85 % au lieu du maximum, accélérations de 30 m au plus, et un tiers de répétitions en moins`}); }
 if (gp) for (const it of gp.items) { const e = exOf(it.ex); if (e.t === 'test') continue; const pf = painFor(it.ex); if (!pf) continue;
 const c = musCoef(it.ex), sh = Math.max(...pf.hit.map(m => c[m] || 0)); let L = []; try { L = adaptList(liveItem(structuredClone(it)), pf); } catch (er) {}
 if (L[0]) hits.push({sc: sh * fatF(it.ex), t: `${e.n} (${MUSI[pf.hit[0]]?.n.toLowerCase()} ${sh >= .75 ? 'moteurs' : 'en soutien'}) : ${L[0].t.charAt(0).toLowerCase() + L[0].t.slice(1)}`}); }
@@ -8384,15 +8384,15 @@ function painNow() {
 const out = {}; for (let i = 2; i >= 0; i--) Object.assign(out, pains(addDays(TODAY, -i)));
 return Object.entries(out).filter(([, v]) => +v > 0).map(([l, v]) => ({l, v: +v, ks: [...new Set(PAIN_MUS.filter(([re]) => re.test(l)).flatMap(([, k]) => k))]}));
 }
-function painFor(ex) { const c = musCoef(ex); let best = null; for (const pn of painNow()) { const hit = pn.ks.filter(k => (c[k] || 0) >= .5); if (hit.length && (!best || pn.v > best.v)) best = {...pn, hit}; } return best; }
+function painFor(ex) { const c = musCoef(ex); let best = null; for (const pn of painNow()) { const d = typeof dlEx === 'function' ? dlEx(ex, pn) : null; if (d?.keep) continue; const h = pn.ks.filter(k => (c[k] || 0) >= (d ? .25 : .5)), hit = d && !h.length ? pn.ks : h; if (hit.length && (!best || pn.v > best.v)) best = {...pn, hit, ...(d ? {mv: d.mv, mt: d.t} : {})}; } return best; }
 function subFor(ex, ks, ok) {
-const e = exOf(ex), c = musCoef(ex), g = curGym(), main = Object.keys(c).filter(k => c[k] >= .75 && !ks.includes(k)), sore = [...new Set([...ks, ...painNow().flatMap(p => p.ks)])], logs = exLogs();
+const e = exOf(ex), c = musCoef(ex), g = curGym(), dl = typeof dlSplit === 'function' ? dlSplit(ks) : null, main = Object.keys(c).filter(k => c[k] >= .75 && (dl || !ks.includes(k))), sore = [...new Set(dl ? dl.ks : [...ks, ...painNow().flatMap(p => p.ks)])], logs = exLogs();
 const inj = String(S.profile?.injury || ''), old = PAIN_MUS.filter(([re]) => re.test(inj)).flatMap(([, k]) => k);
-const best = zs => EX.filter(x => x.t === e.t && !x.hide && x.id !== ex && x.cat !== 'Cardio' && (!g || gymHas(g, x.id)) && (!ok || ok(x))).map(x => {
+const best = zs => EX.filter(x => x.t === e.t && !x.hide && x.id !== ex && x.cat !== 'Cardio' && (!g || gymHas(g, x.id)) && (!ok || ok(x)) && !dl?.bad(x.id)).map(x => {
 const d = musCoef(x.id); if (zs.some(k => (d[k] || 0) >= .25) || old.some(k => (d[k] || 0) > (c[k] || 0))) return null;
 const sh = main.filter(k => (d[k] || 0) >= .5).length; return sh ? [x, sh + (x.eq === e.eq ? .5 : 0) + (x.cat === e.cat ? .3 : 0) + (logs.has(x.id) ? .6 : 0) - (x.id.startsWith('db_') ? .8 : 0)] : null;
 }).filter(Boolean).sort((a, b) => b[1] - a[1])[0]?.[0] || null;
-return best(sore) || best(ks);
+return best(sore) || (dl ? null : best(ks));
 }
 function adaptList(it, pn) {
 const kg = +(it.sets?.find(x => !x.done && +x.kg)?.kg || 0), add = (x, t) => { x.cn = (x.cn ? x.cn + ' · ' : '') + t; }, rp = !!it.sets && unitOf({...(it.tg || {}), ex: it.ex, u: it.u}) === 'reps', begun = (it.sets || it.reps || []).some(x => x.done);
@@ -8402,11 +8402,11 @@ const n3 = it.sets ? Math.min(3, nSets(it)) : 3, iso = rp && !begun ? {t: `Passe
 const less = it.sets && nSets(it) > 1 ? {t: 'Enlever une série', why: 'Moins de volume sur la zone, la même qualité sur les séries gardées.', fn: x => liveLess(x)} : null;
 const rest = {t: 'Récupérer 1 min de plus entre les séries', why: 'Le muscle arrive moins fatigué à chaque série : moins de compensations, moins de risque.', fn: x => { x.rests = Array.from({length: Math.max(1, nSets(x) - 1)}, (_, n) => (restAt(x, n) || 60) + 60); }};
 const tempo = !rp ? null : {t: 'Descendre en 3 secondes', why: 'Un tempo lent enlève les à-coups sur la zone et améliore le contrôle.', fn: x => add(x, 'descente en 3 s')};
-const sub = subFor(it.ex, pn.hit), swap = sub ? {t: `Remplacer par ${sub.n}`, why: `Il fait travailler les mêmes muscles en épargnant : ${pn.hit.map(k => MUSI[k]?.n.toLowerCase()).filter(Boolean).join(', ')}.`, fn: x => { liveSwap(x, sub.id); }} : null;
+const sub = subFor(it.ex, pn.hit), swap = sub ? {t: `Remplacer par ${sub.n}`, why: pn.mv ? `Les mêmes muscles, sans le mouvement qui fait mal : ${pn.mv.toLowerCase()}.` : `Il fait travailler les mêmes muscles en épargnant : ${pn.hit.map(k => MUSI[k]?.n.toLowerCase()).filter(Boolean).join(', ')}.`, fn: x => { liveSwap(x, sub.id); }} : null;
 const drop = {t: 'Retirer l\'exercice aujourd\'hui', why: 'Pour une douleur forte seulement : tu perds le travail du jour, mais tu protèges les semaines suivantes.', fn: 'remove'};
 if (it.reps) return [{t: 'Courir à 85 % au lieu du maximum', why: 'La vitesse maximale est le moment le plus risqué pour les ischios et les mollets.', fn: x => { const p = x.p || (x.p = runP(x.tg || {ex: x.ex})); p.pct = Math.min(+p.pct || 100, 85); }},
 {t: 'Faire un tiers de répétitions en moins', why: 'Moins de volume à haute vitesse sur la zone.', fn: x => { const n = Math.max(1, Math.ceil(x.reps.length * 2 / 3)); x.reps = x.reps.filter((r, j) => r.done || j < n); }}, drop];
-const ld = f => kg ? load(f) : null, L = pn.v >= 6 ? [swap, drop, iso, ld(.6)] : pn.v >= 3 ? [ld(.75), rom, iso, less, swap, rest, drop] : [ld(.9), tempo, rom, less, swap, rest];
+const ld = f => kg ? load(f) : null, L = pn.mv && pn.v < 6 ? [...(['acc', 'fen', 'lev', 'pou'].includes(pn.mt) ? [rom, swap] : [swap, rom]), ld(.75), iso, less, drop] : pn.v >= 6 ? [swap, drop, iso, ld(.6)] : pn.v >= 3 ? [ld(.75), rom, iso, less, swap, rest, drop] : [ld(.9), tempo, rom, less, swap, rest];
 return L.filter(Boolean);
 }
 const adBase = it => it.adSnap ? JSON.parse(it.adSnap) : it;
@@ -8436,7 +8436,7 @@ return `<div class="adapt done"><span>Douleur notée : <b>${esc(it.adPn || pn?.l
 const pn = !full && painFor(it.ex); if (!pn) return '';
 const L = adaptList(it, pn); if (!L.length) return '';
 const n = (it.adI || 0) % L.length, o = L[n];
-return `<div class="adapt"><span>Douleur notée : <b>${esc(pn.l)}</b> (${pn.v}/10). Adaptation conseillée ${n + 1} sur ${L.length} :</span><button type="button" class="btn" data-tladapt="${i}">${esc(o.t)}</button><p class="small muted">${esc(o.why)}</p>${L.length > 1 ? `<button type="button" class="small adnext" data-tlnextad="${i}">+ Autre adaptation</button>` : ''}</div>`;
+return `<div class="adapt"><span>Douleur notée : <b>${esc(pn.l)}</b> (${pn.v}/10)${pn.mv ? ' · ' + esc(pn.mv.toLowerCase()) : ''}. Adaptation conseillée ${n + 1} sur ${L.length} :</span><button type="button" class="btn" data-tladapt="${i}">${esc(o.t)}</button><p class="small muted">${esc(o.why)}</p>${L.length > 1 ? `<button type="button" class="small adnext" data-tlnextad="${i}">+ Autre adaptation</button>` : ''}</div>`;
 }
 function liveBodyCard() {
 const L = S.live; if (!L || L.kind === 'class') return '';
@@ -11876,7 +11876,7 @@ if (gv.length) L.push('Variantes par salle (mets directement l\'identifiant de l
 return L.join('\n');
 }
 function ctPrompt() {
-return `Utilise le skill « prepa-physique » (préparateur physique et coach de musculation d'Oscar). Crée ses séances de musculation pour les ${CTR.weeks} prochaines semaines.
+return `Utilise le skill « prepa-physique » (préparateur physique et coach de musculation d'Oscar). ${DL_SK2} Crée ses séances de musculation pour les ${CTR.weeks} prochaines semaines.
 
 Ce qu'Oscar demande :
 - Objectif : ${CTR.goal || 'progresser en sprint (60 m en salle, 100 m dehors) et durer, sans se blesser'}
@@ -12134,14 +12134,14 @@ const iso = {t: 'Passer en isométrie : 3 × 30 s à 70 %', why: 'Une contractio
 const less = +it.sets > 1 ? {t: 'Enlever une série', why: 'Moins de volume sur la zone, la même qualité sur les séries gardées.', fn: x => { x.sets = Math.max(1, (+x.sets || 3) - 1); }} : null;
 const rest = {t: 'Récupérer 1 min de plus entre les séries', why: 'Le muscle arrive moins fatigué à chaque série : moins de compensations, moins de risque.', fn: x => { x.rest = (+x.rest || 90) + 60; }};
 const tempo = {t: 'Descendre en 3 secondes', why: 'Un tempo lent enlève les à-coups sur la zone et améliore le contrôle.', fn: x => { x.tempo = [3, 0, 1, 0]; }};
-const sub = subFor(it.ex, pn.hit), swap = sub ? {t: `Remplacer par ${sub.n}`, why: `Il fait travailler les mêmes muscles en épargnant : ${pn.hit.map(k => MUSI[k]?.n.toLowerCase()).filter(Boolean).join(', ')}.`, fn: x => { x.ex = sub.id; }} : null;
-const L = pn.v >= 6 ? [swap, drop, iso, load(.6)] : pn.v >= 3 ? [load(.75), rom, iso, less, swap, rest, drop] : [load(.9), tempo, rom, less, swap, rest];
+const sub = subFor(it.ex, pn.hit), swap = sub ? {t: `Remplacer par ${sub.n}`, why: pn.mv ? `Les mêmes muscles, sans le mouvement qui fait mal : ${pn.mv.toLowerCase()}.` : `Il fait travailler les mêmes muscles en épargnant : ${pn.hit.map(k => MUSI[k]?.n.toLowerCase()).filter(Boolean).join(', ')}.`, fn: x => { x.ex = sub.id; }} : null;
+const L = pn.mv && pn.v < 6 ? [...(['acc', 'fen', 'lev', 'pou'].includes(pn.mt) ? [rom, swap] : [swap, rom]), load(.75), iso, less, drop] : pn.v >= 6 ? [swap, drop, iso, load(.6)] : pn.v >= 3 ? [load(.75), rom, iso, less, swap, rest, drop] : [load(.9), tempo, rom, less, swap, rest];
 return L.filter(Boolean);
 }
 function adItems(p, srcId = p?.id) {
 if (!p?.items) return []; const out = [], g = p.kind === 'gym' ? p.gym || gymPlanOf(srcId) : null;
 p.items.forEach((it0, i) => { const raw = it0._ad ? JSON.parse(it0._ad.snap) : it0, it = g ? gymItem(raw, g) : raw; if (it.ex === 'warmup' || it.test || exOf(it.ex).t === 'test' || it.seq || it.tw || (!it0._ad && /Adapté : /.test(it.note || ''))) return;
-const pn = painFor(it.ex); if (pn) out.push({i, ex: it.ex, pn, head: `Douleur notée : ${pn.l} (${pn.v}/10)`, opts: adPlanOpts(it, pn)}); });
+const pn = painFor(it.ex); if (pn) out.push({i, ex: it.ex, pn, head: `Douleur notée : ${pn.l} (${pn.v}/10)${pn.mv ? ' · ' + pn.mv.toLowerCase() : ''}`, opts: adPlanOpts(it, pn)}); });
 out.sort((a, b) => b.pn.v - a.pn.v);
 if (p.kind !== 'track') try { const nx = adNext(); if (nx && nx.p.id === srcId) for (const a of adProps(nx)) {
 const i = p.items.map(it => it._ad ? JSON.parse(it._ad.snap).ex : it.ex).lastIndexOf(a.from); if (i < 0 || out.some(o => o.i === i)) continue;
@@ -12468,6 +12468,11 @@ return `<div class="sec-label">Les muscles de cette séance</div><div class="car
     <div class="mlegend"><span><i style="background:var(--bad)"></i>très sollicités</span><span><i style="background:var(--warn)"></i>moyennement</span><span><i style="background:var(--good)"></i>peu</span></div>
     ${top.length ? `<p class="small muted" style="margin:8px 2px 0">Le plus travaillé : ${esc(top.join(', ').toLowerCase())}.</p>` : ''}</div>`;
 }
+var LTN = {on: false, fs: false};
+function liveTurnCss(how) { const p = $('#pane'); p.classList.toggle('lturn', !!how); p.classList.toggle('lrot', how === 'css'); }
+async function liveTurn(on) { if (on === LTN.on) return; LTN.on = on; oneHap(8); const sc = $('#pane-scroll'), y = sc.scrollTop / Math.max(1, sc.scrollHeight); if (on) { liveTurnCss(innerWidth > innerHeight ? 'os' : 'css'); const h = await oTurn(); if (!LTN.on) { oTurnOff(); return; } LTN.fs = !!document.fullscreenElement; liveTurnCss(h); } else { liveTurnCss(''); oTurnOff(); LTN.fs = false; } requestAnimationFrame(() => { sc.scrollTop = y * sc.scrollHeight; }); }
+document.addEventListener('fullscreenchange', () => { if (LTN.on && LTN.fs && !document.fullscreenElement) liveTurn(false); });
+const openLive0 = openLive; openLive = function (more) { const c = more?.onClose, phone = !(typeof isPC === 'function' && isPC()); return openLive0({...(phone ? {act: {icon: CRO_ROT, label: 'Mettre la séance à l\'horizontale', fn: () => liveTurn(!LTN.on)}} : {}), ...(more || {}), onClose: () => { if (LTN.on) liveTurn(false); c?.(); }}); };
 const CAP_PROC = {
 quest: ['Questionnaire du matin', 'jours', 7, k => !!M(k, 'mornAt')],
 sleep: ['Nuits de 8 h ou plus', 'nuits', 5, k => (+G(k, 'sleepS') || 0) >= 8 * 3600],
@@ -13381,7 +13386,7 @@ function anaPrompt(v) {
 const A = v.an, k = vKind(v), ex = LIFT_EX.find(x => x[0] === v.ex)?.[1];
 const c = typeof capGet === 'function' ? capGet() : null, ax = c ? capAxes(c).map((a, i) => `${i + 1}. ${a.n} (id « ${a.id} », importance ${a.imp}, rapidité ${a.rap})`).join('\n') : '';
 const C = A?.chrono, reel = capSnapV((+v.fps || 30) * (+v.slow || 1)), pr = Math.round(+A?.prec || +C?.prec || 1000 / reel);
-return `Utilise le skill « ${k === 'run' ? 'coach-sprint' : 'prepa-physique'} ». Analyse ${k === 'run' ? 'ma course' : 'mon ' + (ex || 'mouvement')} (« ${v.title || 'vidéo'} », ${v.d}${k === 'lift' ? `, filmé ${v.view === 'front' ? 'de face' : 'de côté'}` : ''}).
+return `Utilise le skill « ${k === 'run' ? 'coach-sprint' : 'prepa-physique'} ». ${DL_SK2} Analyse ${k === 'run' ? 'ma course' : 'mon ' + (ex || 'mouvement')} (« ${v.title || 'vidéo'} », ${v.d}${k === 'lift' ? `, filmé ${v.view === 'front' ? 'de face' : 'de côté'}` : ''}).
 Je joins une planche de 8 images clés. Je ne joins pas la vidéo.
 Temps : tous sont en secondes réelles. L'appli les a mesurés image par image, à ${reel} images par seconde filmées (à ${pr} ms près)${+v.slow > 1 ? `, ralenti ×${v.slow} déjà corrigé` : ''}. Ne les recalcule pas et ne les divise pas. Si un chiffre te paraît faux, dis-le, ne l'invente pas.
 ${C?.top?.v || C?.avg?.v ? `Vitesse : ${C.top?.v ? `${fx(C.top.v, 2)} m/s au plus haut` : ''}${C.top?.v && C.avg?.v ? ', ' : ''}${C.avg?.v ? `${fx(C.avg.v, 2)} m/s en moyenne` : ''} (${C.cal ? 'mesurée avec 2 plots' : 'échelle : ma taille, à 5 % près'}).\n` : ''}Regarde les images, compare les mesures aux repères, trouve les causes.
@@ -13516,7 +13521,7 @@ try { const k = lastKey('hrv'), r = k ? recovery(k) : null; if (r) L.push(`Récu
 return L.join('\n');
 }
 function spPrompt() {
-return `Utilise le skill « coach-sprint » (coach de sprint et biomécanicien d'Oscar). Crée ses séances de piste pour les ${CSP.weeks} prochaines semaines.
+return `Utilise le skill « coach-sprint » (coach de sprint et biomécanicien d'Oscar). ${DL_SK2} Crée ses séances de piste pour les ${CSP.weeks} prochaines semaines.
 
 Ce qu'Oscar demande :
 - Objectif : ${CSP.goal || 'courir plus vite sur 60 m (salle) puis 100 m, en corrigeant ses défauts, sans se blesser'}
@@ -13912,7 +13917,7 @@ async function osSaveApp(patch) {
 S.app = {...(S.app || {}), ...patch}; osApply(); render(); try { renderMod(true); } catch (e) {} if (P.stack.length) paneRender();
 await dbSet('settings/app', {...S.app, updatedAt: new Date().toISOString()});
 }
-const OS_VER = '275'; let OS_CHK = 0;
+const OS_VER = '277'; let OS_CHK = 0;
 async function osFresh() {
 if (window.TNR_LEGER) return TNR_LEGER.fresh();
 if (document.hidden || !/^\d+$/.test(OS_VER) || Date.now() - OS_CHK < 6e4) return; OS_CHK = Date.now();
@@ -14821,7 +14826,7 @@ const spImgCtx = () => spContext().split('\n').filter(l => !/^(Créneaux d'athl�
 spPrompt = function () {
 if (!CSP.img) return spPrompt0();
 const ctx = spImgCtx();
-return `Utilise le skill « coach-sprint ». L'IMAGE JOINTE à ce message (capture ou fichier) contient les séances de piste que mon coach de club m'a envoyées. Si aucune image n'est jointe, réponds seulement : « Il manque l'image : colle-la avec la demande. »
+return `Utilise le skill « coach-sprint ». ${DL_SK2} L'IMAGE JOINTE à ce message (capture ou fichier) contient les séances de piste que mon coach de club m'a envoyées. Si aucune image n'est jointe, réponds seulement : « Il manque l'image : colle-la avec la demande. »
 
 1. RECOPIE-LES EXACTEMENT : mêmes dates, même contenu (distances, séries, répétitions, récupérations, charges, intensités), mêmes conseils du coach. N'invente rien, ne change rien.
 2. Pour CHAQUE séance, ajoute ${MOT_RULE}. Choisis selon le contenu du bloc : départs \u2192 défaut de départ, vitesse \u2192 contact ou fréquence, lactique \u2192 relâchement.
@@ -15654,7 +15659,7 @@ const isFlash = v => v === 'flash' || v === 'flashx';
 const PN_LEG = ['hams', 'quads', 'glutes', 'adduct', 'calves', 'soleus', 'tib', 'foot', 'erect', 'pero', 'psoas'];
 const flIsJump = id => { const e = exOf(id); return e.cat === 'Pliométrie' && !PLYO_NOT.test(e.n); };
 function painDose(it, v) {
-const e = exOf(it.ex), J = flIsJump(it.ex) ? painNow().filter(p => p.v >= 2 && p.ks.some(k => PN_LEG.includes(k))).sort((a, b) => b.v - a.v)[0] : null;
+const e = exOf(it.ex), J = flIsJump(it.ex) ? painNow().filter(p => p.v >= 2 && p.ks.some(k => PN_LEG.includes(k)) && !dlEx(it.ex, p)?.keep).sort((a, b) => b.v - a.v)[0] : null;
 if (J) return {go: 'out', jump: true, pn: {...J, hit: J.ks}};
 const bk = backNo(e) ? painNow().filter(p => p.v >= 2 && p.ks.includes('erect')).sort((a, b) => b.v - a.v)[0] : null; if (bk) return {go: 'out', pn: {...bk, hit: bk.ks}};
 const pn = painFor(it.ex); if (!pn || pn.v < 2) return null;
@@ -18325,11 +18330,12 @@ const pickRow = v => `<p class="lbl">L'athlète</p>${VX.pick ? '<div class="card
 : `<div class="hstack">${v.pick ? '<span class="grow">Celui que tu as touché</span><button type="button" class="btn ghost sm" data-act="vPick">Changer</button><button type="button" class="btn ghost sm" data-act="vPickX">Enlever</button>' : `<span class="grow muted">Celui qui court est trouvé tout seul</span><button type="button" class="btn ghost sm" data-act="vPick" ${VP.el ? '' : 'disabled'}>Le toucher</button>`}</div>`}`;
 const filmCard = () => `<details class="card film"><summary>Comment bien filmer${vi('next')}</summary><table class="tbl">${[['Où', 'de côté : 6 m pour un départ, 10 m pour le reste'], ['Hauteur', 'à la hanche'], ['Téléphone', 'posé, il ne bouge pas'], ['Images', 'ralenti, 240 images/s'], ['Départ', 'garde 2 s sans bouger au « prêt »'], ['Vitesse max', 'en face des 40 m'], ['Distances', '2 plots dans l\'image : 5 m d\'écart au départ, 10 m après']].map(([a, b]) => `<tr><td><b>${a}</b></td><td>${b}</td></tr>`).join('')}</table></details>`;
 async function vCuts(v) {
-const E = await veLoad(), old = await E.vdbGet('c:' + v.id); if (old && old.at === v.an?.at && old.v === 3) return old; const P = await E.vdbGet('p:' + v.id); if (!P) return null; const K = bodyKit(v, P); if (!K) return null;
+const E = await veLoad(), old = await E.vdbGet('c:' + v.id); if (old && old.at === v.an?.at && old.v === 4) return old; const P = await E.vdbGet('p:' + v.id); if (!P) return null; const K = bodyKit(v, P); if (!K) return null;
 const St = keySteps(v, K), sl = vSl(v), G = v.an?.go, gy = i => { const n = St.length ? St.reduce((a, x) => Math.min(Math.abs(x.f - i), Math.abs(x.e - i)) < Math.min(Math.abs(a.f - i), Math.abs(a.e - i)) ? x : a) : null; return n?.fy != null ? n.fy * P.H : K.box(i)[3]; }, L = [];
 const put = (i, k, s, n = -1) => { const p = K.P.F[i]?.p || K.L[i]; if (!p) return; const b = K.box(i); if (b[0] < .02 * P.W || b[2] > .98 * P.W) return; const h = K.hip(i), y = k === 'set' || k === 'exit' ? Math.max(gy(i), b[3]) : gy(i); L.push({i, t: P.F[i].t, k, s, n, h: h[0], y, p: p.map(z => [+((z[0] - h[0]) * K.dir / K.leg).toFixed(3), +((z[1] - y) / K.leg).toFixed(3)])}); };
 const ex = vExit(v, K); if (G?.s != null) put(K.near(G.s * sl), 'set', ''); if (ex != null) { put(ex, 'exit', ''); const q = L.at(-1), z = L.find(x => x.k === 'set'); if (q?.k === 'exit' && z && globalThis.chrGap?.(z.p, q.p) < 14) L.pop(); } for (const x of St) { put(x.f, 'td', x.s, x.i); if (x.e > x.f) put(x.e, 'off', x.s, x.i); }
-const o = {v: 3, N: St.length, at: v.an?.at, leg: K.leg, dir: K.dir, tall: K.tall, L}; await E.vdbPut('c:' + v.id, o); return o;
+{ const st = K.P.step / sl; if (st < .0105) for (const q of L) { const A = []; for (const d of [1, -1, 2, -2, 3, -3]) { const j = q.i + d, f = K.P.F[j], p = f?.p; if (!p || Math.abs(d) * st > .0125) continue; const h = K.hip(j)[0]; A.push({t: f.t, h, p: p.map(z => [+((z[0] - h) * K.dir / K.leg).toFixed(3), +((z[1] - q.y) / K.leg).toFixed(3)])}); } q.nb = A.slice(0, 4); } }
+const o = {v: 4, N: St.length, at: v.an?.at, leg: K.leg, dir: K.dir, tall: K.tall, L}; await E.vdbPut('c:' + v.id, o); return o;
 }
 function cutBox(a, N, r) { const o = new Float32Array(N * N), t = new Float32Array(N * N); for (let y = 0; y < N; y++) { let s = 0; for (let x = -r; x < N; x++) { if (x + r < N) s += a[y * N + x + r]; if (x - r - 1 >= 0) s -= a[y * N + x - r - 1]; if (x >= 0) t[y * N + x] = s / (Math.min(N - 1, x + r) - Math.max(0, x - r) + 1); } }
 for (let x = 0; x < N; x++) { let s = 0; for (let y = -r; y < N; y++) { if (y + r < N) s += t[(y + r) * N + x]; if (y - r - 1 >= 0) s -= t[(y - r - 1) * N + x]; if (y >= 0) o[y * N + x] = s / (Math.min(N - 1, y + r) - Math.max(0, y - r) + 1); } } return o; }
@@ -18340,26 +18346,69 @@ for (let i = 0; i < n; i++) { const vr = mii[i] - mi[i] * mi[i]; A[i] = (mip[i] 
 for (let i = 0; i < n; i++) out[i] = clamp((out[i] / w[i] - .32) / .36, 0, 1); return out;
 }
 function cutOne(a, N, seed) { const L = new Uint8Array(N * N), st = []; for (const i of seed) if (i >= 0 && i < N * N && a[i] > .3 && !L[i]) { L[i] = 1; st.push(i); } while (st.length) { const i = st.pop(), x = i % N; for (const j of [x ? i - 1 : -1, x < N - 1 ? i + 1 : -1, i - N, i + N]) if (j >= 0 && j < N * N && !L[j] && a[j] > .12) { L[j] = 1; st.push(j); } } for (let i = 0; i < a.length; i++) if (!L[i]) a[i] = 0; }
+function cutBack(M, T, U, at, dir) {
+const md = (i, j) => { const A = at(i), B = at(j); return [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2]; }, H = md(23, 24), S = md(11, 12), dx = S[0] - H[0], dy = S[1] - H[1], tl = Math.hypot(dx, dy); if (tl < 20) return null; const u = [dx / tl, dy / tl], n = dir > 0 ? [u[1], -u[0]] : [-u[1], u[0]], L = [];
+const dS = (p, a, b) => { const vx = b[0] - a[0], vy = b[1] - a[1], s = clamp(((p[0] - a[0]) * vx + (p[1] - a[1]) * vy) / (vx * vx + vy * vy || 1), 0, 1); return Math.hypot(p[0] - a[0] - s * vx, p[1] - a[1] - s * vy); };
+for (let t = .05; t <= 1.001; t += .05) { const c = [H[0] + dx * t, H[1] + dy * t]; let d = 0, e = null; for (; d < .45 * U; d++) { const x = Math.round(c[0] + n[0] * d), y = Math.round(c[1] + n[1] * d); if (x < 1 || y < 1 || x > T - 2 || y > T - 2) break; if (M[y * T + x] < .5) { e = [x, y]; break; } }
+if (!e || d < .03 * U) continue; if ([0, 1].some(o => dS(e, at(13 + o), at(15 + o)) < .085 * U || t < .8 && dS(e, at(11 + o), at(13 + o)) < .1 * U || dS(e, at(23 + o), at(25 + o)) < .06 * U)) continue; L.push([t, d / tl]); }
+const w = (a, b) => { const Q = L.filter(x => x[0] >= a && x[0] <= b); return Q.length < 2 ? null : [Q.reduce((s, x) => s + x[0], 0) / Q.length, Q.reduce((s, x) => s + x[1], 0) / Q.length]; }, a = w(.04, .21), b = w(.88, 1.01), l = w(.24, .43), h = w(.57, .77); if (!a || !b || !l && !h) return null;
+const off = (x, lo, hi) => x ? +clamp(x[1] - a[1] - (b[1] - a[1]) * (x[0] - a[0]) / (b[0] - a[0]), lo, hi).toFixed(3) : 0; return [off(l, -.08, .08), off(h, -.04, .12)];
+}
+function meCol(px, T, A, B, a, b) { const R = [[], [], []]; for (let k = 0; k <= 10; k++) { const s = a + (b - a) * k / 10, x = Math.round(A[0] + (B[0] - A[0]) * s), y = Math.round(A[1] + (B[1] - A[1]) * s); if (x < 1 || y < 1 || x > T - 2 || y > T - 2) continue; for (const o of [0, 1, -1]) { const i = 4 * (y * T + x + o); for (let c = 0; c < 3; c++) R[c].push(px[i + c]); } } return R[0].length < 9 ? null : R.map(z => z.sort((x, y) => x - y)[z.length >> 1]); }
+function meDif(a, b) { const l = c => Math.log((c[0] + c[1] + c[2]) / 3 + 8), s = (c, i) => (c[i] + 4) / (c[0] + c[1] + c[2] + 12); return Math.hypot(.9 * Math.max(0, Math.abs(l(a) - l(b)) - .25), 7 * (s(a, 0) - s(b, 0)), 7 * (s(a, 2) - s(b, 2))); }
+function meRead(px, T, U, p, cx, cy, dir) {
+const at = j => [T / 2 + dir * (p[j][0] - cx) * U, T / 2 + (p[j][1] - cy) * U], ds = (a, b) => Math.hypot(p[a][0] - p[b][0], p[a][1] - p[b][1]), md = (a, b) => [(p[a][0] + p[b][0]) / 2, (p[a][1] + p[b][1]) / 2], E = md(7, 8), S0 = md(11, 12), H = md(23, 24);
+const hid = (a, b) => { const m = md(a, b), vx = S0[0] - H[0], vy = S0[1] - H[1], s = clamp(((m[0] - H[0]) * vx + (m[1] - H[1]) * vy) / (vx * vx + vy * vy || 1), 0, 1); return Math.hypot(m[0] - H[0] - s * vx, m[1] - H[1] - s * vy) < .17; };
+return {A: [0, 1].map(o => ({c: hid(13 + o, 15 + o) ? null : meCol(px, T, at(13 + o), at(15 + o), .25, .8), s: hid(13 + o, 15 + o) ? [] : [.1, .2, .3, .4, .5, .6, .7].map(k => meCol(px, T, at(13 + o), at(15 + o), k, k + .1)).filter(Boolean), l: [ds(11 + o, 13 + o), ds(13 + o, 15 + o)]})), L: [0, 1].map(o => ({c: meCol(px, T, at(25 + o), at(27 + o), .25, .8), f: meCol(px, T, at(27 + o), at(31 + o), .3, .9), l: [ds(23 + o, 25 + o), ds(25 + o, 27 + o)]})), h: Math.hypot(E[0] - S0[0], E[1] - S0[1])};
+}
+function meRef(L) {
+const ok = L.filter(q => q.im && q.me), one = ok.filter(q => q.mx < .05 && !(q.ov > .01)), G = one.length >= 3 ? one : ok; if (G.length < 3) return null; const mid = A => { const a = A.filter(Number.isFinite).sort((x, y) => x - y); return a.length ? a[a.length >> 1] : null; }, col = f => { const A = G.flatMap(f).filter(Boolean); return A.length < 4 ? null : [0, 1, 2].map(i => mid(A.map(c => c[i]))); };
+return {n: one.length, arm: col(q => q.me.A.map(a => a.c)), calf: col(q => q.me.L.map(a => a.c)), shoe: col(q => q.me.L.map(a => a.f)), la: [0, 1].map(i => mid(G.flatMap(q => q.me.A.map(a => a.l[i])))), ll: [0, 1].map(i => mid(G.flatMap(q => q.me.L.map(a => a.l[i])))), h: mid(G.filter(q => q.k !== 'set').map(q => q.me.h))};
+}
+function meBad(m, R, k) {
+if (!m || !R) return []; const B = [], far = (c, r, t) => c && r && meDif(c, r) > t; for (const o of [0, 1]) { const a = m.A[o], l = m.L[o]; if (far(a.c, R.arm, .95) || a.s?.length > 4 && R.arm && a.s.filter(c => meDif(c, R.arm) > .8).length > .4 * a.s.length || a.l.some((z, i) => z > 1.45 * R.la[i])) B.push('A' + o); if (far(l.c, R.calf, .95) || far(l.f, R.shoe, 1.25) || l.l.some((z, i) => z > 1.35 * R.ll[i])) B.push('L' + o); } if (m.h > (k === 'set' ? 1.5 : 1.4) * R.h) B.push('H'); return B;
+}
+function meGap(p, c) { const d = (i, j) => Math.hypot(p[i][0] - c[j][0], p[i][1] - c[j][1]), g = (a, b) => Math.min(Math.max(d(a, a), d(a + 1, a + 1), d(b, b), d(b + 1, b + 1)), Math.max(d(a, a + 1), d(a + 1, a), d(b, b + 1), d(b + 1, b))); return Math.max(g(13, 15), g(25, 27), Math.hypot((p[7][0] + p[8][0] - c[7][0] - c[8][0]) / 2, (p[7][1] + p[8][1] - c[7][1] - c[8][1]) / 2)); }
 async function vCut(v, L, on) {
 const E = await veLoad(), C = await vCuts(v); if (!C) return; const todo = []; for (const p of L) { const q = C.L.find(x => x.i === p.i && x.k === p.k); if (!q) continue; if (q.im) { Object.assign(p, q); if (await on(p, q.im) === false) return; } else if (!q.no) todo.push([p, q]); } if (!todo.length) return;
 const blob = await E.vdbGet(v.id), lm = blob && await E.rcPoseSeg(); if (!lm) return; const el = E.anVidEl(blob), url = el.src, N = 512, c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d', {willReadFrequently: true});
 try { await new Promise(ok => { if (el.readyState >= 2) return ok(); el.onloadeddata = ok; setTimeout(ok, 6000); });
-for (const [p, q] of todo) { const xs = q.p.map(z => z[0]), ys = q.p.map(z => z[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2 - .05; let w, b = null; await E.anSeek(el, q.t);
+const one = async q => { const xs = q.p.map(z => z[0]), ys = q.p.map(z => z[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2 - .05; let w, b = null; await E.anSeek(el, q.t);
 const T = 384, W = Math.max(x1 - x0, y1 - y0) * 1.3 + .1, U = T / W, X0 = q.h + C.dir * cx * C.leg, Y0 = q.y + cy * C.leg, M = new Float32Array(T * T), M2 = new Float32Array(T * T), tc = document.createElement('canvas'); tc.width = tc.height = T; const tg = tc.getContext('2d', {willReadFrequently: true}); w = W; let ok = 0, bd = 9;
-let tr = 0; for (const k of [1.3, 1.75, 1.12, 1.5, 1.2, 2]) { if (++tr > 3 && ok && bd <= .17) break; const z = Math.max(x1 - x0, y1 - y0) * k + .1, s = z * C.leg; g.fillStyle = '#000'; g.fillRect(0, 0, N, N); g.drawImage(el, X0 - s / 2, Y0 - s / 2, s, s, 0, 0, N, N); E.ANA.ts = Math.max(performance.now(), E.ANA.ts + 2000); const R = lm.detectForVideo(c, E.ANA.ts); b = null;
-R.landmarks.forEach((u, i) => { let d = 9; for (const w of [0, 1]) { let e = 0; for (const j of [11, 12, 23, 24, 25, 26, 27, 28]) { const m = w ? (j % 2 ? j + 1 : j - 1) : j; e += Math.hypot(u[m].x * z - z / 2 - C.dir * (q.p[j][0] - cx), u[m].y * z - z / 2 - (q.p[j][1] - cy)); } d = Math.min(d, e / 8); } if (!b || d < b.d) b = {d, m: R.segmentationMasks?.[i]}; });
+const OT = [], CD = []; let tr = 0; for (const k of [1.3, 1.75, 1.12, 1.5, 1.2, 2]) { if (++tr > 3 && ok && bd <= .17) break; const z = Math.max(x1 - x0, y1 - y0) * k + .1, s = z * C.leg; g.fillStyle = '#000'; g.fillRect(0, 0, N, N); g.drawImage(el, X0 - s / 2, Y0 - s / 2, s, s, 0, 0, N, N); E.ANA.ts = Math.max(performance.now(), E.ANA.ts + 2000); const R = lm.detectForVideo(c, E.ANA.ts); b = null;
+R.landmarks.forEach((u, i) => { let d = 9; for (const w of [0, 1]) { let e = 0; for (const j of [11, 12, 23, 24, 25, 26, 27, 28]) { const m = w ? (j % 2 ? j + 1 : j - 1) : j; e += Math.hypot(u[m].x * z - z / 2 - C.dir * (q.p[j][0] - cx), u[m].y * z - z / 2 - (q.p[j][1] - cy)); } d = Math.min(d, e / 8); } if (!b || d < b.d) b = {d, i, m: R.segmentationMasks?.[i]}; });
+R.landmarks.forEach((u, i) => { const Q = u.map(o => [o.x * z - z / 2, o.y * z - z / 2]); if (b && i === b.i) { if (b.d <= .4) CD.push(Q); } else OT.push(Q); });
 if (b) bd = Math.min(bd, b.d); if (b?.m && b.d <= .4) { const mw = b.m.width, mh = b.m.height, a = b.m.getAsFloat32Array(), mc = document.createElement('canvas'); mc.width = mw; mc.height = mh; const mg = mc.getContext('2d'), im = mg.createImageData(mw, mh); for (let i = 0; i < a.length; i++) im.data[i * 4 + 3] = 255 * a[i]; mg.putImageData(im, 0, 0); tg.clearRect(0, 0, T, T); const e = T * z / W; tg.imageSmoothingQuality = 'high'; tg.drawImage(mc, (T - e) / 2, (T - e) / 2, e, e); const D = tg.getImageData(0, 0, T, T).data; for (let i = 0; i < M.length; i++) { const x = D[i * 4 + 3] / 255; if (x > M[i]) { M2[i] = M[i]; M[i] = x; } else if (x > M2[i]) M2[i] = x; } ok++; } R.close?.(); }
-if (!ok || bd > .17) { q.no = 1; continue; }
-const at = j => [T / 2 + C.dir * (q.p[j][0] - cx) * U, T / 2 + (q.p[j][1] - cy) * U], md = (i, j) => { const A = at(i), B = at(j); return [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2]; }; tg.clearRect(0, 0, T, T); tg.lineCap = tg.lineJoin = 'round'; tg.strokeStyle = tg.fillStyle = '#000'; const ln = (l, ...P) => { tg.lineWidth = l * U; tg.beginPath(); P.forEach((z, i) => i ? tg.lineTo(...z) : tg.moveTo(...z)); tg.stroke(); };
-const body = e => { tg.clearRect(0, 0, T, T); for (const o of [0, 1]) { ln(.1 + e, at(23 + o), at(25 + o)); ln(.07 + e, at(25 + o), at(27 + o)); ln(.055 + e, at(27 + o), at(29 + o), at(31 + o), at(27 + o)); ln(.05 + e, at(11 + o), at(13 + o), at(15 + o)); } const hd = md(7, 8), sh = md(11, 12), hu = [hd[0] - sh[0], hd[1] - sh[1]], hl = Math.hypot(...hu) || 1; tg.beginPath(); tg.arc(hd[0] + hu[0] / hl * .05 * U, hd[1] + hu[1] / hl * .05 * U, (.115 + e / 2) * U, 0, 7); tg.fill(); return tg.getImageData(0, 0, T, T).data; }, B2 = body(.13), D = body(0);
-{ let m = 0, a = 0; for (let i = 0; i < M.length; i++) if (D[i * 4 + 3] > 127) { a++; if (M[i] < .2) m++; } q.hl = +(m / (a || 1)).toFixed(3); if (q.hl > .06) { q.no = 1; continue; } }
+{ const rc = document.createElement('canvas'); rc.width = rc.height = T; const rg = rc.getContext('2d', {willReadFrequently: true}); rg.drawImage(el, X0 - W * C.leg / 2, Y0 - W * C.leg / 2, W * C.leg, W * C.leg, 0, 0, T, T); const px = rg.getImageData(0, 0, T, T).data, to = Q => Q.map(z => [cx + C.dir * z[0], cy + z[1]]);
+q.me = meRead(px, T, U, q.p, cx, cy, C.dir); q.cd = CD.slice(0, 6).map(Q => { const p = to(Q).map(z => [+z[0].toFixed(3), +z[1].toFixed(3)]); return {p, me: meRead(px, T, U, p, cx, cy, C.dir)}; }); }
+if (!ok || bd > .17) return null;
+const at0 = j => [T / 2 + C.dir * (q.p[j][0] - cx) * U, T / 2 + (q.p[j][1] - cy) * U], at = at0, md = (i, j) => { const A = at(i), B = at(j); return [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2]; }; tg.clearRect(0, 0, T, T); tg.lineCap = tg.lineJoin = 'round'; tg.strokeStyle = tg.fillStyle = '#000'; const ln = (l, ...P) => { tg.lineWidth = l * U; tg.beginPath(); P.forEach((z, i) => i ? tg.lineTo(...z) : tg.moveTo(...z)); tg.stroke(); };
+const full = (e, at = at0) => { const md = (i, j) => { const A = at(i), B = at(j); return [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2]; }; tg.clearRect(0, 0, T, T); const dot = (z, r) => { tg.beginPath(); tg.arc(z[0], z[1], (r + e) * U, 0, 7); tg.fill(); }, limb = (A, B, a, b, c) => { for (let k = 0; k <= 14; k++) { const s = k / 14; dot([A[0] + (B[0] - A[0]) * s, A[1] + (B[1] - A[1]) * s], s < .4 ? a + (b - a) * s / .4 : b + (c - b) * (s - .4) / .6); } }, far = (A, B, f) => [A[0] + (B[0] - A[0]) * f, A[1] + (B[1] - A[1]) * f];
+for (const o of [0, 1]) { limb(at(23 + o), at(25 + o), .125, .11, .08); limb(at(25 + o), at(27 + o), .08, .085, .055); limb(at(27 + o), at(29 + o), .05, .05, .045); limb(at(27 + o), far(at(27 + o), at(31 + o), 1.15), .055, .05, .045); limb(at(29 + o), at(31 + o), .045, .045, .045); limb(at(11 + o), at(13 + o), .085, .075, .06); limb(at(13 + o), at(15 + o), .06, .06, .045); limb(at(15 + o), far(at(15 + o), md(17 + o, 19 + o), 2.1), .045, .06, .05); }
+const hd = md(7, 8), sh = md(11, 12), hp = md(23, 24); limb(hp, sh, .165, .15, .13); limb(sh, hd, .09, .08, .09); const hu = [hd[0] - sh[0], hd[1] - sh[1]], hl = Math.hypot(...hu) || 1; dot([hd[0] + hu[0] / hl * .03 * U, hd[1] + hu[1] / hl * .03 * U], .14); return tg.getImageData(0, 0, T, T).data; };
+const body = e => { tg.clearRect(0, 0, T, T); for (const o of [0, 1]) { ln(.1 + e, at(23 + o), at(25 + o)); ln(.07 + e, at(25 + o), at(27 + o)); ln(.055 + e, at(27 + o), at(29 + o), at(31 + o), at(27 + o)); ln(.05 + e, at(11 + o), at(13 + o), at(15 + o)); } const hd = md(7, 8), sh = md(11, 12), hu = [hd[0] - sh[0], hd[1] - sh[1]], hl = Math.hypot(...hu) || 1; tg.beginPath(); tg.arc(hd[0] + hu[0] / hl * .05 * U, hd[1] + hu[1] / hl * .05 * U, (.115 + e / 2) * U, 0, 7); tg.fill(); return tg.getImageData(0, 0, T, T).data; }, B2 = full(.04), D = body(0);
+{ let m = 0, a = 0; for (let i = 0; i < M.length; i++) if (D[i * 4 + 3] > 127) { a++; if (M[i] < .2) m++; } q.hl = +(m / (a || 1)).toFixed(3); if (q.hl > .06) return null; }
 for (let i = 0; i < M.length; i++) M[i] = Math.max(clamp(((ok < 2 || B2[i * 4 + 3] > 127 ? M[i] : M2[i]) - .2) / .6, 0, 1), D[i * 4 + 3] / 255);
 const O = document.createElement('canvas'); O.width = O.height = T; const og = O.getContext('2d', {willReadFrequently: true}); og.imageSmoothingQuality = 'high'; og.drawImage(el, X0 - W * C.leg / 2, Y0 - W * C.leg / 2, W * C.leg, W * C.leg, 0, 0, T, T);
 const im = og.getImageData(0, 0, T, T);
-{ const near = e => { body(e); const A = [11, 12, 24, 23].map(at); tg.lineWidth = (.2 + e) * U; tg.beginPath(); A.forEach((z, i) => i ? tg.lineTo(...z) : tg.moveTo(...z)); tg.closePath(); tg.fill(); tg.stroke(); return tg.getImageData(0, 0, T, T).data; }, Z = near(.1); let far = 0, all = 0; for (let i = 0; i < M.length; i++) if (M[i] > .5) { all++; if (Z[i * 4 + 3] < 128) far++; } if (far > .07 * all) { const Q = near(.045), R1 = new Float32Array(M.length); for (let i = 0; i < M.length; i++) R1[i] = Q[i * 4 + 3] / 255; const S1 = cutBox(R1, T, 3); for (let i = 0; i < M.length; i++) M[i] = Math.min(M[i], S1[i]); } }
-const A = cutEdge(im.data, M, T); cutOne(A, T, [23, 24, 11, 12, 25, 26, 27, 28].map(j => { const z = at(j); return Math.round(z[1]) * T + Math.round(z[0]); })); for (let i = 0; i < A.length; i++) im.data[i * 4 + 3] = Math.min(im.data[i * 4 + 3], 255 * A[i]); og.putImageData(im, 0, 0);
+{ const Z = full(.05); let far = 0, all = 0; for (let i = 0; i < M.length; i++) if (M[i] > .5) { all++; if (Z[i * 4 + 3] < 128) far++; }
+const me0 = full(0); let ov = 0; for (const Q of OT) { const a2 = j => [T / 2 + Q[j][0] * U, T / 2 + Q[j][1] * U]; if ([11, 12, 23, 24].reduce((s, j) => s + Math.hypot(a2(j)[0] - at(j)[0], a2(j)[1] - at(j)[1]), 0) < .5 * U) continue; const D2 = full(.03, a2); for (let i = 0; i < M.length; i++) if (D2[i * 4 + 3] > 127 && M[i] > .5 && me0[i * 4 + 3] < 128) { M[i] = 0; ov++; } }
+q.ov = +(ov / (all || 1)).toFixed(3);
+if (q.mx = +(far / (all || 1)).toFixed(3), far > .05 * all || ov > .01 * all) { const Q = full(.012), R1 = new Float32Array(M.length); for (let i = 0; i < M.length; i++) R1[i] = Q[i * 4 + 3] / 255; const S1 = cutBox(R1, T, 3); for (let i = 0; i < M.length; i++) M[i] = Math.min(M[i], S1[i]); } }
+if (q.mx > .1 && q.k === 'set') return null;
+if (q.mx > .03 || q.ov > .01) for (const [a, b, r] of [[13, 15, .06], [14, 16, .06], [25, 27, .085], [26, 28, .085]]) { const A = at(a), B = at(b), vx = B[0] - A[0], vy = B[1] - A[1], l2 = vx * vx + vy * vy || 1, c = meCol(im.data, T, A, B, .2, .85); if (!c) continue; const R = (r + .03) * U, x0 = Math.max(0, Math.floor(Math.min(A[0], B[0]) - R)), x1 = Math.min(T - 1, Math.ceil(Math.max(A[0], B[0]) + R)), y0 = Math.max(0, Math.floor(Math.min(A[1], B[1]) - R)), y1 = Math.min(T - 1, Math.ceil(Math.max(A[1], B[1]) + R));
+for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const s = ((x - A[0]) * vx + (y - A[1]) * vy) / l2; if (s < .15 || s > .9) continue; const d = Math.hypot(x - A[0] - s * vx, y - A[1] - s * vy); if (d < .6 * r * U || d > R) continue; const i = y * T + x; if (M[i] > 0 && meDif([im.data[i * 4], im.data[i * 4 + 1], im.data[i * 4 + 2]], c) > 1.1) M[i] = 0; } }
+const A = cutEdge(im.data, M, T);
+{ const B1 = new Float32Array(M.length); for (let i = 0; i < M.length; i++) B1[i] = M[i] > .5 ? 1 : 0; const I = cutBox(B1, T, 3); for (let i = 0; i < A.length; i++) A[i] = Math.max(Math.min(A[i], clamp(I[i] * 6, 0, 1)), clamp((I[i] - .55) / .3, 0, 1)); }
+q.sp = q.mx > .05 ? null : cutBack(M, T, U, at, C.dir); cutOne(A, T, [23, 24, 11, 12, 25, 26, 27, 28].map(j => { const z = at(j); return Math.round(z[1]) * T + Math.round(z[0]); })); for (let i = 0; i < A.length; i++) im.data[i * 4 + 3] = Math.min(im.data[i * 4 + 3], 255 * A[i]); og.putImageData(im, 0, 0);
 if (C.dir < 0) { tg.globalCompositeOperation = 'source-over'; tg.clearRect(0, 0, T, T); tg.save(); tg.translate(T, 0); tg.scale(-1, 1); tg.drawImage(O, 0, 0); tg.restore(); og.clearRect(0, 0, T, T); og.drawImage(tc, 0, 0); }
-const bl = await new Promise(ok => O.toBlob(ok, 'image/webp', .86)); Object.assign(q, {im: bl, x0: cx - w / 2, y0: cy - w / 2, w}); Object.assign(p, q); if (await on(p, bl) === false) break; }
+const bl = await new Promise(ok => O.toBlob(ok, 'image/webp', .86)); Object.assign(q, {im: bl, x0: cx - w / 2, y0: cy - w / 2, w}); return bl; };
+const near = async (q, R) => { let bl = await one(q); if (bl && R && meBad(q.me, R, q.k).length) bl = null; for (const a of bl ? [] : q.nb || []) { const z = {...q, ...a}; if (globalThis.chrSane && !chrSane(z.p, q.k, '')) continue; bl = await one(z); if (bl && R && meBad(z.me, R, q.k).length) bl = null; if (bl) { Object.assign(q, z); break; } } return bl; };
+let cn = 0, stop = false; for (const [p, q] of todo) { const bl = await near(q); if (!bl) q.no = 1; Object.assign(p, q); if (++cn % 4 === 0) await E.vdbPut('c:' + v.id, C); if (await on(p, bl) === false) { stop = true; break; } }
+if (!C.me && !C.L.some(q => !q.im && !q.no)) { const R = meRef(C.L); if (R) for (const q of C.L) { const mix = q.mx > .06 || q.ov > .02, cd = q.cd || [], bad = meBad(q.me, R, q.k); if (mix && cd.length > 1 && !cd.some(c => meGap(q.p, c.p) < .26)) bad.push('?'); q.wb = bad.join(''); if (!bad.length && q.im) continue;
+const keep = q.p, nb = q.nb, good = cd.find(c => !meBad(c.me, R, q.k).length && cd.filter(x => x !== c && meGap(x.p, c.p) < .1).length >= (mix ? 2 : 1)); q.im = null; let bl = null;
+if (good && globalThis.chrSane?.(good.p, q.k, '')) { q.p = good.p; q.nb = []; bl = await near(q, R); q.nb = nb; if (bl) q.fx = 1; } if (!bl && !bad.includes('?')) { q.p = keep; bl = await near(q, R); } if (bl) delete q.no; else { q.p = keep; q.no = 1; delete q.im; } }
+C.me = R || 1; for (const q of C.L) { delete q.nb; delete q.cd; delete q.me; } }
 await E.vdbPut('c:' + v.id, C);
 } finally { URL.revokeObjectURL(url); el.remove(); }
 }
@@ -19310,7 +19359,7 @@ const PD_FORM = `LA RÉPONSE
 function pdText() {
 if (PD.dol) return pdTextDol();
 const from = pdFrom(), s = (f, d = 'Pas de donnée.') => { try { return f() || d; } catch (e) { (window.__pdErr ||= []).push(String(e)); return d; } }, N = pdNext(), sk = PD.who === 'gym' ? 'le skill « prepa-physique »' : PD.who === 'track' ? 'le skill « coach-sprint »' : 'les skills « prepa-physique » et « coach-sprint »';
-return `Utilise ${sk} (préparateurs physiques d'Oscar, sprinteur 60 / 100 m et coach de musculation). C'est son POINT DU DIMANCHE : lis tout ce qui s'est passé, puis réadapte la suite de son plan${PD.who === 'gym' ? ', la musculation seulement' : PD.who === 'track' ? ', le sprint seulement' : ', musculation et sprint'}. Tout est dans ce texte : pas besoin d'autre chose.
+return `Utilise ${sk} (préparateurs physiques d'Oscar, sprinteur 60 / 100 m et coach de musculation). ${DL_SK2} C'est son POINT DU DIMANCHE : lis tout ce qui s'est passé, puis réadapte la suite de son plan${PD.who === 'gym' ? ', la musculation seulement' : PD.who === 'track' ? ', le sprint seulement' : ', musculation et sprint'}. Tout est dans ce texte : pas besoin d'autre chose.
 Nous sommes le ${pdDn(TODAY)}. Période relue : du ${from} au ${TODAY}.
 ${PD.say.trim() ? `\nCE QU'OSCAR AJOUTE\n${PD.say.trim()}\n` : ''}
 ${PD_RULE}
@@ -19569,7 +19618,8 @@ const Z = PD.dol, x = Z[0], up = x.c;
 return `<div class="pd"><div class="card pddol">${Z.map(y => `<div class="pdz1"><b>${esc(cap(painTxt(y.z)))}</b><strong class="num">${y.c ? `<s>${y.c.v}</s> ` : ''}${y.v}<small>/10</small></strong></div>`).join('')}
       <p>${up ? 'Elle a monté depuis la dernière adaptation. Tes préparateurs et ton kiné revoient toutes tes séances à venir.' : 'Elle est un peu haute : tes prochaines séances peuvent être compliquées. Tes préparateurs et ton kiné les revoient une par une.'}</p></div>
     <div class="card" style="margin-top:12px"><span class="eyebrow">1 · Ma douleur et mes séances</span>
-      <label class="ctf"><span>Comment ça fait mal ?</span><textarea data-pdk="say" rows="2" placeholder="ex. ça tire au départ, rien au repos, depuis hier soir">${esc(PD.say)}</textarea></label>
+      <button type="button" class="btn ghost" style="width:100%;margin-top:10px" data-dlz="${esc(x.z)}">${dlX(x.z)?.n ? 'Mon explication' : 'Expliquer ma douleur'}</button>
+      <label class="ctf"><span>Autre chose à lui dire ?</span><textarea data-pdk="say" rows="2" placeholder="ex. course samedi, je veux garder les départs">${esc(PD.say)}</textarea></label>
       <button type="button" class="btn" style="width:100%;margin-top:12px" data-pdcopy>${PD.sent ? 'Copié · copier encore' : 'Copier pour Claude'}</button>
       ${PD.sent ? '<button type="button" class="btn ghost" style="width:100%;margin-top:8px" data-pdgo>Ouvrir Claude</button>' : ''}
       <button type="button" class="linkbtn pdsee" data-pdsee aria-expanded="${!!PD.txt}">${PD.txt ? 'Cacher' : 'Voir ce qui part'}</button>${PD.txt ? `<pre class="ctctx pdtxt">${esc(PD.txt)}</pre>` : ''}</div>
@@ -19580,7 +19630,11 @@ return `<div class="pd"><div class="card pddol">${Z.map(y => `<div class="pdz1">
 }
 const PD_RULE_DOL = `CE QUE TU FAIS, DANS CET ORDRE
 1. En kiné et médecin du sport : d'après la zone, l'heure, son mot et l'évolution, dis ce que ça peut être (jamais un diagnostic) et cherche les signes d'alerte. S'il y en a un, dis-le en premier : qui voir, et quand. Au-dessus de 5/10, ou si elle monte de jour en jour : kiné ou médecin, même si les séances sont adaptées.
-2. En préparateurs physiques : passe TOUTES les séances à venir au crible, muscu et sprint, exercice par exercice. Ce qui charge la zone est retiré, remplacé ou allégé ; ce qui ne la charge pas reste comme prévu, pour garder la forme.
+2. En préparateurs physiques : passe TOUTES les séances à venir au crible, muscu et sprint, exercice par exercice, et CIBLE.
+   - S'il a expliqué sa douleur (« Fait mal », « Ne fait rien », « Fait du bien ») ou s'il y a un bilan : juge chaque exercice sur son MOUVEMENT, son angle et sa vitesse, pas sur la zone. Tu changes seulement ce qui demande un mouvement noté « mal ». Ce qui ne fait rien ou fait du bien reste, même sur la même jambe et le même muscle.
+   - Change le moins possible, dans cet ordre : l'amplitude ou l'angle, puis la charge ou la vitesse, puis l'exercice (même muscle, même but, sans le mouvement qui fait mal), et le retirer en dernier.
+   - Écris dans "why" le mouvement précis qui a décidé (ex. « fentes : même flexion profonde que le squat qui fait mal »). Jamais « mal au genou, donc pas de jambes ».
+   - Pas d'explication : pose d'abord 3 questions courtes (quel mouvement, quel moment, ce qui fait du bien), ou écris ton hypothèse. Ce qui charge la zone est alors allégé avec prudence.
    - Remplace par un exercice qu'il connaît, du même but, sans douleur (3/10 au plus pendant l'effort, et revenu à la normale le lendemain matin).
    - Les premiers jours : le plus prudent. Ensuite, remonte par étapes jusqu'aux séances prévues, et écris dans "why" le signe qui permet de passer à l'étape d'après.
    - Pointes, sauts, départs, côtes, vitesse maximale : seulement si la zone le permet.
@@ -19594,11 +19648,11 @@ const s = (f, d = 'Pas de donnée.') => { try { return f() || d; } catch (e) { (
 const evo = z => { const id = painZone(z); return D.map(k => { const v = Object.entries(pains(k) || {}).filter(([l]) => painZone(l) === id).map(x => +x[1]); return v.length ? `${k} ${Math.max(...v)}/10${M(k, 'painAt')?.[z] ? ' à ' + M(k, 'painAt')[z] : ''}` : ''; }).filter(Boolean).join(' ; ') || 'première fois'; };
 const mots = z => dlDays(z, 21).flatMap(d => d.G.filter(x => x[2]).map(x => `${d.k}${x[0] ? ' à ' + x[0] : ''} : « ${x[2]} »`)).join(' ; ');
 const oth = Object.entries(pains(TODAY)).filter(([z, v]) => +v > 0 && !Z.some(x => x.z === z)).map(([z, v]) => `${painTxt(z)} ${v}/10`);
-const top = `Utilise les skills « recup-kine » (kiné et médecin du sport), « prepa-physique » et « coach-sprint » (préparateurs physiques d'Oscar, sprinteur 60 / 100 m et coach de musculation). C'est un POINT POUR UNE DOULEUR : il a mal, réadapte toutes ses séances à venir, musculation et sprint. Tout est dans ce texte : pas besoin d'autre chose.
+const top = `Utilise les skills « recup-kine » (kiné et médecin du sport), « prepa-physique » et « coach-sprint » (préparateurs physiques d'Oscar, sprinteur 60 / 100 m et coach de musculation). ${DL_SK2} C'est un POINT POUR UNE DOULEUR : il a mal, réadapte toutes ses séances à venir, musculation et sprint. Tout est dans ce texte : pas besoin d'autre chose.
 Nous sommes le ${pdDn(TODAY)}, il est ${new Date().toTimeString().slice(0, 5)}.
 
 LA DOULEUR
-${Z.map(x => `- ${cap(painTxt(x.z))} : ${x.v}/10 aujourd'hui${M(TODAY, 'painAt')?.[x.z] ? ' à ' + M(TODAY, 'painAt')[x.z] : ''}. ${x.c ? `Séances déjà adaptées le ${x.c.d}, quand elle était à ${x.c.v}/10 : elle a monté de ${x.v - x.c.v} points depuis.` : 'Pas encore adaptée.'}\n  Ses 3 dernières semaines : ${evo(x.z)}.${mots(x.z) ? `\n  Ses notes : ${mots(x.z)}` : ''}`).join('\n')}${oth.length ? `\n- Aussi : ${oth.join(', ')}.` : ''}
+${Z.map(x => `- ${cap(painTxt(x.z))} : ${x.v}/10 aujourd'hui${M(TODAY, 'painAt')?.[x.z] ? ' à ' + M(TODAY, 'painAt')[x.z] : ''}. ${x.c ? `Séances déjà adaptées le ${x.c.d}, quand elle était à ${x.c.v}/10 : elle a monté de ${x.v - x.c.v} points depuis.` : 'Pas encore adaptée.'}\n  Ses 3 dernières semaines : ${evo(x.z)}.${mots(x.z) ? `\n  Ses notes : ${mots(x.z)}` : ''}${dlSay(x.z) ? `\n${dlSay(x.z, '  ')}` : ''}`).join('\n')}${oth.length ? `\n- Aussi : ${oth.join(', ')}.` : ''}
 ${PD.say.trim() ? `\nCE QU'OSCAR EN DIT\n${PD.say.trim()}\n` : ''}
 ${PD_RULE_DOL}
 
@@ -21062,8 +21116,15 @@ return (t.r ? `<div class="rowbtn xr nx"><span class="xm"><b>${esc(t.n)}</b><spa
 }
 const XNEWS_N = 3;
 const XNEWS = [
+['Explique ta douleur', 'Raconte ce qui fait mal et ce qui fait du bien : l\'appli classe les pistes, puis Claude cherche la cause.', 'data-qh="douleur"'],
+['Adapté au bon mouvement', 'Une douleur expliquée ne retire que le mouvement qui fait mal. Le reste de ta séance ne change pas.', 'data-qh="douleur"'],
+['Tes coachs sur le téléphone', 'Les textes pour Claude marchent aussi quand un skill manque.', ''],
+['Toi, et personne d\'autre', 'Un coureur derrière toi, même habillé pareil, n\'est plus mélangé à tes images.', 'data-side="run"'],
+['Mois par mois', 'Ta chronophotographie du mois ou de l\'année, avec les flèches pour comparer.', 'data-side="run"'],
+['En grand, à l\'horizontale', 'Un bouton tourne ta course. Le dos suit maintenant ta vraie courbe.', 'data-side="run"'],
+['Ta séance à l\'horizontale', 'Pendant une séance, le bouton en haut à droite tourne la page : pratique quand tu filmes.', ''],
 ['Chaque douleur reste', 'Chaque chiffre garde son heure, avec une note si tu veux. Tu vois l\'évolution dans la journée.', 'data-qh="douleur"'],
-['Comprendre une douleur', 'Ce que ça peut être d\'après tes notes, puis Claude pour approfondir.', 'data-qh="douleur"'],
+['Les pistes d\'une douleur', 'Ce que ça peut être d\'après tes notes, puis Claude pour approfondir.', 'data-qh="douleur"'],
 ['Ta note d\'hier se recalcule', 'Un aliment ajouté ou une séance supprimée après coup change le pourcentage du jour.', 'data-bq="n|auj"'],
 ['Chronophotographie', 'Ta course 0 à 100 m, image par image, avec ta posture idéale en vert par-dessus.', 'data-side="run"'],
 ['Supprimer en un toucher', 'La croix suffit, et « Annuler » la remet. Plus jamais deux fois la même vidéo.', 'data-side="run"'],
@@ -22933,22 +22994,31 @@ function chrOk(v) { return v.kind !== 'lift' && v.an?.rows?.length && !TV.old(v)
 var chrT = t => window.tnrEn?.(t) || t;
 var chrIm = () => S.app?.chr2 === 'im';
 var chrId = () => S.app?.chrI !== false;
-function chrPure(A, i) { if (A.length < 2) return A; const m = v => { const n = v.seg ? (v.seg[1] - v.seg[0]) * (+v.fps || 30) : 0; return n > 5 && v.mix ? Math.min(1, v.mix / n) : 0; }, c = x => (i === 0 && x.v.an?.go?.s == null ? .5 : 0) + m(x.v); return A.filter(x => x.v.d === A[0].v.d).map((x, k) => [c(x), k, x]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(x => x[2]); }
+function chrPure(A, i) { if (A.length < 2) return A; const m = v => { const n = v.seg ? (v.seg[1] - v.seg[0]) * (+v.fps || 30) : 0; return n > 5 && v.mix ? Math.min(1, v.mix / n) : 0; }, c = x => m(x.v) - .1 * (chrQ()[chrKeyOf(x.v)] || 0); return A.filter(x => x.v.d === A[0].v.d).map((x, k) => [c(x), k, x]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(x => x[2]); }
+var chrPer = () => ({mois: 7, an: 4})[S.app?.chrP] || 0;
+function chrAll() { return TV.list().filter(chrOk).map(v => ({v, z: chrZone(v)})).filter(x => x.z); }
+function chrKeys() { const n = chrPer(); if (!n) return []; const K = [...new Set(chrAll().map(x => String(x.v.d).slice(0, n)))].sort(); if (!K.includes(CRO.pk)) CRO.pk = K.at(-1); return K; }
 function chrBoxes() {
-const im = chrIm(), V = TV.list().filter(chrOk).map(v => ({v, z: chrZone(v)})).filter(x => x.z).sort((a, b) => String(b.v.d).localeCompare(String(a.v.d)) || (b.v.taken || 0) - (a.v.taken || 0));
+const pn = chrPer(); if (pn) chrKeys(); const im = chrIm(), V = chrAll().filter(x => !pn || String(x.v.d).slice(0, pn) === CRO.pk).sort((a, b) => String(b.v.d).localeCompare(String(a.v.d)) || (b.v.taken || 0) - (a.v.taken || 0));
 return CRO_PH.map((ph, i) => { const c = 10 * i + 5, on = V.filter(x => x.z.z[0] < c + 1 && x.z.z[1] > c - 1), sr = on.filter(x => x.z.sure), has = A => { const Q = A.filter(x => !CRO.no.has(x.v.id)); return Q.length ? Q : A; }, e = im ? chrPure(has(sr.length && has(sr).some(x => !CRO.no.has(x.v.id)) ? sr : on), i).slice(0, 1) : has(on).slice(0, CRO_LAST), n = e.length || im || ph === 'fin' ? [] : has(V.filter(x => flmPh(x.v) === ph)).slice(0, CRO_LAST), X = e.length ? e : n, sc = X.map(x => chrScore(x.v)).filter(x => x != null);
-return {i, ph, L: X.map(x => x.v), v: X[0]?.v || null, z: X.map(x => x.z), q: e.length ? 2 : n.length ? 1 : 0, sure: e.length > 0 && e.every(x => x.z.sure), s: sc.length ? sc.reduce((a, b) => a + b, 0) / sc.length : null}; });
+return {i, ph, L: X.map(x => x.v), v: X[0]?.v || null, z: X.map(x => x.z), alt: im && i === 0 ? chrPure(on.filter(x => x !== X[0] && x.v.an?.go?.s != null), 0).concat(on.filter(x => x !== X[0] && x.v.d !== on[0].v.d && x.v.an?.go?.s != null)).filter((x, k, A) => A.indexOf(x) === k).slice(0, 4).map(x => x.v) : [], q: e.length ? 2 : n.length ? 1 : 0, sure: e.length > 0 && e.every(x => x.z.sure), s: sc.length ? sc.reduce((a, b) => a + b, 0) / sc.length : null}; });
 }
 function chrCol(s) { const h = (a, b, t) => { const p = c => [1, 3, 5].map(k => parseInt(c.slice(k, k + 2), 16)), A = p(a), B = p(b); return `rgb(${A.map((x, k) => Math.round(x + (B[k] - x) * t)).join(',')})`; }; return s >= .85 ? CRO_GO : s >= .6 ? h(CRO_MID, CRO_GO, (s - .6) / .25) : s >= .35 ? h(CRO_NO, CRO_MID, (s - .35) / .25) : CRO_NO; }
 function chrWord(s) { return s >= .85 ? 'bien' : s >= .65 ? 'assez bien' : s >= .35 ? 'à travailler' : 'à corriger'; }
 function chrHtml() {
 if (!TV.list().some(chrOk)) return ''; const B = chrBoxes(), on = B.filter(b => b.v); if (!on.length) return ''; clearTimeout(CRO.tm); CRO.tm = setTimeout(chrFill, 40);
-if (CRO.i == null || !B[CRO.i]) CRO.i = on[0].i; const im = chrIm();
-return `<div class="card chr"><div class="cht"><h3>Chronophotographie<small>0 à 100 m</small></h3><div class="seg chs" role="group" aria-label="Bonhomme ou images"><button type="button" data-chm="bon" aria-pressed="${!im}">Bonhomme</button><button type="button" data-chm="im" aria-pressed="${im}">Images</button></div></div>
-    <button type="button" class="chp" data-chp aria-pressed="${chrId()}"><i></i>Ma posture idéale</button>
-    <div class="chw" data-noswipe><div class="chin"><canvas data-chr></canvas><div class="chl">${B.map((x, i) => `<button type="button" data-chi="${i}" aria-pressed="${i === CRO.i}" aria-label="${10 * i} à ${10 * i + 10} m, ${x.s == null ? 'pas filmé' : chrWord(x.s)}"></button>`).join('')}</div></div></div>
+if (CRO.i == null || !B[CRO.i]) CRO.i = on[0].i;
+return `<div class="card chr"><div class="cht"><h3>Chronophotographie<small>0 à 100 m</small></h3>${chrCtl()}</div><div class="chq">${chrPq()}</div>
+    ${chrStrip(B)}
     ${chrBox(B[CRO.i])}</div>`;
 }
+function chrCtl() { const im = chrIm(); return `<div class="chk"><div class="seg chs" role="group" aria-label="Bonhomme ou images"><button type="button" data-chm="bon" aria-pressed="${!im}">Bonhomme</button><button type="button" data-chm="im" aria-pressed="${im}">Images</button></div><button type="button" class="chp" data-chp aria-pressed="${chrId()}"><i></i>Posture idéale</button></div>`; }
+function chrPq() {
+const n = chrPer(), K = chrKeys(), i = K.indexOf(CRO.pk), m = n === 7 ? cap(new Intl.DateTimeFormat('fr-FR', {month: 'long', year: 'numeric'}).format(new Date(CRO.pk + '-15T12:00:00'))) : CRO.pk;
+return `<div class="chq1"><div class="seg" role="group" aria-label="Période">${[['', 'Tout'], ['mois', 'Mois'], ['an', 'Année']].map(([k, l]) => `<button type="button" data-chq="${k}" aria-pressed="${(S.app?.chrP || '') === k}">${l}</button>`).join('')}</div><button type="button" class="chrot" data-chfs aria-label="Voir en grand, à l'horizontale">${CRO_ROT}</button></div>${n ? `<div class="pnav"><button type="button" data-chv="-1" aria-label="Période précédente" ${i > 0 ? '' : 'disabled'}>\u2039</button><b>${esc(m)}</b><button type="button" data-chv="1" aria-label="Période suivante" ${i < K.length - 1 ? '' : 'disabled'}>\u203a</button></div>` : ''}`;
+}
+var CRO_ROT = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="10.5" width="18" height="10" rx="2.2"/><path d="M8 6.5A7 7 0 0 1 17 5"/><path d="M14.6 2.6 17.2 5l-2.4 2.5"/></svg>';
+function chrStrip(B) { return `<div class="chw" data-noswipe><div class="chin"><div class="chcv">${B.map(() => '<canvas></canvas>').join('')}</div><div class="chl">${B.map((x, i) => `<button type="button" data-chi="${i}" aria-pressed="${i === CRO.i}" aria-label="${10 * i} à ${10 * i + 10} m, ${x.s == null ? 'pas filmé' : chrWord(x.s)}"></button>`).join('')}</div></div><div class="chload" hidden><span></span><i><b></b></i></div></div>`; }
 function chrBox(b) {
 const im = chrIm(), P = b.L.length ? vsPoint(null, b.L) : null, n = b.L.length, it = (x, ok) => { const M = b.L.filter(v => v.an.ph === x.ph).map(v => TV.rows(v).find(r => r.k === x.k && (r.lvl === 'good') === ok && r.lvl !== 'none')).filter(r => r && Number.isFinite(+r.v)), r = M.length > 1 && x.k !== 'sym' ? {...x.r, v: M.reduce((a, q) => a + +q.v, 0) / M.length} : x.r, s = TV.say(b.L.find(v => v.id === x.id), r);
 return `<button type="button" class="chd ${ok ? 'ok' : 'no'}" data-vdf="${esc(x.id)}|${x.k}"><span><b>${esc(s.t)}</b><small>${esc(s.me)}${x.of > 1 ? ` · vu ${x.c} fois sur ${x.of}` : ''}</small></span>${ICON.chev}</button>`; };
@@ -22957,13 +23027,15 @@ return `<div class="chb"><p><b>${10 * b.i} à ${10 * b.i + 10} m</b><span>${CRO_
 }
 var CRO_KID = [[7, 0], [8, 0], [0, 0], [13, 11], [14, 12], [15, 13], [16, 14], [25, 23], [26, 24], [27, 25], [28, 26], [29, 27], [30, 28], [31, 27], [32, 28]];
 var CRO_SW = p => { const q = p.slice(); for (const a of [7, 11, 13, 15, 23, 25, 27, 29, 31]) { q[a] = p[a + 1]; q[a + 1] = p[a]; } return q; };
+function chrSp(p, b) { if (!b) return p; const m = (a, c) => [(p[a][0] + p[c][0]) / 2, (p[a][1] + p[c][1]) / 2], H = m(23, 24), S0 = m(11, 12), x = S0[0] - H[0], y = S0[1] - H[1], at = (t, k) => [H[0] + x * t + y * k, H[1] + y * t - x * k], q = p.slice(0, 33); q[33] = at(1 / 3, b[0]); q[34] = at(2 / 3, b[1]); return q; }
+function chrBow(p) { if (!p[34]) return null; const m = (a, c) => [(p[a][0] + p[c][0]) / 2, (p[a][1] + p[c][1]) / 2], H = m(23, 24), S0 = m(11, 12), x = S0[0] - H[0], y = S0[1] - H[1], l = x * x + y * y || 1; return [33, 34].map(j => ((p[j][0] - H[0]) * y - (p[j][1] - H[1]) * x) / l); }
 function chrMean(A, s) {
 if (A.length === 1) return A[0][0]; const W = A.reduce((a, x) => a + x[1], 0), av = f => A.reduce((a, [p, w]) => a + w * f(p), 0) / W, mid = (p, a, b) => [(p[a][0] + p[b][0]) / 2, (p[a][1] + p[b][1]) / 2], o = A[0][0].map(z => z.slice());
 const bone = (F, G) => { let x = 0, y = 0, l = 0; for (const [p, w] of A) { const a = F(p), b = G(p), dx = b[0] - a[0], dy = b[1] - a[1], n = Math.hypot(dx, dy) || 1e-6; x += w * dx / n; y += w * dy / n; l += w * n; } const n = Math.hypot(x, y) || 1; return [x / n * l / W, y / n * l / W]; };
 const H = p => mid(p, 23, 24), S = p => mid(p, 11, 12), h = [av(p => H(p)[0]), av(p => H(p)[1])], t = bone(H, S), sh = [h[0] + t[0], h[1] + t[1]];
 for (const j of [23, 24]) o[j] = [h[0] + av(p => p[j][0] - H(p)[0]), h[1] + av(p => p[j][1] - H(p)[1])]; for (const j of [11, 12]) o[j] = [sh[0] + av(p => p[j][0] - S(p)[0]), sh[1] + av(p => p[j][1] - S(p)[1])];
 for (const [j, k] of CRO_KID) { const d = k ? bone(p => p[k], p => p[j]) : bone(S, p => p[j]), a = k ? o[k] : sh; o[j] = [a[0] + d[0], a[1] + d[1]]; }
-const F = s === 'D' ? [30, 32] : [29, 31], low = p => Math.max(p[F[0]][1], p[F[1]][1]), dy = av(low) - low(o); return o.map(z => [z[0], z[1] + dy]);
+const F = s === 'D' ? [30, 32] : [29, 31], low = p => Math.max(p[F[0]][1], p[F[1]][1]), dy = av(low) - low(o), B = A.map(x => [chrBow(x[0]), x[1]]).filter(x => x[0]), bw = B.reduce((a, x) => a + x[1], 0), q = o.slice(0, 33).map(z => [z[0], z[1] + dy]); return B.length ? chrSp(q, [0, 1].map(j => B.reduce((a, x) => a + x[0][j] * x[1], 0) / bw)) : q;
 }
 var CRO_SEG = [[23, 25, 1], [25, 27, 1], [24, 26, 1], [26, 28, 1], [11, 13, .4], [13, 15, .4], [12, 14, .4], [14, 16, .4]];
 var chrLen = (p, a, b) => Math.hypot(p[a][0] - p[b][0], p[a][1] - p[b][1]);
@@ -22980,92 +23052,134 @@ return L.filter(y => chrGap(b.x[0], y[0]) < 20);
 }
 var CRO_ID = {td: [[0, 48, 30, 48, -30, 92, 20], [2, 43, 28, 35, -14, 84, 16], [4, 36, 28, 27, -4, 74, 14], [8, 26, 28, 15, 4, 60, 11], [13, 15, 27, 6, 9, 50, 8], [20, 5, 27, 0, 12, 42, 6]],
 off: [[-1, 50, -41, 60, 62, 88, 62], [0, 46, -38, 60, 64, 86, 66], [2, 41, -35, 57, 65, 84, 68], [8, 24, -30, 53, 65, 80, 68], [13, 13, -27, 51, 65, 78, 68], [20, 5, -22, 49, 66, 76, 66]]}, CRO_U = [0, 9, 14, 18, 20, 20, 20, 20, 20, 20];
+var CRO_BK = {set: [.012, .04], acc: [0, .035], run: [-.022, .035]};
 function chrKit(D) { const P = D.flatMap(b => (b.A || b.P).map(p => p.p)).filter(p => chrSane(p, 'x', '')), q = (f, x) => { const L = P.flatMap(f).sort((a, b) => a - b); return L[Math.floor((L.length - 1) * x)]; }, two = (a, b) => p => [chrLen(p, a, b), chrLen(p, a + 1, b + 1)], M = (p, a, b) => [(p[a][0] + p[b][0]) / 2, (p[a][1] + p[b][1]) / 2], ds = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]); if (!P.length) return null;
 return {th: q(two(23, 25), .7), sh: q(two(25, 27), .7), ft: q(two(27, 31), .7), hl: q(two(27, 29), .5), tr: q(p => [ds(M(p, 11, 12), M(p, 23, 24))], .6), ua: q(two(11, 13), .75), fa: q(two(13, 15), .75), hd: q(p => [ds(M(p, 7, 8), M(p, 11, 12))], .5)}; }
 function chrIdeal(p, i, K) {
 if (!K) return null; const R = Math.PI / 180, o = Array.from({length: 33}, () => [0, 0]), v = (l, t) => [Math.sin(t * R) * l, Math.cos(t * R) * l], add = (a, b) => [a[0] + b[0], a[1] + b[1]], r = p.p, mid = (a, b) => [(r[a][0] + r[b][0]) / 2, (r[a][1] + r[b][1]) / 2], h = Math.min(.085, K.ft * .6), tx = Math.sqrt(Math.max(1e-4, K.ft ** 2 - h * h)), hx = Math.sqrt(Math.max(4e-4, K.hl ** 2 - h * h));
-const foot = (a, g) => { const t = (x, y) => { const c = Math.cos(g * R), s = Math.sin(g * R); return [o[27 + a][0] + x * c - y * s, o[27 + a][1] + x * s + y * c]; }; o[31 + a] = t(tx, h); o[29 + a] = t(-hx, h); }, body = lean => { const s = v(-K.tr, -lean), H = add(s, v(-K.hd, -lean * .9)); o[11] = o[12] = s; o[7] = o[8] = o[0] = H; return s; };
+const foot = (a, g) => { const t = (x, y) => { const c = Math.cos(g * R), s = Math.sin(g * R); return [o[27 + a][0] + x * c - y * s, o[27 + a][1] + x * s + y * c]; }; o[31 + a] = t(tx, h); o[29 + a] = t(-hx, h); }, body = lean => { const s = v(-K.tr, -lean), H = add(s, v(-K.hd, -lean * .9)); o[11] = o[12] = s; o[7] = o[8] = H; o[0] = add(H, v(.12, 90 - lean * .9)); return s; };
 if (p.k === 'set') {
-const ar = Math.max(1, .66 / (K.ua + K.fa)), arm = (K.ua + K.fa) * ar, dn = Math.sin(15 * R) * K.tr, S0 = [Math.cos(15 * R) * K.tr, dn], top = -(arm + dn); o[11] = o[12] = S0; o[7] = o[8] = o[0] = add(S0, v(K.hd, 72)); o[13] = o[14] = add(S0, [0, K.ua * ar]); o[15] = o[16] = add(S0, [0, arm]);
+const ar = Math.max(1, .66 / (K.ua + K.fa)), arm = (K.ua + K.fa) * ar, dn = Math.sin(15 * R) * K.tr, S0 = [Math.cos(15 * R) * K.tr, dn], top = -(arm + dn); o[11] = o[12] = S0; o[7] = o[8] = add(S0, v(K.hd, 72)); o[0] = add(o[7], v(.12, -12)); o[13] = o[14] = add(S0, [0, K.ua * ar]); o[15] = o[16] = add(S0, [0, arm]);
 const d = r[31][0] + r[27][0] > r[32][0] + r[28][0] ? 0 : 1, leg = (a, kn, ay, sg, g) => { let D2 = Math.sqrt(K.th ** 2 + K.sh ** 2 - 2 * K.th * K.sh * Math.cos(kn * R)); const y = -top - ay; D2 = Math.min(.995 * (K.th + K.sh), Math.max(D2, y * 1.02)); const x = sg * Math.sqrt(Math.max(0, D2 * D2 - y * y)), A = Math.acos(clamp((K.th ** 2 + D2 ** 2 - K.sh ** 2) / (2 * K.th * D2), -1, 1)) / R, t = Math.atan2(x, y) / R + A; o[25 + a] = v(K.th, t); o[27 + a] = [x, y]; foot(a, g); }; const up = g => tx * Math.sin(g * R) + h * Math.cos(g * R); leg(d, 92, up(42), -1, 42); leg(1 - d, 115, up(55) + .05, -1, 55);
-return o.map(z => [z[0], z[1] + top]); }
+return chrSp(o.map(z => [z[0], z[1] + top]), CRO_BK.set); }
 const u = p.k === 'exit' ? -1 : i === 0 ? Math.min(7, p.n ?? (typeof p.lab === 'number' ? p.lab : 2)) : CRO_U[i], T = CRO_ID[p.k === 'td' ? 'td' : 'off'], j = Math.max(1, T.findIndex(x => x[0] >= u)), A = T[j - 1], B = T[j], w = clamp((u - A[0]) / (B[0] - A[0]), 0, 1), [, lean, th, sh, t2, k2, ft] = A.map((x, k) => x + (B[k] - x) * w);
 const a = p.k === 'exit' ? (r[31][1] > r[32][1] ? 0 : 1) : p.s === 'D' ? 1 : 0, f = 1 - a; o[25 + a] = v(K.th, th); o[27 + a] = add(o[25 + a], v(K.sh, -sh)); foot(a, ft); o[25 + f] = v(K.th, t2); { const b = t2 - (180 - k2); o[27 + f] = add(o[25 + f], v(K.sh, b)); foot(f, -b - 4); }
 const S0 = body(lean), sR = mid(11, 12), hR = mid(23, 24), turn = lean - Math.atan2(sR[0] - hR[0], hR[1] - sR[1]) / R; for (const x of [0, 1]) { const g = (c, d, l) => v(l, Math.atan2(r[d][0] - r[c][0], r[d][1] - r[c][1]) / R - turn); o[13 + x] = add(S0, g(11 + x, 13 + x, K.ua)); o[15 + x] = add(o[13 + x], g(13 + x, 15 + x, K.fa)); }
-const low = Math.max(o[31 + a][1], o[29 + a][1]); return o.map(z => [z[0], z[1] - low]);
+const low = Math.max(o[31 + a][1], o[29 + a][1]); return chrSp(o.map(z => [z[0], z[1] - low]), lean > 30 ? CRO_BK.acc : CRO_BK.run);
 }
 function chrSteps(C, z, i) {
 const m = new Map(); for (const x of C.L) if (x.n >= 0) { const o = m.get(x.n) || {n: x.n, s: x.s}; o[x.k] = x; m.set(x.n, o); } const L = [...m.values()].sort((a, b) => a.n - b.n), N = C.N || L.length, w = z.z[1] - z.z[0]; if (!z.sure || w <= 10) return L;
 const R = L.filter(o => Math.min(9, Math.floor((z.z[0] + (o.n + .5) / N * w) / 10)) === i); return R.length ? R : L;
 }
 function chrAlt(D) {
-if (!chrIm()) return D; let last = '', vid = '', n = 0;
-for (const b of D) { const A = b.A || (b.A = b.P), out = [], G = []; for (const p of A) { if (p.bad) continue; if (p.k === 'set' || p.k === 'exit') { out.push(p); continue; } const o = G.at(-1); if (o?.n === p.n) o.L.push(p); else G.push({n: p.n, see: p.see, v: p.v.id, L: [p]}); }
-for (const o of G) { if (o.see === last) continue; last = o.see; if (o.v !== vid) { vid = o.v; n = 0; } n++; for (const p of o.L) { p.lab = b.i === 0 ? p.n : n - 1; out.push(p); } } b.P = out; }
+if (!chrIm()) return D; let last = '';
+for (const b of D) { const G = [], out = []; for (const p of b.P) { if (p.k === 'set' || p.k === 'exit') { out.push(p); continue; } const o = G.at(-1); if (o?.n === p.n) o.L.push(p); else G.push({n: p.n, see: p.see, L: [p]}); }
+for (const o of G) { if (o.see === last) continue; last = o.see; out.push(...o.L); } b.P = out; }
 return D;
 }
 function chrLeg(c) {
 const T = c.L.filter(x => x.n >= 0).sort((a, b) => a.n - b.n || a.t - b.t), m = new Map(); for (const x of T) if (!m.has(x.n)) m.set(x.n, x); const A = [...m.values()], dt = A.slice(1).map((x, i) => (x.t - A[i].t) / Math.max(1, x.n - A[i].n)).sort((a, b) => a - b), md = dt[dt.length >> 1] || 1; let r = 0, v = 0; const R = new Map();
-A.forEach((x, i) => { if (i) r += Math.max(1, Math.round((x.t - A[i - 1].t) / md)); R.set(x.n, r); v += (r % 2 ? -1 : 1) * (x.s === 'G' ? 1 : -1); }); const s0 = v >= 0 ? 'G' : 'D', o = s0 === 'G' ? 'D' : 'G'; return n => R.has(n) ? R.get(n) % 2 ? o : s0 : '';
+A.forEach((x, i) => { if (i) r += Math.max(1, Math.round((x.t - A[i - 1].t) / md)); R.set(x.n, r); v += (r % 2 ? -1 : 1) * (x.s === 'G' ? 1 : -1); }); const s0 = v >= 0 ? 'G' : 'D', o = s0 === 'G' ? 'D' : 'G'; const f = n => R.has(n) ? R.get(n) % 2 ? o : s0 : ''; f.r = n => R.get(n); return f;
 }
+function chrFoot() { const L = TV.list().filter(v => chrOk(v) && v.an.ph === 'vmax' && +v.an.key?.len > 1.6 && +v.an.key.len < 2.7).slice(0, 5).map(v => +v.an.key.len).sort((a, b) => a - b), m = L.length ? L[L.length >> 1] : 1.2 * (+S.profile?.height || 177) / 100, X = [.45]; for (let n = 1; X.at(-1) < 100 && n < 90; n++) X.push(X.at(-1) + m * (1 - .55 * Math.exp(-n / 6.5))); return X; }
+function chrData0(x) { const S2 = new Map(); for (const k of ['td', 'off', 'set', 'exit']) { const L = x.L.filter(q => q.k === k && q.sp).map(q => q.sp); if (L.length) S2.set(k, [0, 1].map(j => { const A = L.map(z => z[j]).sort((a, b) => a - b); return A[A.length >> 1]; })); } return {...x, L: x.L.map(q => { const m = S2.get(q.k); let b = m; if (q.sp) { b = q.sp.map((z, j) => .5 * z + .5 * m[j]); const c = (b[0] + b[1]) / 2, h = clamp((b[1] - b[0]) / 2, -.035, .035); b = [c - h, c + h]; } return {...q, p: chrSp(q.p, b)}; })}; }
 async function chrData(B) {
-const C = {}; for (const id of new Set(B.flatMap(b => b.L.map(v => v.id)))) C[id] = await TV.cuts(TV.list().find(v => v.id === id)); const im = chrIm(); let last = 'D';
+const C = {}; for (const id of new Set(B.flatMap(b => b.L.map(v => v.id)))) C[id] = await TV.cuts(TV.list().find(v => v.id === id)); for (const v of B[0].alt || []) C[v.id] ||= await TV.cuts(v); for (const k in C) if (C[k]?.L) C[k] = chrData0(C[k]); const im = chrIm(), FT = chrFoot(); let ft = '', num = 0;
+const first = (m, foot) => { let n = Math.max(num + 1, FT.findIndex(x => x >= m) + 1 || FT.length); if (foot && ft && (n % 2 === 1) !== (foot === ft)) n++; return n; };
 return B.map(b => {
 const X = b.L.map((v, k) => ({v, C: C[v.id], z: b.z[k]})).filter(x => x.C?.L?.length); b = {...b, no: b.L.filter(v => !C[v.id]?.L?.length).map(v => v.id)}; if (!X.length) return {...b, P: []}; const P = [];
-if (im) { const {v, C: c, z} = X[0], lg = chrLeg(c), put = (y, lab) => { const x = y.n >= 0 ? {...y, s: lg(y.n) || y.s} : y; P.push({...x, v, see: (c.dir < 0) === (x.s === 'G') ? 'D' : 'G', id: `${v.id}|${v.an?.at || ''}|${x.i}|${x.k}`, lab}); }; if (b.i === 0) for (const x of c.L) if (x.k === 'set' || x.k === 'exit') put(x, x.k === 'set' ? 'Prêt' : 'Sortie'); for (const o of chrSteps(c, z, b.i)) for (const k of ['td', 'off']) if (o[k] && chrSane(o[k].p, k, '')) put(o[k], o.n); return {...b, P}; }
-const T = X.map(x => chrSteps(x.C, x.z, b.i)), mean = (sel, k, s) => { const A = []; T.forEach(L => { const M = L.filter(sel).map(o => o[k] && [o[k].p, o.s]).filter(Boolean); for (const [p, q] of M) A.push([q === s ? p : CRO_SW(p), 1 / M.length]); }); const G = chrTyp(A, k, s); return G.length ? {k, s, p: chrMean(G, s), m: G.length} : null; };
-if (b.i === 0) { const ot = s => s === 'G' ? 'D' : 'G', V = T.flatMap(L => L.map(o => o.n % 2 ? ot(o.s) : o.s)), s0 = V.filter(x => x === 'G').length * 2 >= V.length ? 'G' : 'D';
-for (const k of ['set', 'exit']) { const A = X.map((x, j) => { const q = x.C.L.find(z => z.k === k), o = T[j][0], f = o && (o.n % 2 ? ot(o.s) : o.s); return q && [f && f !== s0 ? CRO_SW(q.p) : q.p, 1]; }).filter(Boolean), G = chrTyp(A, k, ''); if (G.length) P.push({k, s: '', p: chrMean(G, ''), lab: k === 'set' ? 'Prêt' : 'Sortie'}); }
-const N = Math.min(8, Math.max(...T.map(L => L.length ? L.at(-1).n + 1 : 0))); for (let n = 0; n < N; n++) { if (!T.some(L => L.some(o => o.n === n))) continue; const s = n % 2 ? ot(s0) : s0; for (const k of ['td', 'off']) { const x = mean(o => o.n === n, k, s); if (x) P.push({...x, lab: n}); } last = s; } }
-else for (let j = 0; j < 5; j++) { const s = last === 'G' ? 'D' : 'G', own = T.some(L => L.some(o => o.s === s)); for (const k of ['td', 'off']) { const x = mean(own ? o => o.s === s : () => true, k, s); if (x) P.push({...x, lab: s}); } last = s; }
+if (im) { const {v, C: c, z} = X[0], lg = chrLeg(c), put = (y, lab) => { const x = y.n >= 0 ? {...y, s: lg(y.n) || y.s} : y; P.push({...x, v, see: (c.dir < 0) === (x.s === 'G') ? 'D' : 'G', id: `${v.id}|${v.an?.at || ''}|${x.i}|${x.k}`, lab}); }; const see = x => x && x.im && !x.no;
+if (b.i === 0) { for (const k of ['set', 'exit']) { let x = c.L.find(q => q.k === k), w = v; if (k === 'set' && !see(x)) for (const a of b.alt || []) { const y = C[a.id]?.L.find(q => q.k === 'set'); if (see(y)) { x = y; w = a; break; } } if (see(x)) P.push({...x, v: w, see: '', id: `${w.id}|${w.an?.at || ''}|${x.i}|${x.k}`, lab: k === 'set' ? 'Prêt' : 'Sortie'}); } }
+const L = chrSteps(c, z, b.i), R = new Map(); let n0 = 0, r0 = 0; L.forEach((o, j) => { const s = lg(o.n) || o.s, r = lg.r(o.n) ?? o.n; if (b.i === 0) { if (!ft && j === 0) ft = o.n % 2 ? (s === 'G' ? 'D' : 'G') : s; R.set(o.n, o.n + 1); return; } if (!n0) { n0 = first(z.z[1] - z.z[0] > 10 && z.sure ? Math.max(10 * b.i, z.z[0]) : z.z[0], s); r0 = r; } R.set(o.n, n0 + r - r0); });
+for (const o of L) { const n = R.get(o.n); num = Math.max(num, n); for (const k of ['td', 'off']) if (see(o[k]) && chrSane(o[k].p, k, '')) put(o[k], b.i === 0 ? n - 1 : '\u2248 ' + chrLab(n - 1)); } return {...b, P}; }
+const T = X.map(x => chrSteps(x.C, x.z, b.i)), mean = (sel, k, s) => { const A = []; T.forEach(L => { const M = L.filter(sel).map(o => o[k] && !o[k].no && [o[k].p, o.s]).filter(Boolean); for (const [p, q] of M) A.push([q === s ? p : CRO_SW(p), 1 / M.length]); }); const G = chrTyp(A, k, s); return G.length ? {k, s, p: chrMean(G, s), m: G.length} : null; };
+if (b.i === 0) { const ot = s => s === 'G' ? 'D' : 'G', V = T.flatMap(L => L.map(o => o.n % 2 ? ot(o.s) : o.s)), s0 = V.filter(x => x === 'G').length * 2 >= V.length ? 'G' : 'D'; ft = s0;
+for (const k of ['set', 'exit']) { const A = X.map((x, j) => { const q = x.C.L.find(z => z.k === k && !z.no), o = T[j][0], f = o && (o.n % 2 ? ot(o.s) : o.s); return q && [f && f !== s0 ? CRO_SW(q.p) : q.p, 1]; }).filter(Boolean), G = chrTyp(A, k, ''); if (G.length) P.push({k, s: '', p: chrMean(G, ''), lab: k === 'set' ? 'Prêt' : 'Sortie'}); }
+const N = Math.min(8, Math.max(...T.map(L => L.length ? L.at(-1).n + 1 : 0))); for (let n = 0; n < N; n++) { if (!T.some(L => L.some(o => o.n === n))) continue; const s = n % 2 ? ot(s0) : s0; for (const k of ['td', 'off']) { const x = mean(o => o.n === n, k, s); if (x) { P.push({...x, lab: n}); num = n + 1; } } } }
+else { ft ||= 'G'; const end = FT.findIndex(x => x >= 10 * b.i + 10), n0 = first(10 * b.i), n1 = Math.max(n0 + 3, end < 0 ? FT.length : end); for (let n = n0; n <= n1; n++) { const s = n % 2 ? ft : ft === 'G' ? 'D' : 'G', own = T.some(L => L.some(o => o.s === s)); for (const k of ['td', 'off']) { const x = mean(own ? o => o.s === s : () => true, k, s); if (x) P.push({...x, lab: '\u2248 ' + chrLab(n - 1)}); } num = n; } }
 return {...b, P}; });
 }
 var chrSol = p => { if (p.k !== 'td' && p.k !== 'off' || !p.s) return 0; const o = p.s === 'D' ? 1 : 0, y = Math.max(p.p[29 + o][1], p.p[31 + o][1]); return Math.abs(y) < .16 ? -y : 0; };
 var CRO_LEG = 52, CRO_GY = 142, CRO_H = 206;
 var chrX = p => p._x ||= [-Math.min(...[15, 16, 25, 26, 27, 28, 29, 30, 31, 32].map(j => p.p[j][0]), -.25), Math.max(...[7, 15, 16, 25, 26, 27, 28, 31, 32].map(j => p.p[j][0]), .25)];
 var CRO_PAS = 1.9;
-function chrLab(l) { return l === 'G' ? 'Appui gauche' : l === 'D' ? 'Appui droit' : typeof l === 'number' ? (l ? `${l + 1}e appui` : '1er appui') : l; }
+function chrLab(l) { return typeof l === 'number' ? (l ? `${l + 1}e appui` : '1er appui') : l; }
+var chrW = () => document.querySelector('.chfs .chw') || document.querySelector('.card.chr .chw');
+var CRO_BG = '#565D68';
 function chrDraw() {
-const cv = document.querySelector('canvas[data-chr]'), D = CRO.D; if (!cv || !D) return; const im = chrIm(), L = CRO_LEG, X = []; let x = 0;
-for (const b of D) { const w = b.P.length ? Math.max(120, b.P.length * CRO_PAS * L + 16) : 120; X.push([x, w]); x += w; } CRO.X = X; const dpr = Math.min(2, devicePixelRatio || 1, 15000 / x);
-cv.width = Math.round(x * dpr); cv.height = CRO_H * dpr; cv.style.width = x + 'px'; cv.style.height = CRO_H + 'px'; const bt = document.querySelectorAll('.chl [data-chi]'); X.forEach(([, w], i) => { if (bt[i]) bt[i].style.width = w + 'px'; });
-const g = cv.getContext('2d'); g.scale(dpr, dpr); const cs = getComputedStyle(cv), fg = cs.color, f2 = cs.getPropertyValue('--fg2') || '#999', F = (w, z) => { g.font = `${w} ${z}px system-ui,-apple-system,Roboto,sans-serif`; }, y0 = CRO_GY + 1, col = b => b?.s != null ? chrCol(b.s) : null;
-{ const G = g.createLinearGradient(0, 0, 0, CRO_GY); G.addColorStop(0, '#14161C'); G.addColorStop(.45, '#2E333B'); G.addColorStop(1, '#4B525E'); g.fillStyle = G; g.fillRect(0, 0, x, CRO_GY + 1); }
-D.forEach((b, i) => { const [a, w] = X[i], c = col(b); g.textAlign = 'center';
-if (c) { const G = g.createLinearGradient(a, 0, a + w, 0), mx = o => { const q = col(o); if (!q) return c; const n = s => s[0] === '#' ? [1, 3, 5].map(k => parseInt(s.slice(k, k + 2), 16)) : s.match(/\d+/g).map(Number), A = n(c), B = n(q); return `rgb(${A.map((z, k) => Math.round((z + B[k]) / 2)).join(',')})`; }; G.addColorStop(0, mx(D[i - 1])); G.addColorStop(.2, c); G.addColorStop(.8, c); G.addColorStop(1, mx(D[i + 1])); g.fillStyle = G; g.globalAlpha = b.q === 2 ? 1 : .4; g.fillRect(a, y0, w + .5, 12); g.globalAlpha = 1; }
-else { g.strokeStyle = f2; g.globalAlpha = .6; g.lineWidth = 3; g.setLineDash([4, 7]); g.beginPath(); g.moveTo(a + 4, y0 + 6); g.lineTo(a + w - 4, y0 + 6); g.stroke(); g.setLineDash([]); g.globalAlpha = 1; }
-if (!b.P.length) { g.fillStyle = '#C7CBD3'; F(600, 13); g.fillText(chrT(b.v ? 'Vidéo absente' : 'Pas filmé'), a + w / 2, CRO_GY - 48); } });
-for (let i = 0; i <= 10; i++) { const a = i < 10 ? X[i][0] : x; g.fillStyle = fg; g.fillRect(clamp(a - 1, 0, x - 2), y0 - 3, 2, 20); g.textAlign = i === 0 ? 'left' : i === 10 ? 'right' : 'center'; F(700, 14); g.fillText(10 * i + ' m', clamp(a, 2, x - 2), y0 + 56); }
-if (im) D.forEach((b, i) => { if (!b.P.length) return; const [a, w] = X[i];
-if (!b.P.some(p => CRO.img.has(p.id))) { g.fillStyle = '#C7CBD3'; F(600, 13); g.textAlign = 'center'; g.fillText(chrT(VS.on ? 'Après l\'analyse' : 'Tes images arrivent'), a + w / 2, CRO_GY - 62); } });
-const idl = chrId(), ID = [], KT = idl ? chrKit(D) : null;
-D.forEach((b, i) => { const [a, w] = X[i], sum = b.P.length * CRO_PAS * L; let q = a + (w - sum) / 2; const N = []; for (const p of b.P) { const pw = CRO_PAS * L, [xl, xr] = chrX(p), hx = q + pw / 2 + (xl - xr) / 2 * L, n = N.at(-1); if (n && n.l === p.lab) n.b = q + pw; else N.push({l: p.lab, a: q, b: q + pw}); q += pw; const gy = CRO_GY + chrSol(p) * L; g.globalAlpha = b.q === 2 ? 1 : .5; const I = im && CRO.img.get(p.id);
-if (I) { g.save(); g.translate(hx, gy); g.imageSmoothingQuality = 'high'; g.drawImage(I.b, I.x0 * L, I.y0 * L, I.w * L, I.w * L); g.restore(); } else if (!im) { if (idl) g.globalAlpha *= .55; chrMan(g, p, hx, gy, L, '#fff'); } if (idl && (I || !im)) ID.push([p, hx, i]); } g.globalAlpha = 1;
-F(600, 12); g.fillStyle = f2; g.textAlign = 'center'; for (const n of N) g.fillText(chrT(chrLab(n.l)), (n.a + n.b) / 2, y0 + 32); });
-for (const [p, hx, i] of ID) { const q = chrIdeal(p, i, KT); if (q) chrMan(g, {p: q}, hx, CRO_GY, L, fg, CRO_GO, im ? .72 : 1); }
+const wr = chrW(), D = CRO.D; if (!wr || !D) return; const im = chrIm(), L = CRO_LEG, X = [], fs = !!wr.closest('.chfs'), k = fs ? clamp(wr.clientHeight / CRO_H, 1, 3) : 1; let x = 0;
+for (const b of D) { const w = b.P.length ? Math.max(120, b.P.length * CRO_PAS * L + 16) : 120; X.push([x, w]); x += w; } CRO.X = X.map(z => z.map(v => v * k)); const dpr = Math.min(fs ? 2 : 2.5, devicePixelRatio || 1), cvs = [...wr.querySelectorAll('.chcv canvas')]; wr.querySelectorAll('.chl [data-chi]').forEach((e, i) => { e.style.width = X[i][1] * k + 'px'; });
+const cs = getComputedStyle(wr), fg = cs.color, f2 = cs.getPropertyValue('--fg2') || '#999', y0 = CRO_GY, col = b => b?.s != null ? chrCol(b.s) : null, idl = chrId(), KT = idl ? chrKit(D) : null, M = [], N = [];
+D.forEach((b, i) => { const [a, w] = X[i]; let q = a + (w - b.P.length * CRO_PAS * L) / 2; for (const p of b.P) { const pw = CRO_PAS * L, [xl, xr] = chrX(p), n = N.at(-1); if (n && n.i === i && n.l === p.lab) n.b = q + pw; else N.push({i, l: p.lab, a: q, b: q + pw}); M.push({p, b, i, hx: q + pw / 2 + (xl - xr) / 2 * L, gy: CRO_GY + chrSol(p) * L}); q += pw; } });
+for (const m of M) if (KT) m.q = chrIdeal(m.p, m.i, KT);
+X.forEach(([tx, tw], t) => { const cv = cvs[t]; if (!cv) return; cv.width = Math.ceil(tw * k * dpr); cv.height = Math.round(CRO_H * k * dpr); cv.style.width = tw * k + 'px'; cv.style.height = CRO_H * k + 'px'; const g = cv.getContext('2d'); g.scale(cv.width / tw, k * dpr); g.translate(-tx, 0); const F = (w, z) => { g.font = `${w} ${z}px system-ui,-apple-system,Roboto,sans-serif`; };
+g.fillStyle = CRO_BG; g.fillRect(tx - 1, 0, tw + 2, y0 + 1);
+for (let i = Math.max(0, t - 1); i <= Math.min(9, t + 1); i++) { const b = D[i], [a, w] = X[i], c = col(b); g.textAlign = 'center';
+if (c) { g.fillStyle = c; g.globalAlpha = b.q === 2 ? 1 : .45; g.fillRect(a, y0, w + .5, 6); g.globalAlpha = 1; } else { g.fillStyle = f2; g.globalAlpha = .35; g.fillRect(a, y0, w + .5, 6); g.globalAlpha = 1; }
+if (!b.P.length) { g.fillStyle = 'rgba(255,255,255,.78)'; F(600, 13); g.fillText(chrT(b.v ? 'Image illisible' : 'Pas filmé'), a + w / 2, CRO_GY - 62); } }
+for (let i = 0; i <= 10; i++) { const a = i < 10 ? X[i][0] : x; if (a < tx - 60 || a > tx + tw + 60) continue; g.fillStyle = fg; g.fillRect(clamp(a - 1, 0, x - 2), y0, 2, 14); g.textAlign = i === 0 ? 'left' : i === 10 ? 'right' : 'center'; F(700, 14); g.fillText(10 * i + ' m', clamp(a, 4, x - 4), y0 + 54); }
+const Z = M.filter(m => m.hx > tx - 130 && m.hx < tx + tw + 130);
+for (const {p, b, hx, gy} of Z) { g.globalAlpha = b.q === 2 ? 1 : .6; const I = im && CRO.img.get(p.id);
+if (I) { g.save(); g.translate(hx, gy); g.imageSmoothingQuality = 'high'; g.filter = 'brightness(1.22) contrast(1.03)'; g.drawImage(I.b, I.x0 * L, I.y0 * L, I.w * L, I.w * L); g.filter = 'none'; g.restore(); } else if (!im) { if (idl) g.globalAlpha *= .6; chrMan(g, p, hx, gy, L, '#fff'); } } g.globalAlpha = 1;
+F(600, 12); g.fillStyle = f2; g.textAlign = 'center'; for (const n of N) if (Math.abs((n.a + n.b) / 2 - tx - tw / 2) < tw / 2 + 80) g.fillText(chrT(chrLab(n.l)), (n.a + n.b) / 2, y0 + 30);
+for (const m of Z) if (m.q) chrMan(g, {p: m.q}, m.hx, CRO_GY, L, fg, CRO_GO, im ? .72 : 1); });
 }
 function chrMan(g, p, hx, gy, L, fg, one, z = 1) {
 const q = j => [hx + p.p[j][0] * L, gy + p.p[j][1] * L], m = (a, b) => { const A = q(a), B = q(b); return [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2]; }, ln = (P, c, w) => { g.beginPath(); P.forEach((z, i) => i ? g.lineTo(...z) : g.moveTo(...z)); g.strokeStyle = c; g.lineWidth = w; g.stroke(); }; g.lineCap = g.lineJoin = 'round'; const h = m(23, 24), s = m(11, 12), hd = m(7, 8), A = g.globalAlpha;
+const no = q(0), nx = no[0] - hd[0], ny = no[1] - hd[1], nl = Math.hypot(nx, ny), back = (c, w) => { const nk = [hd[0] + (s[0] - hd[0]) * .5, hd[1] + (s[1] - hd[1]) * .5], P = p.p[34] ? [h, q(33), q(34), s, nk] : [h, s, nk]; g.beginPath(); g.moveTo(...P[0]); for (let i = 0; i < P.length - 1; i++) { const a = P[i - 1] || P[i], b = P[i], d = P[i + 1], e = P[i + 2] || d; g.bezierCurveTo(b[0] + (d[0] - a[0]) / 6, b[1] + (d[1] - a[1]) / 6, d[0] - (e[0] - b[0]) / 6, d[1] - (e[1] - b[1]) / 6, d[0], d[1]); } g.strokeStyle = c; g.lineWidth = w; g.stroke(); },
+head = (r, c, w) => { g.beginPath(); g.arc(hd[0], hd[1], r, 0, 7); g.strokeStyle = c; g.lineWidth = w; g.stroke(); if (nl > .02 * L) ln([[hd[0] + nx / nl * r, hd[1] + ny / nl * r], [hd[0] + nx / nl * r * 1.42, hd[1] + ny / nl * r * 1.42]], c, w); };
 if (one) {
-for (const [c, e] of [['rgba(0,0,0,.6)', 2.4], [one, 0]]) { for (const o of [0, 1]) { ln([h, q(25 + o), q(27 + o), q(31 + o)], c, 3 * z + e); ln([s, q(13 + o), q(15 + o)], c, 2 * z + e); } ln([h, s], c, 3.2 * z + e); g.beginPath(); g.arc(hd[0], hd[1], .15 * L, 0, 7); g.strokeStyle = c; g.lineWidth = 2.4 * z + e; g.stroke(); } return; }
-const side = o => { const c = o ? '#FF9F0A' : '#5AC8FA'; ln([h, q(25 + o), q(27 + o), q(31 + o)], c, 3.6); g.globalAlpha = A * .75; ln([s, q(13 + o), q(15 + o)], c, 2.4); g.globalAlpha = A; }; side(1); side(0); ln([h, s], fg, 4); g.beginPath(); g.arc(hd[0], hd[1], .165 * L, 0, 7); g.strokeStyle = fg; g.lineWidth = 2.6; g.stroke();
+for (const [c, e] of [['rgba(0,0,0,.6)', 2.4], [one, 0]]) { for (const o of [0, 1]) { ln([h, q(25 + o), q(27 + o), q(31 + o)], c, 3 * z + e); ln([s, q(13 + o), q(15 + o)], c, 2 * z + e); } back(c, 3.2 * z + e); head(.14 * L, c, 2.4 * z + e); } return; }
+const side = o => { const c = o ? '#FF9F0A' : '#5AC8FA'; ln([h, q(25 + o), q(27 + o), q(31 + o)], c, 3.6); g.globalAlpha = A * .75; ln([s, q(13 + o), q(15 + o)], c, 2.4); g.globalAlpha = A; }; side(1); side(0); back(fg, 4); head(.15 * L, fg, 2.6);
 }
-function chrAt() { const w = document.querySelector('.chw'), X = CRO.X; if (!w || !X) return null; const t = X[9][0] + X[9][1], m = t - w.clientWidth; if (m <= 0) return null; const x = Math.max(0, Math.min(1, w.scrollLeft / m)) * t; const i = X.findIndex(([a, l]) => x < a + l); return i < 0 ? 9 : i; }
+function chrAt() { const w = chrW(), X = CRO.X; if (!w || !X) return null; const t = X[9][0] + X[9][1], m = t - w.clientWidth; if (m <= 0) return null; const x = Math.max(0, Math.min(1, w.scrollLeft / m)) * t; const i = X.findIndex(([a, l]) => x < a + l); return i < 0 ? 9 : i; }
+var chrKeyOf = v => v.id + '|' + (v.an?.at || '');
+var chrQ = () => { if (!CRO.qn) try { CRO.qn = JSON.parse(localStorage.getItem('tnr-chrq') || '{}'); } catch (e) { CRO.qn = {}; } return CRO.qn; };
+var chrNeed = C => (C?.L || []).filter(x => !x.im && !x.no);
+async function chrCut(v, L, on) { CRO.want = (CRO.want || 0) + 1; const before = CRO.lock || Promise.resolve(); let free; CRO.lock = new Promise(r => { free = r; }); await before; CRO.want--; try { await TV.cut(v, L, on); } finally { free(); } }
+async function chrReady(B, live, say) {
+const V = [...new Map(B.filter(b => b.v).map(b => [b.v.id, b.v])).values()], J = []; let n = 0, all = 0; for (const v of V) { const C = await TV.cuts(v), L = chrNeed(C); if (L.length) { J.push([v, L]); all += L.length; } }
+for (const [v, L] of J) { if (!live()) return false; say(n, all); await chrCut(v, L, async () => { say(++n, all); return live(); }); }
+const b = B[0], ok = async v => { const x = (await TV.cuts(v))?.L.find(q => q.k === 'set'); return x ? x.im && !x.no ? 1 : x.no ? 0 : x : 0; };
+if (b.v && await ok(b.v) !== 1) for (const a of b.alt || []) { let r = await ok(a); if (r && r !== 1) { if (!live()) return false; await chrCut(a, [r], async () => live()); r = await ok(a); } if (r === 1) break; }
+return live();
+}
+function chrLoad(t, p) { const e = chrW()?.querySelector('.chload'); if (!e) return; e.hidden = t == null; if (t != null) { e.querySelector('span').textContent = t; e.querySelector('b').style.width = Math.round(100 * (p || 0)) + '%'; } }
 async function chrFill() {
-const cv = document.querySelector('canvas[data-chr]'); if (!cv) return; const wr = cv.closest('.chw'); if (!wr._on) { wr._on = 1; wr.addEventListener('scroll', () => { CRO.sc = wr.scrollLeft; if (Date.now() < (CRO.lk || 0) || CRO.rf) return; CRO.rf = requestAnimationFrame(() => { CRO.rf = 0; const i = chrAt(); if (i != null) chrGo(i, true); }); }, {passive: true}); }
-const key = B => (chrIm() ? 'im' : 'bon') + B.map(b => b.L.map(v => v.id + (v.an?.at || '')).join('+') || '-').join(); let B = chrBoxes(), sig = key(B);
-if (CRO.D && CRO.sig === sig) { CRO.D.forEach((b, i) => { b.s = B[i].s; }); chrDraw(); CRO.lk = Date.now() + 120; wr.scrollLeft = CRO.sc; if (CRO.busy || CRO.full) return; } else CRO.D && CRO.mode === chrIm() && chrDraw();
-const job = ++CRO.job; CRO.sig = sig; CRO.busy = true; CRO.full = false; const first = !CRO.D || CRO.mode !== chrIm(); CRO.mode = chrIm();
-try { let D = await chrData(B); if (job !== CRO.job) return;
-for (let k = 0; k < 6; k++) { const no = [...new Set(D.flatMap(b => b.no))].filter(id => !CRO.no.has(id)); if (!no.length) break; no.forEach(id => CRO.no.add(id)); B = chrBoxes(); CRO.sig = key(B); D = await chrData(B); if (job !== CRO.job) return; if (!B[CRO.i]?.v) CRO.i = B.find(b => b.v).i; }
-CRO.D = chrAlt(D); chrDraw(); chrTop(); if (first) chrSee(); else { CRO.lk = Date.now() + 120; wr.scrollLeft = CRO.sc; }
-if (chrIm()) { const need = {}; for (const b of D) for (const p of b.P) if (!CRO.img.has(p.id)) (need[p.v.id] ||= {v: p.v, L: []}).L.push(p);
-for (const {v, L} of Object.values(need)) { if (VS.on) break; const U = [...new Map(L.map(p => [p.id, p])).values()]; await TV.cut(v, U, async (p, bl) => { try { CRO.img.set(p.id, {b: await createImageBitmap(bl), x0: p.x0, y0: p.y0, w: p.w}); } catch (e) {} if (job === CRO.job) chrDraw(); return job === CRO.job && !VS.on; }); if (job !== CRO.job) return; } } CRO.full = !VS.on; if (chrIm() && CRO.full) { D.forEach(b => (b.A || []).forEach(p => { p.bad = !CRO.img.has(p.id); })); chrAlt(D); chrDraw(); }
-} catch (e) { console.error(e); } finally { if (job === CRO.job) CRO.busy = false; }
+const wr = chrW(); if (!wr) return; if (!wr._on) { wr._on = 1; wr.addEventListener('scroll', () => { if (chrW() !== wr) return; CRO.sc = wr.scrollLeft; if (Date.now() < (CRO.lk || 0) || CRO.rf) return; CRO.rf = requestAnimationFrame(() => { CRO.rf = 0; const i = chrAt(); if (i != null) chrGo(i, true); }); }, {passive: true}); }
+const key = B => (chrIm() ? 'im' : 'bon') + B.map(b => b.L.concat(b.alt || []).map(chrKeyOf).join('+') || '-').join(); let B = chrBoxes(), sig = key(B);
+const same = CRO.D && CRO.sig === sig; if (same) { CRO.D.forEach((b, i) => { b.s = B[i].s; }); if (CRO.full) { chrDraw(); CRO.lk = Date.now() + 120; wr.scrollLeft = CRO.sc; } } if (CRO.sig === sig && (CRO.full || CRO.busy)) { if (CRO.busy && CRO.say) chrLoad(...CRO.say); return; }
+const job = ++CRO.job, live = () => job === CRO.job; CRO.sig = sig; CRO.busy = true; CRO.full = false; CRO.say = null; const first = !CRO.D || CRO.mode !== chrIm() || CRO.dk !== CRO.pk; CRO.mode = chrIm(); CRO.dk = CRO.pk;
+const wait = setTimeout(() => { if (live() && !CRO.full) { CRO.say ||= ['Préparation de tes images', 0]; chrLoad(...CRO.say); } }, 220);
+try { let D = await chrData(B); if (!live()) return;
+for (let k = 0; k < 6; k++) { const no = [...new Set(D.flatMap(b => b.no))].filter(id => !CRO.no.has(id)); if (!no.length) break; no.forEach(id => CRO.no.add(id)); B = chrBoxes(); CRO.sig = key(B); D = await chrData(B); if (!live()) return; if (!B[CRO.i]?.v) CRO.i = (B.find(b => b.v) || B[0]).i; }
+if (chrIm()) { if (!VS.on) { await chrReady(B, () => live() && !VS.on, (n, t) => { if (!live()) return; CRO.say = [`Préparation de tes images · ${n} sur ${t}`, n / t]; if (n) chrLoad(...CRO.say); }); if (!live()) return; }
+D = await chrData(B); const U = new Map(D.flatMap(b => b.P).filter(p => p.im && !CRO.img.has(p.id)).map(p => [p.id, p])); await Promise.all([...U.values()].map(async p => { try { CRO.img.set(p.id, {b: await createImageBitmap(p.im), x0: p.x0, y0: p.y0, w: p.w}); } catch (e) {} })); if (!live()) return; }
+CRO.D = chrAlt(D); CRO.full = !(chrIm() && VS.on); clearTimeout(wait); chrLoad(null); chrDraw(); chrTop(); const w2 = chrW(); if (first) chrSee(); else if (w2) { CRO.lk = Date.now() + 120; w2.scrollLeft = CRO.sc; }
+} catch (e) { console.error(e); if (live()) chrLoad(null); } finally { clearTimeout(wait); if (live()) CRO.busy = false; }
 }
-function chrSee(soft) { const w = document.querySelector('.chw'), X = CRO.X; if (!w || !X?.[CRO.i]) return; const t = X[9][0] + X[9][1], [a, l] = X[CRO.i], x = CRO.i === 0 ? 0 : a + l / 2, s = x / t * Math.max(0, t - w.clientWidth); CRO.lk = Date.now() + (soft ? 700 : 120); if (soft && !matchMedia('(prefers-reduced-motion:reduce)').matches) w.scrollTo({left: s, behavior: 'smooth'}); else w.scrollLeft = s; CRO.sc = s; }
+async function chrPrep() {
+const calm = n => performance.now() - (ONE.act || 0) > n, pane = P.stack.at(-1)?.key === 'side', free = () => !VS.on && !S.live && !document.hidden && (!P.stack.length || P.stack.at(-1)?.key === 'side') && !CRO.want && !CRO.busy; if (CRO.pp || !S.rd?.app || !free() || !calm(6000)) return;
+const V = chrAll().map(x => x.v); if (!V.length) return; const mk = '4:' + V.map(chrKeyOf).sort().join(); try { if (localStorage.getItem('tnr-chrok') === mk) return; } catch (e) {} CRO.pp = true; let all = true, did = false;
+try { const im = new Set(chrBoxes().flatMap(b => b.L.map(v => v.id))); V.sort((a, b) => im.has(b.id) - im.has(a.id));
+for (const v of V) { const C = await TV.cuts(v), L = chrNeed(C); if (!L.length) continue; if (!free()) { all = false; break; } did = true; await chrCut(v, L, async () => free() && calm(2500)); if (chrNeed(await TV.cuts(v)).length) { all = false; break; } }
+{ const Q = {}; for (const v of V) { const C = await TV.cuts(v); if (C && !chrNeed(C).length) Q[chrKeyOf(v)] = C.L.filter(x => x.im && chrSane(x.p, x.k, '')).length; } CRO.qn = Q; try { localStorage.setItem('tnr-chrq', JSON.stringify(Q)); } catch (e) {} }
+if (all) try { localStorage.setItem('tnr-chrok', mk); } catch (e) {} if (did && pane && !CRO.busy && chrW()) { CRO.sig = ''; chrFill(); }
+} catch (e) { console.error(e); } finally { CRO.pp = false; }
+}
+setInterval(() => { if (!document.hidden) { chrPrep(); if (!VS.on && !CRO.full && !CRO.busy && chrW()) chrFill(); } }, 10000);
+function chrSee(soft) { const w = chrW(), X = CRO.X; if (!w || !X?.[CRO.i]) return; const t = X[9][0] + X[9][1], [a, l] = X[CRO.i], x = CRO.i === 0 ? 0 : a + l / 2, s = x / t * Math.max(0, t - w.clientWidth); CRO.lk = Date.now() + (soft ? 700 : 120); if (soft && !matchMedia('(prefers-reduced-motion:reduce)').matches) w.scrollTo({left: s, behavior: 'smooth'}); else w.scrollLeft = s; CRO.sc = s; }
+async function oTurn() { const f = () => screen.orientation.lock('landscape'); try { await f(); return 'os'; } catch (e) {} if (matchMedia('(pointer:coarse)').matches && screen.orientation?.lock) { try { await document.documentElement.requestFullscreen({navigationUI: 'hide'}); await f(); return 'os'; } catch (e) { if (document.fullscreenElement) await document.exitFullscreen().catch(() => {}); } } return innerWidth > innerHeight ? 'os' : 'css'; }
+function oTurnOff() { try { screen.orientation?.unlock?.(); } catch (e) {} if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); }
+async function chrFs() {
+if (document.querySelector('.chfs')) { olClose(); return; } oneHap(8); const B = chrBoxes(), d = document.createElement('div'); d.className = 'olay chfs'; d.innerHTML = `<div class="chfs-in"><div class="chfs-t"><h3>Chronophotographie<small>${chrPer() ? esc(document.querySelector('.card.chr .pnav b')?.textContent || '') : '0 à 100 m'}</small></h3>${chrCtl()}<button type="button" class="chrot" data-olx aria-label="Fermer"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>${chrStrip(B)}</div>`;
+for (const ev of ['touchstart', 'touchmove', 'touchend', 'wheel']) d.addEventListener(ev, e => e.stopPropagation(), {passive: true});
+const fit = () => { if (!d.isConnected) return; d.classList.toggle('rot', innerHeight > innerWidth); if (CRO.full) { chrDraw(); chrSee(); } }, out = () => { if (!document.fullscreenElement && d._fs && OL.on?.d === d) olClose(); };
+olClose(); OL.on = {d, tok: Date.now(), close: () => { removeEventListener('resize', fit); document.removeEventListener('fullscreenchange', out); oTurnOff(); chrDraw(); chrSee(); }}; document.body.appendChild(d); bkSoon(); fit(); chrFill().then(fit); addEventListener('resize', fit); document.addEventListener('fullscreenchange', out); await oTurn(); d._fs = !!document.fullscreenElement; fit();
+}
+function chrTurn() { const c = document.querySelector('.card.chr'); if (!c) return; c.querySelector('.chq').innerHTML = chrPq(); const B = chrBoxes(); if (!B[CRO.i]?.v) CRO.i = (B.find(x => x.v) || B[0]).i; chrTop(); chrFill(); if (CRO.full) chrSee(); }
 function chrGo(i, stay) { if (CRO.i === i) return; oneHap(8); CRO.i = i; chrTop(); if (!stay) chrSee(true); }
-function chrTop() { const c = document.querySelector('.card.chr'), b = c && chrBoxes()[CRO.i]; if (!b) return; c.querySelectorAll('[data-chi]').forEach((x, i) => x.setAttribute('aria-pressed', i === CRO.i)); const t = document.createElement('template'); t.innerHTML = chrBox(b); c.querySelector('.chb').replaceWith(t.content.firstElementChild); }
+function chrTop() { const c = document.querySelector('.card.chr'), b = c && chrBoxes()[CRO.i]; if (!b) return; document.querySelectorAll('.chl [data-chi]').forEach((x, i) => x.setAttribute('aria-pressed', i % 10 === CRO.i)); const t = document.createElement('template'); t.innerHTML = chrBox(b); c.querySelector('.chb').replaceWith(t.content.firstElementChild); }
 function sideN(k) { return TV.list().filter(v => (v.kind === 'lift') === (k === 'lift')); }
 function sidePane(kind) {
 SDV.k = kind === 'lift' ? 'lift' : 'run'; SDV.all = false; CRO.i = null; if (!VS.on) { VS.err = ''; vsSweep(); setTimeout(() => TV.tidy(), 400); }
@@ -23086,8 +23200,11 @@ if (at('[data-sdall]')) { SDV.all = !SDV.all; paneRender(); return; }
 if (at('[data-sdhow]')) { flmPane(SDV.k, null, null, true); return; }
 if ((b = at('[data-sdgo]'))) { if (b.dataset.sdgo === '0' && SDV.k === 'run') { impOpen(); return; } FLM.k = SDV.k; FLM.L = []; FLM.i = 0; flmPick(b.dataset.sdgo === '1'); return; }
 if ((b = at('[data-chi]'))) { chrGo(+b.dataset.chi); return; }
-if ((b = at('[data-chm]'))) { oneHap(8); if (chrIm() === (b.dataset.chm === 'im')) return; S.app = {...(S.app || {}), chr2: b.dataset.chm}; document.querySelectorAll('[data-chm]').forEach(x => x.setAttribute('aria-pressed', x === b)); { const B = chrBoxes(); if (!B[CRO.i]?.v) CRO.i = (B.find(x => x.v) || B[0]).i; } chrTop(); chrFill(); dbSet('settings/app', {...S.app, updatedAt: new Date().toISOString()}); return; }
-if ((b = at('[data-chp]'))) { oneHap(8); S.app = {...(S.app || {}), chrI: !chrId()}; b.setAttribute('aria-pressed', chrId()); chrTop(); chrDraw(); dbSet('settings/app', {...S.app, updatedAt: new Date().toISOString()}); return; }
+if ((b = at('[data-chm]'))) { oneHap(8); if (chrIm() === (b.dataset.chm === 'im')) return; S.app = {...(S.app || {}), chr2: b.dataset.chm}; document.querySelectorAll('[data-chm]').forEach(x => x.setAttribute('aria-pressed', x.dataset.chm === b.dataset.chm)); { const B = chrBoxes(); if (!B[CRO.i]?.v) CRO.i = (B.find(x => x.v) || B[0]).i; } chrTop(); chrFill(); dbSet('settings/app', {...S.app, updatedAt: new Date().toISOString()}); return; }
+if (at('[data-chfs]')) { chrFs(); return; }
+if ((b = at('[data-chq]'))) { if ((S.app?.chrP || '') === b.dataset.chq) return; oneHap(8); CRO.pk = null; S.app = {...(S.app || {}), chrP: b.dataset.chq}; chrTurn(); dbSet('settings/app', {...S.app, updatedAt: new Date().toISOString()}); return; }
+if ((b = at('[data-chv]'))) { const K = chrKeys(), i = K.indexOf(CRO.pk) + +b.dataset.chv; if (K[i]) { oneHap(8); CRO.pk = K[i]; chrTurn(); } return; }
+if ((b = at('[data-chp]'))) { oneHap(8); S.app = {...(S.app || {}), chrI: !chrId()}; document.querySelectorAll('[data-chp]').forEach(x => x.setAttribute('aria-pressed', chrId())); chrTop(); chrDraw(); dbSet('settings/app', {...S.app, updatedAt: new Date().toISOString()}); return; }
 if ((b = at('[data-vdf]'))) { const [id, k] = b.dataset.vdf.split('|'); TV.open(id, k); }
 });
 var REUK, REUP;
@@ -23711,106 +23828,312 @@ if (w === 'rit') { ritPane(); return; } if (w === 'point') { pointOpen('', pdSid
 draft = {}; if (w === 'soir') { S.qmForce = 'soir'; openSheet('note', TODAY); return; }
 S.qmForce = 'matin'; S.noteEdit = true; openSheet('note', TODAY);
 });
-var DL_Z = {
-'Genou (avant)': {al: 'genou gonflé, qui se bloque ou qui lâche', L: [
-['Douleur autour de la rotule', 'Devant, sans point précis. Escalier, accroupi, longtemps assis.', /escalier|accroupi|squat|assis|descen|fente|autour de la rotule|derri[eè]re la rotule/i, ['Rotule']],
-['Tendon rotulien', 'Un point précis juste sous la rotule. Sauts, départs, freinages.', /saut|bond|d[ée]part|frein|sous la rotule|impulsion/i, ['Tendon rotulien']],
-['Tendon du quadriceps', 'Un point juste au-dessus de la rotule. Squat profond.', /au-dessus de la rotule|dessus de la rotule|squat profond/i, ['Tendon quadricipital']],
-['Ménisque', 'Après une torsion, sur le côté du genou. Il gonfle ou se bloque.', /torsion|tourn|pivot|vrill|bloqu/i, ['Ménisque médial', 'Ménisque latéral']],
-['Côté extérieur (bandelette)', 'Sur le côté extérieur, quand tu cours longtemps.', /ext[ée]rieur|dehors|footing|longtemps/i, ['LCL']],
-['Côté intérieur (patte d\'oie)', 'À l\'intérieur, un peu sous le genou, en le pliant.', /int[ée]rieur|dedans/i, ['Patte d\'oie', 'LCM']]]},
-'Arrière du genou': {al: 'mollet gonflé, chaud ou rouge', L: [
-['Tendons des ischios', 'Sur un bord, en pliant le genou ou en fin de foulée.', /pli|foul[ée]e|sprint|ischio/i, ['Tendons des ischios']],
-['Attache du mollet ou poplité', 'Au milieu, en poussant ou en descente.', /pouss|descen|pointe/i, ['Poplité', 'Gastrocnémien (insertion)']],
-['Ménisque (arrière)', 'Genou plié à fond, ou après une torsion.', /accroupi|torsion|fond|tourn/i, ['Ménisques (corne postérieure)']]]},
-'Jambe (avant)': {al: 'un point précis sur l\'os, la nuit, ou à cloche-pied', L: [
-['Périostite', 'Bord intérieur du tibia, sur 5 cm ou plus. Surtout au début de la séance.', /d[ée]but|bord|[ée]chauff|long du tibia|p[ée]riost/i, ['Tibia (périoste)']],
-['Os fatigué', 'Un seul point sur l\'os. Cloche-pied douloureux, puis mal au repos.', /point pr[ée]cis|un point|cloche|nuit|repos/i, ['Fibula']],
-['Muscle de devant', 'À l\'extérieur du tibia, en levant le pied.', /ext[ée]rieur|lev|relev/i, ['Jambier antérieur', 'Extenseurs des orteils', 'Fibulaires']]]},
-'Mollet': {al: 'mollet gonflé, chaud ou rouge : urgences, le jour même', L: [
-['Lésion du jumeau', 'Un coup soudain en poussant, jambe tendue.', /coup|soudain|d'un coup|pouss|d[ée]part|claqu/i, ['Gastrocnémien médial', 'Gastrocnémien latéral']],
-['Soléaire', 'Plus profond. Il monte peu à peu, surtout genou plié.', /profond|peu [àa] peu|pli|progress/i, ['Soléaire', 'Tibial postérieur']],
-['Courbature', 'Partout dans le muscle, un à trois jours après la séance.', /partout|courbat|raide|lendemain/i, []]]},
-'Tendon d\'Achille': {al: 'un claquement derrière le talon : urgences, le jour même', L: [
-['Milieu du tendon', '2 à 6 cm au-dessus du talon. Raide le matin, mieux une fois chaud.', /matin|raide|chauff|r[ée]veil/i, ['Tendon d\'Achille (corps)']],
-['Attache sur le talon', 'Sur l\'os du talon. Montée, chaussure dure.', /talon|chaussure|mont[ée]e|c[ôo]te/i, ['Tendon d\'Achille (insertion)', 'Bourse rétro-calcanéenne', 'Calcanéum (arrière)']]]},
-'Cuisse (arrière)': {al: 'un coup de couteau en plein sprint, un bleu, ou si tu boites : sous 48 h', L: [
-['Lésion du muscle', 'Un point précis, venu d\'un coup pendant un sprint.', /coup|soudain|sprint|point|pince/i, ['Biceps fémoral', 'Semi-tendineux', 'Semi-membraneux']],
-['Tendon sous la fesse', 'Tout en haut. Assis, ou jambe tendue en avant.', /assis|fesse|en haut|jambe tendue/i, ['Ischios (insertion haute)']],
-['Courbature', 'Partout dans le muscle. Tu marches normalement.', /partout|courbat|raide|lendemain/i, []]]},
-'Cuisse (avant)': {al: 'un bleu, un creux dans le muscle, ou si tu boites', L: [
-['Lésion du droit fémoral', 'Un point précis, au départ ou en montant le genou.', /coup|soudain|d[ée]part|mont|point/i, ['Droit fémoral']],
-['Courbature', 'Partout dans le muscle, après squat, côtes ou sauts.', /partout|courbat|squat|c[ôo]te|lendemain/i, ['Vaste latéral', 'Vaste médial', 'Vaste intermédiaire']]]},
-'Aine et pubis': {al: 'douleur qui dure plus de deux semaines', L: [
-['Adducteurs', 'En serrant les jambes, au départ ou en virage.', /serr|virage|d[ée]part|[ée]cart/i, ['Adducteurs (insertion)']],
-['Pubis', 'Sur l\'os, au milieu. Abdominaux, toux.', /abdo|tou(x|ss)|milieu/i, ['Symphyse pubienne', 'Grand droit (insertion)']],
-['Hanche', 'Au fond du pli, genou ramené vers la poitrine.', /pli|pinc|fond|genou/i, []]]},
-'Hanche (avant)': {al: 'mal la nuit, ou en posant le pied : arrête la course', L: [
-['Psoas et muscles du pli', 'En montant le genou, ou jambe loin derrière.', /mont|genou|derri[eè]re|foul[ée]e/i, ['Psoas-iliaque', 'Droit fémoral (insertion)', 'Tenseur du fascia lata', 'Sartorius']],
-['Articulation qui pince', 'Au fond du pli, squat profond ou longtemps assis.', /pinc|squat|assis|profond|craqu/i, ['Coxo-fémorale', 'Labrum']]]},
-'Fessier': {al: 'fourmis, ou jambe qui perd sa force', L: [
-['Moyen fessier', 'Sur le côté. Couché dessus, ou sur une jambe.', /c[ôo]t[ée]|couch|une jambe/i, ['Moyen fessier', 'Petit fessier', 'Grand trochanter']],
-['Haut des ischios', 'En bas de la fesse, assis ou penché en avant.', /assis|pench|bas de la fesse/i, ['Ischion']],
-['Bassin ou bas du dos', 'En haut de la fesse, parfois jusque dans la jambe.', /jambe|dos|en haut|d[ée]charge/i, ['Sacro-iliaque', 'Piriforme']]]},
-'Bas du dos': {al: 'douleur qui descend dans la jambe ou fourmis ; si tu ne sens plus l\'entrejambe ou du mal à uriner : le 15, tout de suite', L: [
-['Muscles du dos', 'Partout, après une grosse séance. Mieux en bougeant.', /partout|raide|courbat|lendemain|soulev/i, ['Érecteurs du rachis', 'Carré des lombes', 'Multifides', 'Fascia thoraco-lombaire']],
-['Isthme (l\'os, à l\'arrière)', 'D\'un seul côté, en te penchant en arrière.', /arri[eè]re|cambr|un seul c[ôo]t[ée]|extension/i, ['Isthme (pars)', 'Facettes lombaires']],
-['Disque', 'Penché en avant, ou longtemps assis.', /en avant|assis|pench/i, ['Disque intervertébral']]]},
-'Cheville': {al: 'quatre pas impossibles, ou mal en appuyant sur l\'os : radio', L: [
-['Entorse', 'Côté extérieur, après une torsion.', /tord|torsion|tourn|entorse|ext[ée]rieur/i, ['Ligament latéral externe', 'Malléole latérale']],
-['Tendons du côté', 'Derrière l\'os extérieur, en virage ou sol en pente.', /virage|derri[eè]re|pente/i, ['Tendons fibulaires']],
-['Articulation', 'Devant, quand le genou avance.', /devant|flexion|squat|avance/i, ['Tibio-talienne', 'Tendon du jambier antérieur']]]},
-'Dessus du pied': {al: 'un point précis sur l\'os : arrête la course avant l\'avis du médecin', L: [
-['Os fatigué', 'Vague au début, puis un point sur l\'os, à chaque appui.', /point|os|appui|nuit|repos/i, ['Métatarses', 'Naviculaire']],
-['Tendons du dessus', 'Sous les lacets, en levant les orteils.', /lacet|serr|orteil|chaussure/i, ['Extenseurs des orteils', 'Pédieux']]]},
-'Dessous du pied': {al: 'un point précis sur l\'os, ou mal au repos', L: [
-['Fascia plantaire', 'Près du talon, aux premiers pas du matin.', /matin|premiers pas|talon|r[ée]veil/i, ['Fascia plantaire', 'Talon (calcanéum)']],
-['Sous le gros orteil', 'En poussant, surtout en pointes.', /orteil|pointe|pouss/i, ['Sésamoïdes', 'Court fléchisseur des orteils', 'Abducteur de l\'hallux']],
-['Avant du pied', 'Sous les têtes des métatarses, à chaque appui.', /avant|appui|brûl/i, ['Têtes des métatarses']]]},
-'Épaule': {al: 'bras impossible à lever, ou épaule qui sort', L: [
-['Tendons de l\'épaule', 'En levant le bras sur le côté, ou couché dessus.', /lev|c[ôo]t[ée]|couch|nuit|dort|dorm/i, ['Sus-épineux', 'Deltoïde moyen', 'Sous-scapulaire']],
-['Tendon du biceps', 'Devant, en tirant ou en portant.', /devant|tir|port|biceps/i, ['Long biceps (tendon)']],
-['Dessus de l\'épaule', 'Un point sur le dessus. Dips, développé couché.', /dessus|dips|couch[ée]|d[ée]velopp/i, ['Acromio-claviculaire', 'Clavicule']]]}
+var DL_M = {
+acc: ['S\'accroupir à fond', /(?<!demi[- ])squat(?! partiel)|accroup|pli[\wéè]*(?: (?:le|mon) genou| la jambe)? (?:à|a) fond|descend\w* (?:très |trop )?(?:bas|profond)|flexion compl/i],
+dem: ['S\'accroupir à moitié', /demi[- ]squat|squat partiel|(?:à|a) moiti[ée]|mi[- ]hauteur|presse/i],
+fen: ['Faire une fente', /fente|bulgare/i],
+esc: ['Descendre un escalier', /escalier|les marches|descente|en descendant|(?:quand|si|que) je descends?\b(?! (?:très |trop |plus )?(?:bas|profond|à fond|en squat|en dessous))|descendre une? (?:c[ôo]te|pente)/i],
+mtr: ['Monter un escalier', /escalier|les marches|mont(?:er|e|ant|ée)s? (?:une?|les?|des|la|en) (?:c[ôo]te|marche|pente|banc|step)|step-?up/i],
+ten: ['Tendre le genou', /(?<!demi-)\btend(?:s|re|ant|ue?|u)?\b(?! l'oreille)|leg extension|extension (?:du|de) (?:genou|jambe)/i],
+pli: ['Plier le genou', /\bpli(?:e|es|er|ant|é|ée)\b(?!(?: (?:le|mon) genou| la jambe)? (?:à|a) fond)|leg curl|talon[- ]fesse/i],
+sau: ['Sauter, atterrir', /\bsaut|bond|atterri|r[ée]ception|pogo|corde/i],
+clo: ['Sauter sur une jambe', /cloche|saut\w* sur une jambe/i],
+dep: ['Départ, accélérer', /d[ée]part|acc[ée]l[éèe]r|d[ée]marr|blocs?\b|pouss[ée]e/i],
+vit: ['Courir à fond', /sprint|(?:cour[a-z]*|suis|vais) (?:à|a) fond|\bvite\b|vitesse|lanc(?:é|ée|és|ées)(?![\wéè])|pleine foul/i],
+foo: ['Courir doucement', /footing|trottin|courir (?:longtemps|doucement)|cours (?:longtemps|doucement)|(?<!pas )\bcour(?:s|ir|ant|ais|se)\b(?! (?:vite|à fond|a fond))/i],
+fre: ['Freiner', /frein|d[ée]c[ée]l[éèe]r|ralenti|m'arr[êe]t/i],
+piv: ['Tourner sur la jambe', /pivot|torsion|\btourn[\wéè]*(?![\wéè]| (?:la t[êe]te|le buste|le dos|le bras))|vrill|change\w* de direction/i],
+vir: ['Courir en virage', /virage/i],
+ass: ['Rester assis', /(?<!mollets? )\bassis|assise|m'ass(?:ois|ieds|eoir)|canap[ée]|voiture/i],
+dbt: ['Rester debout', /(?<!mollets? |[ée]paul[ée] )debout|pi[ée]tin/i],
+mar: ['Marcher', /\bmarch(?:e|er|ant|ais)\b|\bmarches\b(?<!(?:les|des) marches)/i],
+uni: ['Tenir sur une jambe', /sur une (?:seule )?jambe|[ée]quilibre/i],
+poi: ['Monter sur la pointe', /pointe|mollets? debout/i],
+rel: ['Relever le pied', /rel[èe]ve\w* (?:le pied|la pointe)|talon au sol/i],
+flc: ['Genou en avant, talon au sol', /flexion (?:de|de la) cheville|genou (?:en|vers l')avant/i],
+eti: ['Étirer la zone', /[ée]tir/i],
+ser: ['Serrer les jambes', /serr\w* (?:les|mes) (?:jambes|cuisses|genoux)|adduct|copenhague/i],
+eca: ['Écarter la jambe', /[ée]cart/i],
+mon: ['Monter le genou', /mont(?:e|er|ant|ée)s? (?:le|les|de|mon|mes) genoux?|l[èe]v\w* (?:le|la|mon|ma) (?:genou|jambe|cuisse)/i],
+pon: ['Pousser la hanche (pont)', /hip thrust|\bpont\b/i],
+pen: ['Se pencher en avant', /pench[\wéè]*(?![\wéè]| en arri)|soulev[ée] de terre|ramass|lac(?:e|er) mes/i],
+cam: ['Se pencher en arrière', /en arri[èe]re|cambr/i],
+rot: ['Tourner le buste', /tourn\w* (?:le buste|le dos|mon buste)|rotation/i],
+por: ['Porter lourd', /port(?:e|er|ant)\b|charge lourde|lourd/i],
+tou: ['Tousser, éternuer', /touss|[ée]ternu/i],
+cou: ['Se coucher dessus', /couch\w*|dor[ts]|dormi/i],
+lev: ['Lever le bras', /l[èe]v\w* (?:le|les|mon|mes) bras|au-dessus de (?:la|ma) t[êe]te|[ée]paul[ée]|arrach[ée]|militaire/i],
+pou: ['Pousser (pompes, développé)', /pompe|d[ée]velopp[ée]|dips|couch[ée] barre/i],
+tir: ['Tirer (tractions, rowing)', /traction|rowing|tirage/i],
+cro: ['Bras vers l\'autre épaule', /autre [ée]paule|bras crois/i],
+exr: ['Tourner le bras dehors', /tourn\w* le bras/i],
+cde: ['Plier ou tendre le coude', /curl|coude/i],
+pre: ['Serrer la main', /serr\w* (?:la|ma) main|poing|prise|attrap/i],
+tet: ['Tourner la tête', /(?:tourn|pench)\w* (?:la|ma) t[êe]te/i],
+vel: ['Faire du vélo', /v[ée]lo|p[ée]dal/i],
+res: ['Respirer à fond', /respir|inspir/i],
+ort: ['Pousser sur les orteils', /orteil/i],
+mas: ['Masser, appuyer dessus', /\bmass|appui\w* dessus|appuy\w* dessus|(?:quand|si) j'appuie|au toucher|rouleau/i],
+iso: ['Pousser sans bouger', /isom[ée]tr|sans bouger|statique/i],
+bou: ['Bouger, s\'échauffer', /[ée]chauff|bouge|une fois chaud|(?:à|a) chaud/i]
 };
-DL_Z['Sacrum'] = DL_Z['Bas du dos']; DL_Z['Épaule (arrière)'] = DL_Z['Épaule'];
-var DL_GEN = {al: 'douleur la nuit, gonflement, fourmis ou perte de force', L: [
-['Muscle', 'Une zone large, quand tu contractes ou étires.', /contract|[ée]tir|courbat|raide|partout/i, []],
-['Articulation ou os', 'Un point précis, au mouvement ou à l\'appui.', /point|appui|os\b|craqu/i, []]]};
-var DL_AL = [[/coup de couteau|claqu[ée]|claquement|d[ée]chir/i, 'Un coup ou un claquement : médecin, sous 48 h.'], [/gonfl|[ée]panchement/i, 'Ça gonfle : médecin, cette semaine.'], [/\bnuit|au repos/i, 'Mal la nuit ou au repos : médecin, cette semaine.'],
-[/fourmi|engourdi|perte de force|d[ée]charge/i, 'Fourmis ou perte de force : médecin, vite.'], [/bloqu|se d[ée]robe|l[âa]che/i, 'Ça se bloque ou ça lâche : médecin, cette semaine.'], [/\bbleus?\b|h[ée]matome/i, 'Un bleu : médecin, sous 48 h.'], [/\bje boite|boiterie|en boitant/i, 'Tu boites : arrête la course et montre-la vite.']];
-function dlHit(t, re) { for (const m of t.matchAll(new RegExp(re.source, 'gi'))) if (!/(^|[^\p{L}])(pas|plus|rien|aucune?|sans|ni|jamais)[^.,;!?\n]{0,14}$/iu.test(t.slice(0, m.index))) return /[\p{L}'\u2019-]*$/u.exec(t.slice(0, m.index))[0] + m[0] + /^[\p{L}-]*/u.exec(t.slice(m.index + m[0].length))[0]; return ''; }
+var DL_Q = {mat: ['Le matin, au réveil', /matin|r[ée]veil/i], deb: ['Au début, puis ça passe', /au d[ée]but|premi[èe]res? (?:foul|r[ée]p|minute)|puis (?:ça|ca) passe|une fois chaud/i], pdt: ['Ça monte pendant l\'effort', /(?:augment|mont|empir|pire)\w* (?:pendant|au fur|petit|peu)|plus je (?:cours|continue|fais)|de plus en plus/i],
+apr: ['Après, ou le lendemain', /apr[èe]s (?:la|ma|une|l')|lendemain|le soir/i], nui: ['La nuit', /\bnuit/i], rep: ['Au repos', /au repos|sans rien faire|en permanence|tout le temps/i], cps: ['D\'un coup, sur un geste', /d'un (?:seul )?coup|soudain|brusque|coup de couteau/i]};
+var DL_F = {pts: ['Un point précis', /point pr[ée]cis|un point|pr[ée]cis[ée]ment|au doigt/i], lar: ['Large, pas précis', /diffus|partout|pas pr[ée]cis|vague|large|tout autour/i], rai: ['Raide', /raide|raideur|rouill/i], pin: ['Ça pince', /pinc/i], bru: ['Ça brûle', /br[ûu]l|chauffe/i],
+ele: ['Fourmis, décharge', /fourmi|d[ée]charge|engourdi|[ée]lectri/i], blo: ['Ça bloque', /bloqu|coinc/i], lac: ['Ça lâche', /l[âa]che|se d[ée]robe|instable/i], gon: ['C\'est gonflé', /gonfl|[ée]panch/i], ble: ['Un bleu', /\bbleus?\b|h[ée]matome/i], cla: ['J\'ai senti un claquement', /claqu/i]};
+var DL_Z = {
+'Genou (avant)': {al: 'genou gonflé, qui se bloque ou qui lâche', v: 'acc dem fen esc mtr ten pli sau dep vit ass piv iso bou',
+o: {sou: ['Juste sous la rotule', /sous la rotule|bas de la rotule|en dessous de la rotule/i], sus: ['Juste au-dessus', /au-dessus de la rotule|haut de la rotule/i], aut: ['Autour ou derrière la rotule', /autour de la rotule|derri[èe]re la rotule|dans la rotule|sur la rotule/i], ext: ['Côté extérieur', /ext[ée]rieur|dehors/i], int: ['Côté intérieur', /int[ée]rieur|dedans/i], iba: ['Intérieur, un peu plus bas', /patte d'oie|int[ée]rieur[^.]{0,20}(?:bas|sous)/i]}, L: [
+['Tendon rotulien', 'Un point sous la rotule. Sauts, départs, freinages.', 'o.sou4 o.aut-2 o.ext-2 o.int-2 m.sau3 m.clo2 m.dep2 m.fre2 m.acc1 m.vit1 m.fen1 m.ten1 q.deb2 q.apr1 q.mat1 f.pts2 f.lar-1 f.blo-1 b.iso3 b.bou2 m.ass0.5 b.ten0.5', ['Tendon rotulien']],
+['Douleur autour de la rotule', 'Devant, pas précis. Escalier, accroupi, longtemps assis.', 'o.aut4 m.esc3 m.acc3 m.ass3 m.mtr2 m.fen2 m.dem1 m.foo2 m.sau1 f.lar2 f.pts-1 q.pdt1 q.apr1 b.ten2 b.mar1 b.dbt1', ['Rotule']],
+['Coussinet sous la rotule', 'Ça pince sous la rotule, genou tendu à fond ou debout longtemps.', 'o.sou3 o.sus-2 m.ten4 m.dbt3 m.iso1 f.pin2 f.bru1 f.gon1 b.pli3 b.acc2 b.ass1', []],
+['Tendon du quadriceps', 'Un point au-dessus de la rotule. Squat profond, sauts.', 'o.sus4 o.sou-2 m.acc3 m.pli1 m.eti2 m.sau2 m.fen2 m.dep1 m.ten1 q.deb2 f.pts1 b.bou2 b.iso2 b.ten1', ['Tendon quadricipital']],
+['Ménisque', 'Sur le côté, en tournant ou accroupi. Il bloque ou gonfle.', 'o.int2 o.ext2 o.sou-2 o.sus-2 m.piv4 m.acc2 m.pli1 f.blo4 f.gon3 f.pin1 q.cps2 b.iso-1', ['Ménisque médial', 'Ménisque latéral']],
+['Ligament', 'Après un choc ou une torsion. Il lâche.', 'o.int2 o.ext2 m.piv2 m.fre1 f.lac4 f.cla3 f.gon2 q.cps3', ['LCA', 'LCM', 'LCL']],
+['Bandelette, côté extérieur', 'Côté extérieur, toujours après les mêmes minutes de course.', 'o.ext4 o.int-3 o.sou-2 m.foo3 m.esc2 m.pli1 q.pdt2 f.bru2 b.mar1 b.ten1', []],
+['Patte d\'oie', 'Intérieur, un peu sous le genou. Escalier, genou plié.', 'o.iba4 o.int2 o.ext-3 m.pli3 m.mtr2 m.vit1 m.eti1 q.nui1', ['Patte d\'oie']],
+['Os fatigué', 'Ça monte à chaque appui, puis ça reste au repos ou la nuit.', 'm.clo3 m.mar1 m.foo2 q.nui3 q.rep3 q.pdt2 f.pts1', []]]},
+'Arrière du genou': {al: 'mollet gonflé, chaud ou rouge', v: 'acc pli ten vit foo esc poi eti piv bou',
+o: {mil: ['Au milieu, dans le creux', /milieu|creux/i], ext: ['Bord extérieur', /ext[ée]rieur|dehors/i], int: ['Bord intérieur', /int[ée]rieur|dedans/i], hau: ['Au-dessus du pli', /au-dessus|en haut/i], bas: ['Sous le pli', /sous le pli|en bas/i]}, L: [
+['Tendon des ischios', 'Sur un bord. Genou qui plie, fin de foulée.', 'o.ext2 o.int2 o.hau2 m.pli3 m.vit2 m.eti2 m.pen1 q.deb1 f.pts1 b.bou1 b.iso2', ['Tendons des ischios']],
+['Haut du mollet', 'Sous le pli. Sur la pointe, en poussant.', 'o.bas3 o.mil1 m.poi3 m.dep2 m.ten1 m.eti2 q.cps1 b.bou1', ['Gastrocnémien (insertion)']],
+['Poplité', 'Au fond, côté extérieur. Surtout en descente.', 'o.ext2 o.mil2 m.esc3 m.foo1 m.piv2 m.ten1', ['Poplité']],
+['Ménisque, à l\'arrière', 'Genou plié à fond, ou en tournant.', 'o.mil1 o.int1 m.acc4 m.piv3 f.blo3 f.gon2 b.ten1', ['Ménisques (corne postérieure)']],
+['Kyste derrière le genou', 'Une boule, une pression, genou plié ou tendu à fond.', 'o.mil3 m.acc2 m.ten2 f.gon3 f.rai1', []],
+['Nerf, depuis le dos', 'Fourmis ou décharge. Plus fort assis ou penché.', 'f.ele4 m.ass2 m.pen2 m.tou2 f.lar1', []]]},
+'Jambe (avant)': {al: 'un point précis sur l\'os, la nuit, ou à cloche-pied', v: 'foo vit sau clo mar poi rel esc mas bou',
+o: {int: ['Bord intérieur du tibia', /int[ée]rieur|bord/i], dev: ['Devant, sur l\'os', /devant|sur l'os|sur le tibia/i], ext: ['Côté extérieur, le muscle', /ext[ée]rieur|muscle/i], hau: ['Tout en haut', /en haut/i]}, L: [
+['Périostite', 'Bord intérieur, sur 5 cm ou plus. Au début, puis ça passe.', 'o.int4 o.ext-2 m.foo2 m.sau2 m.vit1 m.mas1 q.deb3 q.apr1 q.mat1 f.lar2 f.pts-2 q.nui-2 q.rep-2 b.bou2', ['Tibia (périoste)']],
+['Os fatigué', 'Un seul point. Ça monte, puis ça fait mal au repos.', 'o.dev2 o.int1 m.clo4 m.mar2 m.sau2 m.foo2 f.pts3 q.pdt2 q.nui3 q.rep3 b.bou-2', ['Fibula']],
+['Loge trop serrée', 'Ça serre toujours après les mêmes minutes. Ça part à l\'arrêt.', 'o.ext3 m.foo3 m.rel1 q.pdt4 q.deb-2 f.ele2 f.rai2 f.lar1', ['Jambier antérieur', 'Extenseurs des orteils', 'Fibulaires']],
+['Muscle de devant', 'Le muscle, à l\'extérieur. En relevant le pied, en descente.', 'o.ext3 m.rel4 m.esc2 m.mar1 m.mas1 f.rai1 b.bou1', ['Jambier antérieur']],
+['Nerf sur le côté', 'Fourmis sur le côté ou le dessus du pied.', 'o.ext1 f.ele4 f.bru1 m.pen1', []]]},
+'Mollet': {al: 'mollet gonflé, chaud ou rouge : urgences, le jour même', v: 'poi dep vit foo sau eti pli mar mas bou',
+o: {hin: ['En haut, intérieur', /en haut|int[ée]rieur/i], hex: ['En haut, extérieur', /ext[ée]rieur/i], bas: ['En bas, au fond', /en bas|au fond|profond/i], tou: ['Tout le mollet', /tout le mollet|partout/i]}, L: [
+['Lésion du jumeau', 'Un coup soudain en poussant, jambe tendue.', 'o.hin3 o.hex2 m.dep3 m.poi2 m.ten1 m.eti2 m.sau1 q.cps4 f.cla2 f.ble3 f.pts2', ['Gastrocnémien médial', 'Gastrocnémien latéral']],
+['Soléaire', 'Plus profond. Il monte peu à peu, genou plié.', 'o.bas3 m.foo3 m.poi2 m.pli2 m.flc2 q.pdt2 q.apr1 f.rai2 q.cps-2', ['Soléaire', 'Tibial postérieur']],
+['Courbature', 'Partout, un à trois jours après la séance.', 'o.tou3 f.lar2 f.rai2 q.apr3 m.mas1 m.eti1 b.bou3 b.mar2 q.cps-3 f.pts-2', []],
+['Loge ou artère serrée', 'Ça serre en courant, toujours au même moment. Ça part à l\'arrêt.', 'o.tou1 m.foo3 q.pdt4 f.ele2 q.deb-2', []],
+['Nerf, depuis le dos', 'Crampe ou décharge, plus fort assis ou penché.', 'f.ele4 m.ass3 m.pen3 m.tou2', []]]},
+'Tendon d\'Achille': {al: 'un claquement derrière le talon : urgences, le jour même', v: 'poi sau dep vit foo mar eti flc mas iso bou',
+o: {mil: ['2 à 6 cm au-dessus du talon', /au-dessus du talon|milieu/i], ins: ['Sur l\'os du talon', /sur le talon|sur l'os|attache/i], pro: ['Au fond, devant le tendon', /devant le tendon|au fond/i]}, L: [
+['Milieu du tendon', 'Raide le matin, mieux une fois chaud.', 'o.mil4 o.ins-3 m.sau2 m.dep2 m.poi2 m.foo1 m.mas2 q.mat3 q.deb3 q.apr2 f.rai2 b.bou3 b.iso2', ['Tendon d\'Achille (corps)']],
+['Attache sur le talon', 'Sur l\'os. Montée, talon bas, chaussure dure.', 'o.ins4 o.mil-3 m.flc3 m.eti3 m.mtr2 m.dep1 q.mat2 q.deb1 b.poi1 b.bou1', ['Tendon d\'Achille (insertion)', 'Bourse rétro-calcanéenne', 'Calcanéum (arrière)']],
+['Arrière de la cheville qui coince', 'Au fond, pointe tendue à fond.', 'o.pro4 m.poi3 m.dep2 m.esc2 f.pin3 b.flc2 q.mat-1', []],
+['Os du talon fatigué', 'À chaque appui, et quand tu serres le talon.', 'o.ins2 m.mar3 m.sau3 m.clo3 m.mas2 q.pdt2 q.nui3 q.rep2', []]]},
+'Cuisse (arrière)': {al: 'un coup de couteau en plein sprint, un bleu, ou si tu boites : sous 48 h', v: 'vit dep eti pen pli ass pon foo mar mas bou',
+o: {hau: ['Tout en haut, sous la fesse', /sous la fesse|en haut/i], mil: ['Au milieu', /milieu/i], ext: ['Bord extérieur', /ext[ée]rieur/i], int: ['Bord intérieur', /int[ée]rieur/i], bas: ['En bas, près du genou', /en bas|pr[èe]s du genou/i]}, L: [
+['Lésion du muscle', 'Un point précis, venu d\'un coup en sprint ou en étirant.', 'o.mil2 o.ext2 o.int1 m.vit3 m.eti3 m.pli2 m.pen1 m.mas2 q.cps4 f.pts2 f.ble3 f.cla2', ['Biceps fémoral', 'Semi-tendineux', 'Semi-membraneux']],
+['Tendon sous la fesse', 'Assis, penché en avant, ou en côte. Venu peu à peu.', 'o.hau4 m.ass4 m.pen3 m.fen2 m.vit2 m.eti2 m.mtr1 q.deb2 q.apr1 q.cps-3 b.dbt2 b.bou2 b.iso2', ['Ischios (insertion haute)']],
+['Courbature', 'Partout dans le muscle. Tu marches normalement.', 'f.lar3 f.rai2 q.apr3 m.mas1 m.eti1 b.bou3 b.mar1 q.cps-3 f.pts-2 f.ble-3', []],
+['Nerf, depuis le dos ou la fesse', 'Tiraillement ou décharge, plus fort assis ou dos penché.', 'f.ele4 m.ass2 m.pen2 m.tou3 m.eti1 f.lar1 f.pts-1 b.cam1', []]]},
+'Cuisse (avant)': {al: 'un bleu, un creux dans le muscle, ou si tu boites', v: 'dep vit mon acc fen ten sau eti mar mas bou',
+o: {hau: ['En haut, près du pli', /en haut|pli/i], mil: ['Au milieu', /milieu/i], ext: ['Côté extérieur', /ext[ée]rieur/i], int: ['Côté intérieur', /int[ée]rieur/i], bas: ['En bas, près du genou', /en bas|genou/i]}, L: [
+['Lésion du droit fémoral', 'Un point, au départ ou en montant le genou.', 'o.hau2 o.mil3 m.dep3 m.mon3 m.vit2 m.ten2 m.eti3 q.cps4 f.pts2 f.ble3 f.cla2', ['Droit fémoral']],
+['Courbature', 'Partout, après squat, côtes ou sauts.', 'f.lar3 f.rai2 q.apr3 m.acc1 m.esc2 m.mas1 b.bou3 b.mar1 q.cps-3 f.pts-2', ['Vaste latéral', 'Vaste médial', 'Vaste intermédiaire']],
+['Os du fémur fatigué', 'Vague, à chaque appui. Cloche-pied douloureux.', 'm.clo4 m.foo2 m.sau2 q.pdt2 q.nui3 q.rep2 f.lar1 m.eti-1', ['Fémur']],
+['Nerf de la cuisse', 'Brûlure ou fourmis sur la peau, côté extérieur.', 'o.ext3 f.bru3 f.ele4 m.dbt1 m.cam1', []]]},
+'Aine et pubis': {al: 'douleur qui dure plus de deux semaines', v: 'ser vir dep vit mon eca acc tou eti bou',
+o: {int: ['Haut de la cuisse, intérieur', /int[ée]rieur|cuisse/i], pub: ['Sur l\'os, au milieu', /pubis|sur l'os|milieu/i], can: ['Juste au-dessus du pli', /au-dessus|ventre/i], pli: ['Au fond du pli', /fond|pli/i]}, L: [
+['Adducteurs', 'En serrant les jambes, en virage, au départ.', 'o.int4 o.pub1 m.ser4 m.vir2 m.dep2 m.eca2 m.eti2 q.deb1 b.bou1', ['Adducteurs (insertion)']],
+['Pubis', 'Sur l\'os, au milieu. Plusieurs mouvements font mal.', 'o.pub4 m.ser2 m.tou1 m.dep1 m.vit1 m.uni1 m.mas2', ['Symphyse pubienne', 'Grand droit (insertion)']],
+['Paroi du ventre', 'Juste au-dessus du pli. Abdominaux, toux.', 'o.can4 m.tou4 m.vit2 m.dep1 m.ser1', []],
+['Psoas', 'Devant, en montant le genou ou jambe loin derrière.', 'o.pli2 m.mon4 m.eti3 m.vit1 m.ass1', []],
+['Hanche', 'Au fond du pli, accroupi ou en tournant.', 'o.pli4 m.acc3 m.ass2 m.piv2 f.pin3 f.blo2', []],
+['Os fatigué (pubis ou fémur)', 'À chaque appui, puis au repos ou la nuit.', 'm.clo4 m.mar2 m.foo2 q.nui4 q.rep2 q.pdt2', []]]},
+'Hanche (avant)': {al: 'mal la nuit, ou en posant le pied : arrête la course', v: 'mon vit dep acc fen ass eti piv mar bou',
+o: {pli: ['Au fond du pli', /fond|pli/i], dev: ['Devant, sur le muscle', /devant|muscle/i], cot: ['Sur le côté', /c[ôo]t[ée]/i], os: ['Sur l\'os du bassin', /sur l'os|bassin/i]}, L: [
+['Psoas', 'En montant le genou, ou jambe loin derrière.', 'o.dev2 o.pli2 m.mon4 m.vit2 m.eti3 m.dep1 b.bou1 f.pin-1', ['Psoas-iliaque']],
+['Hanche qui pince', 'Au fond du pli. Squat profond, longtemps assis, en tournant.', 'o.pli4 m.acc4 m.ass3 m.piv2 m.fen1 f.pin3 f.blo2 b.mar1 b.dbt1', ['Coxo-fémorale', 'Labrum']],
+['Droit fémoral, en haut', 'Au départ, genou qui monte vite. Talon-fesse tendu.', 'o.dev2 o.os3 m.dep3 m.mon2 m.ten2 m.eti3 q.cps2', ['Droit fémoral (insertion)']],
+['Tenseur du fascia lata', 'Devant, sur le côté. Genou monté, une jambe.', 'o.cot4 m.mon2 m.uni2 m.foo1 m.eca2', ['Tenseur du fascia lata', 'Sartorius']],
+['Col du fémur fatigué', 'À chaque appui, puis au repos ou la nuit.', 'o.pli2 m.clo4 m.mar3 m.foo2 q.nui4 q.rep3 q.pdt2 b.bou-2', []]]},
+'Fessier': {al: 'fourmis, ou jambe qui perd sa force', v: 'ass cou uni mtr pen vit pon acc cam eti bou',
+o: {cot: ['Sur le côté, l\'os de la hanche', /c[ôo]t[ée]/i], bas: ['En bas, l\'os où tu t\'assois', /en bas|m'assois|ischion/i], mil: ['Au milieu, profond', /milieu|profond/i], hau: ['En haut, près du dos', /en haut|dos/i]}, L: [
+['Moyen fessier', 'Sur le côté. Couché dessus, sur une jambe, escalier.', 'o.cot4 m.cou4 m.uni3 m.mtr2 m.eti1 m.foo1 q.nui2', ['Moyen fessier', 'Petit fessier', 'Grand trochanter']],
+['Haut des ischios', 'Tout en bas. Assis, penché en avant.', 'o.bas4 m.ass3 m.pen3 m.vit2 m.fen2 m.eti1 q.deb2 b.dbt1 b.bou1', ['Ischion']],
+['Nerf serré dans la fesse', 'Profond, assis. Parfois des fourmis dans la jambe.', 'o.mil4 m.ass4 f.ele3 m.eti1 m.piv1 b.dbt2 b.mar1', ['Piriforme']],
+['Bassin (sacro-iliaque)', 'En haut, d\'un côté. Se lever, se retourner au lit.', 'o.hau4 m.uni2 m.mtr2 m.cou1 m.pon1 f.pts1', ['Sacro-iliaque']],
+['Bas du dos', 'Elle change quand tu bouges le dos.', 'o.hau2 m.cam2 m.pen2 m.tou3 f.ele3 f.lar1', []],
+['Courbature', 'Partout dans le muscle, le lendemain.', 'f.lar3 q.apr3 f.rai1 m.pon1 m.acc1 b.bou3 f.ele-3', ['Grand fessier']]]},
+'Bas du dos': {al: 'douleur qui descend dans la jambe ou fourmis ; si tu ne sens plus l\'entrejambe ou du mal à uriner : le 15, tout de suite', v: 'pen cam rot ass dbt por tou cou vit sau mar bou',
+o: {mil: ['Au milieu', /milieu|colonne/i], cot: ['D\'un seul côté', /(?:un seul|d'un) c[ôo]t[ée]|[àa] gauche|[àa] droite/i], deu: ['Des deux côtés, les muscles', /deux c[ôo]t[ée]s|muscles?/i], bas: ['Tout en bas, près de la fesse', /en bas|fesse|sacrum/i]}, L: [
+['Muscles du dos', 'Des deux côtés, après une grosse séance. Mieux en bougeant.', 'o.deu4 m.pen1 m.por1 f.rai2 f.lar2 q.apr3 q.deb1 m.mas1 b.bou3 b.mar1 b.eti1 f.ele-3', ['Érecteurs du rachis', 'Carré des lombes', 'Multifides', 'Fascia thoraco-lombaire']],
+['Isthme (l\'os, à l\'arrière)', 'D\'un côté, penché en arrière. Sauts, course.', 'o.cot3 m.cam4 m.sau2 m.vit2 m.rot1 m.dbt1 q.pdt2 f.pts2 b.ass2 b.pen2 b.cou1', ['Isthme (pars)']],
+['Disque', 'Penché en avant, assis, en toussant.', 'o.mil2 m.pen4 m.ass3 m.tou3 m.por2 q.mat1 b.cam2 b.mar2 b.dbt1 b.cou1', ['Disque intervertébral']],
+['Facettes', 'En arrière et en tournant. Mieux penché en avant.', 'o.cot2 m.cam3 m.rot3 m.dbt1 q.mat1 f.rai1 b.pen2 b.ass1 b.bou1', ['Facettes lombaires']],
+['Bassin (sacro-iliaque)', 'Tout en bas, d\'un côté. Sur une jambe, en se levant.', 'o.bas4 m.uni3 m.mtr2 m.cou1 m.rot1', []],
+['Nerf', 'Ça descend dans la jambe. Fourmis, décharge.', 'f.ele4 m.tou2 m.ass2 m.pen2', []]]},
+'Cheville': {al: 'quatre pas impossibles, ou mal en appuyant sur l\'os : radio', v: 'mar piv flc poi sau vir vit foo uni bou',
+o: {ext: ['Sous l\'os extérieur', /ext[ée]rieur/i], int: ['Sous l\'os intérieur', /int[ée]rieur/i], dev: ['Devant', /devant/i], der: ['Derrière, au fond', /derri[èe]re/i], hau: ['Au-dessus, entre les deux os', /au-dessus|en haut/i]}, L: [
+['Entorse, côté extérieur', 'Le pied a tourné vers l\'intérieur.', 'o.ext4 m.piv3 m.mar1 m.uni2 q.cps4 f.gon3 f.ble2 f.cla1 f.lac2', ['Ligament latéral externe', 'Malléole latérale']],
+['Entorse haute', 'Au-dessus de la cheville. Genou en avant, pied tourné dehors.', 'o.hau4 m.flc3 m.piv3 m.mar2 m.dep2 q.cps3 f.gon1', []],
+['Tendons fibulaires', 'Derrière l\'os extérieur. Virage, sol en pente.', 'o.ext3 o.der1 m.vir3 m.poi1 m.foo2 q.cps-2 q.deb2 b.bou2', ['Tendons fibulaires']],
+['Tibial postérieur', 'Côté intérieur. Sur la pointe, voûte qui s\'affaisse.', 'o.int4 m.poi3 m.uni2 m.foo2 m.vir1 q.cps-1', []],
+['Devant qui coince', 'Devant, genou en avant, squat.', 'o.dev4 m.flc4 m.acc3 m.fre1 f.pin3 b.poi1', ['Tibio-talienne', 'Tendon du jambier antérieur']],
+['Derrière qui coince', 'Au fond, pointe tendue à fond.', 'o.der4 m.poi4 m.dep2 m.esc2 f.pin3 b.flc1', []]]},
+'Dessus du pied': {al: 'un point précis sur l\'os : arrête la course avant l\'avis du médecin', v: 'mar foo vit sau clo poi rel mas bou',
+o: {ava: ['Sur un os long, vers les orteils', /orteil|os long/i], mil: ['Sur le haut du cou-de-pied', /cou-de-pied|milieu/i], lac: ['Sous les lacets', /lacet/i], ext: ['Bord extérieur', /ext[ée]rieur/i]}, L: [
+['Métatarse fatigué', 'Un point sur un os long, à chaque appui.', 'o.ava4 o.ext2 m.clo3 m.mar2 m.foo2 m.sau2 m.mas3 f.pts3 f.gon2 q.pdt3 q.rep2 q.nui2', ['Métatarses']],
+['Naviculaire fatigué', 'Vague, en haut du cou-de-pied. Fréquent chez le sprinteur.', 'o.mil4 m.vit3 m.sau3 m.dep2 m.poi2 m.clo3 m.mas3 f.lar1 q.pdt3 q.apr1', ['Naviculaire']],
+['Tendons du dessus', 'Sous les lacets, en relevant les orteils.', 'o.lac4 m.rel4 m.foo1 m.esc1 q.deb1 b.bou1', ['Extenseurs des orteils', 'Pédieux']],
+['Articulation du milieu du pied', 'Après une torsion, pied à plat douloureux.', 'o.mil2 m.poi3 m.piv3 q.cps3 f.gon2 f.ble3', []]]},
+'Dessous du pied': {al: 'un point précis sur l\'os, ou mal au repos', v: 'mar dbt poi vit foo ort sau mas eti bou',
+o: {tal: ['Sous le talon, intérieur', /talon/i], vou: ['Au milieu, la voûte', /vo[ûu]te|milieu/i], gro: ['Sous le gros orteil', /gros orteil/i], ava: ['Sous l\'avant du pied', /avant/i]}, L: [
+['Fascia plantaire', 'Près du talon, aux premiers pas du matin.', 'o.tal4 o.vou2 m.dbt2 m.mar1 m.poi1 m.mas2 q.mat4 q.deb3 q.apr1 b.bou3', ['Fascia plantaire']],
+['Os du talon fatigué', 'À chaque appui, talon serré entre les doigts.', 'o.tal3 m.mar3 m.sau3 m.clo3 m.mas2 q.pdt3 q.nui3 q.rep3 b.bou-2 q.deb-1', ['Talon (calcanéum)']],
+['Sésamoïdes', 'Sous le gros orteil, surtout en pointes.', 'o.gro4 m.ort4 m.poi3 m.vit3 m.dep2 m.mas2', ['Sésamoïdes', 'Court fléchisseur des orteils', 'Abducteur de l\'hallux']],
+['Avant du pied', 'Sous les têtes des métatarses, à chaque appui.', 'o.ava4 m.mar1 m.poi2 m.vit2 m.sau2 f.bru1', ['Têtes des métatarses']],
+['Nerf entre les orteils', 'Brûlure ou décharge entre deux orteils, chaussure serrée.', 'o.ava3 f.ele4 f.bru3 m.poi1', []]]},
+'Épaule': {al: 'bras impossible à lever, ou épaule qui sort', v: 'lev pou tir cro exr cou por eti iso bou',
+o: {cot: ['Sur le côté du bras', /c[ôo]t[ée]/i], dev: ['Devant', /devant/i], des: ['Sur le dessus', /dessus/i], der: ['Derrière', /derri[èe]re/i]}, L: [
+['Tendons de l\'épaule', 'Bras levé sur le côté, ou couché dessus.', 'o.cot4 m.lev4 m.cou3 m.exr2 m.pou1 q.nui1 b.bou1 b.iso1', ['Sus-épineux', 'Deltoïde moyen', 'Sous-scapulaire']],
+['Tendon du biceps', 'Devant, en tirant ou en portant.', 'o.dev4 m.tir3 m.por2 m.cde2 m.lev1 m.mas1', ['Long biceps (tendon)']],
+['Articulation du dessus', 'Un point sur le dessus. Bras croisé, dips, développé.', 'o.des4 m.cro4 m.pou3 m.cou1 f.pts2', ['Acromio-claviculaire', 'Clavicule']],
+['Épaule instable', 'Elle part, bras levé et tourné dehors.', 'm.exr2 m.lev2 f.lac4 f.cla1 q.cps2', ['Gléno-humérale']],
+['Depuis le cou', 'Elle change quand tu bouges la tête.', 'm.tet4 f.ele4 f.bru1 m.lev-1', []]]},
+'Coude': {al: 'coude gonflé, bloqué, ou fourmis dans la main', v: 'pre tir pou cde por mas bou',
+o: {ext: ['Côté extérieur', /ext[ée]rieur/i], int: ['Côté intérieur', /int[ée]rieur/i], dev: ['Devant, dans le pli', /devant|pli/i], der: ['Derrière, la pointe', /derri[èe]re|pointe/i]}, L: [
+['Tendons, côté extérieur', 'En serrant, en portant, poignet vers le haut.', 'o.ext4 m.pre4 m.por2 m.tir1 m.mas1 b.bou1', ['Épicondyliens (latéral)']],
+['Tendons, côté intérieur', 'En tirant, en serrant, poignet vers le bas.', 'o.int4 m.tir3 m.pre2 m.cde1', ['Épitrochléens (médial)']],
+['Tendon du biceps', 'Devant, en tirant paume vers le haut.', 'o.dev4 m.tir3 m.cde3 m.por1 q.cps1', ['Biceps (tendon distal)']],
+['Tendon du triceps', 'Derrière, en poussant.', 'o.der4 m.pou4 m.cde2', ['Tendon du triceps', 'Anconé']],
+['Nerf du coude', 'Fourmis dans les deux derniers doigts.', 'o.int2 f.ele4 m.cde1 q.nui1', []]]},
+'Nuque': {al: 'douleur après un choc, fourmis dans le bras, ou fièvre', v: 'tet lev por ass cou tir mas bou',
+o: {cot: ['D\'un côté', /c[ôo]t[ée]/i], mil: ['Au milieu', /milieu/i], tra: ['Vers l\'épaule', /[ée]paule|trap[èe]ze/i]}, L: [
+['Muscles du cou', 'Raide, vers l\'épaule. Mieux au chaud et en bougeant.', 'o.tra3 o.cot1 m.tet2 m.por2 m.ass2 f.rai2 f.lar1 b.mas3 b.bou2', []],
+['Articulation du cou', 'D\'un côté, en tournant la tête. Parfois bloqué au réveil.', 'o.cot3 m.tet4 f.blo2 q.mat2 f.pts1', []],
+['Nerf du cou', 'Ça descend dans le bras. Fourmis, décharge.', 'f.ele4 m.tet2 m.tou1 b.lev2', []]]},
+'Haut du dos': {al: 'mal en respirant avec essoufflement, ou douleur dans la poitrine : le 15', v: 'rot res tir pou lev ass cam mas bou',
+o: {omo: ['Près de l\'omoplate', /omoplate/i], mil: ['Au milieu, la colonne', /milieu|colonne/i], cot: ['Sur les côtes', /c[ôo]tes?\b/i]}, L: [
+['Muscles entre les omoplates', 'En tirant, ou longtemps assis.', 'o.omo4 m.tir3 m.ass2 f.lar1 f.rai1 b.mas2 b.bou2', []],
+['Côte ou articulation', 'Un point, en respirant à fond ou en tournant.', 'o.cot3 o.mil2 m.res4 m.rot3 f.pts2 f.blo1', []],
+['Depuis le cou', 'Elle change quand tu bouges la tête.', 'm.tet4 f.ele3 f.bru1', []]]}
+};
+DL_Z['Sacrum'] = DL_Z['Colonne vertébrale'] = DL_Z['Bas du dos']; DL_Z['Épaule (arrière)'] = DL_Z['Épaule']; DL_Z['Coude (arrière)'] = DL_Z['Coude']; DL_Z['Trapèzes'] = DL_Z['Nuque'];
+var DL_GEN = {al: 'douleur la nuit, gonflement, fourmis ou perte de force', v: 'por pou tir lev eti mas iso bou', o: {}, L: [
+['Muscle', 'Une zone large, quand tu contractes ou étires.', 'f.lar3 f.rai2 m.eti2 m.iso2 m.mas1 q.apr2 b.bou2 q.cps1', []],
+['Tendon', 'Un point près de l\'os. Mieux une fois chaud.', 'f.pts3 q.deb3 q.mat1 m.iso1 b.bou2 m.por1', []],
+['Articulation ou os', 'Un point précis, au mouvement ou à l\'appui.', 'f.pts2 f.blo3 f.gon3 q.nui2 q.rep2 f.pin2', []],
+['Nerf', 'Fourmis, brûlure ou décharge.', 'f.ele4 f.bru2', []]]};
+var DL_AL = {cla: 'Un claquement : médecin, sous 48 h.', gon: 'Ça gonfle : médecin, cette semaine.', nui: 'Mal la nuit : médecin, cette semaine.', rep: 'Mal au repos : médecin, cette semaine.', ele: 'Fourmis ou décharge : médecin, vite.', blo: 'Ça se bloque : médecin, cette semaine.', lac: 'Ça lâche : médecin, cette semaine.', ble: 'Un bleu : médecin, sous 48 h.'};
+function dlId(l) { return painZone(l).replace(/ [DG]$/, ''); }
+function dlZ(l) { return DL_Z[dlId(l)] || DL_GEN; }
+function dlHit(t, re) { for (const m of t.matchAll(new RegExp(re.source, 'gi'))) if (!/(^|[^\p{L}])(pas|plus|rien|aucune?|sans|ni|jamais)[^.,;!?\n]{0,14}$/iu.test(t.slice(0, m.index))) return true; return false; }
+function dlPol(s) {
+if (/(?:pas|jamais) (?:du|de) bien|impossible|(?:peux|arrive|sais) (?:plus|pas)|plus mal (?![^.]{0,25}(?:[ée]chauff|chaud))(?:quand|en|si|dans)|encore plus mal/i.test(s)) return 'm';
+if (/du bien|soulag|\bmieux|calm|d[ée]tend(?!s? la)|plus mal[^.]{0,25}(?:[ée]chauff|chaud)|(?:c'est|a) fini|s'arr[êe]te|moins (?:mal|de douleur|douloureu)|(?:[çc]a|qui|douleur) (?:passe(?! (?:cr[èe]me|bien|tout|nickel|sans|tranquille))|part\b|dispara)/i.test(s)) return 'b';
+if (/pas (?:du tout |trop |vraiment )?(?:de |d')?(?:mal|douleur|g[êe]n)|plus (?:mal|de douleur)|aucune? (?:mal|douleur|g[êe]ne|souci)|sans souci|pas de souci|passe (?:cr[èe]me|bien|tranquille|nickel)|\brien\b|sans (?:mal|douleur|g[êe]ne|probl)|[çc]a va\b|aucun probl|pas de probl|nickel|\bok\b/i.test(s)) return 'r';
+return /\bmal\b|doul|piqu|\btire|pinc|br[ûu]l|g[êe]n|lance\b|aigu|craqu|bloqu|sens\b|ressens|r[ée]veill|sensible|horrible|atroce|enfer\b|insupport|d[ée]sagr[ée]able|gal[èe]re/i.test(s) ? 'm' : '';
+}
+function dlParse(t, zone) {
+const M = {}, C = {}; t = String(t || '').replace(/[\u2019`]/g, '\''); if (!t.trim()) return {M, C}; let last = 'm';
+for (let ph of t.replace(/\b(mais|par contre|alors que|en revanche|sauf|sinon|et (?=(?:quand|si|en|au|pour|d[èe]s)\b))/gi, '. $1').split(/[.;!?\n]+/)) { if (!ph.trim()) continue;
+const S2 = ph.split(/,|\bet\b|\bpuis\b|\bou\b/i), P2 = S2.map(x => dlPol(x) || (/\bnon(?! plus)\s*$/i.test(x) ? last === 'm' ? 'r' : 'm' : '')), first = P2.find(Boolean), flip = /^\s*(?:sauf|sinon)/i.test(ph);
+let cur = first || (flip ? (last === 'm' ? 'r' : 'm') : last);
+S2.forEach((s, i) => { cur = P2[i] || cur; for (const id in DL_M) if (DL_M[id][1].test(s)) { if (id === 'mtr' && /descen/i.test(s) || id === 'esc' && /\bmont/i.test(s) && !/descen/i.test(s)) continue; if (id === 'acc' && M.dem && /demi|partiel/i.test(s)) continue; M[id] = M[id] === 'm' && cur !== 'm' ? 'm' : cur; } }); last = cur;
+}
+for (const [g, L] of [['q', DL_Q], ['f', DL_F], ['o', zone.o || {}]]) for (const id in L) if (dlHit(t, L[id][1])) C[g + '.' + id] = 1;
+if (C['o.iba']) delete C['o.int']; if (C['q.deb'] && /une fois chaud/i.test(t)) M.bou ||= 'b';
+return {M, C};
+}
 function dlDays(l, n) {
 const id = painZone(l), out = []; for (let i = 0; i < n; i++) { const k = addDays(TODAY, -i), P = pains(k) || {}, D = {...(S.manual?.[k] || {}), pains: P}, G = Object.keys(P).filter(z => z === l || painZone(z) === id).flatMap(z => painLogOf(z, D)).sort((a, b) => (a[0] || '') < (b[0] || '') ? -1 : 1); if (G.some(x => +x[1] > 0)) out.push({k, G, v: Math.max(...G.map(x => +x[1]))}); }
 return out;
 }
 function dlDay(x, info) { const h = t => esc(tfr(t).replace(/^0(?=\d)/, '')); return `<li><b>${esc(cap(fmtShort(x.k)))}</b>${info ? ' · ' + esc(info) : ''}${x.G.map(([t, n, w]) => `<span class="dlg">${t ? h(t) + ' · ' : ''}<b>${n}/10</b>${w ? `<q>${esc(w)}</q>` : ''}</span>`).join('')}</li>`; }
-function dlRead(l) {
-const D = dlDays(l, 14), side = (/ [DG]$/.exec(l) || [''])[0], st = l.slice(0, l.length - side.length), Z = DL_Z[painZone(l).replace(/ [DG]$/, '')] || DL_GEN, t = D.flatMap(d => d.G.map(x => x[2] || '')).filter(Boolean).join('. '), v = D[0]?.G.at(-1)[1] ?? 0, t0 = (D[0]?.G || []).map(x => x[2] || '').join('. ');
-const H = Z.L.map(([n, s, re, S2], i) => { const w = dlHit(t, re), z = S2.includes(st); return {n, s, w, z, p: (w ? / /.test(w) ? 2.5 : 2 : 0) + (z ? 3 : 0), i}; }).sort((a, b) => b.p - a.p || a.i - b.i);
-const A = DL_AL.filter(x => dlHit(t0, x[0])).map(x => x[1]), up = D.length > 2 && D[2].k === addDays(D[0].k, -2) && D[0].v > D[1].v && D[1].v > D[2].v;
-if (v > 5) A.push('Plus de 5 sur 10 : arrête ce qui fait mal et montre-la à ton kiné ou à ton médecin.'); if (up) A.push('Elle monte depuis 3 jours : kiné ou médecin.');
-return {D, H, A, v, t, al: Z.al};
+function dlRaw(l) { const id = painZone(l); for (let i = 0; i < 21; i++) { const k = addDays(TODAY, -i), o = S.manual?.[k]?.painX; if (o?.[id]) return {k, x: o[id]}; } return null; }
+var DL_C = {};
+function dlX(l) {
+const id = painZone(l), T0 = performance.now(); if (DL_C[id] && T0 - DL_C[id].at < 150) return DL_C[id].v;
+const r = dlRaw(l), no = dlDays(l, 5).reverse().flatMap(d => d.G.map(g => g[2]).filter(Boolean)).join('. '); if (!r && !no) { DL_C[id] = {key: '', v: null, at: T0}; return null; }
+const x = r?.x || {}, key = no + JSON.stringify(x); if (DL_C[id]?.key === key) { DL_C[id].at = T0; return DL_C[id].v; }
+const Z = dlZ(l), N = dlParse(no, Z), B = dlParse(x.t, Z), A = {M: {...N.M, ...B.M}, C: {...N.C, ...B.C}}, M = {...A.M, ...(x.m || {})}, C = {...A.C, ...(x.c || {})}; for (const k in M) if (!M[k]) delete M[k]; for (const k in C) if (!C[k]) delete C[k];
+const E = {...M}; for (const k of x.cl?.mal || []) E[k] = 'm'; for (const k of x.cl?.ok || []) if (!E[k]) E[k] = 'r';
+const v = {k: r?.k || TODAY, t: x.t || '', M, C, E, cl: x.cl || null, n: Object.keys(M).length + Object.keys(C).length, auto: A}; DL_C[id] = {key, v, at: T0}; return v;
 }
-var DL = {l: '', txt: ''};
-function dlHtml() {
-const l = DL.l, R = dlRead(l); if (!R.D.length) return '<div class="card empty"><b>Plus de douleur notée ici</b></div>';
-const faire = R.v > 5 ? '' : R.v >= 3 ? 'Allège ce qui charge cette zone. Si elle est plus forte demain matin, arrête-le.' : 'Tu peux continuer si elle reste à 2 ou moins, et si elle est calmée demain matin.';
+async function dlPut(l, f) {
+const id = painZone(l), r = dlRaw(l), x = structuredClone(r?.x || {}); f(x); DL_C = {}; x.at = new Date().toISOString();
+const m = {...(S.manual[TODAY] || {}), date: TODAY}; m.painX = {...(m.painX || {}), [id]: x}; m.updatedAt = new Date().toISOString(); S.manual[TODAY] = m; clearTimeout(DL.to); DL.to = setTimeout(dlSave, 500);
+}
+async function dlSave() { clearTimeout(DL.to); DL.to = 0; if (S.manual[TODAY]?.painX) await dbSet('manual/' + TODAY, S.manual[TODAY]); }
+function dlW(s) { return s.split(' ').map(p => { const m = /^(\w)\.(\w+?)(-?[\d.]+)$/.exec(p); return [m[1], m[2], +m[3]]; }); }
+function dlName(g, id, l) { return g === 'o' ? dlZ(l).o?.[id]?.[0] : g === 'q' ? DL_Q[id]?.[0] : g === 'f' ? DL_F[id]?.[0] : DL_M[id]?.[0]; }
+function dlRead(l) {
+const D = dlDays(l, 14), side = (/ [DG]$/.exec(l) || [''])[0], st = l.slice(0, l.length - side.length), Z = dlZ(l), X = dlX(l) || {M: {}, C: {}, E: {}, n: 0}, v = D[0]?.G.at(-1)[1] ?? 0;
+const H = Z.L.map(([n, s, w, S2], i) => { let p = 0; const pour = [], contre = [], W = dlW(w), seen = new Set();
+for (const [g, id, k] of W) {
+if (g === 'm' || g === 'b') { const a = X.M[id], nm = DL_M[id][0]; if (!a) continue; if (g === 'm') { if (a === 'm') { p += k; (k > 0 ? pour : contre).push([nm + ' : mal', Math.abs(k)]); } else if (k >= 2) { p -= k * .7; contre.push([nm + (a === 'b' ? ' : fait du bien' : ' : rien'), k]); } } else if (a === 'b') { p += k; (k > 0 ? pour : contre).push([nm + ' : fait du bien', Math.abs(k)]); } else if (a === 'm' && k >= 2) { p -= k * .7; contre.push([nm + ' : mal', k]); } seen.add(id); }
+else if (X.C[g + '.' + id]) { p += k; (k > 0 ? pour : contre).push([dlName(g, id, l), Math.abs(k)]); }
+else if (g === 'o' && k >= 4 && Object.keys(X.C).some(c => c[0] === 'o')) { p -= 1.5; contre.push(['Pas à cet endroit', 1.5]); }
+}
+if (S2.includes(st)) { p += 3; pour.push([st, 3]); }
+const u = L2 => [...new Set(L2.sort((a, b) => b[1] - a[1]).map(x => x[0]))].slice(0, 4); return {n, s, p, pour: u(pour), contre: u(contre), W, i}; }).sort((a, b) => b.p - a.p || a.i - b.i);
+const A = Object.keys(DL_AL).filter(k => X.C['f.' + k] || X.C['q.' + k]).map(k => DL_AL[k]), up = D.length > 2 && D[2].k === addDays(D[0].k, -2) && D[0].v > D[1].v && D[1].v > D[2].v;
+if (X.C['f.ble'] && X.C['f.cla'] || X.C['q.cps'] && X.C['f.cla']) A.splice(0, 0, 'Un coup soudain avec un claquement : arrête la séance, médecin dans les 48 h.');
+if (v > 5) A.push('Plus de 5 sur 10 : arrête ce qui fait mal et montre-la à ton kiné ou à ton médecin.'); if (up) A.push('Elle monte depuis 3 jours : kiné ou médecin.');
+let q = null; if (H[1] && H[0].p > 0) { const w = (h, g, id) => h.W.find(x => x[0] === g && x[1] === id)?.[2] || 0, c = [];
+for (const id in DL_M) if (!X.M[id]) { const a = Math.abs(w(H[0], 'm', id) - w(H[1], 'm', id)) + Math.abs(w(H[0], 'b', id) - w(H[1], 'b', id)) * .8; if (a >= 2) c.push([a, 'm', id]); }
+if (!Object.keys(X.C).some(k => k[0] === 'o')) { const a = Math.max(0, ...Object.keys(Z.o).map(id => Math.abs(w(H[0], 'o', id) - w(H[1], 'o', id)))); if (a >= 3) c.push([a + 1, 'o', '']); }
+q = c.sort((a, b) => b[0] - a[0])[0] || null; }
+return {D, H, A, v, X, q, al: Z.al, sure: H[0].p >= 6 && H[0].p - (H[1]?.p || 0) >= 2};
+}
+var DL = {l: '', v: '', txt: '', to: 0, paste: '', err: '', pas: false};
+function dlRows() {
+const l = DL.l, X = dlX(l) || {M: {}, C: {}}, Z = dlZ(l), ids = [...new Set([...Z.v.split(' '), ...Object.keys(X.M)])];
+const chips = (g, L) => `<div class="dlc">${Object.keys(L).map(id => `<button type="button" class="chip" data-dlc="${g}.${id}" aria-pressed="${!!X.C[g + '.' + id]}">${esc(L[id][0])}</button>`).join('')}</div>`;
+return `${Object.keys(Z.o).length ? `<section class="card"><h3>Où exactement ?</h3>${chips('o', Z.o)}</section>` : ''}
+    <section class="card"><h3>Les mouvements</h3>${ids.map(id => dlRow(id, X.M[id])).join('')}</section>
+    <section class="card"><h3>Quand ?</h3>${chips('q', DL_Q)}<h3 style="margin-top:18px">Tu sens quoi ?</h3>${chips('f', DL_F)}</section>`;
+}
+function dlRow(id, a) { return `<div class="dlm"><span>${esc(DL_M[id][0])}</span><div class="dl3" role="group" aria-label="${esc(DL_M[id][0])}">${[['m', 'Mal'], ['r', 'Rien'], ['b', 'Bien']].map(([v, t]) => `<button type="button" data-dlm="${id}|${v}" aria-pressed="${a === v}">${t}</button>`).join('')}</div></div>`; }
+function dlForm() {
+const X = dlX(DL.l);
+return `<div class="stack dlp"><section class="card"><h3>Explique avec tes mots</h3><textarea class="pnta" id="dl-t" rows="5" placeholder="Quel mouvement fait mal ? Quand ? Dans quelle position ? Qu'est-ce qui te fait du bien ?">${esc(X?.t || '')}</textarea></section>
+    <div class="stack" id="dl-r">${dlRows()}</div>
+    <button type="button" class="btn" data-dlsee style="width:100%">Voir ce que ça peut être</button></div>`;
+}
+function dlRes() {
+const l = DL.l, R = dlRead(l), T = R.H.filter(h => h.p >= Math.max(3, R.H[0].p * .3)).slice(0, 4), rest = R.H.filter(h => !T.includes(h)), X = R.X, cl = X.cl, E = X.E || {}, nm = a => Object.keys(E).filter(k => a.includes(E[k])).map(k => DL_M[k][0]);
+const faire = R.v > 5 ? '' : R.v >= 3 ? 'Allège seulement les mouvements notés « mal ». Plus forte demain matin : arrête-les.' : 'Tu peux continuer si elle reste à 2 ou moins, et si elle est calmée demain matin.';
+const miss = dlMiss(l).filter(k => k !== R.q?.[2]).slice(0, 6);
+const li = (t, L, c) => L.length ? `<p class="dlpc ${c}"><b>${t}</b><span>${L.map(x => `<i>${esc(x)}</i>`).join('')}</span></p>` : '';
 return `<div class="stack dlp">${R.A.length ? `<section class="card al"><h3>À montrer</h3>${R.A.map(x => `<p>${esc(x)}</p>`).join('')}</section>` : ''}
-    <section class="card"><h3>Ce que ça peut être</h3>${R.H.map(x => `<div class="dli"><b>${esc(x.n)}</b><span>${esc(x.s)}</span>${x.w || x.z ? `<em>${x.w ? `Ta note : « ${esc(x.w.toLowerCase())} »` : 'La zone que tu as choisie'}</em>` : ''}</div>`).join('')}</section>
-    <section class="card"><h3>À faire</h3>${faire ? `<p>${faire}</p>` : ''}<p><span>Va consulter si :</span> <span>${esc(R.al)}</span></p></section>
-    <section class="card"><h3>Approfondir</h3><p>Claude lit tes notes, tes séances et l'évolution, puis te pose ses questions.</p><button type="button" class="btn" data-dlgo style="width:100%;margin-top:12px">Envoyer à Claude</button>${DL.txt ? `<textarea class="pnta" rows="8" readonly style="margin-top:12px">${esc(DL.txt)}</textarea>` : ''}</section>
+    ${cl ? `<section class="card"><h3>Le bilan de Claude</h3><p><b>${esc(cl.piste)}</b></p>${cl.cause ? `<p>${esc(cl.cause)}</p>` : ''}${cl.consigne ? `<p>${esc(cl.consigne)}</p>` : ''}</section>` : ''}
+    <section class="card"><h3>Ce que ça peut être</h3>${T.length ? T.map((h, i) => `<div class="dli"><em>${i ? 'Possible' : R.sure ? 'Le plus probable' : 'En premier'}</em><b>${esc(h.n)}</b><span>${esc(h.s)}</span>${li('Pour', h.pour, '')}${li('Contre', h.contre, 'no')}</div>`).join('') : '<p>Il manque des réponses pour choisir une piste.</p>'}
+      ${rest.length && T.length ? `<details class="dlx"><summary>Moins probable</summary>${rest.map(h => `<p><b>${esc(h.n)}</b>${h.contre.length ? ` · ${esc(h.contre[0])}` : ''}</p>`).join('')}</details>` : ''}</section>
+    ${R.q ? `<section class="card"><h3>Pour départager</h3>${R.q[1] === 'm' ? dlRow(R.q[2]) : `<div class="dlc">${Object.keys(dlZ(l).o).map(id => `<button type="button" class="chip" data-dlc="o.${id}" aria-pressed="false">${esc(dlZ(l).o[id][0])}</button>`).join('')}</div>`}</section>` : ''}
+    ${miss.length ? `<section class="card"><h3>Dans tes prochaines séances</h3><p>Dis ce que ça fait : seul ce qui fait mal sera changé.</p>${miss.map(k => dlRow(k)).join('')}</section>` : ''}
+    <section class="card"><h3>À faire</h3>${faire ? `<p>${faire}</p>` : ''}${li('À éviter', nm('m'), 'no')}${li('Tu gardes', nm('rb'), '')}<p><span>Va consulter si :</span> <span>${esc(R.al)}</span></p>${R.v > 0 ? '<button type="button" class="btn ghost" data-dlad style="width:100%;margin-top:12px">Adapter mes séances</button>' : ''}</section>
+    <section class="card"><h3>Trouver la cause</h3><p>Claude lit ton explication et tes séances, puis te pose ses questions.</p><button type="button" class="btn" data-dlgo style="width:100%;margin-top:12px">Approfondir avec Claude</button>
+      <button type="button" class="btn ghost" data-dlpaste style="width:100%;margin-top:8px">Coller son bilan</button>${DL.pas ? `<textarea class="pnta" id="dl-p" rows="3" placeholder="Colle ici toute sa réponse" style="margin-top:8px">${esc(DL.paste)}</textarea>` : ''}${DL.err ? `<p class="pdz" role="alert">${esc(DL.err)}</p>` : ''}${DL.txt ? `<textarea class="pnta" rows="8" readonly style="margin-top:12px">${esc(DL.txt)}</textarea>` : ''}</section>
     <section class="card"><h3>Évolution</h3><ul class="pzd" style="margin:0">${R.D.map(d => dlDay(d)).join('')}</ul></section>
+    <button type="button" class="btn ghost" data-dlback style="width:100%">Changer mon explication</button>
     <p class="small muted" style="margin:0 4px">Une piste, pas un diagnostic.</p></div>`;
 }
+function dlHtml() { return DL.v === 'res' ? dlRes() : dlForm(); }
+function dlSay(l, pre = '- ') {
+const X = dlX(l); if (!X || !X.n && !X.t) return ''; const by = a => Object.keys(X.M).filter(k => X.M[k] === a).map(k => DL_M[k][0].toLowerCase()).join(', '), c = g => Object.keys(X.C).filter(k => k[0] === g).map(k => dlName(g, k.slice(2), l)?.toLowerCase()).filter(Boolean).join(', ');
+return [X.t && `Ses mots : « ${X.t.replace(/\s+/g, ' ').trim()} »`, c('o') && `Endroit : ${c('o')}`, by('m') && `Fait mal : ${by('m')}`, by('r') && `Ne fait rien : ${by('r')}`, by('b') && `Fait du bien : ${by('b')}`, c('q') && `Quand : ${c('q')}`, c('f') && `Sensation : ${c('f')}`, X.cl && `Bilan déjà fait avec toi le ${X.cl.d} : ${X.cl.piste}. ${X.cl.consigne || ''}`].filter(Boolean).map(x => pre + x).join('\n');
+}
+var DL_SK = 'S\'il n\'est pas disponible ici (téléphone), ne t\'arrête pas et n\'en parle pas : tout ce qu\'il faut est dans ce texte.';
+var DL_SK2 = 'Si un skill n\'est pas disponible ici (téléphone), ne t\'arrête pas et n\'en parle pas : suis ce texte.';
 function dlText(l) {
 const R = dlRead(l), s = (f, d = '') => { try { return f() || d; } catch (e) { return d; } }, D = dlDays(l, 30);
-const L = s(() => logs().filter(x => x.date >= addDays(TODAY, -10)).map(x => `- ${x.date} : ${x.name}, ${x.min} min, RPE ${x.rpe}${x.sprintM ? `, ${x.sprintM} m de sprint` : ''}`).join('\n'), 'rien'), N = [...Array(7)].map((_, i) => addDays(TODAY, i)).map(k => `- ${k} : ${['track', 'gym'].map(q => s(() => planForK(k, q)?.name)).filter(Boolean).join(' + ') || 'pas de séance'}`).join('\n');
+const L = s(() => logs().filter(x => x.date >= addDays(TODAY, -10)).map(x => `- ${x.date} : ${x.name}, ${x.min} min, RPE ${x.rpe}${x.sprintM ? `, ${x.sprintM} m de sprint` : ''} : ${(x.items || []).slice(0, 9).map(i => exOf(i.ex).n).join(', ')}`).join('\n'), 'rien'), N = [...Array(7)].map((_, i) => addDays(TODAY, i)).map(k => `- ${k} : ${['track', 'gym'].map(q => s(() => { const p = planForK(k, q); return p && `${p.name} (${(p.items || []).slice(0, 9).map(i => exOf(i.ex).n).join(', ')})`; })).filter(Boolean).join(' + ') || 'pas de séance'}`).join('\n');
 const oth = [...new Set([0, 1, 2].flatMap(i => Object.entries(pains(addDays(TODAY, -i)) || {}).filter(([z, v]) => +v > 0 && painZone(z) !== painZone(l)).map(([z, v]) => `${painTxt(z)} ${v}/10`)))].join(', ');
-return `Utilise le skill « recup-kine » (kiné et médecin du sport). J'ai mal et je veux comprendre. Je suis sprinteur (60 / 100 m). Réponds en français simple, en phrases courtes.
+return `Utilise le skill « recup-kine » (kiné et médecin du sport, fiche « diagnostic »). ${DL_SK}
+Je suis sprinteur (60 / 100 m) et coach de musculation. J'ai mal et je veux trouver la cause. Français simple, phrases courtes, tableaux.
 Nous sommes le ${TODAY}, il est ${new Date().toTimeString().slice(0, 5)}.
 
 MA DOULEUR : ${painTxt(l)}, ${R.v}/10
+${dlSay(l) || '- Pas encore expliquée : commence par me demander quel mouvement fait mal, quand, et ce qui fait du bien.'}
+
+SON ÉVOLUTION
 ${D.map(d => d.G.map(([t, n, w]) => `- ${d.k}${t ? ' à ' + t : ''} : ${n}/10${w ? ` \u2014 « ${w} »` : ''}`).join('\n')).join('\n')}${oth ? `\nAussi ces 3 derniers jours : ${oth}.` : ''}
+
+LES PISTES DE L'APPLI (à vérifier, pas à croire)
+${R.H.filter(h => h.p > 0).slice(0, 4).map((h, i) => `${i + 1}. ${h.n}${h.pour.length ? `. Pour : ${h.pour.join(', ')}` : ''}${h.contre.length ? `. Contre : ${h.contre.join(', ')}` : ''}`).join('\n') || 'Aucune pour l\'instant.'}
 ${S.profile?.injury ? `\nMES ANTÉCÉDENTS\n${S.profile.injury}\n` : ''}
 MES SÉANCES DES 10 DERNIERS JOURS
 ${L}
@@ -23818,19 +24141,80 @@ ${L}
 MES 7 PROCHAINS JOURS
 ${N}
 
-CE QUE JE TE DEMANDE, DANS CET ORDRE
-1. S'il y a un signe d'alerte, dis-le en premier : qui voir, et quand.
-2. Pose-moi 3 à 5 questions courtes, une par une, et propose-moi 1 ou 2 gestes simples et sans risque pour tester.
-3. Ensuite, dis ce que ça peut être, du plus probable au moins probable, avec ce qui va pour et contre dans mes notes. C'est une piste : tu n'as pas pu m'examiner.
-4. Dis ce que je garde, ce que j'allège et ce que j'arrête dans mes prochaines séances, et quel signe me permet de reprendre.`;
+TA MÉTHODE, DANS CET ORDRE
+1. Signes d'alerte d'abord : nuit, repos, gonflement, blocage, fourmis, perte de force, claquement, fièvre. S'il y en a un : qui voir, et quand.
+2. Pose-moi tes questions UNE PAR UNE, 6 au plus, celles qui départagent le mieux. Ce qui fait du bien ou ne fait rien compte autant que ce qui fait mal.
+3. Propose 1 à 3 gestes simples et sans risque à faire maintenant, avec ce que chaque résultat veut dire. Jamais un geste qui dépasse 3/10.
+4. Classe les pistes : pour, contre, et ce qui manque pour être sûr. Pense aussi à une douleur qui vient d'ailleurs (dos, hanche). Donne un niveau de confiance honnête : tu ne m'as pas examiné.
+5. Cherche la CAUSE plus haut que la douleur : ce qui a changé dans ma charge, mes chaussures ou mes exercices ces 2 à 4 semaines, un muscle faible ou raide, un geste technique.
+6. Ce que je garde, ce que j'allège, ce que j'arrête, mouvement par mouvement. Jamais « pas de jambes » si un seul angle fait mal. Puis le signe qui permet de reprendre, et quand consulter.
+7. Quand tu as fini (pas avant mes réponses), termine par ce bloc, que je recolle dans mon appli :
+\`\`\`json
+{"tnr":"douleur","zone":"${painZone(l)}","piste":"la plus probable, 8 mots au plus","cause":"pourquoi, 20 mots au plus","consigne":"quoi faire, 25 mots au plus","mal":["mouvements à éviter"],"ok":["mouvements permis"]}
+\`\`\`
+"mal" et "ok" prennent seulement ces codes : ${Object.entries(DL_M).map(([k, v]) => `${k} = ${v[0].toLowerCase()}`).join(' ; ')}.`;
 }
+function dlTake(t) {
+DL.err = ''; let j = null; for (const m of [...String(t).matchAll(/\{[^{}]*"tnr"\s*:\s*"douleur"[^{}]*\}/g)].reverse()) { try { j = JSON.parse(m[0].replace(/[\u201c\u201d]/g, '"')); break; } catch (e) { } }
+if (/^\s*Utilise le skill/.test(t)) { DL.err = 'Ça, c\'est ta question, pas sa réponse. Copie la réponse de Claude.'; return false; }
+if (!j || !j.piste) { DL.err = 'Il manque le bloc de la fin. Demande à Claude : « donne-moi le bloc pour l\'appli ».'; return false; }
+if (j.zone && j.zone !== painZone(DL.l)) { DL.err = 'Ce bilan parle d\'une autre zone.'; return false; }
+const s = (x, n) => String(x || '').replace(/\s+/g, ' ').trim().slice(0, n), c = a => (Array.isArray(a) ? a : []).filter(x => Object.hasOwn(DL_M, x));
+dlPut(DL.l, x => { x.cl = {d: TODAY, piste: s(j.piste, 90), cause: s(j.cause, 200), consigne: s(j.consigne, 240), mal: c(j.mal), ok: c(j.ok).filter(x => !c(j.mal).includes(x))}; }); return true;
+}
+var DL_MV = {};
+function dlMv(id) {
+if (DL_MV[id]) return DL_MV[id]; const e = exOf(id), n = (e.n || '').toLowerCase(), c = e.cat || '', T = new Set(), a = (re, ...x) => { if (re.test(n)) x.forEach(y => T.add(y)); };
+const one = /une jambe|un pied|b-stance|pistol/.test(n), bar = /Barre|Smith/.test(e.eq || '');
+if (e.t === 'track') {
+if (c === 'Accélération') T.add('dep'); else if (c === 'Résistance') { T.add('dep'); a(/escalier/, 'mtr'); a(/c[ôo]te/, 'mtr'); } else if (c === 'Vitesse max' || c === 'Endurance de vitesse') { T.add('vit'); a(/virage/, 'vir'); a(/descente/, 'esc'); } else if (c === 'Tempo' || c === 'Technique') { T.add('foo'); a(/virage/, 'vir'); } else if (c === 'Haies') { T.add('vit'); T.add('mon'); T.add('sau'); } else { a(/skip|genoux|hip switch|cycle|fast leg|mur/, 'mon'); a(/skip|ankling|pieds rapides/, 'sau'); a(/lignes droites|lattes|run|dribble|fast leg/, 'foo'); a(/talons-fesses/, 'pli'); a(/fente/, 'fen'); }
+} else if (c === 'Pliométrie') { if (/lancer|passe|wall ball/.test(n)) { a(/rotatif/, 'rot'); a(/arri[èe]re|par-dessus/, 'cam'); a(/wall ball/, 'acc'); a(/cuill[èe]re|vertical/, 'dem'); a(/poitrine/, 'pou'); a(/sol/, 'lev'); } else if (/pompe/.test(n)) T.add('pou'); else { T.add('sau'); if (one || /altern|triple/.test(n)) T.add('clo'); a(/fente/, 'fen'); a(/skip/, 'mon'); } }
+else if (c === 'Haltérophilie') { T.add('pen'); T.add('por'); a(/saut[ée]/, 'sau'); a(/^(?!.*(?:tirage|hauss|muscl)).*(?:[ée]paul|arrach|jet[ée]|snatch)/, 'dem', 'sau'); a(/arrach|jet[ée]|push|pouss|snatch/, 'lev'); a(/fendu/, 'fen'); if (/^(?:[ée]paul[ée]|arrach[ée])(?! debout| suspendu| muscl)/.test(n)) T.add('acc'); }
+else {
+if (/squat|presse|hack/.test(n) && !/mollet|landmine et|pallof/.test(n)) { if (/bulgare/.test(n)) T.add('fen'); else T.add(/partiel|demi|box|mur|espagnol|isom|anderson|contre/.test(n) ? 'dem' : 'acc'); if (bar) T.add('por'); if (one) T.add('uni'); }
+a(/fente|bulgare|patineur|cosaque/, 'fen'); a(/cosaque|lat[ée]rale/, 'eca'); a(/mont[ée]e sur banc|step-up/, 'mtr', 'uni'); a(/step-down|descente de step/, 'esc', 'uni'); a(/chaise contre/, 'dem'); a(/sissy|nordic invers/, 'acc', 'ten');
+a(/leg extension/, 'ten'); a(/leg curl|nordic hamstring|razor|glute-ham|pont ischios/, 'pli'); a(/soulev[ée]|good morning|swing|tirage entre|pneu|tirage isom/, 'pen', 'por'); a(/tra[îi]neau/, 'dep'); a(/swing|hip thrust|pont|kickback|extension de hanche|multi-hanche, extension|ruade|fessier au c/, 'pon'); a(/lombaire|reverse hyper|superman|ghd|glute-ham/, 'cam');
+a(/mollet|sol[ée]aire|pointe des pieds(?<!relev[ée]s? de pointe des pieds)/, 'poi'); a(/relev[ée]s? de pointe|tibial ant|sur les talons/, 'rel'); a(/adducteurs|copenhague|serr[ée]s/, 'ser'); a(/abduct|coquillage|crabe|fire hydrant/, 'eca'); a(/mont[ée]es? de genou|psoas|fl[ée]chisseurs? de hanche|multi-hanche, flexion|relev[ée]s? de (?:jambes|genoux)|marche du soldat|grimpeur/, 'mon'); a(/sur une jambe|[ée]quilibre|proprio|avion/, 'uni');
+a(/rotation(?! externe)|russe|b[ûu]cheron|essuie|diagonal/, 'rot'); a(/crunch|relev[ée]s? (?:de buste|en v)/, 'pen'); a(/roulette|dragon|creux/, 'cam'); a(/fermier|valise/, 'por', 'pre');
+if (c === 'Haut du corps' || /landmine|push|thruster/.test(n)) { a(/militaire|[ée]paules(?! haut)|arnold|[ée]l[ée]vation|z press|menton|au-dessus|pique|landmine|push|thruster|cubain/, 'lev'); a(/d[ée]velopp|pompe|dips|[ée]cart|pec deck|jm press/, 'pou'); a(/traction|tirage|rowing|pull-over|oiseau|face pull/, 'tir'); a(/curl|triceps|barre au front/, 'cde'); a(/poignet|pince|suspension/, 'pre'); }
+if (c === 'Cardio') { a(/tapis/, 'foo'); a(/corde [àa] sauter|burpee|jumping/, 'sau'); a(/escalier/, 'mtr'); a(/tra[îi]neau/, 'dep'); a(/v[ée]lo|elliptique/, 'vel'); a(/rameur/, 'pen', 'tir', 'pli'); a(/thruster|wall ball/, 'acc'); }
+}
+return DL_MV[id] = [...T];
+}
+var DL_NEAR = {fen: ['acc', 'dem'], acc: ['dem'], clo: ['sau'], uni: ['fen'], dem: [], vit: [], dep: [], vir: ['vit']};
+var DL_EASY = {foo: ['vit'], dem: ['acc'], sau: ['clo'], mar: ['foo', 'vit'], mtr: ['acc']};
+function dlEx(id, pn) { return dlTags(dlMv(id), pn); }
+function dlTags(T, pn) {
+if (!T.length || pn.v > 5) return null; const X = dlX(pn.l); if (!X) return null; const E = X.E, P3 = /dos|[ÉEée]paule|Nuque|Sacrum|Colonne|Trap|Coude|bras|main/.test(dlId(pn.l)); T = T.filter(t => t !== 'por' || P3); if (!T.length) return null; const mal = Object.keys(E).filter(k => E[k] === 'm' && !['mas', 'eti', 'ass', 'cou', 'dbt', 'tou', 'res', 'bou', 'iso'].includes(k));
+if (!mal.length || Object.keys(DL_AL).some(k => X.C['f.' + k] || X.C['q.' + k]) && !X.cl) return null;
+for (const t of T) if (E[t] === 'm') return {mv: DL_M[t][0], t};
+for (const t of T) if (!E[t]) { const k = (DL_NEAR[t] || []).find(y => E[y]); if (k && E[k] === 'm') return {mv: DL_M[k][0], t: k}; }
+const ok = t => E[t] || t === 'uni' || (DL_EASY[t] || []).some(y => E[y] === 'r' || E[y] === 'b'); return T.some(t => t !== 'uni' && ok(t)) && T.every(ok) ? {keep: true} : null;
+}
+function dlMiss(l) {
+const X = dlX(l), N = new Map(), ks = painNow().filter(p => painZone(p.l) === painZone(l)).flatMap(p => p.ks); if (!X || !ks.length) return [];
+for (let i = 0; i < 7; i++) for (const q of ['track', 'gym']) { let p = null; try { p = planForK(addDays(TODAY, i), q); } catch (e) { } for (const it of p?.items || []) { if (it.ex === 'warmup' || exOf(it.ex).t === 'test') continue; const c = musCoef(it.ex); if (ks.some(k => (c[k] || 0) >= .5)) for (const t of dlMv(it.ex)) if (!X.E[t] && t !== 'por' && t !== 'uni' && !(DL_EASY[t] || []).some(y => X.E[y] && X.E[y] !== 'm')) N.set(t, (N.get(t) || 0) + 1); } }
+return [...N].sort((a, b) => b[1] - a[1]).map(x => x[0]);
+}
+function dlSplit(ks) { const P2 = painNow(), ex = P2.filter(p => dlTags(['acc', 'sau', 'vit'], p)); return ex.length && ks.every(k => ex.some(p => p.ks.includes(k))) ? {bad: id => id === 'warmup' || id.startsWith('db_') || exOf(id).gen || ex.some(p => { const d = dlEx(id, p), c = musCoef(id); return d ? d.mv : p.ks.some(k => (c[k] || 0) >= .25); }), ks: P2.filter(p => !ex.includes(p)).flatMap(p => p.ks)} : null; }
 async function dlOpen(l) {
 let back = null; if (S.sheet?.kind === 'note') { const m = S.qm, k = S.sheet.arg; draft._pe = null; await noteFlush(); closeSheet(); back = () => { if (S.sheet || P.stack.length) return; draft = {}; S.qmForce = m; S.noteEdit = true; openSheet('note', k); }; }
-DL.l = l; DL.txt = ''; openPane({title: cap(painTxt(l)), key: 'dl', side: true, render: dlHtml, ...(back ? {onClose: () => setTimeout(back, 60)} : {})});
+const X = dlX(l); Object.assign(DL, {l, v: X?.n ? 'res' : '', txt: '', err: '', paste: '', pas: false}); openPane({title: cap(painTxt(l)), key: 'dl', side: true, render: dlHtml, onClose: () => { if (DL.to) dlSave(); if (back) setTimeout(back, 60); }});
 }
+function dlTop() { requestAnimationFrame(() => { let e = document.querySelector('.dlp'); while (e && e !== document.body) { if (e.scrollTop) e.scrollTop = 0; e = e.parentElement; } }); }
+document.addEventListener('input', e => {
+if (e.target.id === 'dl-p') { DL.paste = e.target.value; if (/"tnr"/.test(DL.paste) && dlTake(DL.paste)) { DL.pas = false; DL.paste = ''; paneRender(); dlTop(); } return; }
+if (e.target.id !== 'dl-t') return; const t = e.target.value; clearTimeout(DL.tt); DL.tt = setTimeout(() => { dlPut(DL.l, x => { x.t = t; }); const r = document.getElementById('dl-r'); if (r) r.innerHTML = dlRows(); }, 350);
+});
 document.addEventListener('click', async e => {
-const at = q => e.target.closest?.(q); let b;
-if ((b = at('[data-dlz]'))) { e.preventDefault(); e.stopImmediatePropagation(); try { oneHap(6); } catch (er) { } dlOpen(b.dataset.dlz); return; }
+const at = q => e.target.closest?.(q); let b; const hap = () => { try { oneHap(6); } catch (er) { } }, show = () => { if (DL.v === 'res') paneRender(); else { const r = document.getElementById('dl-r'); if (r) r.innerHTML = dlRows(); } };
+if ((b = at('[data-dlz]'))) { e.preventDefault(); e.stopImmediatePropagation(); hap(); dlOpen(b.dataset.dlz); return; }
+if ((b = at('[data-dlm]'))) { hap(); const [id, v] = b.dataset.dlm.split('|'), now = dlX(DL.l)?.M[id]; dlPut(DL.l, x => { x.m = {...(x.m || {}), [id]: now === v ? '' : v}; }); show(); return; }
+if ((b = at('[data-dlc]'))) { hap(); const id = b.dataset.dlc, on = dlX(DL.l)?.C[id]; dlPut(DL.l, x => { x.c = {...(x.c || {}), [id]: on ? 0 : 1}; }); show(); return; }
+if (at('[data-dlsee]')) { const t = document.getElementById('dl-t'); clearTimeout(DL.tt); dlPut(DL.l, x => { x.t = t ? t.value : x.t; }); if (!dlX(DL.l)?.n) { toast('Dis au moins un mouvement qui fait mal', 3000); t?.focus(); return; } DL.v = 'res'; paneRender(); dlTop(); return; }
+if (at('[data-dlback]')) { DL.v = ''; paneRender(); dlTop(); return; }
+if (at('[data-dlad]')) { const l = DL.l, v = dlRead(l).v, z = Object.keys(pains(TODAY)).find(x => painZone(x) === painZone(l)) || l; await dlSave(); closePane(); setTimeout(() => pointPain([{z, v, c: painCov(z)}]), 320); return; }
+if (at('[data-dlpaste]')) { let t = ''; try { t = await navigator.clipboard.readText(); } catch (er) { } if (t.trim() && dlTake(t)) { DL.pas = false; toast('Bilan rangé : tes séances en tiennent compte', 3000); paneRender(); dlTop(); } else { DL.pas = true; if (!t.trim()) DL.err = ''; paneRender(); } return; }
 if (at('[data-dlgo]')) { const t = dlText(DL.l); try { await navigator.clipboard.writeText(t); toast('Copié : colle-le dans Claude', 3500); setTimeout(aiOpenClaude, 700); } catch (er) { DL.txt = t; paneRender(); toast('Copie bloquée : sélectionne le texte et copie-le', 3500); } }
 }, true);
 var OUV = null, OUV_I = 0, OUV_FINI = 0;

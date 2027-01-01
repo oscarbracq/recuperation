@@ -74,15 +74,15 @@ function adPlanOpts(it, pn) {
   const less = +it.sets > 1 ? {t: 'Enlever une série', why: 'Moins de volume sur la zone, la même qualité sur les séries gardées.', fn: x => { x.sets = Math.max(1, (+x.sets || 3) - 1); }} : null;
   const rest = {t: 'Récupérer 1 min de plus entre les séries', why: 'Le muscle arrive moins fatigué à chaque série : moins de compensations, moins de risque.', fn: x => { x.rest = (+x.rest || 90) + 60; }};
   const tempo = {t: 'Descendre en 3 secondes', why: 'Un tempo lent enlève les à-coups sur la zone et améliore le contrôle.', fn: x => { x.tempo = [3, 0, 1, 0]; }};
-  const sub = subFor(it.ex, pn.hit), swap = sub ? {t: `Remplacer par ${sub.n}`, why: `Il fait travailler les mêmes muscles en épargnant : ${pn.hit.map(k => MUSI[k]?.n.toLowerCase()).filter(Boolean).join(', ')}.`, fn: x => { x.ex = sub.id; }} : null;
-  const L = pn.v >= 6 ? [swap, drop, iso, load(.6)] : pn.v >= 3 ? [load(.75), rom, iso, less, swap, rest, drop] : [load(.9), tempo, rom, less, swap, rest];
+  const sub = subFor(it.ex, pn.hit), swap = sub ? {t: `Remplacer par ${sub.n}`, why: pn.mv ? `Les mêmes muscles, sans le mouvement qui fait mal : ${pn.mv.toLowerCase()}.` : `Il fait travailler les mêmes muscles en épargnant : ${pn.hit.map(k => MUSI[k]?.n.toLowerCase()).filter(Boolean).join(', ')}.`, fn: x => { x.ex = sub.id; }} : null;
+  const L = pn.mv && pn.v < 6 ? [...(['acc', 'fen', 'lev', 'pou'].includes(pn.mt) ? [rom, swap] : [swap, rom]), load(.75), iso, less, drop] : pn.v >= 6 ? [swap, drop, iso, load(.6)] : pn.v >= 3 ? [load(.75), rom, iso, less, swap, rest, drop] : [load(.9), tempo, rom, less, swap, rest];
   return L.filter(Boolean);
 }
 // Les exercices d'une séance qui demandent une adaptation, la douleur la plus forte d'abord, puis le rééquilibre.
 function adItems(p, srcId = p?.id) {
   if (!p?.items) return []; const out = [], g = p.kind === 'gym' ? p.gym || gymPlanOf(srcId) : null;
   p.items.forEach((it0, i) => { const raw = it0._ad ? JSON.parse(it0._ad.snap) : it0, it = g ? gymItem(raw, g) : raw; if (it.ex === 'warmup' || it.test || exOf(it.ex).t === 'test' || it.seq || it.tw || (!it0._ad && /Adapté : /.test(it.note || ''))) return;
-    const pn = painFor(it.ex); if (pn) out.push({i, ex: it.ex, pn, head: `Douleur notée : ${pn.l} (${pn.v}/10)`, opts: adPlanOpts(it, pn)}); });
+    const pn = painFor(it.ex); if (pn) out.push({i, ex: it.ex, pn, head: `Douleur notée : ${pn.l} (${pn.v}/10)${pn.mv ? ' · ' + pn.mv.toLowerCase() : ''}`, opts: adPlanOpts(it, pn)}); });
   out.sort((a, b) => b.pn.v - a.pn.v);
   if (p.kind !== 'track') try { const nx = adNext(); if (nx && nx.p.id === srcId) for (const a of adProps(nx)) {
     const i = p.items.map(it => it._ad ? JSON.parse(it._ad.snap).ex : it.ex).lastIndexOf(a.from); if (i < 0 || out.some(o => o.i === i)) continue;

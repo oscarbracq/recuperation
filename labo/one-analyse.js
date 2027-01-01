@@ -380,7 +380,7 @@ function anaPrompt(v) {
   // v256 : Claude ne reçoit jamais la vidéo brute (il n'en verrait que quelques images, et se tromperait sur les temps). L'appli mesure sur chaque image, à la cadence réelle ;
   // lui reçoit ces mesures et une planche d'images clés, et il explique.
   const C = A?.chrono, reel = capSnapV((+v.fps || 30) * (+v.slow || 1)), pr = Math.round(+A?.prec || +C?.prec || 1000 / reel);
-  return `Utilise le skill « ${k === 'run' ? 'coach-sprint' : 'prepa-physique'} ». Analyse ${k === 'run' ? 'ma course' : 'mon ' + (ex || 'mouvement')} (« ${v.title || 'vidéo'} », ${v.d}${k === 'lift' ? `, filmé ${v.view === 'front' ? 'de face' : 'de côté'}` : ''}).
+  return `Utilise le skill « ${k === 'run' ? 'coach-sprint' : 'prepa-physique'} ». ${DL_SK2} Analyse ${k === 'run' ? 'ma course' : 'mon ' + (ex || 'mouvement')} (« ${v.title || 'vidéo'} », ${v.d}${k === 'lift' ? `, filmé ${v.view === 'front' ? 'de face' : 'de côté'}` : ''}).
 Je joins une planche de 8 images clés. Je ne joins pas la vidéo.
 Temps : tous sont en secondes réelles. L'appli les a mesurés image par image, à ${reel} images par seconde filmées (à ${pr} ms près)${+v.slow > 1 ? `, ralenti ×${v.slow} déjà corrigé` : ''}. Ne les recalcule pas et ne les divise pas. Si un chiffre te paraît faux, dis-le, ne l'invente pas.
 ${C?.top?.v || C?.avg?.v ? `Vitesse : ${C.top?.v ? `${fx(C.top.v, 2)} m/s au plus haut` : ''}${C.top?.v && C.avg?.v ? ', ' : ''}${C.avg?.v ? `${fx(C.avg.v, 2)} m/s en moyenne` : ''} (${C.cal ? 'mesurée avec 2 plots' : 'échelle : ma taille, à 5 % près'}).\n` : ''}Regarde les images, compare les mesures aux repères, trouve les causes.

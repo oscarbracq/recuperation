@@ -44,7 +44,7 @@ const spImgCtx = () => spContext().split('\n').filter(l => !/^(Créneaux d'athl�
 spPrompt = function () {
   if (!CSP.img) return spPrompt0();
   const ctx = spImgCtx();
-  return `Utilise le skill « coach-sprint ». L'IMAGE JOINTE à ce message (capture ou fichier) contient les séances de piste que mon coach de club m'a envoyées. Si aucune image n'est jointe, réponds seulement : « Il manque l'image : colle-la avec la demande. »
+  return `Utilise le skill « coach-sprint ». ${DL_SK2} L'IMAGE JOINTE à ce message (capture ou fichier) contient les séances de piste que mon coach de club m'a envoyées. Si aucune image n'est jointe, réponds seulement : « Il manque l'image : colle-la avec la demande. »
 
 1. RECOPIE-LES EXACTEMENT : mêmes dates, même contenu (distances, séries, répétitions, récupérations, charges, intensités), mêmes conseils du coach. N'invente rien, ne change rien.
 2. Pour CHAQUE séance, ajoute ${MOT_RULE}. Choisis selon le contenu du bloc : départs → défaut de départ, vitesse → contact ou fréquence, lactique → relâchement.

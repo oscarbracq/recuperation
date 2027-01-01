@@ -14,7 +14,7 @@ const isFlash = v => v === 'flash' || v === 'flashx';
 const PN_LEG = ['hams', 'quads', 'glutes', 'adduct', 'calves', 'soleus', 'tib', 'foot', 'erect', 'pero', 'psoas'];
 const flIsJump = id => { const e = exOf(id); return e.cat === 'Pliométrie' && !PLYO_NOT.test(e.n); };
 function painDose(it, v) {
-  const e = exOf(it.ex), J = flIsJump(it.ex) ? painNow().filter(p => p.v >= 2 && p.ks.some(k => PN_LEG.includes(k))).sort((a, b) => b.v - a.v)[0] : null;
+  const e = exOf(it.ex), J = flIsJump(it.ex) ? painNow().filter(p => p.v >= 2 && p.ks.some(k => PN_LEG.includes(k)) && !dlEx(it.ex, p)?.keep).sort((a, b) => b.v - a.v)[0] : null;
   if (J) return {go: 'out', jump: true, pn: {...J, hit: J.ks}};
   const bk = backNo(e) ? painNow().filter(p => p.v >= 2 && p.ks.includes('erect')).sort((a, b) => b.v - a.v)[0] : null; if (bk) return {go: 'out', pn: {...bk, hit: bk.ks}};
   const pn = painFor(it.ex); if (!pn || pn.v < 2) return null;

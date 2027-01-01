@@ -69,7 +69,7 @@ function ctContext() {
   return L.join('\n');
 }
 function ctPrompt() {
-  return `Utilise le skill « prepa-physique » (préparateur physique et coach de musculation d'Oscar). Crée ses séances de musculation pour les ${CTR.weeks} prochaines semaines.
+  return `Utilise le skill « prepa-physique » (préparateur physique et coach de musculation d'Oscar). ${DL_SK2} Crée ses séances de musculation pour les ${CTR.weeks} prochaines semaines.
 
 Ce qu'Oscar demande :
 - Objectif : ${CTR.goal || 'progresser en sprint (60 m en salle, 100 m dehors) et durer, sans se blesser'}

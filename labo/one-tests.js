@@ -363,14 +363,17 @@ function hxSrc() {
 
 /* ---------- ce qui est nouveau dans la bêta : une ligne par ajout, et un bouton pour y aller ---------- */
 // Le nombre de lignes de la dernière version (en haut de la liste).
-const XNEWS_N = 4;
+const XNEWS_N = 3;
 const XNEWS = [
+  ['Explique ta douleur', 'Raconte ce qui fait mal et ce qui fait du bien : l\'appli classe les pistes, puis Claude cherche la cause.', 'data-qh="douleur"'],
+  ['Adapté au bon mouvement', 'Une douleur expliquée ne retire que le mouvement qui fait mal. Le reste de ta séance ne change pas.', 'data-qh="douleur"'],
+  ['Tes coachs sur le téléphone', 'Les textes pour Claude marchent aussi quand un skill manque.', ''],
   ['Toi, et personne d\'autre', 'Un coureur derrière toi, même habillé pareil, n\'est plus mélangé à tes images.', 'data-side="run"'],
   ['Mois par mois', 'Ta chronophotographie du mois ou de l\'année, avec les flèches pour comparer.', 'data-side="run"'],
   ['En grand, à l\'horizontale', 'Un bouton tourne ta course. Le dos suit maintenant ta vraie courbe.', 'data-side="run"'],
   ['Ta séance à l\'horizontale', 'Pendant une séance, le bouton en haut à droite tourne la page : pratique quand tu filmes.', ''],
   ['Chaque douleur reste', 'Chaque chiffre garde son heure, avec une note si tu veux. Tu vois l\'évolution dans la journée.', 'data-qh="douleur"'],
-  ['Comprendre une douleur', 'Ce que ça peut être d\'après tes notes, puis Claude pour approfondir.', 'data-qh="douleur"'],
+  ['Les pistes d\'une douleur', 'Ce que ça peut être d\'après tes notes, puis Claude pour approfondir.', 'data-qh="douleur"'],
   ['Ta note d\'hier se recalcule', 'Un aliment ajouté ou une séance supprimée après coup change le pourcentage du jour.', 'data-bq="n|auj"'],
   ['Chronophotographie', 'Ta course 0 à 100 m, image par image, avec ta posture idéale en vert par-dessus.', 'data-side="run"'],
   ['Supprimer en un toucher', 'La croix suffit, et « Annuler » la remet. Plus jamais deux fois la même vidéo.', 'data-side="run"'],

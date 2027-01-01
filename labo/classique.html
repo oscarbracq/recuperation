@@ -5851,7 +5851,7 @@ function painSection() {
   if (L.length && !draft._addp && !r) return und + L.map(([l]) => { const G = painLogOf(l), me = ed.l === l;
       return `<div class="row col painl"><div class="pnh"><b>${esc(cap(painTxt(l)))}</b><span class="pnev">${G.slice(-4).map(x => x[1]).join(' → ')}<small>/10</small></span></div>
         <div class="pnlog">${G.map(([t, n, w], i) => { const on = me && ed.i === i, a = esc(l) + '|' + i; return `<div class="pne"><div class="pner"><input type="time" class="mini-in" data-painat="${a}" value="${esc(t)}" aria-label="Heure de la douleur"><button type="button" class="pnn${n >= 3 ? ' hi' : ''}" data-pned="${a}|v" aria-label="Changer le chiffre">${n}/10</button>${w || on && ed.m === 'n' ? '' : `<button type="button" class="pnw" data-pned="${a}|n">Ajouter une note</button>`}<button type="button" class="pnx" data-pnx="${a}" aria-label="Retirer cette ligne">×</button></div>${on && ed.m === 'v' ? grid(`data-painfix="${a}`, n) : ''}${on && ed.m === 'n' ? `<textarea class="pnta" data-pnta="${a}" rows="3" placeholder="Comment ça fait mal ? Quel mouvement ? Depuis quand ?">${esc(w || '')}</textarea>` : w ? `<button type="button" class="pnq" data-pned="${a}|n">${esc(w)}</button>` : ''}</div>`; }).join('')}</div>
-        ${me && ed.i === -1 ? `<span class="eyebrow">Combien maintenant, sur 10</span>${nums(l, null)}` : `<div class="pnb"><button type="button" class="btn ghost sm" data-pned="${esc(l)}|-1|a">Noter encore</button><button type="button" class="btn sm" data-dlz="${esc(l)}">Comprendre</button></div>`}</div>`; }).join('')
+        ${me && ed.i === -1 ? `<span class="eyebrow">Combien maintenant, sur 10</span>${nums(l, null)}` : `<div class="pnb"><button type="button" class="btn ghost sm" data-pned="${esc(l)}|-1|a">Noter encore</button><button type="button" class="btn sm" data-dlz="${esc(l)}">Expliquer</button></div>`}</div>`; }).join('')
     + '<div class="row col"><button type="button" class="btn ghost pnadd" data-painadd="1">Une autre douleur</button></div>';
   const z = r ? r[1] + side : null, sel = r ? draft._st || (z in draft.pains || !L.some(([l]) => [...r[6], ...r[7]].some(s => s + side === l)) ? z : L.find(([l]) => [...r[6], ...r[7]].some(s => s + side === l))[0]) : null, ty = l => l === z ? 'zone' : r[7].some(s => s + side === l) ? 'joint' : 'muscle';
   const chip = (l, n) => `<button type="button" class="chip" data-struct="${esc(l)}" aria-pressed="${l === sel}">${esc(n)}</button>`, grp = (t, S2) => S2.length ? `<span class="eyebrow">${t}</span><div class="chips2b">${S2.map(s => chip(s + side, s)).join('')}</div>` : '';
@@ -8596,7 +8596,7 @@ function painCoach() {
   if (!days.length) return ['mid', `${head} Pas de séance à venir cette semaine : bouge la zone sans douleur et note son évolution chaque soir.`];
   const {k, gp, tk} = days[0], hits = [];
   // Sprint: the most risky effort for the hamstrings, calves and psoas (maximal speed). Gym: each exercise by the share of the sore muscle.
-  if (tk) { const c = RUN_BASE, sh = Math.max(0, ...top.ks.map(m => c[m] || 0)); if (sh >= .5) hits.push({sc: sh * 1.4, t: `Sprint de ${tfr(tk.a)} : ${MUSI[top.ks.find(m => (c[m] || 0) === sh)]?.n.toLowerCase() || 'la zone'} ${sh >= .75 ? 'très sollicités' : 'sollicités'} à pleine vitesse. Courir à 85 % au lieu du maximum, accélérations de 30 m au plus, et un tiers de répétitions en moins`}); }
+  if (tk && !(typeof dlTags === 'function' && dlTags(['dep', 'vit'], top)?.keep)) { const c = RUN_BASE, sh = Math.max(0, ...top.ks.map(m => c[m] || 0)); if (sh >= .5) hits.push({sc: sh * 1.4, t: `Sprint de ${tfr(tk.a)} : ${MUSI[top.ks.find(m => (c[m] || 0) === sh)]?.n.toLowerCase() || 'la zone'} ${sh >= .75 ? 'très sollicités' : 'sollicités'} à pleine vitesse. Courir à 85 % au lieu du maximum, accélérations de 30 m au plus, et un tiers de répétitions en moins`}); }
   if (gp) for (const it of gp.items) { const e = exOf(it.ex); if (e.t === 'test') continue; const pf = painFor(it.ex); if (!pf) continue;
     const c = musCoef(it.ex), sh = Math.max(...pf.hit.map(m => c[m] || 0)); let L = []; try { L = adaptList(liveItem(structuredClone(it)), pf); } catch (er) {}
     if (L[0]) hits.push({sc: sh * fatF(it.ex), t: `${e.n} (${MUSI[pf.hit[0]]?.n.toLowerCase()} ${sh >= .75 ? 'moteurs' : 'en soutien'}) : ${L[0].t.charAt(0).toLowerCase() + L[0].t.slice(1)}`}); }
@@ -10952,17 +10952,18 @@ function painNow() {
   const out = {}; for (let i = 2; i >= 0; i--) Object.assign(out, pains(addDays(TODAY, -i)));
   return Object.entries(out).filter(([, v]) => +v > 0).map(([l, v]) => ({l, v: +v, ks: [...new Set(PAIN_MUS.filter(([re]) => re.test(l)).flatMap(([, k]) => k))]}));
 }
-function painFor(ex) { const c = musCoef(ex); let best = null; for (const pn of painNow()) { const hit = pn.ks.filter(k => (c[k] || 0) >= .5); if (hit.length && (!best || pn.v > best.v)) best = {...pn, hit}; } return best; }
+// v277 : une douleur expliquée se juge au mouvement (dlEx, one-douleur.js). Ce qui ne fait pas mal reste ; le reste suit les muscles de la zone.
+function painFor(ex) { const c = musCoef(ex); let best = null; for (const pn of painNow()) { const d = typeof dlEx === 'function' ? dlEx(ex, pn) : null; if (d?.keep) continue; const h = pn.ks.filter(k => (c[k] || 0) >= (d ? .25 : .5)), hit = d && !h.length ? pn.ks : h; if (hit.length && (!best || pn.v > best.v)) best = {...pn, hit, ...(d ? {mv: d.mv, mt: d.t} : {})}; } return best; }
 /* Le remplaçant d'un exercice qui charge une zone douloureuse : les mêmes muscles, sans aucune des zones douloureuses du moment ; il ne charge
    jamais plus que lui une zone déjà blessée (profil) ; il se fait dans la salle du jour ; de préférence un exercice qu'il a déjà fait. */
 function subFor(ex, ks, ok) {
-  const e = exOf(ex), c = musCoef(ex), g = curGym(), main = Object.keys(c).filter(k => c[k] >= .75 && !ks.includes(k)), sore = [...new Set([...ks, ...painNow().flatMap(p => p.ks)])], logs = exLogs();
+  const e = exOf(ex), c = musCoef(ex), g = curGym(), dl = typeof dlSplit === 'function' ? dlSplit(ks) : null, main = Object.keys(c).filter(k => c[k] >= .75 && (dl || !ks.includes(k))), sore = [...new Set(dl ? dl.ks : [...ks, ...painNow().flatMap(p => p.ks)])], logs = exLogs();
   const inj = String(S.profile?.injury || ''), old = PAIN_MUS.filter(([re]) => re.test(inj)).flatMap(([, k]) => k);
-  const best = zs => EX.filter(x => x.t === e.t && !x.hide && x.id !== ex && x.cat !== 'Cardio' && (!g || gymHas(g, x.id)) && (!ok || ok(x))).map(x => {
+  const best = zs => EX.filter(x => x.t === e.t && !x.hide && x.id !== ex && x.cat !== 'Cardio' && (!g || gymHas(g, x.id)) && (!ok || ok(x)) && !dl?.bad(x.id)).map(x => {
     const d = musCoef(x.id); if (zs.some(k => (d[k] || 0) >= .25) || old.some(k => (d[k] || 0) > (c[k] || 0))) return null;
     const sh = main.filter(k => (d[k] || 0) >= .5).length; return sh ? [x, sh + (x.eq === e.eq ? .5 : 0) + (x.cat === e.cat ? .3 : 0) + (logs.has(x.id) ? .6 : 0) - (x.id.startsWith('db_') ? .8 : 0)] : null;
   }).filter(Boolean).sort((a, b) => b[1] - a[1])[0]?.[0] || null;
-  return best(sore) || best(ks);
+  return best(sore) || (dl ? null : best(ks));
 }
 function adaptList(it, pn) {
   // Une adaptation ne touche que les séries pas encore faites.
@@ -10973,11 +10974,11 @@ function adaptList(it, pn) {
   const less = it.sets && nSets(it) > 1 ? {t: 'Enlever une série', why: 'Moins de volume sur la zone, la même qualité sur les séries gardées.', fn: x => liveLess(x)} : null;
   const rest = {t: 'Récupérer 1 min de plus entre les séries', why: 'Le muscle arrive moins fatigué à chaque série : moins de compensations, moins de risque.', fn: x => { x.rests = Array.from({length: Math.max(1, nSets(x) - 1)}, (_, n) => (restAt(x, n) || 60) + 60); }};
   const tempo = !rp ? null : {t: 'Descendre en 3 secondes', why: 'Un tempo lent enlève les à-coups sur la zone et améliore le contrôle.', fn: x => add(x, 'descente en 3 s')};
-  const sub = subFor(it.ex, pn.hit), swap = sub ? {t: `Remplacer par ${sub.n}`, why: `Il fait travailler les mêmes muscles en épargnant : ${pn.hit.map(k => MUSI[k]?.n.toLowerCase()).filter(Boolean).join(', ')}.`, fn: x => { liveSwap(x, sub.id); }} : null;
+  const sub = subFor(it.ex, pn.hit), swap = sub ? {t: `Remplacer par ${sub.n}`, why: pn.mv ? `Les mêmes muscles, sans le mouvement qui fait mal : ${pn.mv.toLowerCase()}.` : `Il fait travailler les mêmes muscles en épargnant : ${pn.hit.map(k => MUSI[k]?.n.toLowerCase()).filter(Boolean).join(', ')}.`, fn: x => { liveSwap(x, sub.id); }} : null;
   const drop = {t: 'Retirer l\'exercice aujourd\'hui', why: 'Pour une douleur forte seulement : tu perds le travail du jour, mais tu protèges les semaines suivantes.', fn: 'remove'};
   if (it.reps) return [{t: 'Courir à 85 % au lieu du maximum', why: 'La vitesse maximale est le moment le plus risqué pour les ischios et les mollets.', fn: x => { const p = x.p || (x.p = runP(x.tg || {ex: x.ex})); p.pct = Math.min(+p.pct || 100, 85); }},
     {t: 'Faire un tiers de répétitions en moins', why: 'Moins de volume à haute vitesse sur la zone.', fn: x => { const n = Math.max(1, Math.ceil(x.reps.length * 2 / 3)); x.reps = x.reps.filter((r, j) => r.done || j < n); }}, drop];
-  const ld = f => kg ? load(f) : null, L = pn.v >= 6 ? [swap, drop, iso, ld(.6)] : pn.v >= 3 ? [ld(.75), rom, iso, less, swap, rest, drop] : [ld(.9), tempo, rom, less, swap, rest];
+  const ld = f => kg ? load(f) : null, L = pn.mv && pn.v < 6 ? [...(['acc', 'fen', 'lev', 'pou'].includes(pn.mt) ? [rom, swap] : [swap, rom]), ld(.75), iso, less, drop] : pn.v >= 6 ? [swap, drop, iso, ld(.6)] : pn.v >= 3 ? [ld(.75), rom, iso, less, swap, rest, drop] : [ld(.9), tempo, rom, less, swap, rest];
   return L.filter(Boolean);
 }
 // L'exercice tel qu'il était avant l'adaptation (pour l'annuler, ou passer à une autre).
@@ -11010,7 +11011,7 @@ function painBox(it, i) {
   const pn = !full && painFor(it.ex); if (!pn) return '';
   const L = adaptList(it, pn); if (!L.length) return '';
   const n = (it.adI || 0) % L.length, o = L[n];
-  return `<div class="adapt"><span>Douleur notée : <b>${esc(pn.l)}</b> (${pn.v}/10). Adaptation conseillée ${n + 1} sur ${L.length} :</span><button type="button" class="btn" data-tladapt="${i}">${esc(o.t)}</button><p class="small muted">${esc(o.why)}</p>${L.length > 1 ? `<button type="button" class="small adnext" data-tlnextad="${i}">+ Autre adaptation</button>` : ''}</div>`;
+  return `<div class="adapt"><span>Douleur notée : <b>${esc(pn.l)}</b> (${pn.v}/10)${pn.mv ? ' · ' + esc(pn.mv.toLowerCase()) : ''}. Adaptation conseillée ${n + 1} sur ${L.length} :</span><button type="button" class="btn" data-tladapt="${i}">${esc(o.t)}</button><p class="small muted">${esc(o.why)}</p>${L.length > 1 ? `<button type="button" class="small adnext" data-tlnextad="${i}">+ Autre adaptation</button>` : ''}</div>`;
 }
 // The body of the week, with this session already counted, under the exercises.
 function liveBodyCard() {
