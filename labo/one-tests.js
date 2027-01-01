@@ -366,6 +366,9 @@ function hxSrc() {
 // Le nombre de lignes de la dernière version (en haut de la liste).
 const XNEWS_N = 3;
 const XNEWS = [
+  ['Chronophotographie', 'Ta course 0 à 100 m, image par image, avec ta posture idéale en vert par-dessus.', 'data-side="run"'],
+  ['Supprimer en un toucher', 'La croix suffit, et « Annuler » la remet. Plus jamais deux fois la même vidéo.', 'data-side="run"'],
+  ['Toi, en entier', 'Chaque vidéo montre ton corps en action, avec la partie de course et les mètres.', 'data-side="run"'],
   ['Ma posture idéale', 'Sur ta course 0 à 100 m : en vert, la posture à viser, avec tes longueurs de jambes.', 'data-side="run"'],
   ['Que des vrais sprints', 'Marche, trot, mauvaise personne, vidéo pas fiable : retirés tout seuls, avec la raison.', 'data-side="run"'],
   ['C\'est toi ?', 'Une longue vidéo : touche les carrés où ce n\'est pas toi, ils sont retirés.', 'data-side="run"'],

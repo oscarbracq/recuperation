@@ -17,7 +17,7 @@ function vsWords(l) { try { const p = planForK(l.date, 'track'); return motsOf({
    Oscar, le 1er janvier : une petite mosaïque, un carré par passage trouvé ; « il faut qu'on me repère vraiment bien sur l'image » ; « je commence par la
    première, et quand il l'analyse, j'enlève en fonction de ce qui est pas moi ». Un toucher retire, un autre remet. Retiré = plus dans la liste, donc plus
    dans aucun calcul ; ses fichiers partent quand la mosaïque se ferme (ou à la prochaine ouverture si l'appli a été coupée : VSX). */
-var VSX = 'tnr-vretire';
+var VSX = 'tnr-vretire', VDEL = [];
 function vsHid(v) { return !v.an && VS.mos.some(m => m.v.id === v.id) && vsMosOn(); }
 function vsMosOn() { return VS.mos.length > 0 && (VS.on || !!VS.who); }
 function vsMosHtml(id) {
@@ -40,8 +40,8 @@ async function vsMosEnd() {
   await vsSweep();
 }
 async function vsSweep() {
-  const X = vsOutL(); if (!X.length || VS.mos.length || !Array.isArray(S.app?.videos)) return; vsOutSet([]); const E = await TV.engine, on = q => TV.list().some(q);
-  for (const x of X) { if (on(v => v.id === x.id)) continue; for (const k of ['', 't:', 'p:', 'b:', 'c:']) await E.vdbDel(k + x.id); if (x.src && !on(v => v.src === x.src) && !vsPend().some(o => o.src === x.src) && !VS.oth.some(o => o.src === x.src)) await E.vdbDel(x.src); }
+  const X = vsOutL(); if (!X.length || VS.mos.length || !Array.isArray(S.app?.videos)) return; vsOutSet(X.filter(x => VDEL.includes(x.id))); const E = await TV.engine, on = q => TV.list().some(q);
+  for (const x of X) { if (VDEL.includes(x.id) || on(v => v.id === x.id)) continue; for (const k of ['', 't:', 't2:', 'p:', 'b:', 'c:']) await E.vdbDel(k + x.id); if (x.src && !on(v => v.src === x.src) && !vsPend().some(o => o.src === x.src) && !VS.oth.some(o => o.src === x.src)) await E.vdbDel(x.src); }
 }
 
 /* Pas gardées (v273) : retirées toutes seules, avec la raison. « à la fin de l'analyse, tu mets un petit message ». Reste jusqu'à son « OK », même appli fermée. */
@@ -94,7 +94,7 @@ async function vsTake(F, s, o) {
   if (VS.stop) { VS.stop = false; vsOff(); return; }
   if (o?.sig) for (const f of short) { const M = await E.vidMeta(f).catch(() => ({})); await vsLookPut((s?.id && vsSes(s.id)?.date) || E.vidDayOf(M.taken || f.lastModified || Date.now()), o.sig); }
   if (!long.length && short.length === 1) { if (mine) vsOff(); TV.take(short[0], 'run', s && !s.any ? s.ph : null, s && !s.any ? flmTie(s) : null); return; }
-  for (const f of short) { const M = await E.vidMeta(f), ms = M.taken || f.lastModified || Date.now(), d = E.vidDayOf(ms), id = s?.id || vsDayId(d), v = {id: 'v' + uid(), d, taken: ms, at: Date.now(), kind: 'run', axes: [], slow: M.slow || 1, fps: M.fps || 30, cam: 'side', m: {}, meta: {fps: M.fps || null, capFps: M.capFps || null, date: M.taken ? 'video' : 'fichier'}, title: 'Course du ' + fmtShort(d), ...vsPh(s?.ph), ...(s && !s.any ? flmTie(s) : id ? {ses: {id}} : {}), ...(M.clip ? {clip: M.clip} : {}), ...(S.app?.vLook?.[d] ? {sig: S.app.vLook[d]} : {})};
+  for (const f of short) { if (await TV.twin(f, 'run')) { vsNo('Déjà dans tes vidéos'); continue; } const M = await E.vidMeta(f), ms = M.taken || f.lastModified || Date.now(), d = E.vidDayOf(ms), id = s?.id || vsDayId(d), v = {id: 'v' + uid(), d, taken: ms, at: Date.now(), kind: 'run', axes: [], slow: M.slow || 1, fps: M.fps || 30, cam: 'side', m: {}, meta: {fps: M.fps || null, capFps: M.capFps || null, date: M.taken ? 'video' : 'fichier'}, title: 'Course du ' + fmtShort(d), ...vsPh(s?.ph), ...(s && !s.any ? flmTie(s) : id ? {ses: {id}} : {}), ...(M.clip ? {clip: M.clip} : {}), ...(S.app?.vLook?.[d] ? {sig: S.app.vLook[d]} : {})};
     try { await E.vdbPut(v.id, f); await vsThumb(E, v.id, f); await TV.save(v); VS.q.push(v); } catch (e) { vsFail(e); break; } }
   if (mine) VS.on = false; if (!long.length) vsRun(); else await vsLong(s?.id ? {id: s.id, date: S.logs?.[s.id]?.date || S.live?.date} : null, long, s, o?.sig);
 }
@@ -128,14 +128,14 @@ function impRun() { const L = IMP.L.map(id => TV.list().find(v => v.id === id)).
 // Déjà coupées : un fichier = un passage, même s'il dure. Rangées tout de suite : rien n'est perdu si la page se ferme.
 async function vsCut(F, s, sig) {
   const E = await TV.engine, ids = []; VS.err = ''; toast(F.length > 1 ? `Lecture des ${F.length} vidéos…` : 'Lecture de la vidéo…', {ms: 1800});
-  for (const f of F) try { const M = await E.vidMeta(f), ms = M.taken || f.lastModified || Date.now(), d = (s?.id && vsSes(s.id)?.date) || E.vidDayOf(ms), id = s?.id || vsDayId(d); if (sig && S.app?.vLook?.[d] !== sig) await vsLookPut(d, sig);
+  for (const f of F) try { if (await TV.twin(f, 'run')) { vsNo('Déjà dans tes vidéos'); toast('Déjà dans tes vidéos'); continue; } const M = await E.vidMeta(f), ms = M.taken || f.lastModified || Date.now(), d = (s?.id && vsSes(s.id)?.date) || E.vidDayOf(ms), id = s?.id || vsDayId(d); if (sig && S.app?.vLook?.[d] !== sig) await vsLookPut(d, sig);
     const g = sig || S.app?.vLook?.[d], v = {id: 'v' + uid(), d, taken: ms, at: Date.now(), kind: 'run', axes: [], slow: M.slow || 1, fps: M.fps || 30, cam: 'side', m: {}, meta: {fps: M.fps || null, capFps: M.capFps || null, date: M.taken ? 'video' : 'fichier'}, title: 'Course du ' + fmtShort(d), cut: 1, ...vsPh(s && !s.any ? s.ph : null), ...(s && !s.any ? flmTie(s) : id ? {ses: {id}} : {}), ...(M.clip ? {clip: M.clip} : {}), ...(g ? {sig: g} : {})};
     await E.vdbPut(v.id, f); await vsThumb(E, v.id, f); await TV.save(v); ids.push(v.id); } catch (e) { VS.err = e?.name === 'QuotaExceededError' ? 'Plus assez de place sur le téléphone.' : 'Une vidéo n\'a pas pu être lue.'; }
   return ids;
 }
 async function vsLong(l, F, s, sig) {
   if (VS.on || VS.who) { toast('Finis d\'abord la vidéo en cours'); return; } const E = await TV.engine, k = l?.date || ''; vsOn(l?.id || '', 'Lecture de la vidéo…'); const L = [];
-  try { for (const f of F) { const M = await E.vidMeta(f), src = 'L' + uid(), ms = M.taken || f.lastModified || Date.now(), d = k || E.vidDayOf(ms); await E.vdbPut(src, f); const o = {src, id: l?.id || vsDayId(d), d, taken: ms, slow: M.slow || 1, fps: M.fps || 30, meta: {fps: M.fps || null, capFps: M.capFps || null, date: M.taken ? 'video' : 'fichier'}, at: 0, ...(s && !s.any ? {n: s.lb, ph: s.ph, pl: s.pl} : {})}; vsPendUp(o); L.push(o); } if (sig) for (const d of new Set(L.map(x => x.d))) await vsLookPut(d, sig); } catch (e) { vsOff(); vsFail(e); return; }
+  try { for (const f of F) { const tw = await TV.twin(f, 'run', 1), M = await E.vidMeta(f), src = tw?.src || 'L' + uid(), ms = M.taken || f.lastModified || Date.now(), d = k || E.vidDayOf(ms); if (!tw) await E.vdbPut(src, f); const o = {src, id: l?.id || vsDayId(d), d, taken: ms, slow: M.slow || 1, fps: M.fps || 30, meta: {fps: M.fps || null, capFps: M.capFps || null, date: M.taken ? 'video' : 'fichier'}, at: 0, ...(s && !s.any ? {n: s.lb, ph: s.ph, pl: s.pl} : {})}; vsPendUp(o); L.push(o); } if (sig) for (const d of new Set(L.map(x => x.d))) await vsLookPut(d, sig); } catch (e) { vsOff(); vsFail(e); return; }
   vsOff(); await vsGo(L);
 }
 function vsDayId(d) { return logsOn(d).find(l => l.kind === 'track')?.id || (S.live?.kind === 'track' && S.live.date === d ? S.live.id : ''); }
@@ -169,10 +169,12 @@ async function vsKeep(o, A, sig, first) {
     // Bras nus alors que sa tenue a des manches : ce n'est pas lui. Un doute, ou à contresens : il vérifie lui-même.
     if (!arm && E.sigArm(z.sig, 1)) continue; if (!arm && E.sigArm(z.sig) || way && z.dir && z.dir !== way) d = Math.max(d, VS_ME + .01);
     const dup = got.find(q => Math.min(q.z.b, z.b) - Math.max(q.z.a, z.a) > .6 * (z.b - z.a) && Math.abs((q.x.x + q.x.vx * (x.t - q.x.t)) - x.x) < .2); if (dup) { if (d < dup.d) Object.assign(dup, {x, z, d}); continue; } got.push({x, z, d}); }
+  // v274 : la même longue vidéo, renvoyée : ses passages déjà rangés ne reviennent pas en double.
+  const had = TV.list().filter(v => v.src === o.src && v.clip), n0 = got.length; for (let i = got.length; i--;) { const z = got[i].z; if (had.some(v => Math.min(v.clip[1], z.b) - Math.max(v.clip[0], z.a) > .6 * Math.min(v.clip[1] - v.clip[0], z.b - z.a))) got.splice(i, 1); } if (n0 > got.length) vsNo('Déjà dans tes vidéos', n0 - got.length);
   let n = l ? vsVids(l.id).filter(v => v.src).length : 0; got.sort((a, b) => a.z.a - b.z.a);
   for (const {x, z, d} of got) { const v = {id: 'v' + uid(), d: o.d, taken: o.taken + Math.round(z.a / o.slow * 1000), at: Date.now(), kind: 'run', axes: [], slow: o.slow, fps: o.fps, cam: 'side', m: {}, meta: o.meta, title: 'Course du ' + fmtShort(o.d), src: o.src, clip: [z.a, z.b], sig: ref, pick: z.pk || {t: x.t, x: x.x, y: x.y}, ...vsPh(o.ph || (ph.length === 1 ? ph[0] : '')), ...(o.pl ? {pl: o.pl} : {}), ...(l ? {ses: {id: l.id, ...(o.n ? {n: o.n} : {})}} : {}), ...(mot.length === 1 ? {mot: mot[0]} : {}), ...(vsCal(o.src) ? {cal: vsCal(o.src)} : {})};
     if (d <= VS_ME) { v.n = 'Passage ' + ++n; await vsThumb(E, v.id, null, z.th); await TV.save(v); add.push(v); VS.mos.push({v: {...v}, lk: first ? o.d : null}); } else may.push({r: v, th: z.th, u: URL.createObjectURL(z.th), src: o.src}); }
-  VS.oth.push(...may); if (walk) vsNo('Tu marches, tu ne sprintes pas', walk); await vsPendDel(o.src, add.length + may.length > 0); if (!add.length) VS.err = may.length ? 'Je ne suis pas sûr que ce soit toi : regarde plus bas.' : 'Je n\'ai pas pu suivre tes passages sur cette vidéo.'; VS.q.push(...add);
+  VS.oth.push(...may); if (walk) vsNo('Tu marches, tu ne sprintes pas', walk); await vsPendDel(o.src, add.length + may.length + had.length > 0); if (!add.length && n0 === got.length) VS.err = may.length ? 'Je ne suis pas sûr que ce soit toi : regarde plus bas.' : 'Je n\'ai pas pu suivre tes passages sur cette vidéo.'; VS.q.push(...add);
 }
 // Les plots posés sur un passage valent pour tous ceux de la même vidéo : le téléphone n'a pas bougé.
 function vsCal(src) { return TV.list().find(v => v.src === src && v.cal && !v.cal.est)?.cal || null; }
@@ -246,7 +248,7 @@ function vsPts(P, all) {
     ${!P.good.length && !P.bad.length ? '<div class="card"><p class="t" style="margin:0">Images trop floues pour juger : filme au ralenti, en 240.</p></div>' : ''}`;
 }
 // Une vidéo dans une liste, avec sa croix en haut à droite (analysée ou pas).
-function vidCard(v, sub) { return `<div class="vcw"><button type="button" class="vcard" data-vidplay="${esc(v.id)}"><span class="vth" data-vth="${esc(v.id)}">${vidTick(v)}</span><b>${esc(TV.title(v))}</b><small>${esc(sub ?? TV.line(v))}</small></button><button type="button" class="vcx" data-vx="${esc(v.id)}" aria-label="Supprimer cette vidéo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg></button></div>`; }
+function vidCard(v, sub) { return `<div class="vcw"><button type="button" class="vcard" data-vidplay="${esc(v.id)}"><span class="vth" data-vth="${esc(v.id)}">${vidTick(v)}</span><b>${esc(TV.title(v))}</b><small>${esc([v.n, sub ?? TV.line(v)].filter(Boolean).join(' · '))}</small></button><button type="button" class="vcx" data-vx="${esc(v.id)}" aria-label="Supprimer cette vidéo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg></button></div>`; }
 function vsCard(v) { return vidCard(v, VS.q.some(x => x.id === v.id) ? 'en attente' : null); }
 // Ce qui se passe en ce moment, et les vidéos à reprendre. id : une séance ; sans id : toutes.
 function vsBusyHtml(id) {
@@ -257,7 +259,7 @@ function vsBusyHtml(id) {
     ${vsOthHtml(id)}${vsNoHtml()}`;
 }
 function vsPane(id) {
-  if (!VS.on) VS.err = ''; openPane({title: 'Vidéos de la séance', key: 'vs' + id, render: () => {
+  if (!VS.on) { VS.err = ''; TV.tidy(); } openPane({title: 'Vidéos de la séance', key: 'vs' + id, render: () => {
     const l = vsSes(id); if (!l) return ''; const V = vsVids(id), free = V.filter(v => v.ses.r == null && !vsHid(v)), W = vsWords(l), own = (i, r) => V.filter(v => v.ses.i === i && v.ses.r === r);
     return `${vsBusyHtml(id)}
       ${vsPtHtml(id)}<div class="vsad"><button type="button" class="card vslk" data-vslong="${esc(id)}">${FLM_PLAY}<span class="grow"><b>Une vidéo de toute la séance</b><small>Je garde seulement tes sprints</small></span></button></div>
@@ -280,7 +282,7 @@ document.addEventListener('click', function (e) {
   if ((b = at('[data-vsre]'))) { const o = vsPend().find(x => x.src === b.dataset.vsre); if (o) vsGo([o]); return; }
   if ((b = at('[data-vspx]'))) { const src = b.dataset.vspx; if (!b.dataset.sure) { b.dataset.sure = '1'; b.classList.add('sure'); toast('Touche encore pour la supprimer'); setTimeout(() => { delete b.dataset.sure; b.classList.remove('sure'); }, 4000); return; } vsPendDel(src).then(() => paneRender()); return; }
   if ((b = at('[data-vsan]'))) { const id = b.dataset.vsan, L = TV.list().filter(v => (v.src || v.cut) && !v.an && (!id || v.ses?.id === id) && !VS.q.some(q => q.id === v.id)).reverse(); VS.q.push(...L); VS.mos.push(...VS.q.filter(v => v.src && !VS.mos.some(m => m.v.id === v.id)).map(v => ({v}))); vsRun(); return; }
-  if ((b = at('[data-vx]'))) { e.preventDefault(); e.stopPropagation(); if (!b.dataset.sure) { b.dataset.sure = '1'; b.classList.add('sure'); oneHap(8); toast('Touche encore pour la supprimer'); setTimeout(() => { delete b.dataset.sure; b.classList.remove('sure'); }, 4000); return; } vsOutQ(b.dataset.vx); VS.mos = VS.mos.filter(m => m.v.id !== b.dataset.vx); TV.del(b.dataset.vx); return; }
+  if ((b = at('[data-vx]'))) { e.preventDefault(); e.stopPropagation(); TV.del(b.dataset.vx); return; }
   if ((b = at('[data-vsmo]'))) { vsMosTap(+b.dataset.vsmo); return; }
   if ((b = at('[data-vslong]'))) { const l = vsSes(b.dataset.vslong); if (l) impOpen({id: l.id, any: 1}); return; }
   if (at('[data-imlook]')) { vsFiles(false, F => impLook(F[0])); return; }

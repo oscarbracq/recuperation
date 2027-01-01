@@ -706,7 +706,8 @@ function anaGo(L, ok, leg, dtr, dir, L0 = L, raw = null) {
   let iS = -1, q = 0; for (let i = iH; i >= 0; i--) { if (sp(i) < .3) { if (++q >= Math.max(2, Math.round(.08 / dtr))) { iS = i + q - 1; break; } } else q = 0; }
   const i0 = iS < 0 ? iH : iS; let iM = i0; while (iM < n - 1 && sp(iM) < .3) iM++;
   const front = (ft(i0, 'G')[0] - ft(i0, 'D')[0]) * dir > 0 ? 'G' : 'D', F0 = ft(i0, front); let iT = i0, g = 0;
-  for (let i = i0; i < n && g < 3; i++) { if (!ok[i]) { g++; continue; } const d = Math.min(anDist(ft(i, 'G'), F0), anDist(ft(i, 'D'), F0)); if (d < .16 * leg) { iT = i; g = 0; } else g++; }
+  // v274 : le bonhomme perd parfois le pied avant pendant quelques images ; à 240 par seconde, 3 images ne font que 12 ms, et la sortie tombait avant que les mains quittent le sol.
+  for (let i = i0, no = Math.max(3, Math.round(.07 / dtr)); i < n && g < no; i++) { if (!ok[i]) { g++; continue; } const d = Math.min(anDist(ft(i, 'G'), F0), anDist(ft(i, 'D'), F0)); if (d < .16 * leg) { iT = i; g = 0; } else g++; }
   return {iH, iS: iS < 0 ? null : iS, iM: iS < 0 ? null : iM, iT, front};
 }
 /* v237 : l'athlète reste au même endroit de l'image (tapis, téléphone qui le suit). Le sol est la ligne la plus basse que touchent ses pieds ;
@@ -964,7 +965,7 @@ function anaRun(v, P) {
   // La position « prêt » (dernier moment immobile, une main au sol) et la sortie.
   let set = null, G = null; if (go) { const R3 = x => Number.isFinite(x) ? +x.toFixed(3) : null; G = {h: R3(real(go.iH)), t: R3(real(go.iT))};
     if (go.iS != null) { const i = go.iS, f = go.front, o = f === 'G' ? 'D' : 'G', low = pt(i, 15)[1] > pt(i, 16)[1] ? 15 : 16, w = pt(i, low), s = shC(i), arm = anDist(pt(i, low - 4), pt(i, low)) || leg / 2; set = {i, off: (s[0] - w[0]) * dir / arm};
-      const e = go.iT, toe = pt(e, AN_SIDE[f].toe), q = [toe, pt(e, AN_SIDE[o].toe)].sort((p, r) => r[1] - p[1])[0], se = shC(e);
+      const e = go.iT, toe = pt(e, AN_SIDE[f].toe), q = [toe, pt(e, AN_SIDE[o].toe)].sort((p, r) => (p[0] - r[0]) * dir)[0], se = shC(e);
       const Z = []; for (let j = i; j >= 0 && (i - j) * dtr <= .4; j--) if (ok[j] && anDist(hipC(j), hipC(i)) < .03 * leg && anDist(shC(j), shC(i)) < .04 * leg) Z.push(j); const zm = fn => anMed(Z.map(fn));
       set.off = zm(j => (shC(j)[0] - pt(j, low)[0]) * dir / (anDist(pt(j, low - 4), pt(j, low)) || arm)) || set.off;
       Object.assign(G, {s: R3(real(i)), m: R3(real(go.iM)), t: R3(real(e)), front: f, kf: Math.round(zm(j => knee(j, f))), kr: Math.round(zm(j => knee(j, o))), sh: Math.round(set.off * 100), tr: Math.round(zm(j => Math.atan2(shC(j)[1] - hipC(j)[1], (shC(j)[0] - hipC(j)[0]) * dir) * 180 / Math.PI)),
@@ -2093,7 +2094,7 @@ Object.assign(AN_IMP, {vbar: 8, bardev: 8, barfwd: 7, bdrop: 6, bloop: 6, vloss:
 const veLoad = async () => (VE ||= mkVE());
 
 /* ================= la page vidéo ================= */
-const vlist = () => (D.app?.videos || []).filter(v => v && v.id).slice().sort((a, b) => (b.taken || b.at || 0) - (a.taken || a.at || 0));
+const vlist = () => (D.app?.videos || []).filter(v => v && v.id && !D.app.vDel?.[v.id]).slice().sort((a, b) => (b.taken || b.at || 0) - (a.taken || a.at || 0));
 const vById = id => VP.cur?.id === id ? VP.cur : (D.app?.videos || []).find(v => v.id === id);
 const LIFTS = [['squat', 'Squat'], ['frontsquat', 'Squat avant'], ['halfsquat', 'Demi-squat'], ['deadlift', 'Soulevé de terre'], ['snatch', 'Arraché'], ['clean', 'Épaulé'], ['jerk', 'Jeté'], ['pull', 'Tirage'], ['hipthrust', 'Hip thrust'], ['lunge', 'Fente'], ['jump', 'Saut']];
 const liftName = ex => (LIFTS.find(x => x[0] === ex) || [])[1] || 'Muscu';
@@ -2104,9 +2105,21 @@ const vCap = v => { const c = (+v.fps || 30) * (+v.slow || 1); return [24, 25, 3
 async function vFpsRe(E, v) { if (v.capU) return {}; const b = await E.vdbGet(v.id), M = b ? await E.vidMeta(b) : {}; if (!M.fps) return {}; const o = {fps: M.fps, meta: {...(v.meta || {}), fps: M.fps, capFps: M.capFps || null}, ...(M.capFps && !v.slowA ? {slow: M.slow} : {})}; Object.assign(v, o); return o; }
 // … puis se vérifie sur la course : un ralenti annoncé où il fait 3 pas par seconde est en fait à vitesse réelle ; un fichier sans étiquette où il en fait moins de 1,5 est un ralenti.
 function vSlowFix(E, v, P) { if (v.capU) return {}; const s0 = +v.slow || 1; let s = s0; if (s0 > 1) { if (vRun(v) && (P.sl1 || E.anaSlow(P, true))) s = 1; } else if (!v.meta?.capFps || P.dup) s = E.anaSlow(P); if (s === s0) return {}; const o = {slow: s, slowA: 1}; Object.assign(v, o); return o; }
-const vTitle = v => v.kind === 'lift' ? liftName(v.ex) + (+v.kg ? ' · ' + kgTxt(+v.kg) + ' kg' : '') : (v.ses?.n || v.n || (v.an?.sled ? 'Traîneau' : 'Sprint'));
+/* v274, ses mots : « le titre de ce que la vidéo analyse. Si c'est du bloc, du départ, de l'accélération, de la vitesse max, du retenu, et sur combien de mètres.
+   Toujours ça ». Les mètres de la série courue ; sinon ceux qu'on voit sur la vidéo, comptés avec ses pas (≈). Jamais un chiffre au hasard. */
+const VT_N = {depart: 'Départ', acc: 'Accélération', vmax: 'Vitesse max', sled: 'Retenu'};
+function vMet(v) {
+  const num = s => +(/(\d+(?:[.,]\d+)?) m(?![a-z/])/.exec(s || '') || [])[1]?.replace(',', '.') || 0, ph = vPhT(v), sure = m => m ? {m, e: 0} : null; let r = sure(num(v.ses?.n)); if (r) return r;
+  try { const l = v.ses?.id && globalThis.vsSes?.(v.ses.id); if (l) { const it = l.items?.[v.ses.i], d = +it?.reps?.[v.ses.r]?.dist || +it?.tg?.dist || +it?.reps?.[0]?.dist || 0; if (d) return sure(d); const B = [...new Set(flmBlocks(l.items, l.id).filter(s => s.ph === ph).map(s => num(s.lb)).filter(Boolean))]; if (B.length === 1) return sure(B[0]); } } catch (e) {}
+  if (Array.isArray(v.zn) && v.zn[1] > v.zn[0]) return sure(v.zn[1] - v.zn[0]);
+  const n = v.an?.steps?.length || 0, len = +v.an?.key?.len, m = v.dm > 2 ? v.dm : len > .5 && len < 3 && n > 1 ? len * n : n ? n * ({depart: 1.4, acc: 1.8, sled: 1.1}[ph] || 2.1) : 0; return m >= 1 ? {m: Math.max(1, Math.round(m)), e: 1} : null;
+}
+const vPhT = v => v.an?.sled || v.phase === 'sled' ? 'sled' : v.an?.ph || (v.phase !== 'auto' && v.phase) || v.phB || '';
+function vTitle(v) { if (v.kind === 'lift') return liftName(v.ex) + (+v.kg ? ' · ' + kgTxt(+v.kg) + ' kg' : ''); const m = vMet(v); return (VT_N[vPhT(v)] || 'Sprint') + (m ? ` · ${m.e ? '≈ ' : ''}${fx(m.m, m.m % 1 ? 1 : 0)} m` : ''); }
 async function vidSave(v) {
   // v271 : une analyse finit parfois après que tu as validé la vidéo : la coche rangée gagne toujours.
+  // v274 : une vidéo supprimée ne revient jamais, même si une analyse ou une note se termine après.
+  if (D.app?.vDel?.[v.id]) return;
   const o = (D.app?.videos || []).find(x => x.id === v.id), L = (D.app?.videos || []).filter(x => x.id !== v.id); if (o) v = {...v, vu: o.vu || 0};
   await dbSet('settings/app', {...D.app, videos: [v, ...L].slice(0, 120)});
 }
@@ -2146,6 +2159,7 @@ function liftGuess(d) {
 async function vidImport(f, kind, ph, x) {
   toast('Lecture de la vidéo…', {ms: 1400});
   let E; try { E = await veLoad(); } catch (e) { toast(e.message); return; }
+  { const d = await vTwin(f, kind).catch(() => null); if (d) { toast('Déjà dans tes vidéos : la voici'); vidOpen(d.id); return; } }
   const LK = D.app?.vLook, M = await E.vidMeta(f), ms = M.taken || f.lastModified || Date.now(), id = 'v' + uid();
   const v = {id, d: E.vidDayOf(ms), taken: ms, at: Date.now(), kind, axes: [], slow: M.slow || 1, fps: M.fps || 30, cam: 'side', m: {},
     meta: {fps: M.fps || null, capFps: M.capFps || null, date: M.taken ? 'video' : 'fichier'}, title: (kind === 'lift' ? 'Muscu' : 'Course') + ' du ' + fmtShort(E.vidDayOf(ms)), ...(kind === 'lift' ? liftGuess(E.vidDayOf(ms)) : {phase: ph === 'sled' ? ph : 'auto', ...(ph && ph !== 'sled' && ph !== 'auto' ? {phB: ph} : {})}), ...(M.clip ? {clip: M.clip} : {}), ...(x || {})}; if (kind !== 'lift' && LK?.[v.d]) v.sig = LK[v.d];
@@ -2388,7 +2402,7 @@ function vBad(E, v, P, A) {
 async function vAuto(v, onp, off) {
   const E = await veLoad(), old = E.IO.cur; E.IO.cur = v;
   try { await vFpsRe(E, v); const P = await E.anaPose(v.id, onp); vSlowFix(E, v, P); if (P.seg) v.seg = P.seg; if (P.mix) v.mix = P.mix;
-    const A = E.anaCompute({...v, phase: v.phase === 'auto' ? undefined : v.phase}, P); v = {...v, an: slimAn(A)}; if (off?.()) return null; const bad = off && v.kind !== 'lift' ? vBad(E, v, P, A) : ''; if (bad) return {bad}; await vidSave(v); return v; } finally { E.IO.cur = old; }
+    const A = E.anaCompute({...v, phase: v.phase === 'auto' ? undefined : v.phase}, P); v = {...v, an: slimAn(A)}; if (off?.()) return null; const bad = off && v.kind !== 'lift' ? vBad(E, v, P, A) : ''; if (bad) return {bad}; if (D.app?.vDel?.[v.id]) return null; v = vMark(v, P); if (off && vSameIn(v)) return {bad: 'Déjà dans tes vidéos'}; await vidSave(v); vShot(v.id, 1); return v; } finally { E.IO.cur = old; }
 }
 async function runLift(init) {
   let E; try { E = await vBegin(); } catch (e) { vFail(e); return; }
@@ -2466,7 +2480,8 @@ function slimAn(A) {
 }
 async function vDone(v) {
   wakeOff(); VP.cur = v; VP.st = 'done'; VP.tab = 'sum'; VE.IO.cur = v; hap('done'); Object.assign(VX, {im: {}, sel: null, k: null, ang: false, first: null}); VX.kits.clear();
-  await vidSave(v); if (VP.el && VP.cur?.id === v.id) { zoomTo(false, true); vFirst(true); vidRe(); }
+  if (vRun(v)) { VP.cur = v = vMark(v, VP.P || await VE.vdbGet('p:' + v.id)); const d = (D.app?.videos || []).some(x => x.id === v.id) ? null : vSameIn(v); if (d) { closePane(); vPurge(v.id); toast('Déjà dans tes vidéos : la voici'); vidOpen(d.id); return; } }
+  await vidSave(v); if (vRun(v)) vShot(v.id, 1); if (VP.el && VP.cur?.id === v.id) { zoomTo(false, true); vFirst(true); vidRe(); }
   toast(v.an?.rel && !v.an.rel.ok ? 'Analyse faite : vidéo peu fiable' : 'Analyse faite');
 }
 async function recompute() {
@@ -2695,17 +2710,89 @@ function refCard(v) {
     ['Pied devant la hanche', '0,25–0,35 m', '0,30–0,38 m', td && Number.isFinite(+td.v) ? fx(td.v * .49 * (D.profile?.height || 177) / 100, 2) + ' m' + (rowSure(v, td) ? '' : ' ' + rel(false)) : td ? me('td') : '–']], 'Haugen 2019 · Mann 2011 · Hunter 2004 · ta jambe ≈ 49 % de ta taille'));
 }
 
-// Supprimer : deux touchers, puis la vidéo, son image et ses points partent du téléphone et de la liste.
+// Supprimer : un toucher (« Annuler » la remet), puis la vidéo, son image et ses points partent du téléphone et de la liste.
 ACT.vDel = async el => {
-  if (!el.dataset.sure) { el.dataset.sure = '1'; el.textContent = 'Toucher encore'; setTimeout(() => { if (el.isConnected) { delete el.dataset.sure; el.textContent = 'Supprimer'; } }, 4000); return; }
   const v = VP.cur; if (!v) return; clearTimeout(noteT); closePane(); await vidDel(v.id);
 };
-// v265 : la croix d'une carte (deux touchers, comme le bouton Supprimer).
-// v273 : elle quitte l'écran tout de suite (avant, la page attendait le réseau, et par le bas de la fiche le bloc restait, mort).
+/* v274, ses mots : « j'arrive pas à supprimer les vidéos ». Il fallait toucher deux fois la croix en 4 s, et la page qui se redessinait oubliait le premier toucher.
+   Un seul toucher : elle part tout de suite. « Annuler » la remet pendant 7 s ; ses fichiers ne s'effacent qu'après. Son numéro reste noté (app.vDel) :
+   ni une analyse en cours, ni un autre appareil ne peut la faire revenir. */
+let UND = null;
+const vShow = () => { renderMod(true); if (P.stack.length) paneRender(); };
+async function vPurge(id, src) { const E = await veLoad(); for (const k of ['', 't:', 't2:', 'p:', 'b:', 'c:']) await E.vdbDel(k + id); if (src && !vlist().some(x => x.src === src)) await E.vdbDel(src); }
+const vTomb = (add, rm) => { const T = {...(D.app?.vDel || {})}; for (const i of add || []) T[i] = Date.now(); for (const i of rm || []) delete T[i]; return Object.fromEntries(Object.entries(T).sort((a, b) => b[1] - a[1]).slice(0, 300)); };
 async function vidDel(id) {
-  const v = vlist().find(x => x.id === id); if (!v) return; globalThis.vsOutQ?.(id); const w = dbSet('settings/app', {...D.app, videos: (D.app.videos || []).filter(x => x.id !== id)}), show = () => { renderMod(true); if (P.stack.length) paneRender(); };
-  show(); if (await w === false) { await dbSet('settings/app', {...D.app, videos: [v, ...(D.app.videos || []).filter(x => x.id !== id)]}); show(); return; }
-  const E = await veLoad(); for (const k of ['', 't:', 'p:', 'b:', 'c:']) await E.vdbDel(k + id); if (v.src && !vlist().some(x => x.src === v.src)) await E.vdbDel(v.src); toast('Vidéo supprimée');
+  const v = vlist().find(x => x.id === id); if (!v) { vShow(); return; } globalThis.vsOutQ?.(id); if (globalThis.VS) VS.mos = VS.mos.filter(m => m.v.id !== id);
+  (globalThis.VDEL ||= []).push(id); vsOutSet([...vsOutL().filter(x => x.id !== id), {id, src: v.src}]);
+  const w = dbSet('settings/app', {...D.app, vDel: vTomb([id]), videos: (D.app.videos || []).filter(x => x.id !== id)}); vShow(); hap('tap'); undBar(v);
+  if (await w === false) { undDrop([v]); await undBack([v]); }
+}
+async function undBack(L) { const I = L.map(v => v.id); VDEL = VDEL.filter(i => !I.includes(i)); vsOutSet(vsOutL().filter(x => !I.includes(x.id))); const w = dbSet('settings/app', {...D.app, vDel: vTomb(null, I), videos: [...L, ...(D.app.videos || []).filter(x => !I.includes(x.id))]}); vShow(); await w; }
+function undDrop(L) { if (!UND) return; UND.L = UND.L.filter(v => !L.includes(v)); if (!UND.L.length) undEnd(); }
+function undEnd() { const u = UND; if (!u) return; UND = null; clearTimeout(u.t); u.el.classList.remove('on'); setTimeout(() => u.el.remove(), 250); VDEL = VDEL.filter(i => !u.L.some(v => v.id === i)); globalThis.vsSweep?.(); }
+function undBar(v) {
+  if (!UND) { const el = document.createElement('div'); el.className = 'vundo'; el.setAttribute('role', 'status'); el.innerHTML = '<span></span><button type="button">Annuler</button>'; document.body.append(el); UND = {el, L: []}; requestAnimationFrame(() => el.classList.add('on'));
+    el.lastChild.addEventListener('click', e => { e.stopPropagation(); const L = UND?.L || []; if (!UND) return; UND.L = []; undEnd(); undBack(L); }); }
+  UND.L.push(v); const n = UND.L.length; UND.el.firstChild.textContent = n > 1 ? `${n} vidéos supprimées` : 'Vidéo supprimée'; clearTimeout(UND.t); UND.t = setTimeout(undEnd, 7000);
+}
+/* v274 : jamais deux fois le même passage. « au millimètre près […] si tu colles ces deux vidéos ensemble, c'est exactement les mêmes ».
+   Même fichier : reconnu avant de le ranger. Même passage dans deux fichiers : filmé au même moment, et le corps au même endroit de l'image à chaque appui.
+   Deux départs qui se ressemblent ne sont jamais pris pour des doubles : ils n'ont pas eu lieu au même moment. */
+async function vFp(b) { const n = b.size, k = 65536, B = await new Blob([b.slice(0, k), b.slice(Math.max(0, (n >> 1) - k / 2), (n >> 1) + k / 2), b.slice(Math.max(0, n - k))]).arrayBuffer(); let h = 2166136261, g = 5381; for (const x of new Uint8Array(B)) { h = Math.imul(h ^ x, 16777619); g = (Math.imul(g, 33) + x) | 0; } return `${n}.${h >>> 0}.${g >>> 0}`; }
+// La vidéo déjà rangée qui vient du même fichier. long : on cherche parmi les vidéos de toute une séance (rend le fichier partagé).
+async function vTwin(f, kind, long) {
+  const E = await veLoad(), seen = new Set(); let fp = null;
+  for (const v of vlist()) { if ((v.kind === 'lift') !== (kind === 'lift') || !!v.src !== !!long) continue; const k = v.src || v.id; if (seen.has(k)) continue; seen.add(k); const b = await E.vdbGet(k).catch(() => null); if (!b?.size || b.size !== f.size) continue; if (await vFp(b) === (fp ||= await vFp(f))) return v; } return null;
+}
+const vT0 = v => (+v.taken || 0) - (v.src && v.clip ? v.clip[0] / vSl(v) * 1000 : 0);
+function vSame(a, b) {
+  if (a.id === b.id || a.kind === 'lift' || b.kind === 'lift') return false; const near = (x, y, e) => Math.abs(x - y) <= e, sl = vSl(a);
+  if (a.src && a.src === b.src) return !!a.clip && !!b.clip && Math.min(a.clip[1], b.clip[1]) - Math.max(a.clip[0], b.clip[0]) > .6 * Math.min(a.clip[1] - a.clip[0], b.clip[1] - b.clip[0]);
+  const A = vStepsOf(a).map(x => x.t), B = vStepsOf(b).map(x => x.t), ok = a.meta?.date === 'video' && b.meta?.date === 'video'; if (Math.min(A.length, B.length) < 3) return ok && a.taken === b.taken && !!a.seg && !!b.seg && sl === vSl(b) && near(a.seg[0], b.seg[0], .1) && near(a.seg[1], b.seg[1], .1);
+  // Mêmes appuis, au même instant de la journée.
+  if (ok && near(vT0(a), vT0(b), 1500)) { const n = A.filter(t => B.some(u => near(t, u, .03))).length; if (n >= 3 && n >= .7 * Math.min(A.length, B.length)) return true; }
+  // Un morceau recoupé du même film : décalé dans le temps, mais le corps est au même endroit de l'image à chaque appui.
+  const X = a.tr, Y = b.tr; if (!X?.length || !Y?.length || ok && !near(+a.taken, +b.taken, 60000)) return false; const ed = ok ? .012 : .005, et = ok ? .03 : .014, need = ok ? 3 : 4;
+  for (const p of X) for (const q of Y) { const d = q[0] - p[0]; let n = 0; for (const x of X) if (Y.some(y => near(y[0] - x[0], d, et) && near(x[1], y[1], ed) && near(x[2], y[2], ed))) n++; if (n >= need && n >= .7 * Math.min(X.length, Y.length)) return true; } return false;
+}
+const vSameIn = v => vlist().find(x => x.an && vSame(v, x)) || null;
+// Ce qui sert à la reconnaître plus tard (où est la hanche à chaque appui), et les mètres qu'on voit.
+function vMark(v, P) {
+  if (!vRun(v) || !v.an || !P) return v; try { const K = bodyKit(v, P); if (!K) return v; const r = x => +x.toFixed(4), L = keySteps(v, K).slice(0, 12).map(x => { const h = K.hip(x.f); return [+x.t.toFixed(3), r(h[0] / P.W), r(h[1] / P.H)]; }), X = K.I.map(i => K.hip(i)[0]).sort((a, b) => a - b), d = (X[Math.floor(.98 * (X.length - 1))] - X[Math.ceil(.02 * (X.length - 1))]) / K.leg * .49 * (D.profile?.height || 177) / 100;
+    return {...v, tr: L, tk: 1, ...((v.an.view?.drift ?? 0) < .05 && d > 2 && d < 60 ? {dm: +d.toFixed(1)} : {})}; } catch (e) { return v; }
+}
+// Une fois par ouverture de la page : les repères manquants, la sortie des blocs relue, puis les doubles retirés. Garde celle qui a son film ici, validée ou notée.
+let TIDY = 0;
+async function vTidy() {
+  if (TIDY || globalThis.VS?.on || !Array.isArray(D.app?.videos)) return; TIDY = 1;
+  try { const E = await veLoad(), U = {}, idle = () => new Promise(ok => window.requestIdleCallback ? requestIdleCallback(ok, {timeout: 800}) : setTimeout(ok, 60));
+    for (const v of vlist()) { if (!vRun(v) || !v.an || v.tk || VP.cur?.id === v.id && VP.S) continue; await idle(); const P = await E.vdbGet('p:' + v.id); if (!P) continue; const y = v.an.go?.s != null && !runOld(v) ? runCalc(E, v, P) : null, w = vMark(y || v, P); U[v.id] = {w, at: v.an.at}; if (globalThis.VS?.on) break; }
+    const R = {}, here = {}; for (const v of vlist()) if (vRun(v)) here[v.id] = !!await E.vdbGet(v.id).catch(() => null);
+    const cur = x => { const u = U[x.id]; return u && x.an && u.at === x.an.at ? {...x, an: u.w.an, tr: u.w.tr, tk: u.w.tk, ...(u.w.dm ? {dm: u.w.dm} : {})} : x; }, L = vlist().map(cur), sc = v => (here[v.id] ? 100 : 0) + (v.vu ? 20 : 0) + (v.note ? 8 : 0) + (v.coach ? 8 : 0) + (v.cal && !v.cal.est ? 4 : 0) + (v.an ? 2 : 0) + (v.at || 0) / 1e14;
+    L.forEach((a, i) => { for (const b of L.slice(i + 1)) if (!R[a.id] && !R[b.id] && (here[a.id] || here[b.id]) && VP.cur?.id !== a.id && VP.cur?.id !== b.id && vSame(a, b)) { const [k, x] = sc(a) >= sc(b) ? [a, b] : [b, a]; R[x.id] = k.id; } });
+    const G = Object.keys(R); if (!G.length && !Object.keys(U).length) return; const old = (D.app.videos || []).filter(x => R[x.id]);
+    if (G.length) { try { localStorage.setItem('tnr-vdoubles', JSON.stringify([...JSON.parse(localStorage.getItem('tnr-vdoubles') || '[]'), ...old].slice(-20))); } catch (e) {} vsOutSet([...vsOutL(), ...old.map(x => ({id: x.id, src: x.src}))]); }
+    const w = await dbSet('settings/app', {...D.app, ...(G.length ? {vDel: vTomb(G)} : {}), videos: (D.app.videos || []).filter(x => !R[x.id]).map(x => { let y = cur(x); for (const o of old) if (R[o.id] === x.id) y = {...y, ...(!y.note && o.note ? {note: o.note} : {}), ...(!y.coach && o.coach ? {coach: o.coach} : {}), ...(!y.ses && o.ses ? {ses: o.ses} : {})}; return y; })});
+    if (w !== false && G.length) { await globalThis.vsSweep?.(); toast(G.length > 1 ? `${G.length} vidéos en double retirées` : '1 vidéo en double retirée', {ms: 4000}); } vShow();
+  } catch (e) { console.error(e); } finally { TIDY = 0; }
+}
+/* v274, ses mots : « on voit tout mon corps […] moi dans l'image qui prend presque toute la taille […] un petit espace en haut, en bas et sur les côtés […] et si possible
+   en action ». L'image de la carte : la pose la plus ouverte de la course (au départ, la sortie ou les premiers pas), cadrée sur lui. Une par une, sous « t2: ». */
+let SHQ = Promise.resolve(); const SHN = new Set();
+function vShot(id, again) { if (SHN.has(id) && !again) return; SHN.add(id); SHQ = SHQ.then(() => vShot1(id)).catch(e => console.warn('image', e)); }
+async function vShot1(id) {
+  const v = vlist().find(x => x.id === id); if (!v || !vRun(v) || !v.an || globalThis.VS?.on && VS.cur?.id === id) return; const E = await veLoad(), P = await E.vdbGet('p:' + id), blob = P && await E.vdbGet(id); if (!blob) return; const K = bodyKit(v, P); if (!K) return;
+  const sl = vSl(v), St = keySteps(v, K), dep = v.an.ph === 'depart', ex = dep ? vExit(v, K) : null, t0 = ex != null ? P.F[ex].t : -1, t1 = dep ? (St[2]?.t ?? 1e9) * sl : 1e9, box = i => { const p = K.L[i], X = p.map(z => z[0]), Y = p.map(z => z[1]); return [Math.min(...X) - .06 * K.leg, Math.min(Math.min(...Y), (p[7][1] + p[8][1]) / 2 - .17 * K.leg), Math.max(...X) + .06 * K.leg, Math.max(...Y) + .05 * K.leg]; };
+  let b = null; for (const i of K.I) { const t = P.F[i].t, p = P.F[i].p; if (!p || t < t0 - .001 || t > t1) continue; const q = box(i), h = q[3] - q[1], cut = q[0] < 2 || q[1] < 2 || q[2] > P.W - 2 || q[3] > P.H - 2; const s = Math.min(110, Math.abs(K.thigh(i, 'G') - K.thigh(i, 'D'))) / 110 + .5 * h / P.H - (cut ? 2 : 0); if (!b || s > b.s) b = {s, i, q}; } if (!b) return;
+  // 16 sur 10, le corps à 86 % de la hauteur ou de la largeur ; on décale plutôt que de sortir de l'image.
+  const [x0, y0, x1, y1] = b.q; let h = Math.max((y1 - y0) / .86, (x1 - x0) / .86 / 1.6), w; h = Math.min(h, P.H, P.W / 1.6); w = h * 1.6; const X = clamp((x0 + x1) / 2 - w / 2, 0, P.W - w), Y = clamp((y0 + y1) / 2 - h / 2, 0, P.H - h);
+  const el = E.anVidEl(blob), url = el.src; try { await new Promise(ok => { if (el.readyState >= 2) return ok(); el.onloadeddata = ok; setTimeout(ok, 6000); }); if (el.readyState < 2) return; await E.anSeek(el, P.F[b.i].t); const k = el.videoWidth / P.W, c = document.createElement('canvas'); c.width = 560; c.height = 350; const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(el, X * k, Y * k, w * k, h * k, 0, 0, 560, 350);
+    const bl = await new Promise(ok => c.toBlob(ok, 'image/jpeg', .84)); if (!bl || D.app?.vDel?.[id]) return; await E.vdbPut('t2:' + id, bl); VTH[id] = URL.createObjectURL(bl); globalThis.vidThNew?.(id); } finally { URL.revokeObjectURL(url); el.remove(); }
+}
+// La sortie des blocs : le moment où la jambe qui pousse est le plus tendue derrière lui, après que les mains ont quitté le sol.
+function vExit(v, K) {
+  const G = v.an?.go, sl = vSl(v); if (!G || G.t == null && G.h == null) return null; const S0 = vStepsOf(v)[0]?.t, a = Math.max(G.h ?? 0, G.m ?? 0), b = Math.min(S0 != null ? S0 + .06 : 1e9, Math.max(G.t ?? 0, a) + .25); let m = null;
+  for (const i of K.I) { const t = K.P.F[i].t / sl; if (t < a || t > b) continue; const h = K.hip(i); for (const j of [27, 28]) { const p = K.L[i][j], e = Math.hypot(p[0] - h[0], p[1] - h[1]); if ((h[0] - p[0]) * K.dir > .35 * K.leg && (!m || e > m.e)) m = {e, i}; } } return m ? m.i : null;
 }
 // Ce qui revient sur tes vidéos : seulement les mesures sûres des vidéos fiables, vues au moins 2 fois.
 function points(kind) {
@@ -2920,11 +3007,11 @@ const filmCard = () => `<details class="card film"><summary>Comment bien filmer$
    Pour l'image « 0 à 100 m » : la pose et le décollage de chaque appui (et « prêt », puis la sortie, au départ). Tout est ramené à la longueur de sa jambe,
    au même sol, dans le même sens (vers la droite). Gardé dans la réserve sous « c: », refait seulement si l'analyse change. */
 async function vCuts(v) {
-  const E = await veLoad(), old = await E.vdbGet('c:' + v.id); if (old && old.at === v.an?.at && old.v === 2) return old; const P = await E.vdbGet('p:' + v.id); if (!P) return null; const K = bodyKit(v, P); if (!K) return null;
+  const E = await veLoad(), old = await E.vdbGet('c:' + v.id); if (old && old.at === v.an?.at && old.v === 3) return old; const P = await E.vdbGet('p:' + v.id); if (!P) return null; const K = bodyKit(v, P); if (!K) return null;
   const St = keySteps(v, K), sl = vSl(v), G = v.an?.go, gy = i => { const n = St.length ? St.reduce((a, x) => Math.min(Math.abs(x.f - i), Math.abs(x.e - i)) < Math.min(Math.abs(a.f - i), Math.abs(a.e - i)) ? x : a) : null; return n?.fy != null ? n.fy * P.H : K.box(i)[3]; }, L = [];
   const put = (i, k, s, n = -1) => { const p = K.P.F[i]?.p || K.L[i]; if (!p) return; const b = K.box(i); if (b[0] < .02 * P.W || b[2] > .98 * P.W) return; const h = K.hip(i), y = k === 'set' || k === 'exit' ? Math.max(gy(i), b[3]) : gy(i); L.push({i, t: P.F[i].t, k, s, n, h: h[0], y, p: p.map(z => [+((z[0] - h[0]) * K.dir / K.leg).toFixed(3), +((z[1] - y) / K.leg).toFixed(3)])}); };
-  if (G?.s != null) put(K.near(G.s * sl), 'set', ''); if (G?.t != null) put(K.near(G.t * sl), 'exit', ''); for (const x of St) { put(x.f, 'td', x.s, x.i); if (x.e > x.f) put(x.e, 'off', x.s, x.i); }
-  const o = {v: 2, N: St.length, at: v.an?.at, leg: K.leg, dir: K.dir, tall: K.tall, L}; await E.vdbPut('c:' + v.id, o); return o;
+  const ex = vExit(v, K); if (G?.s != null) put(K.near(G.s * sl), 'set', ''); if (ex != null) { put(ex, 'exit', ''); const q = L.at(-1), z = L.find(x => x.k === 'set'); if (q?.k === 'exit' && z && globalThis.chrGap?.(z.p, q.p) < 14) L.pop(); } for (const x of St) { put(x.f, 'td', x.s, x.i); if (x.e > x.f) put(x.e, 'off', x.s, x.i); }
+  const o = {v: 3, N: St.length, at: v.an?.at, leg: K.leg, dir: K.dir, tall: K.tall, L}; await E.vdbPut('c:' + v.id, o); return o;
 }
 // La découpe : un carré autour de lui, sa forme lue par le modèle, tout le reste transparent. on(pose, image) rend false pour arrêter.
 // v266 : des pieds et des casquettes manquaient. Le corps est lu à trois distances et on garde tout ce qui est vu ; un trou sur un os (tibia, pied, tête) est
@@ -2944,18 +3031,23 @@ async function vCut(v, L, on) {
   const blob = await E.vdbGet(v.id), lm = blob && await E.rcPoseSeg(); if (!lm) return; const el = E.anVidEl(blob), url = el.src, N = 512, c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d', {willReadFrequently: true});
   try { await new Promise(ok => { if (el.readyState >= 2) return ok(); el.onloadeddata = ok; setTimeout(ok, 6000); });
     for (const [p, q] of todo) { const xs = q.p.map(z => z[0]), ys = q.p.map(z => z[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2 - .05; let w, b = null; await E.anSeek(el, q.t);
-      const T = 384, W = Math.max(x1 - x0, y1 - y0) * 1.3 + .1, U = T / W, X0 = q.h + C.dir * cx * C.leg, Y0 = q.y + cy * C.leg, M = new Float32Array(T * T), M2 = new Float32Array(T * T), tc = document.createElement('canvas'); tc.width = tc.height = T; const tg = tc.getContext('2d', {willReadFrequently: true}); w = W; let ok = 0;
-      for (const k of [1.3, 1.75, 1.12]) { const z = Math.max(x1 - x0, y1 - y0) * k + .1, s = z * C.leg; g.fillStyle = '#000'; g.fillRect(0, 0, N, N); g.drawImage(el, X0 - s / 2, Y0 - s / 2, s, s, 0, 0, N, N); E.ANA.ts = Math.max(performance.now(), E.ANA.ts + 2000); const R = lm.detectForVideo(c, E.ANA.ts); b = null;
-        R.landmarks.forEach((u, i) => { let d = 0; for (const j of [11, 12, 23, 24, 25, 26, 27, 28]) d += Math.hypot(u[j].x * z - z / 2 - C.dir * (q.p[j][0] - cx), u[j].y * z - z / 2 - (q.p[j][1] - cy)); d /= 8; if (!b || d < b.d) b = {d, m: R.segmentationMasks?.[i]}; });
-        if (b?.m && b.d <= .4) { const mw = b.m.width, mh = b.m.height, a = b.m.getAsFloat32Array(), mc = document.createElement('canvas'); mc.width = mw; mc.height = mh; const mg = mc.getContext('2d'), im = mg.createImageData(mw, mh); for (let i = 0; i < a.length; i++) im.data[i * 4 + 3] = 255 * a[i]; mg.putImageData(im, 0, 0); tg.clearRect(0, 0, T, T); const e = T * z / W; tg.imageSmoothingQuality = 'high'; tg.drawImage(mc, (T - e) / 2, (T - e) / 2, e, e); const D = tg.getImageData(0, 0, T, T).data; for (let i = 0; i < M.length; i++) { const x = D[i * 4 + 3] / 255; if (x > M[i]) { M2[i] = M[i]; M[i] = x; } else if (x > M2[i]) M2[i] = x; } ok++; } R.close?.(); }
-      if (!ok) { q.no = 1; continue; }
+      const T = 384, W = Math.max(x1 - x0, y1 - y0) * 1.3 + .1, U = T / W, X0 = q.h + C.dir * cx * C.leg, Y0 = q.y + cy * C.leg, M = new Float32Array(T * T), M2 = new Float32Array(T * T), tc = document.createElement('canvas'); tc.width = tc.height = T; const tg = tc.getContext('2d', {willReadFrequently: true}); w = W; let ok = 0, bd = 9;
+      let tr = 0; for (const k of [1.3, 1.75, 1.12, 1.5, 1.2, 2]) { if (++tr > 3 && ok && bd <= .17) break; const z = Math.max(x1 - x0, y1 - y0) * k + .1, s = z * C.leg; g.fillStyle = '#000'; g.fillRect(0, 0, N, N); g.drawImage(el, X0 - s / 2, Y0 - s / 2, s, s, 0, 0, N, N); E.ANA.ts = Math.max(performance.now(), E.ANA.ts + 2000); const R = lm.detectForVideo(c, E.ANA.ts); b = null;
+        R.landmarks.forEach((u, i) => { let d = 9; for (const w of [0, 1]) { let e = 0; for (const j of [11, 12, 23, 24, 25, 26, 27, 28]) { const m = w ? (j % 2 ? j + 1 : j - 1) : j; e += Math.hypot(u[m].x * z - z / 2 - C.dir * (q.p[j][0] - cx), u[m].y * z - z / 2 - (q.p[j][1] - cy)); } d = Math.min(d, e / 8); } if (!b || d < b.d) b = {d, m: R.segmentationMasks?.[i]}; });
+        if (b) bd = Math.min(bd, b.d); if (b?.m && b.d <= .4) { const mw = b.m.width, mh = b.m.height, a = b.m.getAsFloat32Array(), mc = document.createElement('canvas'); mc.width = mw; mc.height = mh; const mg = mc.getContext('2d'), im = mg.createImageData(mw, mh); for (let i = 0; i < a.length; i++) im.data[i * 4 + 3] = 255 * a[i]; mg.putImageData(im, 0, 0); tg.clearRect(0, 0, T, T); const e = T * z / W; tg.imageSmoothingQuality = 'high'; tg.drawImage(mc, (T - e) / 2, (T - e) / 2, e, e); const D = tg.getImageData(0, 0, T, T).data; for (let i = 0; i < M.length; i++) { const x = D[i * 4 + 3] / 255; if (x > M[i]) { M2[i] = M[i]; M[i] = x; } else if (x > M2[i]) M2[i] = x; } ok++; } R.close?.(); }
+      if (!ok || bd > .17) { q.no = 1; continue; }
       // Le long des os, là où le modèle a laissé un trou.
       const at = j => [T / 2 + C.dir * (q.p[j][0] - cx) * U, T / 2 + (q.p[j][1] - cy) * U], md = (i, j) => { const A = at(i), B = at(j); return [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2]; }; tg.clearRect(0, 0, T, T); tg.lineCap = tg.lineJoin = 'round'; tg.strokeStyle = tg.fillStyle = '#000'; const ln = (l, ...P) => { tg.lineWidth = l * U; tg.beginPath(); P.forEach((z, i) => i ? tg.lineTo(...z) : tg.moveTo(...z)); tg.stroke(); };
       // Vu à une seule distance et loin d'un os : c'est du décor (un filet entre les jambes, une barre).
       const body = e => { tg.clearRect(0, 0, T, T); for (const o of [0, 1]) { ln(.1 + e, at(23 + o), at(25 + o)); ln(.07 + e, at(25 + o), at(27 + o)); ln(.055 + e, at(27 + o), at(29 + o), at(31 + o), at(27 + o)); ln(.05 + e, at(11 + o), at(13 + o), at(15 + o)); } const hd = md(7, 8), sh = md(11, 12), hu = [hd[0] - sh[0], hd[1] - sh[1]], hl = Math.hypot(...hu) || 1; tg.beginPath(); tg.arc(hd[0] + hu[0] / hl * .05 * U, hd[1] + hu[1] / hl * .05 * U, (.115 + e / 2) * U, 0, 7); tg.fill(); return tg.getImageData(0, 0, T, T).data; }, B2 = body(.13), D = body(0);
+      // v274 : un os posé sur du décor (le modèle a mélangé deux coureurs) : l'image n'est pas gardée, plutôt qu'une jambe qui n'existe pas.
+      { let m = 0, a = 0; for (let i = 0; i < M.length; i++) if (D[i * 4 + 3] > 127) { a++; if (M[i] < .2) m++; } q.hl = +(m / (a || 1)).toFixed(3); if (q.hl > .06) { q.no = 1; continue; } }
       for (let i = 0; i < M.length; i++) M[i] = Math.max(clamp(((ok < 2 || B2[i * 4 + 3] > 127 ? M[i] : M2[i]) - .2) / .6, 0, 1), D[i * 4 + 3] / 255);
       const O = document.createElement('canvas'); O.width = O.height = T; const og = O.getContext('2d', {willReadFrequently: true}); og.imageSmoothingQuality = 'high'; og.drawImage(el, X0 - W * C.leg / 2, Y0 - W * C.leg / 2, W * C.leg, W * C.leg, 0, 0, T, T);
-      const im = og.getImageData(0, 0, T, T), A = cutEdge(im.data, M, T); cutOne(A, T, [23, 24, 11, 12, 25, 26, 27, 28].map(j => { const z = at(j); return Math.round(z[1]) * T + Math.round(z[0]); })); for (let i = 0; i < A.length; i++) im.data[i * 4 + 3] = Math.min(im.data[i * 4 + 3], 255 * A[i]); og.putImageData(im, 0, 0);
+      const im = og.getImageData(0, 0, T, T);
+      // v274 : « une image collée juste derrière » : c'était le coureur d'à côté, pris dans la même forme. Beaucoup de matière loin de ses os : on ne garde que ce qui l'entoure.
+      { const near = e => { body(e); const A = [11, 12, 24, 23].map(at); tg.lineWidth = (.2 + e) * U; tg.beginPath(); A.forEach((z, i) => i ? tg.lineTo(...z) : tg.moveTo(...z)); tg.closePath(); tg.fill(); tg.stroke(); return tg.getImageData(0, 0, T, T).data; }, Z = near(.1); let far = 0, all = 0; for (let i = 0; i < M.length; i++) if (M[i] > .5) { all++; if (Z[i * 4 + 3] < 128) far++; } if (far > .07 * all) { const Q = near(.045), R1 = new Float32Array(M.length); for (let i = 0; i < M.length; i++) R1[i] = Q[i * 4 + 3] / 255; const S1 = cutBox(R1, T, 3); for (let i = 0; i < M.length; i++) M[i] = Math.min(M[i], S1[i]); } }
+      const A = cutEdge(im.data, M, T); cutOne(A, T, [23, 24, 11, 12, 25, 26, 27, 28].map(j => { const z = at(j); return Math.round(z[1]) * T + Math.round(z[0]); })); for (let i = 0; i < A.length; i++) im.data[i * 4 + 3] = Math.min(im.data[i * 4 + 3], 255 * A[i]); og.putImageData(im, 0, 0);
       if (C.dir < 0) { tg.globalCompositeOperation = 'source-over'; tg.clearRect(0, 0, T, T); tg.save(); tg.translate(T, 0); tg.scale(-1, 1); tg.drawImage(O, 0, 0); tg.restore(); og.clearRect(0, 0, T, T); og.drawImage(tc, 0, 0); }
       const bl = await new Promise(ok => O.toBlob(ok, 'image/webp', .86)); Object.assign(q, {im: bl, x0: cx - w / 2, y0: cy - w / 2, w}); Object.assign(p, q); if (await on(p, bl) === false) break; }
     await E.vdbPut('c:' + v.id, C);
@@ -3349,7 +3441,7 @@ function scrubOn(el, get, set, tap, max = 1) {
 // Les anciennes analyses de course sont refaites une seule fois, au calme, sur le téléphone qui a gardé les repères du corps.
 const fresh = async () => { if (VP.rest || VP.st === 'run' || !vlist().some(runOld)) return; runRest(await veLoad()); };
 const still = () => { VC.play = 0; try { VP.el?.pause(); } catch (e) {} };
-return {still, fresh, bad: vBad, del: vidDel, old: v => barOld(v) || runOld(v), sure: rowSure, add: vidNew, take: vidImport, auto: vAuto, save: vidSave, say, cuts: vCuts, cut: vCut, thumb: vidThumb, setThumb: (id, b) => { VTH[id] = URL.createObjectURL(b); }, rows: anRowsOf, kinds: vPh, cap: vCap, runOk, speed: vSpeed, exo: k => EXO[k] || [], open: vidOpen, ring, list: vlist, title: vTitle, line, points, progress, get state() { return VP; }, get engine() { return veLoad(); }};
+return {still, fresh, bad: vBad, del: vidDel, twin: vTwin, tidy: vTidy, shot: vShot, same: vSame, met: vMet, exit: vExit, kit: bodyKit, old: v => barOld(v) || runOld(v), sure: rowSure, add: vidNew, take: vidImport, auto: vAuto, save: vidSave, say, cuts: vCuts, cut: vCut, thumb: vidThumb, setThumb: (id, b) => { VTH[id] = URL.createObjectURL(b); }, rows: anRowsOf, kinds: vPh, cap: vCap, runOk, speed: vSpeed, exo: k => EXO[k] || [], open: vidOpen, ring, list: vlist, title: vTitle, line, points, progress, get state() { return VP; }, get engine() { return veLoad(); }};
 })();
 (function calme(n) { setTimeout(() => { if (S.rd?.app && !S.live && !document.hidden && !P.stack.length) TV.fresh(); else if (n < 8) calme(n + 1); }, 15000); })(0);
 const tvCloseAll0 = closeAllPanes; closeAllPanes = function (...a) { TV.still(); return tvCloseAll0.apply(this, a); };

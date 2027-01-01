@@ -9,7 +9,7 @@ function vdb() { return VDB.db ||= new Promise((ok, ko) => { const r = indexedDB
 async function vdbPut(id, val) { const d = await vdb(); return new Promise((ok, ko) => { const t = d.transaction('v', 'readwrite'); t.objectStore('v').put(val, id); t.oncomplete = ok; t.onerror = () => ko(t.error); }); }
 async function vdbGet(id) { const d = await vdb(); return new Promise(ok => { const r = d.transaction('v').objectStore('v').get(id); r.onsuccess = () => ok(r.result || null); r.onerror = () => ok(null); }); }
 async function vdbDel(id) { const d = await vdb(); return new Promise(ok => { const t = d.transaction('v', 'readwrite'); t.objectStore('v').delete(id); t.oncomplete = ok; t.onerror = ok; }); }
-const vids = () => S.app?.videos || [];
+const vids = () => (S.app?.videos || []).filter(v => !S.app.vDel?.[v.id]);
 // v271 : « validée » = Oscar l'a regardée et elle est bien (vu). La coche se voit sur l'image, partout où la vidéo est rangée.
 const vidTick = v => v.vu ? '<i class="vok" role="img" aria-label="Validée"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 12.500 4 4 8-9"/></svg></i>' : '';
 let VIDT = null;
@@ -75,8 +75,10 @@ const VTH = {};
 // v273 : la page réutilise ses blocs. Quand une vidéo part, le bloc suivant prend sa place : son image est relue, sinon celle de la vidéo supprimée restait.
 const vidThOld = el => el.dataset.ok !== el.dataset.vth;
 async function vidThumbs() { for (const el of document.querySelectorAll('[data-vth]')) { if (!vidThOld(el)) continue; const id = el.dataset.ok = el.dataset.vth;
-  if (!(id in VTH)) { const r = await vdbGet('t:' + id).catch(() => null); VTH[id] = r ? URL.createObjectURL(r) : ''; }
+  if (!(id in VTH)) { const c = await vdbGet('t2:' + id).catch(() => null), r = c || await vdbGet('t:' + id).catch(() => null); VTH[id] = r ? URL.createObjectURL(r) : ''; if (!c && typeof TV !== 'undefined') TV.shot(id); }
   if (el.dataset.vth !== id) continue; el.style.backgroundImage = VTH[id] ? `url(${VTH[id]})` : ''; el.classList.toggle('none', !VTH[id]); } }
+// v274 : l'image recadrée sur lui vient d'arriver.
+function vidThNew(id) { document.querySelectorAll('[data-vth]').forEach(el => { if (el.dataset.vth === id) delete el.dataset.ok; }); vidThumbs(); }
 // Une image du début de la vidéo, en petit, pour la liste.
 function vidThumb(file) { return new Promise(ok => { const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.preload = 'auto'; v.src = URL.createObjectURL(file);
   const done = b => { URL.revokeObjectURL(v.src); ok(b); }; setTimeout(() => done(null), 8000);
@@ -142,7 +144,7 @@ document.addEventListener('click', e => { if (!VP.id) return; const el = documen
     vidUp(VP.id, x => { const m = {...(x.m || {})}; if (k === 'clear') return {...x, m: {}}; if (k === 't0' || k === 't1') m[k] = t; else { const f = k === 'pose' ? 'poses' : 'offs'; m[f] = [...(m[f] || []), t]; } return {...x, m}; }, true);
     const r = document.querySelector('[data-vres]'); if (r) r.innerHTML = vidResHtml(vids().find(x => x.id === VP.id)); oneHap?.(6); return; }
   if ((b = e.target.closest?.('[data-vtag]'))) { const a = b.dataset.vtag; vidUp(VP.id, x => ({...x, axes: (x.axes || []).includes(a) ? x.axes.filter(y => y !== a) : [...(x.axes || []), a]}), true); b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true'); return; }
-  if (e.target.closest?.('[data-vdel]')) { if (!confirm('Supprimer cette vidéo ?')) return; const id = VP.id; vdbDel(id); vdbDel('t:' + id); vidSave(vids().filter(x => x.id !== id), true); closePane(); if (P.stack.length) { paneRender(); setTimeout(vidThumbs, 60); } toast('Vidéo supprimée'); }
+  if (e.target.closest?.('[data-vdel]')) { const id = VP.id; closePane(); TV.del(id); if (P.stack.length) { paneRender(); setTimeout(vidThumbs, 60); } toast('Vidéo supprimée'); }
 });
 document.addEventListener('input', e => { if (!VP.id) return; const t = e.target;
   if (t.matches?.('[data-vtitle]')) vidUp(VP.id, x => ({...x, title: t.value}));
