@@ -1,5 +1,4 @@
-/* ================= Page Tests : à gauche de l'Accueil (bêta, décembre 2026) =================
-   Une seule page, rangée par ce qu'on veut savoir (et plus par la façon de mesurer) : un conseil, filmer sa technique,
+/*    Une seule page, rangée par ce qu'on veut savoir (et plus par la façon de mesurer) : un conseil, filmer sa technique,
    ses 6 qualités (avec ses max de force et d'haltérophilie), son corps, ses outils de piste. Chaque test n'existe qu'à un endroit ; on choisit ensuite
    comment le mesurer (filmer, capteurs, noter, importer). Module « X » dans go() et renderMod().
    La toile du Profil lit ces résultats, mais seulement les « sûrs » (labo/one-fiab.js). */
@@ -364,11 +363,15 @@ function hxSrc() {
 
 /* ---------- ce qui est nouveau dans la bêta : une ligne par ajout, et un bouton pour y aller ---------- */
 // Le nombre de lignes de la dernière version (en haut de la liste).
-const XNEWS_N = 3;
+const XNEWS_N = 4;
 const XNEWS = [
+  ['Toi, et personne d\'autre', 'Un coureur derrière toi, même habillé pareil, n\'est plus mélangé à tes images.', 'data-side="run"'],
   ['Mois par mois', 'Ta chronophotographie du mois ou de l\'année, avec les flèches pour comparer.', 'data-side="run"'],
   ['En grand, à l\'horizontale', 'Un bouton tourne ta course. Le dos suit maintenant ta vraie courbe.', 'data-side="run"'],
   ['Ta séance à l\'horizontale', 'Pendant une séance, le bouton en haut à droite tourne la page : pratique quand tu filmes.', ''],
+  ['Chaque douleur reste', 'Chaque chiffre garde son heure, avec une note si tu veux. Tu vois l\'évolution dans la journée.', 'data-qh="douleur"'],
+  ['Comprendre une douleur', 'Ce que ça peut être d\'après tes notes, puis Claude pour approfondir.', 'data-qh="douleur"'],
+  ['Ta note d\'hier se recalcule', 'Un aliment ajouté ou une séance supprimée après coup change le pourcentage du jour.', 'data-bq="n|auj"'],
   ['Chronophotographie', 'Ta course 0 à 100 m, image par image, avec ta posture idéale en vert par-dessus.', 'data-side="run"'],
   ['Supprimer en un toucher', 'La croix suffit, et « Annuler » la remet. Plus jamais deux fois la même vidéo.', 'data-side="run"'],
   ['Toi, en entier', 'Chaque vidéo montre ton corps en action, avec la partie de course et les mètres.', 'data-side="run"'],

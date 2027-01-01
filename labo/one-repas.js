@@ -20,7 +20,8 @@ function repReal(k, kind) {
   const L = logsOn(k).filter(x => x.kind === kind && x.min), kc = (m, r) => (gym ? .039 : .052) * B.w * m * (.58 + .06 * (r || 7));
   return L.length ? L.reduce((t, x) => t + kc(x.min, x.rpe), 0) : note ? kc(M(k, q + 'Min') || (gym ? 90 : 75), note) : 0;
 }
-function repDid(k, kind) { return kindDone(k, kind) || ((kind === 'gym' ? gymAct : trackAct)(k)?.min || 0) >= 10; }
+// Une séance qu'il a supprimée lui-même n'est plus faite, même si la montre a gardé une activité ce jour-là (v275).
+function repDid(k, kind) { return kindDone(k, kind) || !Object.values(S.logs).some(l => l.undone && l.deleted && l.date === k && l.kind === kind) && ((kind === 'gym' ? gymAct : trackAct)(k)?.min || 0) >= 10; }
 // Une séance à venir : ce que coûteront SES lignes (un 5 × 200 m coûte plus que des départs). Sans lignes : la moyenne de ses séances du même type.
 function repKcalSes(k, kind) {
   const real = repDid(k, kind) ? repReal(k, kind) : 0, w = bodyWk(k).w, cl = v => Math.max(100, Math.min(1100, v)); if (real > 0) return Math.min(1500, real);
@@ -124,7 +125,7 @@ function repBar(k, v, G, mx, g0, add = 0, plan = false, one = false) {
 }
 // Le haut de la page Nutrition : l'objectif du jour en grand (séances comprises), ce qu'il reste à manger, puis la barre.
 // Vert = ce qu'il a mangé. Zone rouge = ce que son activité ajoute à l'objectif, et juste « + le nombre » dessous (v244 : ni tiret, ni liste).
-// Atteint = à 5 % près, comme dans « Ta préparation ».
+// Atteint = à 5 % près. La note du jour, elle, compte chaque écart (v275, jrN).
 function repTop(k, t) {
   const D = repDay(k), e = D.extra, goal = D.kcal, left = goal - t.kcal, need = D.need + e, mx = Math.max(goal, t.kcal, D.adj ? need : 0) * 1.04, X = x => Math.max(0, Math.min(100, x / mx * 100)).toFixed(1), hw = Math.round(6 + `+ ${fx(e)}`.length * 4.5);
   const say = t.kcal >= goal * .95 && t.kcal <= goal * 1.05 ? 'Objectif atteint' : left > 0 ? `Il te ${k < TODAY ? 'manquait' : 'reste'} ${fx(left)} kcal` : `${fx(-left)} kcal au-dessus`;
