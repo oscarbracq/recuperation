@@ -366,6 +366,9 @@ function hxSrc() {
 // Le nombre de lignes de la dernière version (en haut de la liste).
 const XNEWS_N = 3;
 const XNEWS = [
+  ['Chaque douleur reste', 'Chaque chiffre garde son heure, avec une note si tu veux. Tu vois l\'évolution dans la journée.', 'data-qh="douleur"'],
+  ['Comprendre une douleur', 'Ce que ça peut être d\'après tes notes, puis Claude pour approfondir.', 'data-qh="douleur"'],
+  ['Ta note d\'hier se recalcule', 'Un aliment ajouté ou une séance supprimée après coup change le pourcentage du jour.', 'data-bq="n|auj"'],
   ['Chronophotographie', 'Ta course 0 à 100 m, image par image, avec ta posture idéale en vert par-dessus.', 'data-side="run"'],
   ['Supprimer en un toucher', 'La croix suffit, et « Annuler » la remet. Plus jamais deux fois la même vidéo.', 'data-side="run"'],
   ['Toi, en entier', 'Chaque vidéo montre ton corps en action, avec la partie de course et les mètres.', 'data-side="run"'],

@@ -3292,7 +3292,7 @@ function painRegion(label) {
 for (const view of ['back', 'front']) for (const r of BODY[view]) for (const side of r[2] === 0 ? [''] : [' D', ' G']) if (label === r[1] + side || [...r[6], ...r[7]].some(st => label === st + side)) return {view, r, side};
 return null;
 }
-function painWindow(n) { const out = {}; for (let i = 0; i < n; i++) { const k = addDays(TODAY, -i); for (const [l, v] of Object.entries(pains(k))) if (+v > 0) (out[l] ||= []).push({k, v: +v, at: S.manual?.[k]?.painAt?.[l]}); } return out; }
+function painWindow(n) { const out = {}; for (let i = 0; i < n; i++) { const k = addDays(TODAY, -i); for (const l of Object.keys(pains(k))) { const G = painLogOf(l, {...(S.manual?.[k] || {}), pains: pains(k)}), v = Math.max(...G.map(x => +x[1])); if (v > 0) (out[l] ||= []).push({k, v, G}); } } return out; }
 function painMap(view, W, sel) {
 let z = '', hits = '';
 for (const [l, L] of Object.entries(W)) { const pr = painRegion(l); if (!pr || pr.view !== view) continue; const {r, side} = pr, sx = side === ' D' ? -1 : side === ' G' ? 1 : 0, cx = 100 + (view === 'front' ? sx : -sx) * r[2], mx = Math.max(...L.map(x => x.v));
@@ -3383,8 +3383,8 @@ return `<header class="top" style="margin-bottom:6px"><div class="sub">Douleurs,
     <div class="seg" role="group" aria-label="Période">${[[1, 'Jour'], [7, '7 jours'], [30, 'Mois']].map(([n, l]) => `<button type="button" data-rbn="${n}" aria-pressed="${RB.n === n}">${l}</button>`).join('')}</div>
     <div class="card"><span class="eyebrow">Douleurs ${RB.n === 1 ? 'du jour' : RB.n === 7 ? 'des 7 derniers jours' : 'des 30 derniers jours'}</span>
       <div class="rbody2"><div><div class="lab">FACE</div>${painMap('front', W, RB.sel)}</div><div><div class="lab">DOS</div>${painMap('back', W, RB.sel)}</div></div>
-      ${L.length ? `<div class="list pzl" style="margin-top:10px">${L.filter(([l]) => !RB.sel || l === RB.sel).map(([l, X]) => `<div class="row col"><div class="row" style="padding:0;min-height:0;background:none;width:100%;justify-content:space-between"><span class="l"><b>${esc(cap(painTxt(l)))}</b><span class="hint dt">${X.length} jour${X.length > 1 ? 's' : ''} · dernière fois ${esc(fmtShort(X[0].k))}</span></span><span class="pv">${Math.max(...X.map(x => x.v))}/10</span></div>
-        <ul class="pzd">${X.map(x => `<li><b>${esc(cap(fmtShort(x.k)))}${x.at ? ' à ' + esc(tfr(x.at)) : ''}</b> · ${x.v}/10${dayInfo(x.k) ? ' · ' + esc(dayInfo(x.k)) : ''}</li>`).join('')}</ul></div>`).join('')}</div>` : '<p class="small muted" style="margin:10px 0 0">Aucune douleur notée sur la période.</p>'}
+      ${L.length ? `<div class="list pzl" style="margin-top:10px">${L.filter(([l]) => !RB.sel || l === RB.sel).map(([l, X]) => `<div class="row col"><button type="button" class="dlh" data-dlz="${esc(l)}"><span class="l"><b>${esc(cap(painTxt(l)))}</b><span class="hint dt">${X.length} jour${X.length > 1 ? 's' : ''} · dernière fois ${esc(fmtShort(X[0].k))}</span></span><span class="pv">${Math.max(...X.map(x => x.v))}/10</span>${ICON.chev}</button>
+        <ul class="pzd">${X.map(x => dlDay(x, dayInfo(x.k))).join('')}</ul></div>`).join('')}</div>` : '<p class="small muted" style="margin:10px 0 0">Aucune douleur notée sur la période.</p>'}
       ${L.length ? '<p class="small muted" style="margin:8px 0 0">Touche une tache pour ne voir que cette douleur. Plus le rouge est vif, plus elle était forte.</p>' : ''}</div>
     ${zoneCare()}</div>`;
 }
@@ -3863,28 +3863,40 @@ s += `<ellipse class="rg${on ? ' on' : ''}${hurt ? ' hurt' : ''}" data-region="$
 const sel = draft._region ? (() => { const [id, side = ''] = draft._region.split(/(?= [DG]$)/), r = regionAt(view, id); if (!r) return ''; const sx = side === ' D' ? -1 : side === ' G' ? 1 : 0, cx = 100 + (view === 'front' ? sx : -sx) * r[2]; return `<ellipse cx="${cx}" cy="${r[3]}" rx="${r[4] + 4}" ry="${r[5] + 4}" fill="#FF453A" opacity=".85" filter="url(#softb)"/>`; })() : '';
 return `<svg class="body sil" data-bodyhit="${view}" viewBox="0 0 200 392" role="group" aria-label="Silhouette ${view === 'front' ? 'de face' : 'de dos'} : touche l'endroit qui fait mal">${s}<g clip-path="url(#silcb)" pointer-events="none">${z}${sel}</g></svg>`;
 }
-function painLogOf(l, D = draft) { return D.painLog?.[l]?.length ? D.painLog[l] : D.painAt?.[l] && D.pains?.[l] != null ? [[D.painAt[l], +D.pains[l]]] : []; }
+function painLogOf(l, D = draft) { return D.painLog?.[l]?.length ? D.painLog[l] : D.pains?.[l] != null ? [[D.painAt?.[l] || '', +D.pains[l]]] : []; }
+function painKeep(l, L, type) {
+const at = t => t ? tmin(t) : -1; L = L.map((x, i) => [x, i]).sort((a, b) => at(a[0][0]) - at(b[0][0]) || a[1] - b[1]).map(x => x[0]); if (!L.length) { painOut(l); return; }
+draft.pains[l] = L.at(-1)[1]; if (type) draft.painTypes[l] = type; draft.painLog = {...(draft.painLog || {}), [l]: L}; draft.painAt = {...(draft.painAt || {}), [l]: L.at(-1)[0]};
+}
 function painPut(l, v, type, from) {
-const k = $('#e-date')?.value || S.sheet?.arg || TODAY, now = new Date().toTimeString().slice(0, 5), L = painLogOf(from in draft.pains ? from : l).map(x => [...x]), z = L.at(-1);
-if (z && (k !== TODAY || z[1] === v || Math.abs(tmin(now) - tmin(z[0])) < 10)) z[1] = v; else L.push([now, v]);
-if (from && from !== l) painOut(from); draft.pains[l] = v; if (type) draft.painTypes[l] = type; draft.painLog = {...(draft.painLog || {}), [l]: L}; draft.painAt = {...(draft.painAt || {}), [l]: L.at(-1)[0]};
+const k = $('#e-date')?.value || S.sheet?.arg || TODAY, ren = from && from !== l && from in draft.pains, L = [...(ren ? painLogOf(from) : []), ...painLogOf(l)].map(x => [...x]), z = L.at(-1), now = k === TODAY ? new Date().toTimeString().slice(0, 5) : z?.[0] || '';
+if (!(z && z[1] === v && (ren || z[0] === now))) L.push([now, v]);
+if (ren) painOut(from); painKeep(l, L, type);
+}
+function painFix(l, i, j, v) { const L = painLogOf(l).map(x => [...x]); if (!L[i]) return; L[i][j] = v; if (L[i].length > 2 && !L[i][2]) L[i].length = 2; painKeep(l, L); }
+function painDrop(l, i) {
+const L = painLogOf(l).map(x => [...x]), x = L[i]; if (!x) return; draft._pu = {l, L: L.map(y => [...y]), type: draft.painTypes[l], t: `${cap(painTxt(l))} ${x[1]}/10${x[0] ? ' de ' + tfr(x[0]).replace(/^0(?=\d)/, '') : ''} : retiré`}; L.splice(i, 1); painKeep(l, L);
+clearTimeout(window.PAIN_PU); window.PAIN_PU = setTimeout(() => { draft._pu = null; document.querySelector('#e-pains .pnund')?.remove(); }, 7000);
 }
 function painSee() { const b = document.querySelector('#e-pains .zoom'), s = $('#sheet-scroll'); if (!b || !s) return; const f = $('#sh-foot'), d = b.getBoundingClientRect().bottom - ((f && !f.hidden && f.getBoundingClientRect().top || innerHeight) - 12); if (d > 0) s.scrollBy({top: d, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'}); }
 function painOut(l) { delete draft.pains[l]; delete draft.painTypes[l]; if (draft.painLog) delete draft.painLog[l]; if (draft.painAt) delete draft.painAt[l]; }
 function painSection() {
 const view = draft._view || 'front', L = Object.entries(draft.pains), [rid, side = ''] = (draft._region || '').split(/(?= [DG]$)/), r = rid ? regionAt(view, rid) : null;
 const nums = (l, v, t) => `<div class="painbtns" role="group" aria-label="${esc(cap(painTxt(l)))}, sur 10">${[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => `<button type="button" data-painset="${esc(l)}|${n}"${t ? ` data-stype="${t}"` : ''} aria-pressed="${v != null && +v === n}" class="${n >= 3 ? 'hi' : ''}">${n}</button>`).join('')}</div>`;
-if (L.length && !draft._addp && !r) return L.map(([l, v]) => { const G = painLogOf(l);
-return `<div class="row col painl"><div class="pnh"><b>${esc(cap(painTxt(l)))}</b><button type="button" class="chip" data-spot="${esc(l)}">Retirer</button></div>${nums(l, v)}
-        <div class="painat"><span>${G.length > 1 ? G.slice(0, -1).map(([t, n]) => `${esc(tfr(t).replace(/^0(?=\d)/, ''))} : <b>${n}</b>`).join(' \u2192 ') + ' \u2192' : ''}</span><input type="time" class="mini-in" data-painat="${esc(l)}" value="${draft.painAt?.[l] || ''}" aria-label="Heure de la douleur"></div></div>`; }).join('')
+const und = draft._pu ? `<div class="row pnund"><span class="l">${esc(draft._pu.t)}</span><button type="button" class="chip" data-pnundo>Annuler</button></div>` : '', ed = draft._pe || {};
+const grid = (at, v) => `<div class="painbtns" role="group" aria-label="Douleur sur 10">${[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => `<button type="button" ${at}|${n}" aria-pressed="${v === n}" class="${n >= 3 ? 'hi' : ''}">${n}</button>`).join('')}</div>`;
+if (L.length && !draft._addp && !r) return und + L.map(([l]) => { const G = painLogOf(l), me = ed.l === l;
+return `<div class="row col painl"><div class="pnh"><b>${esc(cap(painTxt(l)))}</b><span class="pnev">${G.slice(-4).map(x => x[1]).join(' \u2192 ')}<small>/10</small></span></div>
+        <div class="pnlog">${G.map(([t, n, w], i) => { const on = me && ed.i === i, a = esc(l) + '|' + i; return `<div class="pne"><div class="pner"><input type="time" class="mini-in" data-painat="${a}" value="${esc(t)}" aria-label="Heure de la douleur"><button type="button" class="pnn${n >= 3 ? ' hi' : ''}" data-pned="${a}|v" aria-label="Changer le chiffre">${n}/10</button>${w || on && ed.m === 'n' ? '' : `<button type="button" class="pnw" data-pned="${a}|n">Ajouter une note</button>`}<button type="button" class="pnx" data-pnx="${a}" aria-label="Retirer cette ligne">×</button></div>${on && ed.m === 'v' ? grid(`data-painfix="${a}`, n) : ''}${on && ed.m === 'n' ? `<textarea class="pnta" data-pnta="${a}" rows="3" placeholder="Comment ça fait mal ? Quel mouvement ? Depuis quand ?">${esc(w || '')}</textarea>` : w ? `<button type="button" class="pnq" data-pned="${a}|n">${esc(w)}</button>` : ''}</div>`; }).join('')}</div>
+        ${me && ed.i === -1 ? `<span class="eyebrow">Combien maintenant, sur 10</span>${nums(l, null)}` : `<div class="pnb"><button type="button" class="btn ghost sm" data-pned="${esc(l)}|-1|a">Noter encore</button><button type="button" class="btn sm" data-dlz="${esc(l)}">Comprendre</button></div>`}</div>`; }).join('')
 + '<div class="row col"><button type="button" class="btn ghost pnadd" data-painadd="1">Une autre douleur</button></div>';
 const z = r ? r[1] + side : null, sel = r ? draft._st || (z in draft.pains || !L.some(([l]) => [...r[6], ...r[7]].some(s => s + side === l)) ? z : L.find(([l]) => [...r[6], ...r[7]].some(s => s + side === l))[0]) : null, ty = l => l === z ? 'zone' : r[7].some(s => s + side === l) ? 'joint' : 'muscle';
 const chip = (l, n) => `<button type="button" class="chip" data-struct="${esc(l)}" aria-pressed="${l === sel}">${esc(n)}</button>`, grp = (t, S2) => S2.length ? `<span class="eyebrow">${t}</span><div class="chips2b">${S2.map(s => chip(s + side, s)).join('')}</div>` : '';
-return `<div class="row col"><div class="pnh"><b>Où as-tu mal ?</b>${L.length ? '<button type="button" class="chip" data-painadd="">Annuler</button>' : ''}</div>
+return und + `<div class="row col"><div class="pnh"><b>Où as-tu mal ?</b>${L.length ? '<button type="button" class="chip" data-painadd="">Annuler</button>' : ''}</div>
     <div class="seg" role="group" aria-label="Vue">${[['front', 'Face'], ['back', 'Dos']].map(([v, l]) => `<button type="button" data-bview="${v}" aria-pressed="${view === v}">${l}</button>`).join('')}</div>
     ${bodySvg(view)}
     ${r ? `<div class="zoom"><div class="pnh"><b>${esc(cap(painTxt(z)))}</b></div><div class="chips2b">${chip(z, 'Toute la zone')}</div>${grp('Muscles et tendons', r[6])}${grp('Articulations et os', r[7])}
-      <span class="eyebrow">Combien, sur 10</span>${nums(sel, draft.pains[sel], ty(sel))}</div>` : ''}</div>`;
+      <span class="eyebrow">${sel in draft.pains ? 'Combien maintenant, sur 10' : 'Combien, sur 10'}</span>${nums(sel, null, ty(sel))}</div>` : ''}</div>`;
 }
 const MAN_ACT = [['gym', 'Musculation'], ['track', 'Athlétisme'], ['run', 'Course'], ['bike', 'Vélo'], ['swim', 'Natation'], ['walk', 'Marche'], ['class', 'Cours collectif'], ['mob', 'Mobilité'], ['team', 'Sport collectif'], ['other', 'Autre']];
 function noteActs() {
@@ -4190,7 +4202,7 @@ if (draft.nutrition != null) doc.nutrition = draft.nutrition; if (draft.nutHand)
 if (draft.sick) { if (draft.sick.length) doc.sick = [...draft.sick]; else delete doc.sick; } if (draft.eve) doc.eve = {...draft.eve};
 doc.pains = {...draft.pains}; doc.painTypes = {...draft.painTypes}; delete doc.pain;
 const pa = Object.fromEntries(Object.entries(draft.painAt || {}).filter(([l, t]) => t && l in doc.pains)); if (Object.keys(pa).length) doc.painAt = pa; else delete doc.painAt;
-const pg = Object.fromEntries(Object.entries(draft.painLog || {}).filter(([l, t]) => t.length > 1 && l in doc.pains)); if (Object.keys(pg).length) doc.painLog = pg; else delete doc.painLog;
+const pg = Object.fromEntries(Object.entries(draft.painLog || {}).filter(([l, t]) => (t.length > 1 || t[0]?.[2]) && l in doc.pains)); if (Object.keys(pg).length) doc.painLog = pg; else delete doc.painLog;
 const acts = (draft.acts || []).map(a => ({...a})); if (acts.length) doc.acts = acts; else delete doc.acts;
 if (draft.noClass) doc.noClass = true;
 for (const f of ['gymRpe', 'gymMin', 'trackRpe', 'trackMin', 'sprintM']) { if (draft[f] != null && draft[f] !== '') doc[f] = +draft[f]; }
@@ -4264,7 +4276,7 @@ const val = x => draft.scrEd[x] != null ? +draft.scrEd[x] : scrAuto(k, x)?.t ?? 
 const tt = $('#e-scr-tot'); if (tt) tt.textContent = a != null || b != null ? durTxt(Math.round((a || 0) + (b || 0))) : '\u2013';
 const h = document.querySelector(`[data-escrh="${d}"]`); if (h) h.classList.toggle('dt', draft.scrEd[d] != null || !scrAuto(k, d)); if (h) h.textContent = draft.scrEd[d] != null ? 'corrigé par toi · efface pour revenir à la mesure' : scrAuto(k, d) ? 'mesuré tout seul' : 'pas de mesure : écris-le';
 noteAutosave(); return; }
-if (S.sheet?.kind === 'note' && t.id === 'e-screen') { const m = parseDur(t.value); draft.screen = t.value.trim() ? m : null; noteAutosave(); return; } if (S.sheet?.kind === 'note' && t.dataset?.painat) { const l = t.dataset.painat; draft.painAt = {...(draft.painAt || {}), [l]: t.value}; if (draft.painLog?.[l]?.length && t.value) draft.painLog[l].at(-1)[0] = t.value; noteAutosave(); } });
+if (S.sheet?.kind === 'note' && t.id === 'e-screen') { const m = parseDur(t.value); draft.screen = t.value.trim() ? m : null; noteAutosave(); return; } if (S.sheet?.kind === 'note' && t.dataset?.painat) { const [l, i] = t.dataset.painat.split('|'); if (t.value) painFix(l, +i, 0, t.value); $('#e-pains').innerHTML = painSection(); noteAutosave(); } });
 document.addEventListener('input', e => { const t = e.target; if (S.sheet?.kind !== 'note') return; if (t.dataset?.esf) { const v = t.value.replace(',', '.'); draft[t.dataset.esf] = v === '' ? null : t.dataset.dur ? parseDur(t.value) : +v; } });
 document.addEventListener('change', e => { const t = e.target; if (!t.dataset?.dur) return; const m = parseDur(t.value); if (m) t.value = durTxt(m); });
 const DUR_Q = [15, 30, 45, 60, 90, 120];
@@ -4508,9 +4520,13 @@ return;
 }
 const pn = f => { f(); $('#e-pains').innerHTML = painSection(); };
 const ps = e.target.closest('[data-painset]'); if (ps) { const x = ps.dataset.painset.lastIndexOf('|'), l = ps.dataset.painset.slice(0, x), [id, sd = ''] = (draft._region || '').split(/(?= [DG]$)/), r = id && regionAt(draft._view || 'front', id), z = r ? r[1] + sd : ''; if (PREFS.haptic) navigator.vibrate?.(6);
-pn(() => { painPut(l, +ps.dataset.painset.slice(x + 1), ps.dataset.stype, z && z !== l && z in draft.pains ? z : l); draft._region = draft._st = null; draft._addp = false; }); }
+pn(() => { painPut(l, +ps.dataset.painset.slice(x + 1), ps.dataset.stype, z && z !== l && z in draft.pains ? z : l); draft._region = draft._st = draft._pe = null; draft._addp = false; }); }
 const st = e.target.closest('[data-struct]'); if (st) pn(() => { draft._st = st.dataset.struct; });
-const sp = e.target.closest('[data-spot]'); if (sp) pn(() => painOut(sp.dataset.spot));
+const px = e.target.closest('[data-pnx], [data-pned], [data-painfix], [data-pnundo]');
+if (px) { const d = px.dataset, [l, i, m] = (d.pnx || d.pned || d.painfix || '').split('|'); if (PREFS.haptic) navigator.vibrate?.(6);
+pn(() => { if (d.pnundo != null) { const u = draft._pu; draft._pu = null; if (u) painKeep(u.l, u.L, u.type); return; } const was = draft._pe; draft._pe = null;
+if (d.pnx) painDrop(l, +i); else if (d.painfix) painFix(l, +i, 1, +m); else if (!(was && was.l === l && was.i === +i && was.m === m)) draft._pe = {l, i: +i, m}; });
+const ta = draft._pe?.m === 'n' && document.querySelector('#e-pains .pnta'); if (ta) { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); } }
 const ad = e.target.closest('[data-painadd]'); if (ad) pn(() => { draft._addp = !!ad.dataset.painadd; draft._region = draft._st = null; });
 const bv = e.target.closest('[data-bview]'); if (bv) { draft._view = bv.dataset.bview; draft._region = draft._st = null; $('#e-pains').innerHTML = painSection(); }
 const hd = e.target.closest('[data-hd]');
@@ -4519,6 +4535,7 @@ if (hd) { hd.setAttribute('aria-pressed', hd.getAttribute('aria-pressed') !== 't
 document.addEventListener('input', e => {
 if (e.target.type === 'range' && e.target.nextElementSibling) e.target.nextElementSibling.textContent = e.target.value + (e.target.dataset.suffix || '');
 if (e.target.dataset.pain) draft.pains[e.target.dataset.pain] = +e.target.value;
+if (e.target.dataset.pnta) { const [l, i] = e.target.dataset.pnta.split('|'); painFix(l, +i, 2, e.target.value.trim()); noteAutosave(); }
 });
 document.addEventListener('change', e => { if (e.target.id === 'e-date' && e.target.value) openSheet('note', e.target.value); });
 $('#scrim').addEventListener('click', () => closeSheet());
@@ -10018,7 +10035,7 @@ if ((b = at('[data-tdup]'))) { editPlan(b.dataset.tdup, null, true); toast('Choi
 if ((b = at('[data-tdel]'))) { const p = S.plans[b.dataset.tdel]; if (p) { p.deleted = true; dbSet('plans/' + p.id, p); closeAllPanes(); toast('Séance supprimée'); } return; }
 if ((b = at('[data-tex]'))) { exView(b.dataset.tex); return; }
 if ((b = at('[data-tlog]'))) { logView(b.dataset.tlog); return; }
-if ((b = at('[data-tlogdel]'))) { const l = S.logs[b.dataset.tlogdel]; if (l) { l.deleted = true; dbSet('training/' + l.id, l).then(() => feedReload(l.date)); closeAllPanes(); toast('Séance supprimée'); } return; }
+if ((b = at('[data-tlogdel]'))) { const l = S.logs[b.dataset.tlogdel]; if (l) { l.deleted = l.undone = true; dbSet('training/' + l.id, l).then(() => feedReload(l.date)); closeAllPanes(); toast('Séance supprimée'); } return; }
 if (at('[data-tlive]')) { if (P.stack.length) closeAllPanes(); openLive(); return; }
 if ((b = at('[data-edkind]'))) { ED.kind = b.dataset.edkind; if (ED.kind === 'track' && !ED.warm) ED.warm = jbmWarm(); paneRender(); return; }
 if (at('[data-edtoday]')) { savePlanToday(); return; }
@@ -12622,7 +12639,7 @@ function vdb() { return VDB.db ||= new Promise((ok, ko) => { const r = indexedDB
 async function vdbPut(id, val) { const d = await vdb(); return new Promise((ok, ko) => { const t = d.transaction('v', 'readwrite'); t.objectStore('v').put(val, id); t.oncomplete = ok; t.onerror = () => ko(t.error); }); }
 async function vdbGet(id) { const d = await vdb(); return new Promise(ok => { const r = d.transaction('v').objectStore('v').get(id); r.onsuccess = () => ok(r.result || null); r.onerror = () => ok(null); }); }
 async function vdbDel(id) { const d = await vdb(); return new Promise(ok => { const t = d.transaction('v', 'readwrite'); t.objectStore('v').delete(id); t.oncomplete = ok; t.onerror = ok; }); }
-const vids = () => S.app?.videos || [];
+const vids = () => (S.app?.videos || []).filter(v => !S.app.vDel?.[v.id]);
 const vidTick = v => v.vu ? '<i class="vok" role="img" aria-label="Validée"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 12.500 4 4 8-9"/></svg></i>' : '';
 let VIDT = null;
 function vidSave(list, now) { S.app = {...(S.app || {}), videos: list}; clearTimeout(VIDT); const go = () => dbSet('settings/app', {...S.app, updatedAt: new Date().toISOString()}); if (now) go(); else VIDT = setTimeout(go, 700); }
@@ -12677,8 +12694,9 @@ const vidTitle = (kind, ms) => `${kind === 'lift' ? 'Muscu' : 'Course'} du ${fmt
 const VTH = {};
 const vidThOld = el => el.dataset.ok !== el.dataset.vth;
 async function vidThumbs() { for (const el of document.querySelectorAll('[data-vth]')) { if (!vidThOld(el)) continue; const id = el.dataset.ok = el.dataset.vth;
-if (!(id in VTH)) { const r = await vdbGet('t:' + id).catch(() => null); VTH[id] = r ? URL.createObjectURL(r) : ''; }
+if (!(id in VTH)) { const c = await vdbGet('t2:' + id).catch(() => null), r = c || await vdbGet('t:' + id).catch(() => null); VTH[id] = r ? URL.createObjectURL(r) : ''; if (!c && typeof TV !== 'undefined') TV.shot(id); }
 if (el.dataset.vth !== id) continue; el.style.backgroundImage = VTH[id] ? `url(${VTH[id]})` : ''; el.classList.toggle('none', !VTH[id]); } }
+function vidThNew(id) { document.querySelectorAll('[data-vth]').forEach(el => { if (el.dataset.vth === id) delete el.dataset.ok; }); vidThumbs(); }
 function vidThumb(file) { return new Promise(ok => { const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.preload = 'auto'; v.src = URL.createObjectURL(file);
 const done = b => { URL.revokeObjectURL(v.src); ok(b); }; setTimeout(() => done(null), 8000);
 v.onloadeddata = () => { v.currentTime = Math.min(.5, (v.duration || 1) / 3); };
@@ -12738,7 +12756,7 @@ if ((b = e.target.closest?.('[data-vm]'))) { const k = b.dataset.vm, t = el ? el
 vidUp(VP.id, x => { const m = {...(x.m || {})}; if (k === 'clear') return {...x, m: {}}; if (k === 't0' || k === 't1') m[k] = t; else { const f = k === 'pose' ? 'poses' : 'offs'; m[f] = [...(m[f] || []), t]; } return {...x, m}; }, true);
 const r = document.querySelector('[data-vres]'); if (r) r.innerHTML = vidResHtml(vids().find(x => x.id === VP.id)); oneHap?.(6); return; }
 if ((b = e.target.closest?.('[data-vtag]'))) { const a = b.dataset.vtag; vidUp(VP.id, x => ({...x, axes: (x.axes || []).includes(a) ? x.axes.filter(y => y !== a) : [...(x.axes || []), a]}), true); b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true'); return; }
-if (e.target.closest?.('[data-vdel]')) { if (!confirm('Supprimer cette vidéo ?')) return; const id = VP.id; vdbDel(id); vdbDel('t:' + id); vidSave(vids().filter(x => x.id !== id), true); closePane(); if (P.stack.length) { paneRender(); setTimeout(vidThumbs, 60); } toast('Vidéo supprimée'); }
+if (e.target.closest?.('[data-vdel]')) { const id = VP.id; closePane(); TV.del(id); if (P.stack.length) { paneRender(); setTimeout(vidThumbs, 60); } toast('Vidéo supprimée'); }
 });
 document.addEventListener('input', e => { if (!VP.id) return; const t = e.target;
 if (t.matches?.('[data-vtitle]')) vidUp(VP.id, x => ({...x, title: t.value}));
@@ -13894,7 +13912,7 @@ async function osSaveApp(patch) {
 S.app = {...(S.app || {}), ...patch}; osApply(); render(); try { renderMod(true); } catch (e) {} if (P.stack.length) paneRender();
 await dbSet('settings/app', {...S.app, updatedAt: new Date().toISOString()});
 }
-const OS_VER = '273'; let OS_CHK = 0;
+const OS_VER = '275'; let OS_CHK = 0;
 async function osFresh() {
 if (window.TNR_LEGER) return TNR_LEGER.fresh();
 if (document.hidden || !/^\d+$/.test(OS_VER) || Date.now() - OS_CHK < 6e4) return; OS_CHK = Date.now();
@@ -16343,7 +16361,7 @@ const w = Math.max(1, Math.round(.04 / dtr)), sp = i => { const a = Math.max(0, 
 let iS = -1, q = 0; for (let i = iH; i >= 0; i--) { if (sp(i) < .3) { if (++q >= Math.max(2, Math.round(.08 / dtr))) { iS = i + q - 1; break; } } else q = 0; }
 const i0 = iS < 0 ? iH : iS; let iM = i0; while (iM < n - 1 && sp(iM) < .3) iM++;
 const front = (ft(i0, 'G')[0] - ft(i0, 'D')[0]) * dir > 0 ? 'G' : 'D', F0 = ft(i0, front); let iT = i0, g = 0;
-for (let i = i0; i < n && g < 3; i++) { if (!ok[i]) { g++; continue; } const d = Math.min(anDist(ft(i, 'G'), F0), anDist(ft(i, 'D'), F0)); if (d < .16 * leg) { iT = i; g = 0; } else g++; }
+for (let i = i0, no = Math.max(3, Math.round(.07 / dtr)); i < n && g < no; i++) { if (!ok[i]) { g++; continue; } const d = Math.min(anDist(ft(i, 'G'), F0), anDist(ft(i, 'D'), F0)); if (d < .16 * leg) { iT = i; g = 0; } else g++; }
 return {iH, iS: iS < 0 ? null : iS, iM: iS < 0 ? null : iM, iT, front};
 }
 function anaStay(P, leg, dir, dtr) {
@@ -16543,7 +16561,7 @@ const FI = cycSteps(P, C, S, {slow, dir, leg: legT, acc: acc0, man: manual && !M
 if (!manual || M.sx) { const a = P.F[idx[0]].t + .1 * P.step, b = P.F[idx.at(-1)].t - .1 * P.step, X = S.filter((x, k) => { const c = C[k]; return !!x.cut || c.fe == null && (c.t0 != null ? c.t0 < a || c.t0 + c.tm * slow > b : c.a <= idx[0] || c.b >= idx.at(-1)); }); if (S.length - X.length >= 2) X.forEach(x => { x.ct = NaN; }); }
 let set = null, G = null; if (go) { const R3 = x => Number.isFinite(x) ? +x.toFixed(3) : null; G = {h: R3(real(go.iH)), t: R3(real(go.iT))};
 if (go.iS != null) { const i = go.iS, f = go.front, o = f === 'G' ? 'D' : 'G', low = pt(i, 15)[1] > pt(i, 16)[1] ? 15 : 16, w = pt(i, low), s = shC(i), arm = anDist(pt(i, low - 4), pt(i, low)) || leg / 2; set = {i, off: (s[0] - w[0]) * dir / arm};
-const e = go.iT, toe = pt(e, AN_SIDE[f].toe), q = [toe, pt(e, AN_SIDE[o].toe)].sort((p, r) => r[1] - p[1])[0], se = shC(e);
+const e = go.iT, toe = pt(e, AN_SIDE[f].toe), q = [toe, pt(e, AN_SIDE[o].toe)].sort((p, r) => (p[0] - r[0]) * dir)[0], se = shC(e);
 const Z = []; for (let j = i; j >= 0 && (i - j) * dtr <= .4; j--) if (ok[j] && anDist(hipC(j), hipC(i)) < .03 * leg && anDist(shC(j), shC(i)) < .04 * leg) Z.push(j); const zm = fn => anMed(Z.map(fn));
 set.off = zm(j => (shC(j)[0] - pt(j, low)[0]) * dir / (anDist(pt(j, low - 4), pt(j, low)) || arm)) || set.off;
 Object.assign(G, {s: R3(real(i)), m: R3(real(go.iM)), t: R3(real(e)), front: f, kf: Math.round(zm(j => knee(j, f))), kr: Math.round(zm(j => knee(j, o))), sh: Math.round(set.off * 100), tr: Math.round(zm(j => Math.atan2(shC(j)[1] - hipC(j)[1], (shC(j)[0] - hipC(j)[0]) * dir) * 180 / Math.PI)),
@@ -17521,7 +17539,7 @@ const VDX = {stop: false};
 return {phaseRead, phaseLook, IO, VDX, vdScan, vdPass, vdWho, vdLook, vdbGet, vdbPut, vdbDel, vidMeta, vidTimes, capSnap, vidDayOf, vidHour, anaPose, anaPick, anaSig, sigArm, anaGait, rcPoseStill, sigD, sigMid, anaSlow, anaLegs, anaCompute, anaIntent, anaTop, anaSmooth, anaFrameAt, AXE_CUE, K_AXE, AN_SIDE, AN_IMP, anImp, anCue, LIFT_EX, OLY, BAR_OLY, anSeek, anVidEl, anMed, anMean, anDist, anA3, vCam, vKind, barSettle, barTrack, barKin, barStats, barRows, barFacing, barSegs, rcDrawPose, RC_SEG, RC_COL, rcPoseLoad, rcPoseMany, rcPoseSeg, ANA, anH, spdCalc, spdGround, spdMain, spdSled, anaUsable, anaRely, anaChain, anaToes, anaSides, spdLeg, anaGo, anSides, anaCyc, cycStance, cycRead, anVA, anDg, anMid};
 };
 const veLoad = async () => (VE ||= mkVE());
-const vlist = () => (D.app?.videos || []).filter(v => v && v.id).slice().sort((a, b) => (b.taken || b.at || 0) - (a.taken || a.at || 0));
+const vlist = () => (D.app?.videos || []).filter(v => v && v.id && !D.app.vDel?.[v.id]).slice().sort((a, b) => (b.taken || b.at || 0) - (a.taken || a.at || 0));
 const vById = id => VP.cur?.id === id ? VP.cur : (D.app?.videos || []).find(v => v.id === id);
 const LIFTS = [['squat', 'Squat'], ['frontsquat', 'Squat avant'], ['halfsquat', 'Demi-squat'], ['deadlift', 'Soulevé de terre'], ['snatch', 'Arraché'], ['clean', 'Épaulé'], ['jerk', 'Jeté'], ['pull', 'Tirage'], ['hipthrust', 'Hip thrust'], ['lunge', 'Fente'], ['jump', 'Saut']];
 const liftName = ex => (LIFTS.find(x => x[0] === ex) || [])[1] || 'Muscu';
@@ -17530,8 +17548,17 @@ const CAPS = [30, 60, 120, 240];
 const vCap = v => { const c = (+v.fps || 30) * (+v.slow || 1); return [24, 25, 30, 50, 60, 120, 240, 480, 960].find(k => Math.abs(c / k - 1) < .06) || Math.round(c); };
 async function vFpsRe(E, v) { if (v.capU) return {}; const b = await E.vdbGet(v.id), M = b ? await E.vidMeta(b) : {}; if (!M.fps) return {}; const o = {fps: M.fps, meta: {...(v.meta || {}), fps: M.fps, capFps: M.capFps || null}, ...(M.capFps && !v.slowA ? {slow: M.slow} : {})}; Object.assign(v, o); return o; }
 function vSlowFix(E, v, P) { if (v.capU) return {}; const s0 = +v.slow || 1; let s = s0; if (s0 > 1) { if (vRun(v) && (P.sl1 || E.anaSlow(P, true))) s = 1; } else if (!v.meta?.capFps || P.dup) s = E.anaSlow(P); if (s === s0) return {}; const o = {slow: s, slowA: 1}; Object.assign(v, o); return o; }
-const vTitle = v => v.kind === 'lift' ? liftName(v.ex) + (+v.kg ? ' · ' + kgTxt(+v.kg) + ' kg' : '') : (v.ses?.n || v.n || (v.an?.sled ? 'Traîneau' : 'Sprint'));
+const VT_N = {depart: 'Départ', acc: 'Accélération', vmax: 'Vitesse max', sled: 'Retenu'};
+function vMet(v) {
+const num = s => +(/(\d+(?:[.,]\d+)?) m(?![a-z/])/.exec(s || '') || [])[1]?.replace(',', '.') || 0, ph = vPhT(v), sure = m => m ? {m, e: 0} : null; let r = sure(num(v.ses?.n)); if (r) return r;
+try { const l = v.ses?.id && globalThis.vsSes?.(v.ses.id); if (l) { const it = l.items?.[v.ses.i], d = +it?.reps?.[v.ses.r]?.dist || +it?.tg?.dist || +it?.reps?.[0]?.dist || 0; if (d) return sure(d); const B = [...new Set(flmBlocks(l.items, l.id).filter(s => s.ph === ph).map(s => num(s.lb)).filter(Boolean))]; if (B.length === 1) return sure(B[0]); } } catch (e) {}
+if (Array.isArray(v.zn) && v.zn[1] > v.zn[0]) return sure(v.zn[1] - v.zn[0]);
+const n = v.an?.steps?.length || 0, len = +v.an?.key?.len, m = v.dm > 2 ? v.dm : len > .5 && len < 3 && n > 1 ? len * n : n ? n * ({depart: 1.4, acc: 1.8, sled: 1.1}[ph] || 2.1) : 0; return m >= 1 ? {m: Math.max(1, Math.round(m)), e: 1} : null;
+}
+const vPhT = v => v.an?.sled || v.phase === 'sled' ? 'sled' : v.an?.ph || (v.phase !== 'auto' && v.phase) || v.phB || '';
+function vTitle(v) { if (v.kind === 'lift') return liftName(v.ex) + (+v.kg ? ' · ' + kgTxt(+v.kg) + ' kg' : ''); const m = vMet(v); return (VT_N[vPhT(v)] || 'Sprint') + (m ? ` · ${m.e ? '\u2248 ' : ''}${fx(m.m, m.m % 1 ? 1 : 0)} m` : ''); }
 async function vidSave(v) {
+if (D.app?.vDel?.[v.id]) return;
 const o = (D.app?.videos || []).find(x => x.id === v.id), L = (D.app?.videos || []).filter(x => x.id !== v.id); if (o) v = {...v, vu: o.vu || 0};
 await dbSet('settings/app', {...D.app, videos: [v, ...L].slice(0, 120)});
 }
@@ -17564,6 +17591,7 @@ return {ex: 'squat', kg: ''};
 async function vidImport(f, kind, ph, x) {
 toast('Lecture de la vidéo\u2026', {ms: 1400});
 let E; try { E = await veLoad(); } catch (e) { toast(e.message); return; }
+{ const d = await vTwin(f, kind).catch(() => null); if (d) { toast('Déjà dans tes vidéos : la voici'); vidOpen(d.id); return; } }
 const LK = D.app?.vLook, M = await E.vidMeta(f), ms = M.taken || f.lastModified || Date.now(), id = 'v' + uid();
 const v = {id, d: E.vidDayOf(ms), taken: ms, at: Date.now(), kind, axes: [], slow: M.slow || 1, fps: M.fps || 30, cam: 'side', m: {},
 meta: {fps: M.fps || null, capFps: M.capFps || null, date: M.taken ? 'video' : 'fichier'}, title: (kind === 'lift' ? 'Muscu' : 'Course') + ' du ' + fmtShort(E.vidDayOf(ms)), ...(kind === 'lift' ? liftGuess(E.vidDayOf(ms)) : {phase: ph === 'sled' ? ph : 'auto', ...(ph && ph !== 'sled' && ph !== 'auto' ? {phB: ph} : {})}), ...(M.clip ? {clip: M.clip} : {}), ...(x || {})}; if (kind !== 'lift' && LK?.[v.d]) v.sig = LK[v.d];
@@ -17779,7 +17807,7 @@ return /de face/.test(w) ? 'Filmé de face : il faut être de côté' : /de biai
 async function vAuto(v, onp, off) {
 const E = await veLoad(), old = E.IO.cur; E.IO.cur = v;
 try { await vFpsRe(E, v); const P = await E.anaPose(v.id, onp); vSlowFix(E, v, P); if (P.seg) v.seg = P.seg; if (P.mix) v.mix = P.mix;
-const A = E.anaCompute({...v, phase: v.phase === 'auto' ? undefined : v.phase}, P); v = {...v, an: slimAn(A)}; if (off?.()) return null; const bad = off && v.kind !== 'lift' ? vBad(E, v, P, A) : ''; if (bad) return {bad}; await vidSave(v); return v; } finally { E.IO.cur = old; }
+const A = E.anaCompute({...v, phase: v.phase === 'auto' ? undefined : v.phase}, P); v = {...v, an: slimAn(A)}; if (off?.()) return null; const bad = off && v.kind !== 'lift' ? vBad(E, v, P, A) : ''; if (bad) return {bad}; if (D.app?.vDel?.[v.id]) return null; v = vMark(v, P); if (off && vSameIn(v)) return {bad: 'Déjà dans tes vidéos'}; await vidSave(v); vShot(v.id, 1); return v; } finally { E.IO.cur = old; }
 }
 async function runLift(init) {
 let E; try { E = await vBegin(); } catch (e) { vFail(e); return; }
@@ -17847,7 +17875,8 @@ return JSON.parse(JSON.stringify({...A, ...(A.kind === 'run' ? {ver: RUN_VER} : 
 }
 async function vDone(v) {
 wakeOff(); VP.cur = v; VP.st = 'done'; VP.tab = 'sum'; VE.IO.cur = v; hap('done'); Object.assign(VX, {im: {}, sel: null, k: null, ang: false, first: null}); VX.kits.clear();
-await vidSave(v); if (VP.el && VP.cur?.id === v.id) { zoomTo(false, true); vFirst(true); vidRe(); }
+if (vRun(v)) { VP.cur = v = vMark(v, VP.P || await VE.vdbGet('p:' + v.id)); const d = (D.app?.videos || []).some(x => x.id === v.id) ? null : vSameIn(v); if (d) { closePane(); vPurge(v.id); toast('Déjà dans tes vidéos : la voici'); vidOpen(d.id); return; } }
+await vidSave(v); if (vRun(v)) vShot(v.id, 1); if (VP.el && VP.cur?.id === v.id) { zoomTo(false, true); vFirst(true); vidRe(); }
 toast(v.an?.rel && !v.an.rel.ok ? 'Analyse faite : vidéo peu fiable' : 'Analyse faite');
 }
 async function recompute() {
@@ -18056,13 +18085,72 @@ return card('Les repères, à vitesse max', T(['', 'meilleurs', 'national', 'toi
 ['Pied devant la hanche', '0,25\u20130,35 m', '0,30\u20130,38 m', td && Number.isFinite(+td.v) ? fx(td.v * .49 * (D.profile?.height || 177) / 100, 2) + ' m' + (rowSure(v, td) ? '' : ' ' + rel(false)) : td ? me('td') : '\u2013']], 'Haugen 2019 · Mann 2011 · Hunter 2004 · ta jambe \u2248 49 % de ta taille'));
 }
 ACT.vDel = async el => {
-if (!el.dataset.sure) { el.dataset.sure = '1'; el.textContent = 'Toucher encore'; setTimeout(() => { if (el.isConnected) { delete el.dataset.sure; el.textContent = 'Supprimer'; } }, 4000); return; }
 const v = VP.cur; if (!v) return; clearTimeout(noteT); closePane(); await vidDel(v.id);
 };
+let UND = null;
+const vShow = () => { renderMod(true); if (P.stack.length) paneRender(); };
+async function vPurge(id, src) { const E = await veLoad(); for (const k of ['', 't:', 't2:', 'p:', 'b:', 'c:']) await E.vdbDel(k + id); if (src && !vlist().some(x => x.src === src)) await E.vdbDel(src); }
+const vTomb = (add, rm) => { const T = {...(D.app?.vDel || {})}; for (const i of add || []) T[i] = Date.now(); for (const i of rm || []) delete T[i]; return Object.fromEntries(Object.entries(T).sort((a, b) => b[1] - a[1]).slice(0, 300)); };
 async function vidDel(id) {
-const v = vlist().find(x => x.id === id); if (!v) return; globalThis.vsOutQ?.(id); const w = dbSet('settings/app', {...D.app, videos: (D.app.videos || []).filter(x => x.id !== id)}), show = () => { renderMod(true); if (P.stack.length) paneRender(); };
-show(); if (await w === false) { await dbSet('settings/app', {...D.app, videos: [v, ...(D.app.videos || []).filter(x => x.id !== id)]}); show(); return; }
-const E = await veLoad(); for (const k of ['', 't:', 'p:', 'b:', 'c:']) await E.vdbDel(k + id); if (v.src && !vlist().some(x => x.src === v.src)) await E.vdbDel(v.src); toast('Vidéo supprimée');
+const v = vlist().find(x => x.id === id); if (!v) { vShow(); return; } globalThis.vsOutQ?.(id); if (globalThis.VS) VS.mos = VS.mos.filter(m => m.v.id !== id);
+(globalThis.VDEL ||= []).push(id); vsOutSet([...vsOutL().filter(x => x.id !== id), {id, src: v.src}]);
+const w = dbSet('settings/app', {...D.app, vDel: vTomb([id]), videos: (D.app.videos || []).filter(x => x.id !== id)}); vShow(); hap('tap'); undBar(v);
+if (await w === false) { undDrop([v]); await undBack([v]); }
+}
+async function undBack(L) { const I = L.map(v => v.id); VDEL = VDEL.filter(i => !I.includes(i)); vsOutSet(vsOutL().filter(x => !I.includes(x.id))); const w = dbSet('settings/app', {...D.app, vDel: vTomb(null, I), videos: [...L, ...(D.app.videos || []).filter(x => !I.includes(x.id))]}); vShow(); await w; }
+function undDrop(L) { if (!UND) return; UND.L = UND.L.filter(v => !L.includes(v)); if (!UND.L.length) undEnd(); }
+function undEnd() { const u = UND; if (!u) return; UND = null; clearTimeout(u.t); u.el.classList.remove('on'); setTimeout(() => u.el.remove(), 250); VDEL = VDEL.filter(i => !u.L.some(v => v.id === i)); globalThis.vsSweep?.(); }
+function undBar(v) {
+if (!UND) { const el = document.createElement('div'); el.className = 'vundo'; el.setAttribute('role', 'status'); el.innerHTML = '<span></span><button type="button">Annuler</button>'; document.body.append(el); UND = {el, L: []}; requestAnimationFrame(() => el.classList.add('on'));
+el.lastChild.addEventListener('click', e => { e.stopPropagation(); const L = UND?.L || []; if (!UND) return; UND.L = []; undEnd(); undBack(L); }); }
+UND.L.push(v); const n = UND.L.length; UND.el.firstChild.textContent = n > 1 ? `${n} vidéos supprimées` : 'Vidéo supprimée'; clearTimeout(UND.t); UND.t = setTimeout(undEnd, 7000);
+}
+async function vFp(b) { const n = b.size, k = 65536, B = await new Blob([b.slice(0, k), b.slice(Math.max(0, (n >> 1) - k / 2), (n >> 1) + k / 2), b.slice(Math.max(0, n - k))]).arrayBuffer(); let h = 2166136261, g = 5381; for (const x of new Uint8Array(B)) { h = Math.imul(h ^ x, 16777619); g = (Math.imul(g, 33) + x) | 0; } return `${n}.${h >>> 0}.${g >>> 0}`; }
+async function vTwin(f, kind, long) {
+const E = await veLoad(), seen = new Set(); let fp = null;
+for (const v of vlist()) { if ((v.kind === 'lift') !== (kind === 'lift') || !!v.src !== !!long) continue; const k = v.src || v.id; if (seen.has(k)) continue; seen.add(k); const b = await E.vdbGet(k).catch(() => null); if (!b?.size || b.size !== f.size) continue; if (await vFp(b) === (fp ||= await vFp(f))) return v; } return null;
+}
+const vT0 = v => (+v.taken || 0) - (v.src && v.clip ? v.clip[0] / vSl(v) * 1000 : 0);
+function vSame(a, b) {
+if (a.id === b.id || a.kind === 'lift' || b.kind === 'lift') return false; const near = (x, y, e) => Math.abs(x - y) <= e, sl = vSl(a);
+if (a.src && a.src === b.src) return !!a.clip && !!b.clip && Math.min(a.clip[1], b.clip[1]) - Math.max(a.clip[0], b.clip[0]) > .6 * Math.min(a.clip[1] - a.clip[0], b.clip[1] - b.clip[0]);
+const A = vStepsOf(a).map(x => x.t), B = vStepsOf(b).map(x => x.t), ok = a.meta?.date === 'video' && b.meta?.date === 'video'; if (Math.min(A.length, B.length) < 3) return ok && a.taken === b.taken && !!a.seg && !!b.seg && sl === vSl(b) && near(a.seg[0], b.seg[0], .1) && near(a.seg[1], b.seg[1], .1);
+if (ok && near(vT0(a), vT0(b), 1500)) { const n = A.filter(t => B.some(u => near(t, u, .03))).length; if (n >= 3 && n >= .7 * Math.min(A.length, B.length)) return true; }
+const X = a.tr, Y = b.tr; if (!X?.length || !Y?.length || ok && !near(+a.taken, +b.taken, 60000)) return false; const ed = ok ? .012 : .005, et = ok ? .03 : .014, need = ok ? 3 : 4;
+for (const p of X) for (const q of Y) { const d = q[0] - p[0]; let n = 0; for (const x of X) if (Y.some(y => near(y[0] - x[0], d, et) && near(x[1], y[1], ed) && near(x[2], y[2], ed))) n++; if (n >= need && n >= .7 * Math.min(X.length, Y.length)) return true; } return false;
+}
+const vSameIn = v => vlist().find(x => x.an && vSame(v, x)) || null;
+function vMark(v, P) {
+if (!vRun(v) || !v.an || !P) return v; try { const K = bodyKit(v, P); if (!K) return v; const r = x => +x.toFixed(4), L = keySteps(v, K).slice(0, 12).map(x => { const h = K.hip(x.f); return [+x.t.toFixed(3), r(h[0] / P.W), r(h[1] / P.H)]; }), X = K.I.map(i => K.hip(i)[0]).sort((a, b) => a - b), d = (X[Math.floor(.98 * (X.length - 1))] - X[Math.ceil(.02 * (X.length - 1))]) / K.leg * .49 * (D.profile?.height || 177) / 100;
+return {...v, tr: L, tk: 1, ...((v.an.view?.drift ?? 0) < .05 && d > 2 && d < 60 ? {dm: +d.toFixed(1)} : {})}; } catch (e) { return v; }
+}
+let TIDY = 0;
+async function vTidy() {
+if (TIDY || globalThis.VS?.on || !Array.isArray(D.app?.videos)) return; TIDY = 1;
+try { const E = await veLoad(), U = {}, idle = () => new Promise(ok => window.requestIdleCallback ? requestIdleCallback(ok, {timeout: 800}) : setTimeout(ok, 60));
+for (const v of vlist()) { if (!vRun(v) || !v.an || v.tk || VP.cur?.id === v.id && VP.S) continue; await idle(); const P = await E.vdbGet('p:' + v.id); if (!P) continue; const y = v.an.go?.s != null && !runOld(v) ? runCalc(E, v, P) : null, w = vMark(y || v, P); U[v.id] = {w, at: v.an.at}; if (globalThis.VS?.on) break; }
+const R = {}, here = {}; for (const v of vlist()) if (vRun(v)) here[v.id] = !!await E.vdbGet(v.id).catch(() => null);
+const cur = x => { const u = U[x.id]; return u && x.an && u.at === x.an.at ? {...x, an: u.w.an, tr: u.w.tr, tk: u.w.tk, ...(u.w.dm ? {dm: u.w.dm} : {})} : x; }, L = vlist().map(cur), sc = v => (here[v.id] ? 100 : 0) + (v.vu ? 20 : 0) + (v.note ? 8 : 0) + (v.coach ? 8 : 0) + (v.cal && !v.cal.est ? 4 : 0) + (v.an ? 2 : 0) + (v.at || 0) / 1e14;
+L.forEach((a, i) => { for (const b of L.slice(i + 1)) if (!R[a.id] && !R[b.id] && (here[a.id] || here[b.id]) && VP.cur?.id !== a.id && VP.cur?.id !== b.id && vSame(a, b)) { const [k, x] = sc(a) >= sc(b) ? [a, b] : [b, a]; R[x.id] = k.id; } });
+const G = Object.keys(R); if (!G.length && !Object.keys(U).length) return; const old = (D.app.videos || []).filter(x => R[x.id]);
+if (G.length) { try { localStorage.setItem('tnr-vdoubles', JSON.stringify([...JSON.parse(localStorage.getItem('tnr-vdoubles') || '[]'), ...old].slice(-20))); } catch (e) {} vsOutSet([...vsOutL(), ...old.map(x => ({id: x.id, src: x.src}))]); }
+const w = await dbSet('settings/app', {...D.app, ...(G.length ? {vDel: vTomb(G)} : {}), videos: (D.app.videos || []).filter(x => !R[x.id]).map(x => { let y = cur(x); for (const o of old) if (R[o.id] === x.id) y = {...y, ...(!y.note && o.note ? {note: o.note} : {}), ...(!y.coach && o.coach ? {coach: o.coach} : {}), ...(!y.ses && o.ses ? {ses: o.ses} : {})}; return y; })});
+if (w !== false && G.length) { await globalThis.vsSweep?.(); toast(G.length > 1 ? `${G.length} vidéos en double retirées` : '1 vidéo en double retirée', {ms: 4000}); } vShow();
+} catch (e) { console.error(e); } finally { TIDY = 0; }
+}
+let SHQ = Promise.resolve(); const SHN = new Set();
+function vShot(id, again) { if (SHN.has(id) && !again) return; SHN.add(id); SHQ = SHQ.then(() => vShot1(id)).catch(e => console.warn('image', e)); }
+async function vShot1(id) {
+const v = vlist().find(x => x.id === id); if (!v || !vRun(v) || !v.an || globalThis.VS?.on && VS.cur?.id === id) return; const E = await veLoad(), P = await E.vdbGet('p:' + id), blob = P && await E.vdbGet(id); if (!blob) return; const K = bodyKit(v, P); if (!K) return;
+const sl = vSl(v), St = keySteps(v, K), dep = v.an.ph === 'depart', ex = dep ? vExit(v, K) : null, t0 = ex != null ? P.F[ex].t : -1, t1 = dep ? (St[2]?.t ?? 1e9) * sl : 1e9, box = i => { const p = K.L[i], X = p.map(z => z[0]), Y = p.map(z => z[1]); return [Math.min(...X) - .06 * K.leg, Math.min(Math.min(...Y), (p[7][1] + p[8][1]) / 2 - .17 * K.leg), Math.max(...X) + .06 * K.leg, Math.max(...Y) + .05 * K.leg]; };
+let b = null; for (const i of K.I) { const t = P.F[i].t, p = P.F[i].p; if (!p || t < t0 - .001 || t > t1) continue; const q = box(i), h = q[3] - q[1], cut = q[0] < 2 || q[1] < 2 || q[2] > P.W - 2 || q[3] > P.H - 2; const s = Math.min(110, Math.abs(K.thigh(i, 'G') - K.thigh(i, 'D'))) / 110 + .5 * h / P.H - (cut ? 2 : 0); if (!b || s > b.s) b = {s, i, q}; } if (!b) return;
+const [x0, y0, x1, y1] = b.q; let h = Math.max((y1 - y0) / .86, (x1 - x0) / .86 / 1.6), w; h = Math.min(h, P.H, P.W / 1.6); w = h * 1.6; const X = clamp((x0 + x1) / 2 - w / 2, 0, P.W - w), Y = clamp((y0 + y1) / 2 - h / 2, 0, P.H - h);
+const el = E.anVidEl(blob), url = el.src; try { await new Promise(ok => { if (el.readyState >= 2) return ok(); el.onloadeddata = ok; setTimeout(ok, 6000); }); if (el.readyState < 2) return; await E.anSeek(el, P.F[b.i].t); const k = el.videoWidth / P.W, c = document.createElement('canvas'); c.width = 560; c.height = 350; const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(el, X * k, Y * k, w * k, h * k, 0, 0, 560, 350);
+const bl = await new Promise(ok => c.toBlob(ok, 'image/jpeg', .84)); if (!bl || D.app?.vDel?.[id]) return; await E.vdbPut('t2:' + id, bl); VTH[id] = URL.createObjectURL(bl); globalThis.vidThNew?.(id); } finally { URL.revokeObjectURL(url); el.remove(); }
+}
+function vExit(v, K) {
+const G = v.an?.go, sl = vSl(v); if (!G || G.t == null && G.h == null) return null; const S0 = vStepsOf(v)[0]?.t, a = Math.max(G.h ?? 0, G.m ?? 0), b = Math.min(S0 != null ? S0 + .06 : 1e9, Math.max(G.t ?? 0, a) + .25); let m = null;
+for (const i of K.I) { const t = K.P.F[i].t / sl; if (t < a || t > b) continue; const h = K.hip(i); for (const j of [27, 28]) { const p = K.L[i][j], e = Math.hypot(p[0] - h[0], p[1] - h[1]); if ((h[0] - p[0]) * K.dir > .35 * K.leg && (!m || e > m.e)) m = {e, i}; } } return m ? m.i : null;
 }
 function points(kind) {
 const N = {};
@@ -18237,11 +18325,11 @@ const pickRow = v => `<p class="lbl">L'athlète</p>${VX.pick ? '<div class="card
 : `<div class="hstack">${v.pick ? '<span class="grow">Celui que tu as touché</span><button type="button" class="btn ghost sm" data-act="vPick">Changer</button><button type="button" class="btn ghost sm" data-act="vPickX">Enlever</button>' : `<span class="grow muted">Celui qui court est trouvé tout seul</span><button type="button" class="btn ghost sm" data-act="vPick" ${VP.el ? '' : 'disabled'}>Le toucher</button>`}</div>`}`;
 const filmCard = () => `<details class="card film"><summary>Comment bien filmer${vi('next')}</summary><table class="tbl">${[['Où', 'de côté : 6 m pour un départ, 10 m pour le reste'], ['Hauteur', 'à la hanche'], ['Téléphone', 'posé, il ne bouge pas'], ['Images', 'ralenti, 240 images/s'], ['Départ', 'garde 2 s sans bouger au « prêt »'], ['Vitesse max', 'en face des 40 m'], ['Distances', '2 plots dans l\'image : 5 m d\'écart au départ, 10 m après']].map(([a, b]) => `<tr><td><b>${a}</b></td><td>${b}</td></tr>`).join('')}</table></details>`;
 async function vCuts(v) {
-const E = await veLoad(), old = await E.vdbGet('c:' + v.id); if (old && old.at === v.an?.at && old.v === 2) return old; const P = await E.vdbGet('p:' + v.id); if (!P) return null; const K = bodyKit(v, P); if (!K) return null;
+const E = await veLoad(), old = await E.vdbGet('c:' + v.id); if (old && old.at === v.an?.at && old.v === 3) return old; const P = await E.vdbGet('p:' + v.id); if (!P) return null; const K = bodyKit(v, P); if (!K) return null;
 const St = keySteps(v, K), sl = vSl(v), G = v.an?.go, gy = i => { const n = St.length ? St.reduce((a, x) => Math.min(Math.abs(x.f - i), Math.abs(x.e - i)) < Math.min(Math.abs(a.f - i), Math.abs(a.e - i)) ? x : a) : null; return n?.fy != null ? n.fy * P.H : K.box(i)[3]; }, L = [];
 const put = (i, k, s, n = -1) => { const p = K.P.F[i]?.p || K.L[i]; if (!p) return; const b = K.box(i); if (b[0] < .02 * P.W || b[2] > .98 * P.W) return; const h = K.hip(i), y = k === 'set' || k === 'exit' ? Math.max(gy(i), b[3]) : gy(i); L.push({i, t: P.F[i].t, k, s, n, h: h[0], y, p: p.map(z => [+((z[0] - h[0]) * K.dir / K.leg).toFixed(3), +((z[1] - y) / K.leg).toFixed(3)])}); };
-if (G?.s != null) put(K.near(G.s * sl), 'set', ''); if (G?.t != null) put(K.near(G.t * sl), 'exit', ''); for (const x of St) { put(x.f, 'td', x.s, x.i); if (x.e > x.f) put(x.e, 'off', x.s, x.i); }
-const o = {v: 2, N: St.length, at: v.an?.at, leg: K.leg, dir: K.dir, tall: K.tall, L}; await E.vdbPut('c:' + v.id, o); return o;
+const ex = vExit(v, K); if (G?.s != null) put(K.near(G.s * sl), 'set', ''); if (ex != null) { put(ex, 'exit', ''); const q = L.at(-1), z = L.find(x => x.k === 'set'); if (q?.k === 'exit' && z && globalThis.chrGap?.(z.p, q.p) < 14) L.pop(); } for (const x of St) { put(x.f, 'td', x.s, x.i); if (x.e > x.f) put(x.e, 'off', x.s, x.i); }
+const o = {v: 3, N: St.length, at: v.an?.at, leg: K.leg, dir: K.dir, tall: K.tall, L}; await E.vdbPut('c:' + v.id, o); return o;
 }
 function cutBox(a, N, r) { const o = new Float32Array(N * N), t = new Float32Array(N * N); for (let y = 0; y < N; y++) { let s = 0; for (let x = -r; x < N; x++) { if (x + r < N) s += a[y * N + x + r]; if (x - r - 1 >= 0) s -= a[y * N + x - r - 1]; if (x >= 0) t[y * N + x] = s / (Math.min(N - 1, x + r) - Math.max(0, x - r) + 1); } }
 for (let x = 0; x < N; x++) { let s = 0; for (let y = -r; y < N; y++) { if (y + r < N) s += t[(y + r) * N + x]; if (y - r - 1 >= 0) s -= t[(y - r - 1) * N + x]; if (y >= 0) o[y * N + x] = s / (Math.min(N - 1, y + r) - Math.max(0, y - r) + 1); } } return o; }
@@ -18257,16 +18345,19 @@ const E = await veLoad(), C = await vCuts(v); if (!C) return; const todo = []; f
 const blob = await E.vdbGet(v.id), lm = blob && await E.rcPoseSeg(); if (!lm) return; const el = E.anVidEl(blob), url = el.src, N = 512, c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d', {willReadFrequently: true});
 try { await new Promise(ok => { if (el.readyState >= 2) return ok(); el.onloadeddata = ok; setTimeout(ok, 6000); });
 for (const [p, q] of todo) { const xs = q.p.map(z => z[0]), ys = q.p.map(z => z[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2 - .05; let w, b = null; await E.anSeek(el, q.t);
-const T = 384, W = Math.max(x1 - x0, y1 - y0) * 1.3 + .1, U = T / W, X0 = q.h + C.dir * cx * C.leg, Y0 = q.y + cy * C.leg, M = new Float32Array(T * T), M2 = new Float32Array(T * T), tc = document.createElement('canvas'); tc.width = tc.height = T; const tg = tc.getContext('2d', {willReadFrequently: true}); w = W; let ok = 0;
-for (const k of [1.3, 1.75, 1.12]) { const z = Math.max(x1 - x0, y1 - y0) * k + .1, s = z * C.leg; g.fillStyle = '#000'; g.fillRect(0, 0, N, N); g.drawImage(el, X0 - s / 2, Y0 - s / 2, s, s, 0, 0, N, N); E.ANA.ts = Math.max(performance.now(), E.ANA.ts + 2000); const R = lm.detectForVideo(c, E.ANA.ts); b = null;
-R.landmarks.forEach((u, i) => { let d = 0; for (const j of [11, 12, 23, 24, 25, 26, 27, 28]) d += Math.hypot(u[j].x * z - z / 2 - C.dir * (q.p[j][0] - cx), u[j].y * z - z / 2 - (q.p[j][1] - cy)); d /= 8; if (!b || d < b.d) b = {d, m: R.segmentationMasks?.[i]}; });
-if (b?.m && b.d <= .4) { const mw = b.m.width, mh = b.m.height, a = b.m.getAsFloat32Array(), mc = document.createElement('canvas'); mc.width = mw; mc.height = mh; const mg = mc.getContext('2d'), im = mg.createImageData(mw, mh); for (let i = 0; i < a.length; i++) im.data[i * 4 + 3] = 255 * a[i]; mg.putImageData(im, 0, 0); tg.clearRect(0, 0, T, T); const e = T * z / W; tg.imageSmoothingQuality = 'high'; tg.drawImage(mc, (T - e) / 2, (T - e) / 2, e, e); const D = tg.getImageData(0, 0, T, T).data; for (let i = 0; i < M.length; i++) { const x = D[i * 4 + 3] / 255; if (x > M[i]) { M2[i] = M[i]; M[i] = x; } else if (x > M2[i]) M2[i] = x; } ok++; } R.close?.(); }
-if (!ok) { q.no = 1; continue; }
+const T = 384, W = Math.max(x1 - x0, y1 - y0) * 1.3 + .1, U = T / W, X0 = q.h + C.dir * cx * C.leg, Y0 = q.y + cy * C.leg, M = new Float32Array(T * T), M2 = new Float32Array(T * T), tc = document.createElement('canvas'); tc.width = tc.height = T; const tg = tc.getContext('2d', {willReadFrequently: true}); w = W; let ok = 0, bd = 9;
+let tr = 0; for (const k of [1.3, 1.75, 1.12, 1.5, 1.2, 2]) { if (++tr > 3 && ok && bd <= .17) break; const z = Math.max(x1 - x0, y1 - y0) * k + .1, s = z * C.leg; g.fillStyle = '#000'; g.fillRect(0, 0, N, N); g.drawImage(el, X0 - s / 2, Y0 - s / 2, s, s, 0, 0, N, N); E.ANA.ts = Math.max(performance.now(), E.ANA.ts + 2000); const R = lm.detectForVideo(c, E.ANA.ts); b = null;
+R.landmarks.forEach((u, i) => { let d = 9; for (const w of [0, 1]) { let e = 0; for (const j of [11, 12, 23, 24, 25, 26, 27, 28]) { const m = w ? (j % 2 ? j + 1 : j - 1) : j; e += Math.hypot(u[m].x * z - z / 2 - C.dir * (q.p[j][0] - cx), u[m].y * z - z / 2 - (q.p[j][1] - cy)); } d = Math.min(d, e / 8); } if (!b || d < b.d) b = {d, m: R.segmentationMasks?.[i]}; });
+if (b) bd = Math.min(bd, b.d); if (b?.m && b.d <= .4) { const mw = b.m.width, mh = b.m.height, a = b.m.getAsFloat32Array(), mc = document.createElement('canvas'); mc.width = mw; mc.height = mh; const mg = mc.getContext('2d'), im = mg.createImageData(mw, mh); for (let i = 0; i < a.length; i++) im.data[i * 4 + 3] = 255 * a[i]; mg.putImageData(im, 0, 0); tg.clearRect(0, 0, T, T); const e = T * z / W; tg.imageSmoothingQuality = 'high'; tg.drawImage(mc, (T - e) / 2, (T - e) / 2, e, e); const D = tg.getImageData(0, 0, T, T).data; for (let i = 0; i < M.length; i++) { const x = D[i * 4 + 3] / 255; if (x > M[i]) { M2[i] = M[i]; M[i] = x; } else if (x > M2[i]) M2[i] = x; } ok++; } R.close?.(); }
+if (!ok || bd > .17) { q.no = 1; continue; }
 const at = j => [T / 2 + C.dir * (q.p[j][0] - cx) * U, T / 2 + (q.p[j][1] - cy) * U], md = (i, j) => { const A = at(i), B = at(j); return [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2]; }; tg.clearRect(0, 0, T, T); tg.lineCap = tg.lineJoin = 'round'; tg.strokeStyle = tg.fillStyle = '#000'; const ln = (l, ...P) => { tg.lineWidth = l * U; tg.beginPath(); P.forEach((z, i) => i ? tg.lineTo(...z) : tg.moveTo(...z)); tg.stroke(); };
 const body = e => { tg.clearRect(0, 0, T, T); for (const o of [0, 1]) { ln(.1 + e, at(23 + o), at(25 + o)); ln(.07 + e, at(25 + o), at(27 + o)); ln(.055 + e, at(27 + o), at(29 + o), at(31 + o), at(27 + o)); ln(.05 + e, at(11 + o), at(13 + o), at(15 + o)); } const hd = md(7, 8), sh = md(11, 12), hu = [hd[0] - sh[0], hd[1] - sh[1]], hl = Math.hypot(...hu) || 1; tg.beginPath(); tg.arc(hd[0] + hu[0] / hl * .05 * U, hd[1] + hu[1] / hl * .05 * U, (.115 + e / 2) * U, 0, 7); tg.fill(); return tg.getImageData(0, 0, T, T).data; }, B2 = body(.13), D = body(0);
+{ let m = 0, a = 0; for (let i = 0; i < M.length; i++) if (D[i * 4 + 3] > 127) { a++; if (M[i] < .2) m++; } q.hl = +(m / (a || 1)).toFixed(3); if (q.hl > .06) { q.no = 1; continue; } }
 for (let i = 0; i < M.length; i++) M[i] = Math.max(clamp(((ok < 2 || B2[i * 4 + 3] > 127 ? M[i] : M2[i]) - .2) / .6, 0, 1), D[i * 4 + 3] / 255);
 const O = document.createElement('canvas'); O.width = O.height = T; const og = O.getContext('2d', {willReadFrequently: true}); og.imageSmoothingQuality = 'high'; og.drawImage(el, X0 - W * C.leg / 2, Y0 - W * C.leg / 2, W * C.leg, W * C.leg, 0, 0, T, T);
-const im = og.getImageData(0, 0, T, T), A = cutEdge(im.data, M, T); cutOne(A, T, [23, 24, 11, 12, 25, 26, 27, 28].map(j => { const z = at(j); return Math.round(z[1]) * T + Math.round(z[0]); })); for (let i = 0; i < A.length; i++) im.data[i * 4 + 3] = Math.min(im.data[i * 4 + 3], 255 * A[i]); og.putImageData(im, 0, 0);
+const im = og.getImageData(0, 0, T, T);
+{ const near = e => { body(e); const A = [11, 12, 24, 23].map(at); tg.lineWidth = (.2 + e) * U; tg.beginPath(); A.forEach((z, i) => i ? tg.lineTo(...z) : tg.moveTo(...z)); tg.closePath(); tg.fill(); tg.stroke(); return tg.getImageData(0, 0, T, T).data; }, Z = near(.1); let far = 0, all = 0; for (let i = 0; i < M.length; i++) if (M[i] > .5) { all++; if (Z[i * 4 + 3] < 128) far++; } if (far > .07 * all) { const Q = near(.045), R1 = new Float32Array(M.length); for (let i = 0; i < M.length; i++) R1[i] = Q[i * 4 + 3] / 255; const S1 = cutBox(R1, T, 3); for (let i = 0; i < M.length; i++) M[i] = Math.min(M[i], S1[i]); } }
+const A = cutEdge(im.data, M, T); cutOne(A, T, [23, 24, 11, 12, 25, 26, 27, 28].map(j => { const z = at(j); return Math.round(z[1]) * T + Math.round(z[0]); })); for (let i = 0; i < A.length; i++) im.data[i * 4 + 3] = Math.min(im.data[i * 4 + 3], 255 * A[i]); og.putImageData(im, 0, 0);
 if (C.dir < 0) { tg.globalCompositeOperation = 'source-over'; tg.clearRect(0, 0, T, T); tg.save(); tg.translate(T, 0); tg.scale(-1, 1); tg.drawImage(O, 0, 0); tg.restore(); og.clearRect(0, 0, T, T); og.drawImage(tc, 0, 0); }
 const bl = await new Promise(ok => O.toBlob(ok, 'image/webp', .86)); Object.assign(q, {im: bl, x0: cx - w / 2, y0: cy - w / 2, w}); Object.assign(p, q); if (await on(p, bl) === false) break; }
 await E.vdbPut('c:' + v.id, C);
@@ -18609,7 +18700,7 @@ el.addEventListener('pointercancel', end);
 }
 const fresh = async () => { if (VP.rest || VP.st === 'run' || !vlist().some(runOld)) return; runRest(await veLoad()); };
 const still = () => { VC.play = 0; try { VP.el?.pause(); } catch (e) {} };
-return {still, fresh, bad: vBad, del: vidDel, old: v => barOld(v) || runOld(v), sure: rowSure, add: vidNew, take: vidImport, auto: vAuto, save: vidSave, say, cuts: vCuts, cut: vCut, thumb: vidThumb, setThumb: (id, b) => { VTH[id] = URL.createObjectURL(b); }, rows: anRowsOf, kinds: vPh, cap: vCap, runOk, speed: vSpeed, exo: k => EXO[k] || [], open: vidOpen, ring, list: vlist, title: vTitle, line, points, progress, get state() { return VP; }, get engine() { return veLoad(); }};
+return {still, fresh, bad: vBad, del: vidDel, twin: vTwin, tidy: vTidy, shot: vShot, same: vSame, met: vMet, exit: vExit, kit: bodyKit, old: v => barOld(v) || runOld(v), sure: rowSure, add: vidNew, take: vidImport, auto: vAuto, save: vidSave, say, cuts: vCuts, cut: vCut, thumb: vidThumb, setThumb: (id, b) => { VTH[id] = URL.createObjectURL(b); }, rows: anRowsOf, kinds: vPh, cap: vCap, runOk, speed: vSpeed, exo: k => EXO[k] || [], open: vidOpen, ring, list: vlist, title: vTitle, line, points, progress, get state() { return VP; }, get engine() { return veLoad(); }};
 })();
 (function calme(n) { setTimeout(() => { if (S.rd?.app && !S.live && !document.hidden && !P.stack.length) TV.fresh(); else if (n < 8) calme(n + 1); }, 15000); })(0);
 const tvCloseAll0 = closeAllPanes; closeAllPanes = function (...a) { TV.still(); return tvCloseAll0.apply(this, a); };
@@ -19501,12 +19592,13 @@ const PD_RULE_DOL = `CE QUE TU FAIS, DANS CET ORDRE
 function pdTextDol() {
 const s = (f, d = 'Pas de donnée.') => { try { return f() || d; } catch (e) { (window.__pdErr ||= []).push(String(e)); return d; } }, Z = PD.dol, D = [...Array(21)].map((_, i) => addDays(TODAY, i - 21)), dol = Z; PD.dol = null; const T = s(pdText); PD.dol = dol;
 const evo = z => { const id = painZone(z); return D.map(k => { const v = Object.entries(pains(k) || {}).filter(([l]) => painZone(l) === id).map(x => +x[1]); return v.length ? `${k} ${Math.max(...v)}/10${M(k, 'painAt')?.[z] ? ' à ' + M(k, 'painAt')[z] : ''}` : ''; }).filter(Boolean).join(' ; ') || 'première fois'; };
+const mots = z => dlDays(z, 21).flatMap(d => d.G.filter(x => x[2]).map(x => `${d.k}${x[0] ? ' à ' + x[0] : ''} : « ${x[2]} »`)).join(' ; ');
 const oth = Object.entries(pains(TODAY)).filter(([z, v]) => +v > 0 && !Z.some(x => x.z === z)).map(([z, v]) => `${painTxt(z)} ${v}/10`);
 const top = `Utilise les skills « recup-kine » (kiné et médecin du sport), « prepa-physique » et « coach-sprint » (préparateurs physiques d'Oscar, sprinteur 60 / 100 m et coach de musculation). C'est un POINT POUR UNE DOULEUR : il a mal, réadapte toutes ses séances à venir, musculation et sprint. Tout est dans ce texte : pas besoin d'autre chose.
 Nous sommes le ${pdDn(TODAY)}, il est ${new Date().toTimeString().slice(0, 5)}.
 
 LA DOULEUR
-${Z.map(x => `- ${cap(painTxt(x.z))} : ${x.v}/10 aujourd'hui${M(TODAY, 'painAt')?.[x.z] ? ' à ' + M(TODAY, 'painAt')[x.z] : ''}. ${x.c ? `Séances déjà adaptées le ${x.c.d}, quand elle était à ${x.c.v}/10 : elle a monté de ${x.v - x.c.v} points depuis.` : 'Pas encore adaptée.'}\n  Ses 3 dernières semaines : ${evo(x.z)}.`).join('\n')}${oth.length ? `\n- Aussi : ${oth.join(', ')}.` : ''}
+${Z.map(x => `- ${cap(painTxt(x.z))} : ${x.v}/10 aujourd'hui${M(TODAY, 'painAt')?.[x.z] ? ' à ' + M(TODAY, 'painAt')[x.z] : ''}. ${x.c ? `Séances déjà adaptées le ${x.c.d}, quand elle était à ${x.c.v}/10 : elle a monté de ${x.v - x.c.v} points depuis.` : 'Pas encore adaptée.'}\n  Ses 3 dernières semaines : ${evo(x.z)}.${mots(x.z) ? `\n  Ses notes : ${mots(x.z)}` : ''}`).join('\n')}${oth.length ? `\n- Aussi : ${oth.join(', ')}.` : ''}
 ${PD.say.trim() ? `\nCE QU'OSCAR EN DIT\n${PD.say.trim()}\n` : ''}
 ${PD_RULE_DOL}
 
@@ -20024,7 +20116,7 @@ if (e) return w > e * .6 && w < e * 1.7 ? (e + w) / 2 : e; if (w > 0) return w;
 const L = logsOn(k).filter(x => x.kind === kind && x.min), kc = (m, r) => (gym ? .039 : .052) * B.w * m * (.58 + .06 * (r || 7));
 return L.length ? L.reduce((t, x) => t + kc(x.min, x.rpe), 0) : note ? kc(M(k, q + 'Min') || (gym ? 90 : 75), note) : 0;
 }
-function repDid(k, kind) { return kindDone(k, kind) || ((kind === 'gym' ? gymAct : trackAct)(k)?.min || 0) >= 10; }
+function repDid(k, kind) { return kindDone(k, kind) || !Object.values(S.logs).some(l => l.undone && l.deleted && l.date === k && l.kind === kind) && ((kind === 'gym' ? gymAct : trackAct)(k)?.min || 0) >= 10; }
 function repKcalSes(k, kind) {
 const real = repDid(k, kind) ? repReal(k, kind) : 0, w = bodyWk(k).w, cl = v => Math.max(100, Math.min(1100, v)); if (real > 0) return Math.min(1500, real);
 try { const p = en3Due(k, kind), r = en3Plan(p, kind, k); if (r) return cl(r.kcal); } catch (e) { console.error(e); }
@@ -20541,19 +20633,20 @@ function jrN(k) {
 if (k > TODAY || !(fday(k).items || []).length) return {v: null};
 const t = k === TODAY ? fuelSoFar(k) : dayTotals(k), id = k + '|' + goalOf(k).adj, now = Date.now(); JRG ||= {};
 if (!JRG[id] || k === TODAY || now - JRG[id].t > 15000) JRG[id] = {t: now, D: repDay(k)}; const D = JRG[id].D;
-const s = .4 * jrIn(t.kcal, D.kcal * .95, D.kcal * 1.05, 2.5) + .3 * jrIn(t.p, D.p[0], D.p[2], 1.5) + .2 * jrIn(t.c, D.c[0], D.c[2], 1.5) + .1 * jrIn(t.f, D.f[0], D.f[2], 1.5);
+const s = .4 * jrIn(t.kcal, D.kcal, D.kcal, 2.5) + .3 * jrIn(t.p, D.p[0], D.p[2], 1.5) + .2 * jrIn(t.c, D.c[0], D.c[2], 1.5) + .1 * jrIn(t.f, D.f[0], D.f[2], 1.5);
 return {v: Math.floor(s * 100 + .001)};
 }
 function jrVal(m, k) { try { return m === 'T' ? jrT(k) : m === 'N' ? jrN(k) : {v: k > TODAY ? null : recovery(k)?.score ?? null}; } catch (e) { console.error(e); return {v: null}; } }
 function jrTitle(k) { const i = daysBetween(TODAY, k); return i === 0 ? 'Aujourd\'hui' : i === -1 ? 'Hier' : i === 1 ? 'Demain' : cap(fmtShort(k)); }
 function jrChev(d) { return `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d < 0 ? 'M15 5l-7 7 7 7' : 'M9 5l7 7-7 7'}"/></svg>`; }
+function jrWave() { const w = '<svg viewBox="0 0 80 6" preserveAspectRatio="none" aria-hidden="true"><path d="M0 6V3Q10 0 20 3T40 3T60 3T80 3V6Z"/></svg>'; return '<i>' + w + w + '</i>'; }
 function jrTop(m, k) {
-const mon = monday(k), now = Date.now(), fut = m === 'T'; if (!JRP || JRP.m !== m) JRP = {m, d: {}};
+const mon = monday(k), now = Date.now(), fut = m === 'T', wv = now % 36000; if (!JRP || JRP.m !== m) JRP = {m, d: {}};
 const cells = [...Array(7)].map((_, i) => {
 const d = addDays(mon, i), x = jrVal(m, d), v = x.v == null ? 0 : clamp(x.v, 0, 100), p = JRP.d[d] ||= {v: 0, f: 0, t: 0};
 if (p.v !== v) Object.assign(p, {f: p.v, v, t: now + i * 55});
 const run = v && now - p.t < 1500, off = d > TODAY && !fut, n = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'][i];
-return `<button type="button" class="jrc${d === TODAY ? ' now' : ''}${d === k ? ' sel' : ''}${run ? ' in' : ''}${x.rest || x.race ? ' jrr' : ''}${x.race ? ' jrx' : ''}" data-jr="${m}|${d}"${off ? ' disabled' : ''}${d === k ? ' aria-current="date"' : ''} aria-label="${esc(jrTitle(d))} : ${x.race ? 'course' : x.rest ? 'repos' : x.v == null ? 'pas de note' : x.v + ' %'}" style="--v:${v}%;--f:${p.f}%${run ? `;--dl:${p.t - now}ms` : ''}">${v ? '<i><svg viewBox="0 0 80 6" preserveAspectRatio="none" aria-hidden="true"><path d="M0 6V3Q10 0 20 3T40 3T60 3T80 3V6Z"/></svg></i>' : ''}<span>${n}</span><b${x.v >= 100 ? ' class="c3"' : ''}>${x.race ? 'Course' : x.rest ? 'Repos' : x.v == null ? '\u2013' : x.v + '<small>%</small>'}</b></button>`; }).join('');
+return `<button type="button" class="jrc${d === TODAY ? ' now' : ''}${d === k ? ' sel' : ''}${run ? ' in' : ''}${x.rest || x.race ? ' jrr' : ''}${x.race ? ' jrx' : ''}" data-jr="${m}|${d}"${off ? ' disabled' : ''}${d === k ? ' aria-current="date"' : ''} aria-label="${esc(jrTitle(d))} : ${x.race ? 'course' : x.rest ? 'repos' : x.v == null ? 'pas de note' : x.v + ' %'}" style="--v:${v}%;--f:${p.f}%;--w:${-wv - i * 1300}ms${run ? `;--dl:${p.t - now}ms` : ''}">${v ? jrWave() : ''}<span>${n}</span><b${x.v >= 100 ? ' class="c3"' : ''}>${x.race ? 'Course' : x.rest ? 'Repos' : x.v == null ? '\u2013' : x.v + '<small>%</small>'}</b></button>`; }).join('');
 return `<div class="jr" role="group" aria-label="La semaine"><button type="button" class="jrw" data-jr="${m}|${addDays(k, -7)}" aria-label="Semaine d'avant">${jrChev(-1)}</button>${cells}<button type="button" class="jrw" data-jr="${m}|${!fut && addDays(k, 7) > TODAY ? TODAY : addDays(k, 7)}" aria-label="Semaine d'après"${!fut && addDays(mon, 7) > TODAY ? ' disabled' : ''}>${jrChev(1)}</button></div>
     <div class="rpday"><div class="daynav"><button type="button" data-jr="${m}|${addDays(k, -1)}" aria-label="Jour précédent">${jrChev(-1)}</button><b>${esc(jrTitle(k))}</b><button type="button" data-jr="${m}|${addDays(k, 1)}" aria-label="Jour suivant"${!fut && k >= TODAY ? ' disabled' : ''}>${jrChev(1)}</button></div></div>`;
 }
@@ -20969,6 +21062,12 @@ return (t.r ? `<div class="rowbtn xr nx"><span class="xm"><b>${esc(t.n)}</b><spa
 }
 const XNEWS_N = 3;
 const XNEWS = [
+['Chaque douleur reste', 'Chaque chiffre garde son heure, avec une note si tu veux. Tu vois l\'évolution dans la journée.', 'data-qh="douleur"'],
+['Comprendre une douleur', 'Ce que ça peut être d\'après tes notes, puis Claude pour approfondir.', 'data-qh="douleur"'],
+['Ta note d\'hier se recalcule', 'Un aliment ajouté ou une séance supprimée après coup change le pourcentage du jour.', 'data-bq="n|auj"'],
+['Chronophotographie', 'Ta course 0 à 100 m, image par image, avec ta posture idéale en vert par-dessus.', 'data-side="run"'],
+['Supprimer en un toucher', 'La croix suffit, et « Annuler » la remet. Plus jamais deux fois la même vidéo.', 'data-side="run"'],
+['Toi, en entier', 'Chaque vidéo montre ton corps en action, avec la partie de course et les mètres.', 'data-side="run"'],
 ['Ma posture idéale', 'Sur ta course 0 à 100 m : en vert, la posture à viser, avec tes longueurs de jambes.', 'data-side="run"'],
 ['Que des vrais sprints', 'Marche, trot, mauvaise personne, vidéo pas fiable : retirés tout seuls, avec la raison.', 'data-side="run"'],
 ['C\'est toi ?', 'Une longue vidéo : touche les carrés où ce n\'est pas toi, ils sont retirés.', 'data-side="run"'],
@@ -22576,7 +22675,7 @@ function vsSes(id) { return S.live?.id === id ? S.live : S.logs[id]; }
 function vsVids(id) { try { return TV.list().filter(v => v.ses?.id === id).sort((a, b) => (a.taken || 0) - (b.taken || 0)); } catch (e) { return []; } }
 function vsItems(l) { return (l.items || []).map(it => ({...(it.tg || {}), ex: it.ex, p: it.p, note: it.note || it.tg?.note || '', mot: it.mot || it.tg?.mot || '', dist: +it.tg?.dist || +it.reps?.[0]?.dist || 0, reps: Array.isArray(it.reps) ? it.reps.length : 1, blocks: 0})); }
 function vsWords(l) { try { const p = planForK(l.date, 'track'); return motsOf({...(p || {}), kind: 'track', all: null, items: vsItems(l)}); } catch (e) { return []; } }
-var VSX = 'tnr-vretire';
+var VSX = 'tnr-vretire', VDEL = [];
 function vsHid(v) { return !v.an && VS.mos.some(m => m.v.id === v.id) && vsMosOn(); }
 function vsMosOn() { return VS.mos.length > 0 && (VS.on || !!VS.who); }
 function vsMosHtml(id) {
@@ -22598,8 +22697,8 @@ const M = VS.mos; VS.mos = []; for (const d of new Set(M.map(m => m.lk).filter(B
 await vsSweep();
 }
 async function vsSweep() {
-const X = vsOutL(); if (!X.length || VS.mos.length || !Array.isArray(S.app?.videos)) return; vsOutSet([]); const E = await TV.engine, on = q => TV.list().some(q);
-for (const x of X) { if (on(v => v.id === x.id)) continue; for (const k of ['', 't:', 'p:', 'b:', 'c:']) await E.vdbDel(k + x.id); if (x.src && !on(v => v.src === x.src) && !vsPend().some(o => o.src === x.src) && !VS.oth.some(o => o.src === x.src)) await E.vdbDel(x.src); }
+const X = vsOutL(); if (!X.length || VS.mos.length || !Array.isArray(S.app?.videos)) return; vsOutSet(X.filter(x => VDEL.includes(x.id))); const E = await TV.engine, on = q => TV.list().some(q);
+for (const x of X) { if (VDEL.includes(x.id) || on(v => v.id === x.id)) continue; for (const k of ['', 't:', 't2:', 'p:', 'b:', 'c:']) await E.vdbDel(k + x.id); if (x.src && !on(v => v.src === x.src) && !vsPend().some(o => o.src === x.src) && !VS.oth.some(o => o.src === x.src)) await E.vdbDel(x.src); }
 }
 var VSN = 'tnr-vpasgarde';
 function vsNo(why, n) { const L = vsNoL(), x = L.find(o => o.w === why); if (x) x.n += n || 1; else L.push({w: why, n: n || 1}); try { localStorage.setItem(VSN, JSON.stringify(L)); } catch (e) {} }
@@ -22641,7 +22740,7 @@ const mine = !VS.on; if (mine) vsOn(s?.id || '', 'Lecture de la vidéo\u2026'); 
 if (VS.stop) { VS.stop = false; vsOff(); return; }
 if (o?.sig) for (const f of short) { const M = await E.vidMeta(f).catch(() => ({})); await vsLookPut((s?.id && vsSes(s.id)?.date) || E.vidDayOf(M.taken || f.lastModified || Date.now()), o.sig); }
 if (!long.length && short.length === 1) { if (mine) vsOff(); TV.take(short[0], 'run', s && !s.any ? s.ph : null, s && !s.any ? flmTie(s) : null); return; }
-for (const f of short) { const M = await E.vidMeta(f), ms = M.taken || f.lastModified || Date.now(), d = E.vidDayOf(ms), id = s?.id || vsDayId(d), v = {id: 'v' + uid(), d, taken: ms, at: Date.now(), kind: 'run', axes: [], slow: M.slow || 1, fps: M.fps || 30, cam: 'side', m: {}, meta: {fps: M.fps || null, capFps: M.capFps || null, date: M.taken ? 'video' : 'fichier'}, title: 'Course du ' + fmtShort(d), ...vsPh(s?.ph), ...(s && !s.any ? flmTie(s) : id ? {ses: {id}} : {}), ...(M.clip ? {clip: M.clip} : {}), ...(S.app?.vLook?.[d] ? {sig: S.app.vLook[d]} : {})};
+for (const f of short) { if (await TV.twin(f, 'run')) { vsNo('Déjà dans tes vidéos'); continue; } const M = await E.vidMeta(f), ms = M.taken || f.lastModified || Date.now(), d = E.vidDayOf(ms), id = s?.id || vsDayId(d), v = {id: 'v' + uid(), d, taken: ms, at: Date.now(), kind: 'run', axes: [], slow: M.slow || 1, fps: M.fps || 30, cam: 'side', m: {}, meta: {fps: M.fps || null, capFps: M.capFps || null, date: M.taken ? 'video' : 'fichier'}, title: 'Course du ' + fmtShort(d), ...vsPh(s?.ph), ...(s && !s.any ? flmTie(s) : id ? {ses: {id}} : {}), ...(M.clip ? {clip: M.clip} : {}), ...(S.app?.vLook?.[d] ? {sig: S.app.vLook[d]} : {})};
 try { await E.vdbPut(v.id, f); await vsThumb(E, v.id, f); await TV.save(v); VS.q.push(v); } catch (e) { vsFail(e); break; } }
 if (mine) VS.on = false; if (!long.length) vsRun(); else await vsLong(s?.id ? {id: s.id, date: S.logs?.[s.id]?.date || S.live?.date} : null, long, s, o?.sig);
 }
@@ -22670,14 +22769,14 @@ if (VS.on || VS.who) { toast('Finis d\'abord la vidéo en cours'); return; } clo
 function impRun() { const L = IMP.L.map(id => TV.list().find(v => v.id === id)).filter(v => v && !v.an && !VS.q.some(q => q.id === v.id)); closePane(); if (!IMP.s?.id) sidePane('run'); if (L.length) vsPush(L); }
 async function vsCut(F, s, sig) {
 const E = await TV.engine, ids = []; VS.err = ''; toast(F.length > 1 ? `Lecture des ${F.length} vidéos\u2026` : 'Lecture de la vidéo\u2026', {ms: 1800});
-for (const f of F) try { const M = await E.vidMeta(f), ms = M.taken || f.lastModified || Date.now(), d = (s?.id && vsSes(s.id)?.date) || E.vidDayOf(ms), id = s?.id || vsDayId(d); if (sig && S.app?.vLook?.[d] !== sig) await vsLookPut(d, sig);
+for (const f of F) try { if (await TV.twin(f, 'run')) { vsNo('Déjà dans tes vidéos'); toast('Déjà dans tes vidéos'); continue; } const M = await E.vidMeta(f), ms = M.taken || f.lastModified || Date.now(), d = (s?.id && vsSes(s.id)?.date) || E.vidDayOf(ms), id = s?.id || vsDayId(d); if (sig && S.app?.vLook?.[d] !== sig) await vsLookPut(d, sig);
 const g = sig || S.app?.vLook?.[d], v = {id: 'v' + uid(), d, taken: ms, at: Date.now(), kind: 'run', axes: [], slow: M.slow || 1, fps: M.fps || 30, cam: 'side', m: {}, meta: {fps: M.fps || null, capFps: M.capFps || null, date: M.taken ? 'video' : 'fichier'}, title: 'Course du ' + fmtShort(d), cut: 1, ...vsPh(s && !s.any ? s.ph : null), ...(s && !s.any ? flmTie(s) : id ? {ses: {id}} : {}), ...(M.clip ? {clip: M.clip} : {}), ...(g ? {sig: g} : {})};
 await E.vdbPut(v.id, f); await vsThumb(E, v.id, f); await TV.save(v); ids.push(v.id); } catch (e) { VS.err = e?.name === 'QuotaExceededError' ? 'Plus assez de place sur le téléphone.' : 'Une vidéo n\'a pas pu être lue.'; }
 return ids;
 }
 async function vsLong(l, F, s, sig) {
 if (VS.on || VS.who) { toast('Finis d\'abord la vidéo en cours'); return; } const E = await TV.engine, k = l?.date || ''; vsOn(l?.id || '', 'Lecture de la vidéo\u2026'); const L = [];
-try { for (const f of F) { const M = await E.vidMeta(f), src = 'L' + uid(), ms = M.taken || f.lastModified || Date.now(), d = k || E.vidDayOf(ms); await E.vdbPut(src, f); const o = {src, id: l?.id || vsDayId(d), d, taken: ms, slow: M.slow || 1, fps: M.fps || 30, meta: {fps: M.fps || null, capFps: M.capFps || null, date: M.taken ? 'video' : 'fichier'}, at: 0, ...(s && !s.any ? {n: s.lb, ph: s.ph, pl: s.pl} : {})}; vsPendUp(o); L.push(o); } if (sig) for (const d of new Set(L.map(x => x.d))) await vsLookPut(d, sig); } catch (e) { vsOff(); vsFail(e); return; }
+try { for (const f of F) { const tw = await TV.twin(f, 'run', 1), M = await E.vidMeta(f), src = tw?.src || 'L' + uid(), ms = M.taken || f.lastModified || Date.now(), d = k || E.vidDayOf(ms); if (!tw) await E.vdbPut(src, f); const o = {src, id: l?.id || vsDayId(d), d, taken: ms, slow: M.slow || 1, fps: M.fps || 30, meta: {fps: M.fps || null, capFps: M.capFps || null, date: M.taken ? 'video' : 'fichier'}, at: 0, ...(s && !s.any ? {n: s.lb, ph: s.ph, pl: s.pl} : {})}; vsPendUp(o); L.push(o); } if (sig) for (const d of new Set(L.map(x => x.d))) await vsLookPut(d, sig); } catch (e) { vsOff(); vsFail(e); return; }
 vsOff(); await vsGo(L);
 }
 function vsDayId(d) { return logsOn(d).find(l => l.kind === 'track')?.id || (S.live?.kind === 'track' && S.live.date === d ? S.live.id : ''); }
@@ -22707,10 +22806,11 @@ const go = A.reduce((s, x) => s + Math.sign(x.vx), 0), way = A.length > 2 && Mat
 for (let i = 0; i < C.length; i++) { vsStopChk(); vsSay(`Je garde tes passages\u2026 ${i + 1} sur ${C.length}`, .8 + .2 * i / C.length); const x = C[i], z = await E.vdPass(o.src, o.slow, x, ref); if (!z) continue; let d = z.d ?? 1; if (d > VS_MAY) continue; if (z.gait && z.gait.knee > 125 && z.gait.split < 58) { if (d <= VS_ME) walk++; continue; }
 if (!arm && E.sigArm(z.sig, 1)) continue; if (!arm && E.sigArm(z.sig) || way && z.dir && z.dir !== way) d = Math.max(d, VS_ME + .01);
 const dup = got.find(q => Math.min(q.z.b, z.b) - Math.max(q.z.a, z.a) > .6 * (z.b - z.a) && Math.abs((q.x.x + q.x.vx * (x.t - q.x.t)) - x.x) < .2); if (dup) { if (d < dup.d) Object.assign(dup, {x, z, d}); continue; } got.push({x, z, d}); }
+const had = TV.list().filter(v => v.src === o.src && v.clip), n0 = got.length; for (let i = got.length; i--;) { const z = got[i].z; if (had.some(v => Math.min(v.clip[1], z.b) - Math.max(v.clip[0], z.a) > .6 * Math.min(v.clip[1] - v.clip[0], z.b - z.a))) got.splice(i, 1); } if (n0 > got.length) vsNo('Déjà dans tes vidéos', n0 - got.length);
 let n = l ? vsVids(l.id).filter(v => v.src).length : 0; got.sort((a, b) => a.z.a - b.z.a);
 for (const {x, z, d} of got) { const v = {id: 'v' + uid(), d: o.d, taken: o.taken + Math.round(z.a / o.slow * 1000), at: Date.now(), kind: 'run', axes: [], slow: o.slow, fps: o.fps, cam: 'side', m: {}, meta: o.meta, title: 'Course du ' + fmtShort(o.d), src: o.src, clip: [z.a, z.b], sig: ref, pick: z.pk || {t: x.t, x: x.x, y: x.y}, ...vsPh(o.ph || (ph.length === 1 ? ph[0] : '')), ...(o.pl ? {pl: o.pl} : {}), ...(l ? {ses: {id: l.id, ...(o.n ? {n: o.n} : {})}} : {}), ...(mot.length === 1 ? {mot: mot[0]} : {}), ...(vsCal(o.src) ? {cal: vsCal(o.src)} : {})};
 if (d <= VS_ME) { v.n = 'Passage ' + ++n; await vsThumb(E, v.id, null, z.th); await TV.save(v); add.push(v); VS.mos.push({v: {...v}, lk: first ? o.d : null}); } else may.push({r: v, th: z.th, u: URL.createObjectURL(z.th), src: o.src}); }
-VS.oth.push(...may); if (walk) vsNo('Tu marches, tu ne sprintes pas', walk); await vsPendDel(o.src, add.length + may.length > 0); if (!add.length) VS.err = may.length ? 'Je ne suis pas sûr que ce soit toi : regarde plus bas.' : 'Je n\'ai pas pu suivre tes passages sur cette vidéo.'; VS.q.push(...add);
+VS.oth.push(...may); if (walk) vsNo('Tu marches, tu ne sprintes pas', walk); await vsPendDel(o.src, add.length + may.length + had.length > 0); if (!add.length && n0 === got.length) VS.err = may.length ? 'Je ne suis pas sûr que ce soit toi : regarde plus bas.' : 'Je n\'ai pas pu suivre tes passages sur cette vidéo.'; VS.q.push(...add);
 }
 function vsCal(src) { return TV.list().find(v => v.src === src && v.cal && !v.cal.est)?.cal || null; }
 async function vsLookPut(k, sig) { const M = {...(S.app?.vLook || {}), [k]: sig}; for (const d of Object.keys(M).sort().slice(0, -6)) { delete M[d]; TV.engine.then(E => E.vdbDel('t:look' + d)); } S.app = {...(S.app || {}), vLook: M}; await dbSet('settings/app', {...S.app, updatedAt: new Date().toISOString()}); }
@@ -22768,7 +22868,7 @@ if (!P) return ''; const v = x => TV.list().find(y => y.id === x.id), row = (x, 
 return `${P.good.length ? `<div class="card vspts"><h3>Points forts</h3>${P.good.slice(0, n).map(x => row(x)).join('')}</div>` : ''}${P.bad.length ? `<div class="card vspts"><h3>Points faibles</h3>${P.bad.slice(0, n).map(x => row(x, 1)).join('')}</div>` : ''}
     ${!P.good.length && !P.bad.length ? '<div class="card"><p class="t" style="margin:0">Images trop floues pour juger : filme au ralenti, en 240.</p></div>' : ''}`;
 }
-function vidCard(v, sub) { return `<div class="vcw"><button type="button" class="vcard" data-vidplay="${esc(v.id)}"><span class="vth" data-vth="${esc(v.id)}">${vidTick(v)}</span><b>${esc(TV.title(v))}</b><small>${esc(sub ?? TV.line(v))}</small></button><button type="button" class="vcx" data-vx="${esc(v.id)}" aria-label="Supprimer cette vidéo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg></button></div>`; }
+function vidCard(v, sub) { return `<div class="vcw"><button type="button" class="vcard" data-vidplay="${esc(v.id)}"><span class="vth" data-vth="${esc(v.id)}">${vidTick(v)}</span><b>${esc(TV.title(v))}</b><small>${esc([v.n, sub ?? TV.line(v)].filter(Boolean).join(' · '))}</small></button><button type="button" class="vcx" data-vx="${esc(v.id)}" aria-label="Supprimer cette vidéo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg></button></div>`; }
 function vsCard(v) { return vidCard(v, VS.q.some(x => x.id === v.id) ? 'en attente' : null); }
 function vsBusyHtml(id) {
 const W = VS.who, P = VS.on || W ? [] : vsPend().filter(o => id == null || o.id === id), N = VS.on || W ? [] : TV.list().filter(v => (v.src || v.cut) && !v.an && (id == null || v.ses?.id === id));
@@ -22778,7 +22878,7 @@ return `${VS.on ? `<div class="card vspr" data-vsp><b>${esc(VS.t)}</b><span clas
     ${vsOthHtml(id)}${vsNoHtml()}`;
 }
 function vsPane(id) {
-if (!VS.on) VS.err = ''; openPane({title: 'Vidéos de la séance', key: 'vs' + id, render: () => {
+if (!VS.on) { VS.err = ''; TV.tidy(); } openPane({title: 'Vidéos de la séance', key: 'vs' + id, render: () => {
 const l = vsSes(id); if (!l) return ''; const V = vsVids(id), free = V.filter(v => v.ses.r == null && !vsHid(v)), W = vsWords(l), own = (i, r) => V.filter(v => v.ses.i === i && v.ses.r === r);
 return `${vsBusyHtml(id)}
       ${vsPtHtml(id)}<div class="vsad"><button type="button" class="card vslk" data-vslong="${esc(id)}">${FLM_PLAY}<span class="grow"><b>Une vidéo de toute la séance</b><small>Je garde seulement tes sprints</small></span></button></div>
@@ -22799,7 +22899,7 @@ if (at('[data-vsnone]')) { VS.who?.u.forEach(URL.revokeObjectURL); VS.who = null
 if ((b = at('[data-vsre]'))) { const o = vsPend().find(x => x.src === b.dataset.vsre); if (o) vsGo([o]); return; }
 if ((b = at('[data-vspx]'))) { const src = b.dataset.vspx; if (!b.dataset.sure) { b.dataset.sure = '1'; b.classList.add('sure'); toast('Touche encore pour la supprimer'); setTimeout(() => { delete b.dataset.sure; b.classList.remove('sure'); }, 4000); return; } vsPendDel(src).then(() => paneRender()); return; }
 if ((b = at('[data-vsan]'))) { const id = b.dataset.vsan, L = TV.list().filter(v => (v.src || v.cut) && !v.an && (!id || v.ses?.id === id) && !VS.q.some(q => q.id === v.id)).reverse(); VS.q.push(...L); VS.mos.push(...VS.q.filter(v => v.src && !VS.mos.some(m => m.v.id === v.id)).map(v => ({v}))); vsRun(); return; }
-if ((b = at('[data-vx]'))) { e.preventDefault(); e.stopPropagation(); if (!b.dataset.sure) { b.dataset.sure = '1'; b.classList.add('sure'); oneHap(8); toast('Touche encore pour la supprimer'); setTimeout(() => { delete b.dataset.sure; b.classList.remove('sure'); }, 4000); return; } vsOutQ(b.dataset.vx); VS.mos = VS.mos.filter(m => m.v.id !== b.dataset.vx); TV.del(b.dataset.vx); return; }
+if ((b = at('[data-vx]'))) { e.preventDefault(); e.stopPropagation(); TV.del(b.dataset.vx); return; }
 if ((b = at('[data-vsmo]'))) { vsMosTap(+b.dataset.vsmo); return; }
 if ((b = at('[data-vslong]'))) { const l = vsSes(b.dataset.vslong); if (l) impOpen({id: l.id, any: 1}); return; }
 if (at('[data-imlook]')) { vsFiles(false, F => impLook(F[0])); return; }
@@ -22832,9 +22932,11 @@ function chrScore(v) { let a = 0, b = 0; for (const r of chrRows(v)) { const g =
 function chrOk(v) { return v.kind !== 'lift' && v.an?.rows?.length && !TV.old(v) && !(v.an.rel && !v.an.rel.ok) && !v.an.sled; }
 var chrT = t => window.tnrEn?.(t) || t;
 var chrIm = () => S.app?.chr2 === 'im';
+var chrId = () => S.app?.chrI !== false;
+function chrPure(A, i) { if (A.length < 2) return A; const m = v => { const n = v.seg ? (v.seg[1] - v.seg[0]) * (+v.fps || 30) : 0; return n > 5 && v.mix ? Math.min(1, v.mix / n) : 0; }, c = x => (i === 0 && x.v.an?.go?.s == null ? .5 : 0) + m(x.v); return A.filter(x => x.v.d === A[0].v.d).map((x, k) => [c(x), k, x]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(x => x[2]); }
 function chrBoxes() {
 const im = chrIm(), V = TV.list().filter(chrOk).map(v => ({v, z: chrZone(v)})).filter(x => x.z).sort((a, b) => String(b.v.d).localeCompare(String(a.v.d)) || (b.v.taken || 0) - (a.v.taken || 0));
-return CRO_PH.map((ph, i) => { const c = 10 * i + 5, on = V.filter(x => x.z.z[0] < c + 1 && x.z.z[1] > c - 1), sr = on.filter(x => x.z.sure), has = A => { const Q = A.filter(x => !CRO.no.has(x.v.id)); return Q.length ? Q : A; }, e = im ? has(sr.length && has(sr).some(x => !CRO.no.has(x.v.id)) ? sr : on).slice(0, 1) : has(on).slice(0, CRO_LAST), n = e.length || im || ph === 'fin' ? [] : has(V.filter(x => flmPh(x.v) === ph)).slice(0, CRO_LAST), X = e.length ? e : n, sc = X.map(x => chrScore(x.v)).filter(x => x != null);
+return CRO_PH.map((ph, i) => { const c = 10 * i + 5, on = V.filter(x => x.z.z[0] < c + 1 && x.z.z[1] > c - 1), sr = on.filter(x => x.z.sure), has = A => { const Q = A.filter(x => !CRO.no.has(x.v.id)); return Q.length ? Q : A; }, e = im ? chrPure(has(sr.length && has(sr).some(x => !CRO.no.has(x.v.id)) ? sr : on), i).slice(0, 1) : has(on).slice(0, CRO_LAST), n = e.length || im || ph === 'fin' ? [] : has(V.filter(x => flmPh(x.v) === ph)).slice(0, CRO_LAST), X = e.length ? e : n, sc = X.map(x => chrScore(x.v)).filter(x => x != null);
 return {i, ph, L: X.map(x => x.v), v: X[0]?.v || null, z: X.map(x => x.z), q: e.length ? 2 : n.length ? 1 : 0, sure: e.length > 0 && e.every(x => x.z.sure), s: sc.length ? sc.reduce((a, b) => a + b, 0) / sc.length : null}; });
 }
 function chrCol(s) { const h = (a, b, t) => { const p = c => [1, 3, 5].map(k => parseInt(c.slice(k, k + 2), 16)), A = p(a), B = p(b); return `rgb(${A.map((x, k) => Math.round(x + (B[k] - x) * t)).join(',')})`; }; return s >= .85 ? CRO_GO : s >= .6 ? h(CRO_MID, CRO_GO, (s - .6) / .25) : s >= .35 ? h(CRO_NO, CRO_MID, (s - .35) / .25) : CRO_NO; }
@@ -22842,8 +22944,8 @@ function chrWord(s) { return s >= .85 ? 'bien' : s >= .65 ? 'assez bien' : s >= 
 function chrHtml() {
 if (!TV.list().some(chrOk)) return ''; const B = chrBoxes(), on = B.filter(b => b.v); if (!on.length) return ''; clearTimeout(CRO.tm); CRO.tm = setTimeout(chrFill, 40);
 if (CRO.i == null || !B[CRO.i]) CRO.i = on[0].i; const im = chrIm();
-return `<div class="card chr"><div class="cht"><h3>Ta course, 0 à 100 m</h3><div class="seg chs" role="group" aria-label="Bonhomme ou images"><button type="button" data-chm="bon" aria-pressed="${!im}">Bonhomme</button><button type="button" data-chm="im" aria-pressed="${im}">Images</button></div></div>
-    <button type="button" class="chp" data-chp aria-pressed="${!!S.app?.chrI}"><i></i>Ma posture idéale</button>
+return `<div class="card chr"><div class="cht"><h3>Chronophotographie<small>0 à 100 m</small></h3><div class="seg chs" role="group" aria-label="Bonhomme ou images"><button type="button" data-chm="bon" aria-pressed="${!im}">Bonhomme</button><button type="button" data-chm="im" aria-pressed="${im}">Images</button></div></div>
+    <button type="button" class="chp" data-chp aria-pressed="${chrId()}"><i></i>Ma posture idéale</button>
     <div class="chw" data-noswipe><div class="chin"><canvas data-chr></canvas><div class="chl">${B.map((x, i) => `<button type="button" data-chi="${i}" aria-pressed="${i === CRO.i}" aria-label="${10 * i} à ${10 * i + 10} m, ${x.s == null ? 'pas filmé' : chrWord(x.s)}"></button>`).join('')}</div></div></div>
     ${chrBox(B[CRO.i])}</div>`;
 }
@@ -22851,7 +22953,7 @@ function chrBox(b) {
 const im = chrIm(), P = b.L.length ? vsPoint(null, b.L) : null, n = b.L.length, it = (x, ok) => { const M = b.L.filter(v => v.an.ph === x.ph).map(v => TV.rows(v).find(r => r.k === x.k && (r.lvl === 'good') === ok && r.lvl !== 'none')).filter(r => r && Number.isFinite(+r.v)), r = M.length > 1 && x.k !== 'sym' ? {...x.r, v: M.reduce((a, q) => a + +q.v, 0) / M.length} : x.r, s = TV.say(b.L.find(v => v.id === x.id), r);
 return `<button type="button" class="chd ${ok ? 'ok' : 'no'}" data-vdf="${esc(x.id)}|${x.k}"><span><b>${esc(s.t)}</b><small>${esc(s.me)}${x.of > 1 ? ` · vu ${x.c} fois sur ${x.of}` : ''}</small></span>${ICON.chev}</button>`; };
 const how = !n ? (b.ph === 'fin' ? 'Filme la fin d\'un 80, 100 ou 120 m.' : 'Pas encore filmé.') : im ? `Vidéo du ${fmtShort(b.v.d).replace(/\.$/, '')}.` : b.q === 1 ? 'Pas filmé ici : repris de tes vidéos les plus proches.' : n > 1 ? `Moyenne de tes ${n} dernières vidéos.` : 'Une seule vidéo pour l\'instant.';
-return `<div class="chb"><p><b>${10 * b.i} à ${10 * b.i + 10} m</b><span>${CRO_N[b.ph]}</span>${b.s != null ? `<em style="color:${chrCol(b.s)}">${cap(chrWord(b.s))}</em>` : ''}</p>${S.app?.chrI ? `<small class="chpn">En vert : des angles mesurés sur des sprinteurs de ta taille, dont Coleman et Su, posés sur tes longueurs de jambes et de buste.</small>` : ''}<small>${how}${b.q === 2 && !b.sure ? ' Placé d\'après ta posture, pas au mètre près.' : ''}</small>${P ? P.bad.slice(0, 3).map(x => it(x, false)).join('') + P.good.slice(0, P.bad.length ? 1 : 3).map(x => it(x, true)).join('') : ''}</div>`;
+return `<div class="chb"><p><b>${10 * b.i} à ${10 * b.i + 10} m</b><span>${CRO_N[b.ph]}</span>${b.s != null ? `<em style="color:${chrCol(b.s)}">${cap(chrWord(b.s))}</em>` : ''}</p>${chrId() ? `<small class="chpn">En vert : des angles mesurés sur des sprinteurs de ta taille, dont Coleman et Su, posés sur tes longueurs de jambes et de buste.</small>` : ''}<small>${how}${b.q === 2 && !b.sure ? ' Placé d\'après ta posture, pas au mètre près.' : ''}</small>${P ? P.bad.slice(0, 3).map(x => it(x, false)).join('') + P.good.slice(0, P.bad.length ? 1 : 3).map(x => it(x, true)).join('') : ''}</div>`;
 }
 var CRO_KID = [[7, 0], [8, 0], [0, 0], [13, 11], [14, 12], [15, 13], [16, 14], [25, 23], [26, 24], [27, 25], [28, 26], [29, 27], [30, 28], [31, 27], [32, 28]];
 var CRO_SW = p => { const q = p.slice(); for (const a of [7, 11, 13, 15, 23, 25, 27, 29, 31]) { q[a] = p[a + 1]; q[a + 1] = p[a]; } return q; };
@@ -22868,7 +22970,7 @@ var chrLen = (p, a, b) => Math.hypot(p[a][0] - p[b][0], p[a][1] - p[b][1]);
 function chrSane(p, k, s) {
 const m = (a, b, i) => (p[a][i] + p[b][i]) / 2, hy = m(23, 24, 1), sy = m(11, 12, 1), lo = o => Math.max(p[27 + o][1], p[29 + o][1], p[31 + o][1]); if (p.some(z => !Number.isFinite(z[0] + z[1]))) return false;
 const th = [chrLen(p, 23, 25), chrLen(p, 24, 26)], sh = [chrLen(p, 25, 27), chrLen(p, 26, 28)]; if (Math.min(...th, ...sh) < .24 || Math.max(...th, ...sh) > .75) return false; if (k === 'set') return -hy > .35;
-const lean = Math.atan2(m(11, 12, 0) - m(23, 24, 0), hy - sy) * 180 / Math.PI, a = s === 'D' ? 1 : 0; if (lean < -20 || lean > 72 || m(7, 8, 1) > sy - .05 || -hy < .55 || -hy > 1.3) return false;
+const lean = Math.atan2(m(11, 12, 0) - m(23, 24, 0), hy - sy) * 180 / Math.PI, a = s === 'D' ? 1 : 0; if (k === 'exit') return lean > 15 && lean < 92 && -hy > .4 && -hy < 1.3; if (lean < -20 || lean > 72 || m(7, 8, 1) > sy - .05 || -hy < .55 || -hy > 1.3) return false;
 return k === 'exit' || !s || lo(a) > -.16 && lo(a) > lo(1 - a) - .1;
 }
 function chrGap(p, q) { const an = (z, a, b) => Math.atan2(z[b][0] - z[a][0], z[b][1] - z[a][1]), df = (a, b) => { const d = Math.abs(a - b) % (2 * Math.PI); return Math.min(d, 2 * Math.PI - d); }, M = z => [(z[11][0] + z[12][0] - z[23][0] - z[24][0]), (z[23][1] + z[24][1] - z[11][1] - z[12][1])]; let d = 1.5 * df(Math.atan2(...M(p)), Math.atan2(...M(q))), w = 1.5; for (const [a, b, g] of CRO_SEG) { d += g * df(an(p, a, b), an(q, a, b)); w += g; } return d / w * 180 / Math.PI; }
@@ -22885,7 +22987,7 @@ if (!K) return null; const R = Math.PI / 180, o = Array.from({length: 33}, () =>
 const foot = (a, g) => { const t = (x, y) => { const c = Math.cos(g * R), s = Math.sin(g * R); return [o[27 + a][0] + x * c - y * s, o[27 + a][1] + x * s + y * c]; }; o[31 + a] = t(tx, h); o[29 + a] = t(-hx, h); }, body = lean => { const s = v(-K.tr, -lean), H = add(s, v(-K.hd, -lean * .9)); o[11] = o[12] = s; o[7] = o[8] = o[0] = H; return s; };
 if (p.k === 'set') {
 const ar = Math.max(1, .66 / (K.ua + K.fa)), arm = (K.ua + K.fa) * ar, dn = Math.sin(15 * R) * K.tr, S0 = [Math.cos(15 * R) * K.tr, dn], top = -(arm + dn); o[11] = o[12] = S0; o[7] = o[8] = o[0] = add(S0, v(K.hd, 72)); o[13] = o[14] = add(S0, [0, K.ua * ar]); o[15] = o[16] = add(S0, [0, arm]);
-const d = r[31][0] + r[27][0] > r[32][0] + r[28][0] ? 0 : 1, leg = (a, kn, ay, sg, g) => { let D2 = Math.sqrt(K.th ** 2 + K.sh ** 2 - 2 * K.th * K.sh * Math.cos(kn * R)); const y = -top - ay; D2 = Math.min(.995 * (K.th + K.sh), Math.max(D2, y * 1.02)); const x = sg * Math.sqrt(Math.max(0, D2 * D2 - y * y)), A = Math.acos(clamp((K.th ** 2 + D2 ** 2 - K.sh ** 2) / (2 * K.th * D2), -1, 1)) / R, t = Math.atan2(x, y) / R + A; o[25 + a] = v(K.th, t); o[27 + a] = [x, y]; foot(a, g); }; leg(d, 92, .1, -1, 42); leg(1 - d, 115, .16, -1, 55);
+const d = r[31][0] + r[27][0] > r[32][0] + r[28][0] ? 0 : 1, leg = (a, kn, ay, sg, g) => { let D2 = Math.sqrt(K.th ** 2 + K.sh ** 2 - 2 * K.th * K.sh * Math.cos(kn * R)); const y = -top - ay; D2 = Math.min(.995 * (K.th + K.sh), Math.max(D2, y * 1.02)); const x = sg * Math.sqrt(Math.max(0, D2 * D2 - y * y)), A = Math.acos(clamp((K.th ** 2 + D2 ** 2 - K.sh ** 2) / (2 * K.th * D2), -1, 1)) / R, t = Math.atan2(x, y) / R + A; o[25 + a] = v(K.th, t); o[27 + a] = [x, y]; foot(a, g); }; const up = g => tx * Math.sin(g * R) + h * Math.cos(g * R); leg(d, 92, up(42), -1, 42); leg(1 - d, 115, up(55) + .05, -1, 55);
 return o.map(z => [z[0], z[1] + top]); }
 const u = p.k === 'exit' ? -1 : i === 0 ? Math.min(7, p.n ?? (typeof p.lab === 'number' ? p.lab : 2)) : CRO_U[i], T = CRO_ID[p.k === 'td' ? 'td' : 'off'], j = Math.max(1, T.findIndex(x => x[0] >= u)), A = T[j - 1], B = T[j], w = clamp((u - A[0]) / (B[0] - A[0]), 0, 1), [, lean, th, sh, t2, k2, ft] = A.map((x, k) => x + (B[k] - x) * w);
 const a = p.k === 'exit' ? (r[31][1] > r[32][1] ? 0 : 1) : p.s === 'D' ? 1 : 0, f = 1 - a; o[25 + a] = v(K.th, th); o[27 + a] = add(o[25 + a], v(K.sh, -sh)); foot(a, ft); o[25 + f] = v(K.th, t2); { const b = t2 - (180 - k2); o[27 + f] = add(o[25 + f], v(K.sh, b)); foot(f, -b - 4); }
@@ -22902,38 +23004,43 @@ for (const b of D) { const A = b.A || (b.A = b.P), out = [], G = []; for (const 
 for (const o of G) { if (o.see === last) continue; last = o.see; if (o.v !== vid) { vid = o.v; n = 0; } n++; for (const p of o.L) { p.lab = b.i === 0 ? p.n : n - 1; out.push(p); } } b.P = out; }
 return D;
 }
+function chrLeg(c) {
+const T = c.L.filter(x => x.n >= 0).sort((a, b) => a.n - b.n || a.t - b.t), m = new Map(); for (const x of T) if (!m.has(x.n)) m.set(x.n, x); const A = [...m.values()], dt = A.slice(1).map((x, i) => (x.t - A[i].t) / Math.max(1, x.n - A[i].n)).sort((a, b) => a - b), md = dt[dt.length >> 1] || 1; let r = 0, v = 0; const R = new Map();
+A.forEach((x, i) => { if (i) r += Math.max(1, Math.round((x.t - A[i - 1].t) / md)); R.set(x.n, r); v += (r % 2 ? -1 : 1) * (x.s === 'G' ? 1 : -1); }); const s0 = v >= 0 ? 'G' : 'D', o = s0 === 'G' ? 'D' : 'G'; return n => R.has(n) ? R.get(n) % 2 ? o : s0 : '';
+}
 async function chrData(B) {
 const C = {}; for (const id of new Set(B.flatMap(b => b.L.map(v => v.id)))) C[id] = await TV.cuts(TV.list().find(v => v.id === id)); const im = chrIm(); let last = 'D';
 return B.map(b => {
 const X = b.L.map((v, k) => ({v, C: C[v.id], z: b.z[k]})).filter(x => x.C?.L?.length); b = {...b, no: b.L.filter(v => !C[v.id]?.L?.length).map(v => v.id)}; if (!X.length) return {...b, P: []}; const P = [];
-if (im) { const {v, C: c, z} = X[0], put = (x, lab) => P.push({...x, v, see: (c.dir < 0) === (x.s === 'G') ? 'D' : 'G', id: `${v.id}|${v.an?.at || ''}|${x.i}|${x.k}`, lab}); if (b.i === 0) for (const x of c.L) if (x.k === 'set' || x.k === 'exit') put(x, x.k === 'set' ? 'Prêt' : 'Sortie'); for (const o of chrSteps(c, z, b.i)) for (const k of ['td', 'off']) if (o[k] && chrSane(o[k].p, k, o.s)) put(o[k], o.n); return {...b, P}; }
+if (im) { const {v, C: c, z} = X[0], lg = chrLeg(c), put = (y, lab) => { const x = y.n >= 0 ? {...y, s: lg(y.n) || y.s} : y; P.push({...x, v, see: (c.dir < 0) === (x.s === 'G') ? 'D' : 'G', id: `${v.id}|${v.an?.at || ''}|${x.i}|${x.k}`, lab}); }; if (b.i === 0) for (const x of c.L) if (x.k === 'set' || x.k === 'exit') put(x, x.k === 'set' ? 'Prêt' : 'Sortie'); for (const o of chrSteps(c, z, b.i)) for (const k of ['td', 'off']) if (o[k] && chrSane(o[k].p, k, '')) put(o[k], o.n); return {...b, P}; }
 const T = X.map(x => chrSteps(x.C, x.z, b.i)), mean = (sel, k, s) => { const A = []; T.forEach(L => { const M = L.filter(sel).map(o => o[k] && [o[k].p, o.s]).filter(Boolean); for (const [p, q] of M) A.push([q === s ? p : CRO_SW(p), 1 / M.length]); }); const G = chrTyp(A, k, s); return G.length ? {k, s, p: chrMean(G, s), m: G.length} : null; };
 if (b.i === 0) { const ot = s => s === 'G' ? 'D' : 'G', V = T.flatMap(L => L.map(o => o.n % 2 ? ot(o.s) : o.s)), s0 = V.filter(x => x === 'G').length * 2 >= V.length ? 'G' : 'D';
 for (const k of ['set', 'exit']) { const A = X.map((x, j) => { const q = x.C.L.find(z => z.k === k), o = T[j][0], f = o && (o.n % 2 ? ot(o.s) : o.s); return q && [f && f !== s0 ? CRO_SW(q.p) : q.p, 1]; }).filter(Boolean), G = chrTyp(A, k, ''); if (G.length) P.push({k, s: '', p: chrMean(G, ''), lab: k === 'set' ? 'Prêt' : 'Sortie'}); }
 const N = Math.min(8, Math.max(...T.map(L => L.length ? L.at(-1).n + 1 : 0))); for (let n = 0; n < N; n++) { if (!T.some(L => L.some(o => o.n === n))) continue; const s = n % 2 ? ot(s0) : s0; for (const k of ['td', 'off']) { const x = mean(o => o.n === n, k, s); if (x) P.push({...x, lab: n}); } last = s; } }
-else for (let j = 0; j < 2; j++) { const s = last === 'G' ? 'D' : 'G', own = T.some(L => L.some(o => o.s === s)); for (const k of ['td', 'off']) { const x = mean(own ? o => o.s === s : () => true, k, s); if (x) P.push({...x, lab: s}); } last = s; }
+else for (let j = 0; j < 5; j++) { const s = last === 'G' ? 'D' : 'G', own = T.some(L => L.some(o => o.s === s)); for (const k of ['td', 'off']) { const x = mean(own ? o => o.s === s : () => true, k, s); if (x) P.push({...x, lab: s}); } last = s; }
 return {...b, P}; });
 }
 var chrSol = p => { if (p.k !== 'td' && p.k !== 'off' || !p.s) return 0; const o = p.s === 'D' ? 1 : 0, y = Math.max(p.p[29 + o][1], p.p[31 + o][1]); return Math.abs(y) < .16 ? -y : 0; };
 var CRO_LEG = 52, CRO_GY = 142, CRO_H = 206;
 var chrX = p => p._x ||= [-Math.min(...[15, 16, 25, 26, 27, 28, 29, 30, 31, 32].map(j => p.p[j][0]), -.25), Math.max(...[7, 15, 16, 25, 26, 27, 28, 31, 32].map(j => p.p[j][0]), .25)];
-var chrW = p => chrX(p)[0] + chrX(p)[1] + (chrIm() ? -.02 : .14);
+var CRO_PAS = 1.9;
 function chrLab(l) { return l === 'G' ? 'Appui gauche' : l === 'D' ? 'Appui droit' : typeof l === 'number' ? (l ? `${l + 1}e appui` : '1er appui') : l; }
 function chrDraw() {
 const cv = document.querySelector('canvas[data-chr]'), D = CRO.D; if (!cv || !D) return; const im = chrIm(), L = CRO_LEG, X = []; let x = 0;
-for (const b of D) { const w = b.P.length ? Math.max(120, b.P.reduce((a, p) => a + chrW(p), 0) * L + 16) : 120; X.push([x, w]); x += w; } CRO.X = X; const dpr = Math.min(2, devicePixelRatio || 1, 15000 / x);
+for (const b of D) { const w = b.P.length ? Math.max(120, b.P.length * CRO_PAS * L + 16) : 120; X.push([x, w]); x += w; } CRO.X = X; const dpr = Math.min(2, devicePixelRatio || 1, 15000 / x);
 cv.width = Math.round(x * dpr); cv.height = CRO_H * dpr; cv.style.width = x + 'px'; cv.style.height = CRO_H + 'px'; const bt = document.querySelectorAll('.chl [data-chi]'); X.forEach(([, w], i) => { if (bt[i]) bt[i].style.width = w + 'px'; });
 const g = cv.getContext('2d'); g.scale(dpr, dpr); const cs = getComputedStyle(cv), fg = cs.color, f2 = cs.getPropertyValue('--fg2') || '#999', F = (w, z) => { g.font = `${w} ${z}px system-ui,-apple-system,Roboto,sans-serif`; }, y0 = CRO_GY + 1, col = b => b?.s != null ? chrCol(b.s) : null;
+{ const G = g.createLinearGradient(0, 0, 0, CRO_GY); G.addColorStop(0, '#14161C'); G.addColorStop(.45, '#2E333B'); G.addColorStop(1, '#4B525E'); g.fillStyle = G; g.fillRect(0, 0, x, CRO_GY + 1); }
 D.forEach((b, i) => { const [a, w] = X[i], c = col(b); g.textAlign = 'center';
 if (c) { const G = g.createLinearGradient(a, 0, a + w, 0), mx = o => { const q = col(o); if (!q) return c; const n = s => s[0] === '#' ? [1, 3, 5].map(k => parseInt(s.slice(k, k + 2), 16)) : s.match(/\d+/g).map(Number), A = n(c), B = n(q); return `rgb(${A.map((z, k) => Math.round((z + B[k]) / 2)).join(',')})`; }; G.addColorStop(0, mx(D[i - 1])); G.addColorStop(.2, c); G.addColorStop(.8, c); G.addColorStop(1, mx(D[i + 1])); g.fillStyle = G; g.globalAlpha = b.q === 2 ? 1 : .4; g.fillRect(a, y0, w + .5, 12); g.globalAlpha = 1; }
 else { g.strokeStyle = f2; g.globalAlpha = .6; g.lineWidth = 3; g.setLineDash([4, 7]); g.beginPath(); g.moveTo(a + 4, y0 + 6); g.lineTo(a + w - 4, y0 + 6); g.stroke(); g.setLineDash([]); g.globalAlpha = 1; }
-if (!b.P.length) { g.fillStyle = f2; F(600, 13); g.fillText(chrT(b.v ? 'Vidéo absente' : 'Pas filmé'), a + w / 2, CRO_GY - 48); } });
+if (!b.P.length) { g.fillStyle = '#C7CBD3'; F(600, 13); g.fillText(chrT(b.v ? 'Vidéo absente' : 'Pas filmé'), a + w / 2, CRO_GY - 48); } });
 for (let i = 0; i <= 10; i++) { const a = i < 10 ? X[i][0] : x; g.fillStyle = fg; g.fillRect(clamp(a - 1, 0, x - 2), y0 - 3, 2, 20); g.textAlign = i === 0 ? 'left' : i === 10 ? 'right' : 'center'; F(700, 14); g.fillText(10 * i + ' m', clamp(a, 2, x - 2), y0 + 56); }
-if (im) D.forEach((b, i) => { if (!b.P.length) return; const [a, w] = X[i], G = g.createLinearGradient(0, 0, 0, CRO_GY); G.addColorStop(0, 'rgba(150,165,185,0)'); G.addColorStop(.45, 'rgba(150,165,185,.20)'); G.addColorStop(1, 'rgba(150,165,185,.42)'); g.fillStyle = G; g.fillRect(a, 0, w + .5, CRO_GY + 1);
-if (!b.P.some(p => CRO.img.has(p.id))) { g.fillStyle = f2; F(600, 13); g.textAlign = 'center'; g.fillText(chrT(VS.on ? 'Après l\'analyse' : 'Tes images arrivent'), a + w / 2, CRO_GY - 62); } });
-const idl = !!S.app?.chrI, ID = [], KT = idl ? chrKit(D) : null;
-D.forEach((b, i) => { const [a, w] = X[i], sum = b.P.reduce((z, p) => z + chrW(p), 0) * L; let q = a + (w - sum) / 2; const N = []; for (const p of b.P) { const pw = chrW(p) * L, hx = q + (chrX(p)[0] + (im ? -.01 : .07)) * L, n = N.at(-1); if (n && n.l === p.lab) n.b = q + pw; else N.push({l: p.lab, a: q, b: q + pw}); q += pw; const gy = CRO_GY + chrSol(p) * L; g.globalAlpha = b.q === 2 ? 1 : .5; const I = im && CRO.img.get(p.id);
-if (I) { g.save(); g.translate(hx, gy); g.imageSmoothingQuality = 'high'; g.drawImage(I.b, I.x0 * L, I.y0 * L, I.w * L, I.w * L); g.restore(); } else if (!im) { if (idl) g.globalAlpha *= .55; chrMan(g, p, hx, gy, L, fg); } if (idl && (I || !im)) ID.push([p, hx, i]); } g.globalAlpha = 1;
+if (im) D.forEach((b, i) => { if (!b.P.length) return; const [a, w] = X[i];
+if (!b.P.some(p => CRO.img.has(p.id))) { g.fillStyle = '#C7CBD3'; F(600, 13); g.textAlign = 'center'; g.fillText(chrT(VS.on ? 'Après l\'analyse' : 'Tes images arrivent'), a + w / 2, CRO_GY - 62); } });
+const idl = chrId(), ID = [], KT = idl ? chrKit(D) : null;
+D.forEach((b, i) => { const [a, w] = X[i], sum = b.P.length * CRO_PAS * L; let q = a + (w - sum) / 2; const N = []; for (const p of b.P) { const pw = CRO_PAS * L, [xl, xr] = chrX(p), hx = q + pw / 2 + (xl - xr) / 2 * L, n = N.at(-1); if (n && n.l === p.lab) n.b = q + pw; else N.push({l: p.lab, a: q, b: q + pw}); q += pw; const gy = CRO_GY + chrSol(p) * L; g.globalAlpha = b.q === 2 ? 1 : .5; const I = im && CRO.img.get(p.id);
+if (I) { g.save(); g.translate(hx, gy); g.imageSmoothingQuality = 'high'; g.drawImage(I.b, I.x0 * L, I.y0 * L, I.w * L, I.w * L); g.restore(); } else if (!im) { if (idl) g.globalAlpha *= .55; chrMan(g, p, hx, gy, L, '#fff'); } if (idl && (I || !im)) ID.push([p, hx, i]); } g.globalAlpha = 1;
 F(600, 12); g.fillStyle = f2; g.textAlign = 'center'; for (const n of N) g.fillText(chrT(chrLab(n.l)), (n.a + n.b) / 2, y0 + 32); });
 for (const [p, hx, i] of ID) { const q = chrIdeal(p, i, KT); if (q) chrMan(g, {p: q}, hx, CRO_GY, L, fg, CRO_GO, im ? .72 : 1); }
 }
@@ -22961,7 +23068,7 @@ function chrGo(i, stay) { if (CRO.i === i) return; oneHap(8); CRO.i = i; chrTop(
 function chrTop() { const c = document.querySelector('.card.chr'), b = c && chrBoxes()[CRO.i]; if (!b) return; c.querySelectorAll('[data-chi]').forEach((x, i) => x.setAttribute('aria-pressed', i === CRO.i)); const t = document.createElement('template'); t.innerHTML = chrBox(b); c.querySelector('.chb').replaceWith(t.content.firstElementChild); }
 function sideN(k) { return TV.list().filter(v => (v.kind === 'lift') === (k === 'lift')); }
 function sidePane(kind) {
-SDV.k = kind === 'lift' ? 'lift' : 'run'; SDV.all = false; CRO.i = null; if (!VS.on) { VS.err = ''; vsSweep(); }
+SDV.k = kind === 'lift' ? 'lift' : 'run'; SDV.all = false; CRO.i = null; if (!VS.on) { VS.err = ''; vsSweep(); setTimeout(() => TV.tidy(), 400); }
 openPane({title: 'Mes vidéos', key: 'side', render: () => { const k = SDV.k, run = k === 'run', L = sideN(k).filter(v => !vsHid(v)), seen = SDV.all ? L : L.slice(0, 6), pr = TV.progress(k);
 const p = run ? null : TV.points('lift'), pl = (A, c) => A.slice(0, 4).map(o => `<button type="button" class="xpt ${c}" data-vidplay="${esc(o.id)}"><b>${esc(o.n)}</b><small>${esc(o.txt)} · vu ${o.cnt} fois</small></button>`).join('');
 return `<div class="seg flmsg" role="group" aria-label="Sprint ou musculation">${[['run', 'Sprint'], ['lift', 'Musculation']].map(([a, n]) => `<button type="button" data-sdk="${a}" aria-pressed="${k === a}">${n}</button>`).join('')}</div>
@@ -22980,7 +23087,7 @@ if (at('[data-sdhow]')) { flmPane(SDV.k, null, null, true); return; }
 if ((b = at('[data-sdgo]'))) { if (b.dataset.sdgo === '0' && SDV.k === 'run') { impOpen(); return; } FLM.k = SDV.k; FLM.L = []; FLM.i = 0; flmPick(b.dataset.sdgo === '1'); return; }
 if ((b = at('[data-chi]'))) { chrGo(+b.dataset.chi); return; }
 if ((b = at('[data-chm]'))) { oneHap(8); if (chrIm() === (b.dataset.chm === 'im')) return; S.app = {...(S.app || {}), chr2: b.dataset.chm}; document.querySelectorAll('[data-chm]').forEach(x => x.setAttribute('aria-pressed', x === b)); { const B = chrBoxes(); if (!B[CRO.i]?.v) CRO.i = (B.find(x => x.v) || B[0]).i; } chrTop(); chrFill(); dbSet('settings/app', {...S.app, updatedAt: new Date().toISOString()}); return; }
-if ((b = at('[data-chp]'))) { oneHap(8); S.app = {...(S.app || {}), chrI: !S.app?.chrI}; b.setAttribute('aria-pressed', !!S.app.chrI); chrTop(); chrDraw(); dbSet('settings/app', {...S.app, updatedAt: new Date().toISOString()}); return; }
+if ((b = at('[data-chp]'))) { oneHap(8); S.app = {...(S.app || {}), chrI: !chrId()}; b.setAttribute('aria-pressed', chrId()); chrTop(); chrDraw(); dbSet('settings/app', {...S.app, updatedAt: new Date().toISOString()}); return; }
 if ((b = at('[data-vdf]'))) { const [id, k] = b.dataset.vdf.split('|'); TV.open(id, k); }
 });
 var REUK, REUP;
@@ -23604,6 +23711,128 @@ if (w === 'rit') { ritPane(); return; } if (w === 'point') { pointOpen('', pdSid
 draft = {}; if (w === 'soir') { S.qmForce = 'soir'; openSheet('note', TODAY); return; }
 S.qmForce = 'matin'; S.noteEdit = true; openSheet('note', TODAY);
 });
+var DL_Z = {
+'Genou (avant)': {al: 'genou gonflé, qui se bloque ou qui lâche', L: [
+['Douleur autour de la rotule', 'Devant, sans point précis. Escalier, accroupi, longtemps assis.', /escalier|accroupi|squat|assis|descen|fente|autour de la rotule|derri[eè]re la rotule/i, ['Rotule']],
+['Tendon rotulien', 'Un point précis juste sous la rotule. Sauts, départs, freinages.', /saut|bond|d[ée]part|frein|sous la rotule|impulsion/i, ['Tendon rotulien']],
+['Tendon du quadriceps', 'Un point juste au-dessus de la rotule. Squat profond.', /au-dessus de la rotule|dessus de la rotule|squat profond/i, ['Tendon quadricipital']],
+['Ménisque', 'Après une torsion, sur le côté du genou. Il gonfle ou se bloque.', /torsion|tourn|pivot|vrill|bloqu/i, ['Ménisque médial', 'Ménisque latéral']],
+['Côté extérieur (bandelette)', 'Sur le côté extérieur, quand tu cours longtemps.', /ext[ée]rieur|dehors|footing|longtemps/i, ['LCL']],
+['Côté intérieur (patte d\'oie)', 'À l\'intérieur, un peu sous le genou, en le pliant.', /int[ée]rieur|dedans/i, ['Patte d\'oie', 'LCM']]]},
+'Arrière du genou': {al: 'mollet gonflé, chaud ou rouge', L: [
+['Tendons des ischios', 'Sur un bord, en pliant le genou ou en fin de foulée.', /pli|foul[ée]e|sprint|ischio/i, ['Tendons des ischios']],
+['Attache du mollet ou poplité', 'Au milieu, en poussant ou en descente.', /pouss|descen|pointe/i, ['Poplité', 'Gastrocnémien (insertion)']],
+['Ménisque (arrière)', 'Genou plié à fond, ou après une torsion.', /accroupi|torsion|fond|tourn/i, ['Ménisques (corne postérieure)']]]},
+'Jambe (avant)': {al: 'un point précis sur l\'os, la nuit, ou à cloche-pied', L: [
+['Périostite', 'Bord intérieur du tibia, sur 5 cm ou plus. Surtout au début de la séance.', /d[ée]but|bord|[ée]chauff|long du tibia|p[ée]riost/i, ['Tibia (périoste)']],
+['Os fatigué', 'Un seul point sur l\'os. Cloche-pied douloureux, puis mal au repos.', /point pr[ée]cis|un point|cloche|nuit|repos/i, ['Fibula']],
+['Muscle de devant', 'À l\'extérieur du tibia, en levant le pied.', /ext[ée]rieur|lev|relev/i, ['Jambier antérieur', 'Extenseurs des orteils', 'Fibulaires']]]},
+'Mollet': {al: 'mollet gonflé, chaud ou rouge : urgences, le jour même', L: [
+['Lésion du jumeau', 'Un coup soudain en poussant, jambe tendue.', /coup|soudain|d'un coup|pouss|d[ée]part|claqu/i, ['Gastrocnémien médial', 'Gastrocnémien latéral']],
+['Soléaire', 'Plus profond. Il monte peu à peu, surtout genou plié.', /profond|peu [àa] peu|pli|progress/i, ['Soléaire', 'Tibial postérieur']],
+['Courbature', 'Partout dans le muscle, un à trois jours après la séance.', /partout|courbat|raide|lendemain/i, []]]},
+'Tendon d\'Achille': {al: 'un claquement derrière le talon : urgences, le jour même', L: [
+['Milieu du tendon', '2 à 6 cm au-dessus du talon. Raide le matin, mieux une fois chaud.', /matin|raide|chauff|r[ée]veil/i, ['Tendon d\'Achille (corps)']],
+['Attache sur le talon', 'Sur l\'os du talon. Montée, chaussure dure.', /talon|chaussure|mont[ée]e|c[ôo]te/i, ['Tendon d\'Achille (insertion)', 'Bourse rétro-calcanéenne', 'Calcanéum (arrière)']]]},
+'Cuisse (arrière)': {al: 'un coup de couteau en plein sprint, un bleu, ou si tu boites : sous 48 h', L: [
+['Lésion du muscle', 'Un point précis, venu d\'un coup pendant un sprint.', /coup|soudain|sprint|point|pince/i, ['Biceps fémoral', 'Semi-tendineux', 'Semi-membraneux']],
+['Tendon sous la fesse', 'Tout en haut. Assis, ou jambe tendue en avant.', /assis|fesse|en haut|jambe tendue/i, ['Ischios (insertion haute)']],
+['Courbature', 'Partout dans le muscle. Tu marches normalement.', /partout|courbat|raide|lendemain/i, []]]},
+'Cuisse (avant)': {al: 'un bleu, un creux dans le muscle, ou si tu boites', L: [
+['Lésion du droit fémoral', 'Un point précis, au départ ou en montant le genou.', /coup|soudain|d[ée]part|mont|point/i, ['Droit fémoral']],
+['Courbature', 'Partout dans le muscle, après squat, côtes ou sauts.', /partout|courbat|squat|c[ôo]te|lendemain/i, ['Vaste latéral', 'Vaste médial', 'Vaste intermédiaire']]]},
+'Aine et pubis': {al: 'douleur qui dure plus de deux semaines', L: [
+['Adducteurs', 'En serrant les jambes, au départ ou en virage.', /serr|virage|d[ée]part|[ée]cart/i, ['Adducteurs (insertion)']],
+['Pubis', 'Sur l\'os, au milieu. Abdominaux, toux.', /abdo|tou(x|ss)|milieu/i, ['Symphyse pubienne', 'Grand droit (insertion)']],
+['Hanche', 'Au fond du pli, genou ramené vers la poitrine.', /pli|pinc|fond|genou/i, []]]},
+'Hanche (avant)': {al: 'mal la nuit, ou en posant le pied : arrête la course', L: [
+['Psoas et muscles du pli', 'En montant le genou, ou jambe loin derrière.', /mont|genou|derri[eè]re|foul[ée]e/i, ['Psoas-iliaque', 'Droit fémoral (insertion)', 'Tenseur du fascia lata', 'Sartorius']],
+['Articulation qui pince', 'Au fond du pli, squat profond ou longtemps assis.', /pinc|squat|assis|profond|craqu/i, ['Coxo-fémorale', 'Labrum']]]},
+'Fessier': {al: 'fourmis, ou jambe qui perd sa force', L: [
+['Moyen fessier', 'Sur le côté. Couché dessus, ou sur une jambe.', /c[ôo]t[ée]|couch|une jambe/i, ['Moyen fessier', 'Petit fessier', 'Grand trochanter']],
+['Haut des ischios', 'En bas de la fesse, assis ou penché en avant.', /assis|pench|bas de la fesse/i, ['Ischion']],
+['Bassin ou bas du dos', 'En haut de la fesse, parfois jusque dans la jambe.', /jambe|dos|en haut|d[ée]charge/i, ['Sacro-iliaque', 'Piriforme']]]},
+'Bas du dos': {al: 'douleur qui descend dans la jambe ou fourmis ; si tu ne sens plus l\'entrejambe ou du mal à uriner : le 15, tout de suite', L: [
+['Muscles du dos', 'Partout, après une grosse séance. Mieux en bougeant.', /partout|raide|courbat|lendemain|soulev/i, ['Érecteurs du rachis', 'Carré des lombes', 'Multifides', 'Fascia thoraco-lombaire']],
+['Isthme (l\'os, à l\'arrière)', 'D\'un seul côté, en te penchant en arrière.', /arri[eè]re|cambr|un seul c[ôo]t[ée]|extension/i, ['Isthme (pars)', 'Facettes lombaires']],
+['Disque', 'Penché en avant, ou longtemps assis.', /en avant|assis|pench/i, ['Disque intervertébral']]]},
+'Cheville': {al: 'quatre pas impossibles, ou mal en appuyant sur l\'os : radio', L: [
+['Entorse', 'Côté extérieur, après une torsion.', /tord|torsion|tourn|entorse|ext[ée]rieur/i, ['Ligament latéral externe', 'Malléole latérale']],
+['Tendons du côté', 'Derrière l\'os extérieur, en virage ou sol en pente.', /virage|derri[eè]re|pente/i, ['Tendons fibulaires']],
+['Articulation', 'Devant, quand le genou avance.', /devant|flexion|squat|avance/i, ['Tibio-talienne', 'Tendon du jambier antérieur']]]},
+'Dessus du pied': {al: 'un point précis sur l\'os : arrête la course avant l\'avis du médecin', L: [
+['Os fatigué', 'Vague au début, puis un point sur l\'os, à chaque appui.', /point|os|appui|nuit|repos/i, ['Métatarses', 'Naviculaire']],
+['Tendons du dessus', 'Sous les lacets, en levant les orteils.', /lacet|serr|orteil|chaussure/i, ['Extenseurs des orteils', 'Pédieux']]]},
+'Dessous du pied': {al: 'un point précis sur l\'os, ou mal au repos', L: [
+['Fascia plantaire', 'Près du talon, aux premiers pas du matin.', /matin|premiers pas|talon|r[ée]veil/i, ['Fascia plantaire', 'Talon (calcanéum)']],
+['Sous le gros orteil', 'En poussant, surtout en pointes.', /orteil|pointe|pouss/i, ['Sésamoïdes', 'Court fléchisseur des orteils', 'Abducteur de l\'hallux']],
+['Avant du pied', 'Sous les têtes des métatarses, à chaque appui.', /avant|appui|brûl/i, ['Têtes des métatarses']]]},
+'Épaule': {al: 'bras impossible à lever, ou épaule qui sort', L: [
+['Tendons de l\'épaule', 'En levant le bras sur le côté, ou couché dessus.', /lev|c[ôo]t[ée]|couch|nuit|dort|dorm/i, ['Sus-épineux', 'Deltoïde moyen', 'Sous-scapulaire']],
+['Tendon du biceps', 'Devant, en tirant ou en portant.', /devant|tir|port|biceps/i, ['Long biceps (tendon)']],
+['Dessus de l\'épaule', 'Un point sur le dessus. Dips, développé couché.', /dessus|dips|couch[ée]|d[ée]velopp/i, ['Acromio-claviculaire', 'Clavicule']]]}
+};
+DL_Z['Sacrum'] = DL_Z['Bas du dos']; DL_Z['Épaule (arrière)'] = DL_Z['Épaule'];
+var DL_GEN = {al: 'douleur la nuit, gonflement, fourmis ou perte de force', L: [
+['Muscle', 'Une zone large, quand tu contractes ou étires.', /contract|[ée]tir|courbat|raide|partout/i, []],
+['Articulation ou os', 'Un point précis, au mouvement ou à l\'appui.', /point|appui|os\b|craqu/i, []]]};
+var DL_AL = [[/coup de couteau|claqu[ée]|claquement|d[ée]chir/i, 'Un coup ou un claquement : médecin, sous 48 h.'], [/gonfl|[ée]panchement/i, 'Ça gonfle : médecin, cette semaine.'], [/\bnuit|au repos/i, 'Mal la nuit ou au repos : médecin, cette semaine.'],
+[/fourmi|engourdi|perte de force|d[ée]charge/i, 'Fourmis ou perte de force : médecin, vite.'], [/bloqu|se d[ée]robe|l[âa]che/i, 'Ça se bloque ou ça lâche : médecin, cette semaine.'], [/\bbleus?\b|h[ée]matome/i, 'Un bleu : médecin, sous 48 h.'], [/\bje boite|boiterie|en boitant/i, 'Tu boites : arrête la course et montre-la vite.']];
+function dlHit(t, re) { for (const m of t.matchAll(new RegExp(re.source, 'gi'))) if (!/(^|[^\p{L}])(pas|plus|rien|aucune?|sans|ni|jamais)[^.,;!?\n]{0,14}$/iu.test(t.slice(0, m.index))) return /[\p{L}'\u2019-]*$/u.exec(t.slice(0, m.index))[0] + m[0] + /^[\p{L}-]*/u.exec(t.slice(m.index + m[0].length))[0]; return ''; }
+function dlDays(l, n) {
+const id = painZone(l), out = []; for (let i = 0; i < n; i++) { const k = addDays(TODAY, -i), P = pains(k) || {}, D = {...(S.manual?.[k] || {}), pains: P}, G = Object.keys(P).filter(z => z === l || painZone(z) === id).flatMap(z => painLogOf(z, D)).sort((a, b) => (a[0] || '') < (b[0] || '') ? -1 : 1); if (G.some(x => +x[1] > 0)) out.push({k, G, v: Math.max(...G.map(x => +x[1]))}); }
+return out;
+}
+function dlDay(x, info) { const h = t => esc(tfr(t).replace(/^0(?=\d)/, '')); return `<li><b>${esc(cap(fmtShort(x.k)))}</b>${info ? ' · ' + esc(info) : ''}${x.G.map(([t, n, w]) => `<span class="dlg">${t ? h(t) + ' · ' : ''}<b>${n}/10</b>${w ? `<q>${esc(w)}</q>` : ''}</span>`).join('')}</li>`; }
+function dlRead(l) {
+const D = dlDays(l, 14), side = (/ [DG]$/.exec(l) || [''])[0], st = l.slice(0, l.length - side.length), Z = DL_Z[painZone(l).replace(/ [DG]$/, '')] || DL_GEN, t = D.flatMap(d => d.G.map(x => x[2] || '')).filter(Boolean).join('. '), v = D[0]?.G.at(-1)[1] ?? 0, t0 = (D[0]?.G || []).map(x => x[2] || '').join('. ');
+const H = Z.L.map(([n, s, re, S2], i) => { const w = dlHit(t, re), z = S2.includes(st); return {n, s, w, z, p: (w ? / /.test(w) ? 2.5 : 2 : 0) + (z ? 3 : 0), i}; }).sort((a, b) => b.p - a.p || a.i - b.i);
+const A = DL_AL.filter(x => dlHit(t0, x[0])).map(x => x[1]), up = D.length > 2 && D[2].k === addDays(D[0].k, -2) && D[0].v > D[1].v && D[1].v > D[2].v;
+if (v > 5) A.push('Plus de 5 sur 10 : arrête ce qui fait mal et montre-la à ton kiné ou à ton médecin.'); if (up) A.push('Elle monte depuis 3 jours : kiné ou médecin.');
+return {D, H, A, v, t, al: Z.al};
+}
+var DL = {l: '', txt: ''};
+function dlHtml() {
+const l = DL.l, R = dlRead(l); if (!R.D.length) return '<div class="card empty"><b>Plus de douleur notée ici</b></div>';
+const faire = R.v > 5 ? '' : R.v >= 3 ? 'Allège ce qui charge cette zone. Si elle est plus forte demain matin, arrête-le.' : 'Tu peux continuer si elle reste à 2 ou moins, et si elle est calmée demain matin.';
+return `<div class="stack dlp">${R.A.length ? `<section class="card al"><h3>À montrer</h3>${R.A.map(x => `<p>${esc(x)}</p>`).join('')}</section>` : ''}
+    <section class="card"><h3>Ce que ça peut être</h3>${R.H.map(x => `<div class="dli"><b>${esc(x.n)}</b><span>${esc(x.s)}</span>${x.w || x.z ? `<em>${x.w ? `Ta note : « ${esc(x.w.toLowerCase())} »` : 'La zone que tu as choisie'}</em>` : ''}</div>`).join('')}</section>
+    <section class="card"><h3>À faire</h3>${faire ? `<p>${faire}</p>` : ''}<p><span>Va consulter si :</span> <span>${esc(R.al)}</span></p></section>
+    <section class="card"><h3>Approfondir</h3><p>Claude lit tes notes, tes séances et l'évolution, puis te pose ses questions.</p><button type="button" class="btn" data-dlgo style="width:100%;margin-top:12px">Envoyer à Claude</button>${DL.txt ? `<textarea class="pnta" rows="8" readonly style="margin-top:12px">${esc(DL.txt)}</textarea>` : ''}</section>
+    <section class="card"><h3>Évolution</h3><ul class="pzd" style="margin:0">${R.D.map(d => dlDay(d)).join('')}</ul></section>
+    <p class="small muted" style="margin:0 4px">Une piste, pas un diagnostic.</p></div>`;
+}
+function dlText(l) {
+const R = dlRead(l), s = (f, d = '') => { try { return f() || d; } catch (e) { return d; } }, D = dlDays(l, 30);
+const L = s(() => logs().filter(x => x.date >= addDays(TODAY, -10)).map(x => `- ${x.date} : ${x.name}, ${x.min} min, RPE ${x.rpe}${x.sprintM ? `, ${x.sprintM} m de sprint` : ''}`).join('\n'), 'rien'), N = [...Array(7)].map((_, i) => addDays(TODAY, i)).map(k => `- ${k} : ${['track', 'gym'].map(q => s(() => planForK(k, q)?.name)).filter(Boolean).join(' + ') || 'pas de séance'}`).join('\n');
+const oth = [...new Set([0, 1, 2].flatMap(i => Object.entries(pains(addDays(TODAY, -i)) || {}).filter(([z, v]) => +v > 0 && painZone(z) !== painZone(l)).map(([z, v]) => `${painTxt(z)} ${v}/10`)))].join(', ');
+return `Utilise le skill « recup-kine » (kiné et médecin du sport). J'ai mal et je veux comprendre. Je suis sprinteur (60 / 100 m). Réponds en français simple, en phrases courtes.
+Nous sommes le ${TODAY}, il est ${new Date().toTimeString().slice(0, 5)}.
+
+MA DOULEUR : ${painTxt(l)}, ${R.v}/10
+${D.map(d => d.G.map(([t, n, w]) => `- ${d.k}${t ? ' à ' + t : ''} : ${n}/10${w ? ` \u2014 « ${w} »` : ''}`).join('\n')).join('\n')}${oth ? `\nAussi ces 3 derniers jours : ${oth}.` : ''}
+${S.profile?.injury ? `\nMES ANTÉCÉDENTS\n${S.profile.injury}\n` : ''}
+MES SÉANCES DES 10 DERNIERS JOURS
+${L}
+
+MES 7 PROCHAINS JOURS
+${N}
+
+CE QUE JE TE DEMANDE, DANS CET ORDRE
+1. S'il y a un signe d'alerte, dis-le en premier : qui voir, et quand.
+2. Pose-moi 3 à 5 questions courtes, une par une, et propose-moi 1 ou 2 gestes simples et sans risque pour tester.
+3. Ensuite, dis ce que ça peut être, du plus probable au moins probable, avec ce qui va pour et contre dans mes notes. C'est une piste : tu n'as pas pu m'examiner.
+4. Dis ce que je garde, ce que j'allège et ce que j'arrête dans mes prochaines séances, et quel signe me permet de reprendre.`;
+}
+async function dlOpen(l) {
+let back = null; if (S.sheet?.kind === 'note') { const m = S.qm, k = S.sheet.arg; draft._pe = null; await noteFlush(); closeSheet(); back = () => { if (S.sheet || P.stack.length) return; draft = {}; S.qmForce = m; S.noteEdit = true; openSheet('note', k); }; }
+DL.l = l; DL.txt = ''; openPane({title: cap(painTxt(l)), key: 'dl', side: true, render: dlHtml, ...(back ? {onClose: () => setTimeout(back, 60)} : {})});
+}
+document.addEventListener('click', async e => {
+const at = q => e.target.closest?.(q); let b;
+if ((b = at('[data-dlz]'))) { e.preventDefault(); e.stopImmediatePropagation(); try { oneHap(6); } catch (er) { } dlOpen(b.dataset.dlz); return; }
+if (at('[data-dlgo]')) { const t = dlText(DL.l); try { await navigator.clipboard.writeText(t); toast('Copié : colle-le dans Claude', 3500); setTimeout(aiOpenClaude, 700); } catch (er) { DL.txt = t; paneRender(); toast('Copie bloquée : sélectionne le texte et copie-le', 3500); } }
+}, true);
 var OUV = null, OUV_I = 0, OUV_FINI = 0;
 function ouvQ(u) { var m = /[?&]q=(matin|soir|mental|bilan|mois|point)\b/.exec(u || ''); return m ? m[1] : /[?&]rpe=1/.test(u || '') ? 'rpe' : ''; }
 function ouvUrl() { return new URL('./demande.json', location.href.split(/[?#]/)[0]).href; }

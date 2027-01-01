@@ -5197,7 +5197,7 @@ function painRegion(label) {
   for (const view of ['back', 'front']) for (const r of BODY[view]) for (const side of r[2] === 0 ? [''] : [' D', ' G']) if (label === r[1] + side || [...r[6], ...r[7]].some(st => label === st + side)) return {view, r, side};
   return null;
 }
-function painWindow(n) { const out = {}; for (let i = 0; i < n; i++) { const k = addDays(TODAY, -i); for (const [l, v] of Object.entries(pains(k))) if (+v > 0) (out[l] ||= []).push({k, v: +v, at: S.manual?.[k]?.painAt?.[l]}); } return out; }
+function painWindow(n) { const out = {}; for (let i = 0; i < n; i++) { const k = addDays(TODAY, -i); for (const l of Object.keys(pains(k))) { const G = painLogOf(l, {...(S.manual?.[k] || {}), pains: pains(k)}), v = Math.max(...G.map(x => +x[1])); if (v > 0) (out[l] ||= []).push({k, v, G}); } } return out; }
 function painMap(view, W, sel) {
   let z = '', hits = '';
   for (const [l, L] of Object.entries(W)) { const pr = painRegion(l); if (!pr || pr.view !== view) continue; const {r, side} = pr, sx = side === ' D' ? -1 : side === ' G' ? 1 : 0, cx = 100 + (view === 'front' ? sx : -sx) * r[2], mx = Math.max(...L.map(x => x.v));
@@ -5289,8 +5289,8 @@ function vReports() {
     <div class="seg" role="group" aria-label="Période">${[[1, 'Jour'], [7, '7 jours'], [30, 'Mois']].map(([n, l]) => `<button type="button" data-rbn="${n}" aria-pressed="${RB.n === n}">${l}</button>`).join('')}</div>
     <div class="card"><span class="eyebrow">Douleurs ${RB.n === 1 ? 'du jour' : RB.n === 7 ? 'des 7 derniers jours' : 'des 30 derniers jours'}</span>
       <div class="rbody2"><div><div class="lab">FACE</div>${painMap('front', W, RB.sel)}</div><div><div class="lab">DOS</div>${painMap('back', W, RB.sel)}</div></div>
-      ${L.length ? `<div class="list pzl" style="margin-top:10px">${L.filter(([l]) => !RB.sel || l === RB.sel).map(([l, X]) => `<div class="row col"><div class="row" style="padding:0;min-height:0;background:none;width:100%;justify-content:space-between"><span class="l"><b>${esc(cap(painTxt(l)))}</b><span class="hint dt">${X.length} jour${X.length > 1 ? 's' : ''} · dernière fois ${esc(fmtShort(X[0].k))}</span></span><span class="pv">${Math.max(...X.map(x => x.v))}/10</span></div>
-        <ul class="pzd">${X.map(x => `<li><b>${esc(cap(fmtShort(x.k)))}${x.at ? ' à ' + esc(tfr(x.at)) : ''}</b> · ${x.v}/10${dayInfo(x.k) ? ' · ' + esc(dayInfo(x.k)) : ''}</li>`).join('')}</ul></div>`).join('')}</div>` : '<p class="small muted" style="margin:10px 0 0">Aucune douleur notée sur la période.</p>'}
+      ${L.length ? `<div class="list pzl" style="margin-top:10px">${L.filter(([l]) => !RB.sel || l === RB.sel).map(([l, X]) => `<div class="row col"><button type="button" class="dlh" data-dlz="${esc(l)}"><span class="l"><b>${esc(cap(painTxt(l)))}</b><span class="hint dt">${X.length} jour${X.length > 1 ? 's' : ''} · dernière fois ${esc(fmtShort(X[0].k))}</span></span><span class="pv">${Math.max(...X.map(x => x.v))}/10</span>${ICON.chev}</button>
+        <ul class="pzd">${X.map(x => dlDay(x, dayInfo(x.k))).join('')}</ul></div>`).join('')}</div>` : '<p class="small muted" style="margin:10px 0 0">Aucune douleur notée sur la période.</p>'}
       ${L.length ? '<p class="small muted" style="margin:8px 0 0">Touche une tache pour ne voir que cette douleur. Plus le rouge est vif, plus elle était forte.</p>' : ''}</div>
     ${zoneCare()}</div>`;
 }
@@ -5822,12 +5822,23 @@ function bodySvg(view) {
 /* Une douleur, à toute heure (29 décembre) : « même si j'ai déjà mis une de mes douleurs, pouvoir en rajouter […] peut-être qu'elle a augmenté dans la journée ».
    Les douleurs du jour d'abord, chacune avec son chiffre de maintenant et ceux d'avant ; puis « Une autre douleur » : où, quoi, combien.
    painLog garde chaque changement de la journée, [[heure, chiffre], …] ; pains reste le dernier chiffre, et painAt son heure. */
-function painLogOf(l, D = draft) { return D.painLog?.[l]?.length ? D.painLog[l] : D.painAt?.[l] && D.pains?.[l] != null ? [[D.painAt[l], +D.pains[l]]] : []; }
+// v275 : rien ne s'écrase plus.
+// Chaque chiffre est une ligne [heure, chiffre, note], et « × » n'enlève que la sienne.
+function painLogOf(l, D = draft) { return D.painLog?.[l]?.length ? D.painLog[l] : D.pains?.[l] != null ? [[D.painAt?.[l] || '', +D.pains[l]]] : []; }
+function painKeep(l, L, type) {
+  const at = t => t ? tmin(t) : -1; L = L.map((x, i) => [x, i]).sort((a, b) => at(a[0][0]) - at(b[0][0]) || a[1] - b[1]).map(x => x[0]); if (!L.length) { painOut(l); return; }
+  draft.pains[l] = L.at(-1)[1]; if (type) draft.painTypes[l] = type; draft.painLog = {...(draft.painLog || {}), [l]: L}; draft.painAt = {...(draft.painAt || {}), [l]: L.at(-1)[0]};
+}
 function painPut(l, v, type, from) {
-  const k = $('#e-date')?.value || S.sheet?.arg || TODAY, now = new Date().toTimeString().slice(0, 5), L = painLogOf(from in draft.pains ? from : l).map(x => [...x]), z = L.at(-1);
-  // Le même chiffre, ou changé dans les 10 minutes : c'est la même note. Plus tard dans la journée : une nouvelle ligne, avec son heure.
-  if (z && (k !== TODAY || z[1] === v || Math.abs(tmin(now) - tmin(z[0])) < 10)) z[1] = v; else L.push([now, v]);
-  if (from && from !== l) painOut(from); draft.pains[l] = v; if (type) draft.painTypes[l] = type; draft.painLog = {...(draft.painLog || {}), [l]: L}; draft.painAt = {...(draft.painAt || {}), [l]: L.at(-1)[0]};
+  const k = $('#e-date')?.value || S.sheet?.arg || TODAY, ren = from && from !== l && from in draft.pains, L = [...(ren ? painLogOf(from) : []), ...painLogOf(l)].map(x => [...x]), z = L.at(-1), now = k === TODAY ? new Date().toTimeString().slice(0, 5) : z?.[0] || '';
+  // Il précise seulement le muscle (même chiffre), ou le doigt a touché deux fois : pas de nouvelle ligne.
+  if (!(z && z[1] === v && (ren || z[0] === now))) L.push([now, v]);
+  if (ren) painOut(from); painKeep(l, L, type);
+}
+function painFix(l, i, j, v) { const L = painLogOf(l).map(x => [...x]); if (!L[i]) return; L[i][j] = v; if (L[i].length > 2 && !L[i][2]) L[i].length = 2; painKeep(l, L); }
+function painDrop(l, i) {
+  const L = painLogOf(l).map(x => [...x]), x = L[i]; if (!x) return; draft._pu = {l, L: L.map(y => [...y]), type: draft.painTypes[l], t: `${cap(painTxt(l))} ${x[1]}/10${x[0] ? ' de ' + tfr(x[0]).replace(/^0(?=\d)/, '') : ''} : retiré`}; L.splice(i, 1); painKeep(l, L);
+  clearTimeout(window.PAIN_PU); window.PAIN_PU = setTimeout(() => { draft._pu = null; document.querySelector('#e-pains .pnund')?.remove(); }, 7000);
 }
 // La zone touchée : ses choix remontent au-dessus du bouton « Enregistrer ».
 function painSee() { const b = document.querySelector('#e-pains .zoom'), s = $('#sheet-scroll'); if (!b || !s) return; const f = $('#sh-foot'), d = b.getBoundingClientRect().bottom - ((f && !f.hidden && f.getBoundingClientRect().top || innerHeight) - 12); if (d > 0) s.scrollBy({top: d, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'}); }
@@ -5835,17 +5846,20 @@ function painOut(l) { delete draft.pains[l]; delete draft.painTypes[l]; if (draf
 function painSection() {
   const view = draft._view || 'front', L = Object.entries(draft.pains), [rid, side = ''] = (draft._region || '').split(/(?= [DG]$)/), r = rid ? regionAt(view, rid) : null;
   const nums = (l, v, t) => `<div class="painbtns" role="group" aria-label="${esc(cap(painTxt(l)))}, sur 10">${[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => `<button type="button" data-painset="${esc(l)}|${n}"${t ? ` data-stype="${t}"` : ''} aria-pressed="${v != null && +v === n}" class="${n >= 3 ? 'hi' : ''}">${n}</button>`).join('')}</div>`;
-  if (L.length && !draft._addp && !r) return L.map(([l, v]) => { const G = painLogOf(l);
-      return `<div class="row col painl"><div class="pnh"><b>${esc(cap(painTxt(l)))}</b><button type="button" class="chip" data-spot="${esc(l)}">Retirer</button></div>${nums(l, v)}
-        <div class="painat"><span>${G.length > 1 ? G.slice(0, -1).map(([t, n]) => `${esc(tfr(t).replace(/^0(?=\d)/, ''))} : <b>${n}</b>`).join(' → ') + ' →' : ''}</span><input type="time" class="mini-in" data-painat="${esc(l)}" value="${draft.painAt?.[l] || ''}" aria-label="Heure de la douleur"></div></div>`; }).join('')
+  const und = draft._pu ? `<div class="row pnund"><span class="l">${esc(draft._pu.t)}</span><button type="button" class="chip" data-pnundo>Annuler</button></div>` : '', ed = draft._pe || {};
+  const grid = (at, v) => `<div class="painbtns" role="group" aria-label="Douleur sur 10">${[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => `<button type="button" ${at}|${n}" aria-pressed="${v === n}" class="${n >= 3 ? 'hi' : ''}">${n}</button>`).join('')}</div>`;
+  if (L.length && !draft._addp && !r) return und + L.map(([l]) => { const G = painLogOf(l), me = ed.l === l;
+      return `<div class="row col painl"><div class="pnh"><b>${esc(cap(painTxt(l)))}</b><span class="pnev">${G.slice(-4).map(x => x[1]).join(' → ')}<small>/10</small></span></div>
+        <div class="pnlog">${G.map(([t, n, w], i) => { const on = me && ed.i === i, a = esc(l) + '|' + i; return `<div class="pne"><div class="pner"><input type="time" class="mini-in" data-painat="${a}" value="${esc(t)}" aria-label="Heure de la douleur"><button type="button" class="pnn${n >= 3 ? ' hi' : ''}" data-pned="${a}|v" aria-label="Changer le chiffre">${n}/10</button>${w || on && ed.m === 'n' ? '' : `<button type="button" class="pnw" data-pned="${a}|n">Ajouter une note</button>`}<button type="button" class="pnx" data-pnx="${a}" aria-label="Retirer cette ligne">×</button></div>${on && ed.m === 'v' ? grid(`data-painfix="${a}`, n) : ''}${on && ed.m === 'n' ? `<textarea class="pnta" data-pnta="${a}" rows="3" placeholder="Comment ça fait mal ? Quel mouvement ? Depuis quand ?">${esc(w || '')}</textarea>` : w ? `<button type="button" class="pnq" data-pned="${a}|n">${esc(w)}</button>` : ''}</div>`; }).join('')}</div>
+        ${me && ed.i === -1 ? `<span class="eyebrow">Combien maintenant, sur 10</span>${nums(l, null)}` : `<div class="pnb"><button type="button" class="btn ghost sm" data-pned="${esc(l)}|-1|a">Noter encore</button><button type="button" class="btn sm" data-dlz="${esc(l)}">Comprendre</button></div>`}</div>`; }).join('')
     + '<div class="row col"><button type="button" class="btn ghost pnadd" data-painadd="1">Une autre douleur</button></div>';
   const z = r ? r[1] + side : null, sel = r ? draft._st || (z in draft.pains || !L.some(([l]) => [...r[6], ...r[7]].some(s => s + side === l)) ? z : L.find(([l]) => [...r[6], ...r[7]].some(s => s + side === l))[0]) : null, ty = l => l === z ? 'zone' : r[7].some(s => s + side === l) ? 'joint' : 'muscle';
   const chip = (l, n) => `<button type="button" class="chip" data-struct="${esc(l)}" aria-pressed="${l === sel}">${esc(n)}</button>`, grp = (t, S2) => S2.length ? `<span class="eyebrow">${t}</span><div class="chips2b">${S2.map(s => chip(s + side, s)).join('')}</div>` : '';
-  return `<div class="row col"><div class="pnh"><b>Où as-tu mal ?</b>${L.length ? '<button type="button" class="chip" data-painadd="">Annuler</button>' : ''}</div>
+  return und + `<div class="row col"><div class="pnh"><b>Où as-tu mal ?</b>${L.length ? '<button type="button" class="chip" data-painadd="">Annuler</button>' : ''}</div>
     <div class="seg" role="group" aria-label="Vue">${[['front', 'Face'], ['back', 'Dos']].map(([v, l]) => `<button type="button" data-bview="${v}" aria-pressed="${view === v}">${l}</button>`).join('')}</div>
     ${bodySvg(view)}
     ${r ? `<div class="zoom"><div class="pnh"><b>${esc(cap(painTxt(z)))}</b></div><div class="chips2b">${chip(z, 'Toute la zone')}</div>${grp('Muscles et tendons', r[6])}${grp('Articulations et os', r[7])}
-      <span class="eyebrow">Combien, sur 10</span>${nums(sel, draft.pains[sel], ty(sel))}</div>` : ''}</div>`;
+      <span class="eyebrow">${sel in draft.pains ? 'Combien maintenant, sur 10' : 'Combien, sur 10'}</span>${nums(sel, null, ty(sel))}</div>` : ''}</div>`;
 }
 // Activities he adds himself (no watch, or a second session): type, minutes, RPE, distance. They count in the effort.
 const MAN_ACT = [['gym', 'Musculation'], ['track', 'Athlétisme'], ['run', 'Course'], ['bike', 'Vélo'], ['swim', 'Natation'], ['walk', 'Marche'], ['class', 'Cours collectif'], ['mob', 'Mobilité'], ['team', 'Sport collectif'], ['other', 'Autre']];
@@ -6184,7 +6198,7 @@ function noteCollect() {
   if (draft.sick) { if (draft.sick.length) doc.sick = [...draft.sick]; else delete doc.sick; } if (draft.eve) doc.eve = {...draft.eve};
   doc.pains = {...draft.pains}; doc.painTypes = {...draft.painTypes}; delete doc.pain;
   const pa = Object.fromEntries(Object.entries(draft.painAt || {}).filter(([l, t]) => t && l in doc.pains)); if (Object.keys(pa).length) doc.painAt = pa; else delete doc.painAt;
-  const pg = Object.fromEntries(Object.entries(draft.painLog || {}).filter(([l, t]) => t.length > 1 && l in doc.pains)); if (Object.keys(pg).length) doc.painLog = pg; else delete doc.painLog;
+  const pg = Object.fromEntries(Object.entries(draft.painLog || {}).filter(([l, t]) => (t.length > 1 || t[0]?.[2]) && l in doc.pains)); if (Object.keys(pg).length) doc.painLog = pg; else delete doc.painLog;
   const acts = (draft.acts || []).map(a => ({...a})); if (acts.length) doc.acts = acts; else delete doc.acts;
   if (draft.noClass) doc.noClass = true;
   for (const f of ['gymRpe', 'gymMin', 'trackRpe', 'trackMin', 'sprintM']) { if (draft[f] != null && draft[f] !== '') doc[f] = +draft[f]; }
@@ -6265,7 +6279,7 @@ document.addEventListener('input', e => { const t = e.target; if (S.sheet?.kind 
   const tt = $('#e-scr-tot'); if (tt) tt.textContent = a != null || b != null ? durTxt(Math.round((a || 0) + (b || 0))) : '–';
   const h = document.querySelector(`[data-escrh="${d}"]`); if (h) h.classList.toggle('dt', draft.scrEd[d] != null || !scrAuto(k, d)); if (h) h.textContent = draft.scrEd[d] != null ? 'corrigé par toi · efface pour revenir à la mesure' : scrAuto(k, d) ? 'mesuré tout seul' : 'pas de mesure : écris-le';
   noteAutosave(); return; }
-  if (S.sheet?.kind === 'note' && t.id === 'e-screen') { const m = parseDur(t.value); draft.screen = t.value.trim() ? m : null; noteAutosave(); return; } if (S.sheet?.kind === 'note' && t.dataset?.painat) { const l = t.dataset.painat; draft.painAt = {...(draft.painAt || {}), [l]: t.value}; if (draft.painLog?.[l]?.length && t.value) draft.painLog[l].at(-1)[0] = t.value; noteAutosave(); } });
+  if (S.sheet?.kind === 'note' && t.id === 'e-screen') { const m = parseDur(t.value); draft.screen = t.value.trim() ? m : null; noteAutosave(); return; } if (S.sheet?.kind === 'note' && t.dataset?.painat) { const [l, i] = t.dataset.painat.split('|'); if (t.value) painFix(l, +i, 0, t.value); $('#e-pains').innerHTML = painSection(); noteAutosave(); } });
 document.addEventListener('input', e => { const t = e.target; if (S.sheet?.kind !== 'note') return; if (t.dataset?.esf) { const v = t.value.replace(',', '.'); draft[t.dataset.esf] = v === '' ? null : t.dataset.dur ? parseDur(t.value) : +v; } });
 document.addEventListener('change', e => { const t = e.target; if (!t.dataset?.dur) return; const m = parseDur(t.value); if (m) t.value = durTxt(m); });
 // One-touch durations under a duration field.
@@ -6541,9 +6555,13 @@ document.addEventListener('click', e => {
   const pn = f => { f(); $('#e-pains').innerHTML = painSection(); };
   const ps = e.target.closest('[data-painset]'); if (ps) { const x = ps.dataset.painset.lastIndexOf('|'), l = ps.dataset.painset.slice(0, x), [id, sd = ''] = (draft._region || '').split(/(?= [DG]$)/), r = id && regionAt(draft._view || 'front', id), z = r ? r[1] + sd : ''; if (PREFS.haptic) navigator.vibrate?.(6);
     // Il précise le muscle d'une zone déjà notée : la note suit, elle ne se dédouble pas.
-    pn(() => { painPut(l, +ps.dataset.painset.slice(x + 1), ps.dataset.stype, z && z !== l && z in draft.pains ? z : l); draft._region = draft._st = null; draft._addp = false; }); }
+    pn(() => { painPut(l, +ps.dataset.painset.slice(x + 1), ps.dataset.stype, z && z !== l && z in draft.pains ? z : l); draft._region = draft._st = draft._pe = null; draft._addp = false; }); }
   const st = e.target.closest('[data-struct]'); if (st) pn(() => { draft._st = st.dataset.struct; });
-  const sp = e.target.closest('[data-spot]'); if (sp) pn(() => painOut(sp.dataset.spot));
+  const px = e.target.closest('[data-pnx], [data-pned], [data-painfix], [data-pnundo]');
+  if (px) { const d = px.dataset, [l, i, m] = (d.pnx || d.pned || d.painfix || '').split('|'); if (PREFS.haptic) navigator.vibrate?.(6);
+    pn(() => { if (d.pnundo != null) { const u = draft._pu; draft._pu = null; if (u) painKeep(u.l, u.L, u.type); return; } const was = draft._pe; draft._pe = null;
+      if (d.pnx) painDrop(l, +i); else if (d.painfix) painFix(l, +i, 1, +m); else if (!(was && was.l === l && was.i === +i && was.m === m)) draft._pe = {l, i: +i, m}; });
+    const ta = draft._pe?.m === 'n' && document.querySelector('#e-pains .pnta'); if (ta) { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); } }
   const ad = e.target.closest('[data-painadd]'); if (ad) pn(() => { draft._addp = !!ad.dataset.painadd; draft._region = draft._st = null; });
   const bv = e.target.closest('[data-bview]'); if (bv) { draft._view = bv.dataset.bview; draft._region = draft._st = null; $('#e-pains').innerHTML = painSection(); }
   const hd = e.target.closest('[data-hd]');
@@ -6552,6 +6570,7 @@ document.addEventListener('click', e => {
 document.addEventListener('input', e => {
   if (e.target.type === 'range' && e.target.nextElementSibling) e.target.nextElementSibling.textContent = e.target.value + (e.target.dataset.suffix || '');
   if (e.target.dataset.pain) draft.pains[e.target.dataset.pain] = +e.target.value;
+  if (e.target.dataset.pnta) { const [l, i] = e.target.dataset.pnta.split('|'); painFix(l, +i, 2, e.target.value.trim()); noteAutosave(); }
 });
 document.addEventListener('change', e => { if (e.target.id === 'e-date' && e.target.value) openSheet('note', e.target.value); });
 $('#scrim').addEventListener('click', () => closeSheet());
@@ -12772,7 +12791,7 @@ document.addEventListener('click', e => {
   if ((b = at('[data-tdel]'))) { const p = S.plans[b.dataset.tdel]; if (p) { p.deleted = true; dbSet('plans/' + p.id, p); closeAllPanes(); toast('Séance supprimée'); } return; }
   if ((b = at('[data-tex]'))) { exView(b.dataset.tex); return; }
   if ((b = at('[data-tlog]'))) { logView(b.dataset.tlog); return; }
-  if ((b = at('[data-tlogdel]'))) { const l = S.logs[b.dataset.tlogdel]; if (l) { l.deleted = true; dbSet('training/' + l.id, l).then(() => feedReload(l.date)); closeAllPanes(); toast('Séance supprimée'); } return; }
+  if ((b = at('[data-tlogdel]'))) { const l = S.logs[b.dataset.tlogdel]; if (l) { l.deleted = l.undone = true; dbSet('training/' + l.id, l).then(() => feedReload(l.date)); closeAllPanes(); toast('Séance supprimée'); } return; }
   if (at('[data-tlive]')) { if (P.stack.length) closeAllPanes(); openLive(); return; }
   // Plan editor
   if ((b = at('[data-edkind]'))) { ED.kind = b.dataset.edkind; if (ED.kind === 'track' && !ED.warm) ED.warm = jbmWarm(); paneRender(); return; }

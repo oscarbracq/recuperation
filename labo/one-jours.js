@@ -1,7 +1,7 @@
 /* ================= Les 7 jours de la semaine, en haut de Training, Nutrition et Recovery (v233, décembre 2026) =================
    Chaque case se remplit comme un liquide, de la couleur de la page. 100 % veut dire quelque chose de précis :
    · Training : toutes les séances prévues ce jour-là sont faites. Aucune séance prévue = jour de repos, pas de pourcentage.
-   · Nutrition : les calories à son objectif (40 %) et protéines (30 %), glucides (20 %), lipides (10 %) dans leurs bornes Min–Max.
+   · Nutrition : les calories à son objectif (40 % ; depuis la v275, chaque écart compte, sans marge de 5 % : un aliment ajouté après coup change la note) et protéines (30 %), glucides (20 %), lipides (10 %) dans leurs bornes Min–Max.
      Les bornes viennent des études citées dans one-repas.js ; les parts sont notre choix (l'énergie, puis les protéines, d'abord).
    · Recovery : la récupération du jour (la montre), recovery() dans sprint-lab.html.
    Tout est en « function » : la première page s'affiche avant la fin du chargement de ce fichier. */
@@ -16,19 +16,20 @@ function jrN(k) {
   if (k > TODAY || !(fday(k).items || []).length) return {v: null};
   const t = k === TODAY ? fuelSoFar(k) : dayTotals(k), id = k + '|' + goalOf(k).adj, now = Date.now(); JRG ||= {};
   if (!JRG[id] || k === TODAY || now - JRG[id].t > 15000) JRG[id] = {t: now, D: repDay(k)}; const D = JRG[id].D;
-  const s = .4 * jrIn(t.kcal, D.kcal * .95, D.kcal * 1.05, 2.5) + .3 * jrIn(t.p, D.p[0], D.p[2], 1.5) + .2 * jrIn(t.c, D.c[0], D.c[2], 1.5) + .1 * jrIn(t.f, D.f[0], D.f[2], 1.5);
+  const s = .4 * jrIn(t.kcal, D.kcal, D.kcal, 2.5) + .3 * jrIn(t.p, D.p[0], D.p[2], 1.5) + .2 * jrIn(t.c, D.c[0], D.c[2], 1.5) + .1 * jrIn(t.f, D.f[0], D.f[2], 1.5);
   return {v: Math.floor(s * 100 + .001)};
 }
 function jrVal(m, k) { try { return m === 'T' ? jrT(k) : m === 'N' ? jrN(k) : {v: k > TODAY ? null : recovery(k)?.score ?? null}; } catch (e) { console.error(e); return {v: null}; } }
 function jrTitle(k) { const i = daysBetween(TODAY, k); return i === 0 ? 'Aujourd\'hui' : i === -1 ? 'Hier' : i === 1 ? 'Demain' : cap(fmtShort(k)); }
 function jrChev(d) { return `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d < 0 ? 'M15 5l-7 7 7 7' : 'M9 5l7 7-7 7'}"/></svg>`; }
+function jrWave() { const w = '<svg viewBox="0 0 80 6" preserveAspectRatio="none" aria-hidden="true"><path d="M0 6V3Q10 0 20 3T40 3T60 3T80 3V6Z"/></svg>'; return '<i>' + w + w + '</i>'; }
 function jrTop(m, k) {
-  const mon = monday(k), now = Date.now(), fut = m === 'T'; if (!JRP || JRP.m !== m) JRP = {m, d: {}};
+  const mon = monday(k), now = Date.now(), fut = m === 'T', wv = now % 36000; if (!JRP || JRP.m !== m) JRP = {m, d: {}};
   const cells = [...Array(7)].map((_, i) => {
     const d = addDays(mon, i), x = jrVal(m, d), v = x.v == null ? 0 : clamp(x.v, 0, 100), p = JRP.d[d] ||= {v: 0, f: 0, t: 0};
     if (p.v !== v) Object.assign(p, {f: p.v, v, t: now + i * 55});
     const run = v && now - p.t < 1500, off = d > TODAY && !fut, n = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'][i];
-    return `<button type="button" class="jrc${d === TODAY ? ' now' : ''}${d === k ? ' sel' : ''}${run ? ' in' : ''}${x.rest || x.race ? ' jrr' : ''}${x.race ? ' jrx' : ''}" data-jr="${m}|${d}"${off ? ' disabled' : ''}${d === k ? ' aria-current="date"' : ''} aria-label="${esc(jrTitle(d))} : ${x.race ? 'course' : x.rest ? 'repos' : x.v == null ? 'pas de note' : x.v + ' %'}" style="--v:${v}%;--f:${p.f}%${run ? `;--dl:${p.t - now}ms` : ''}">${v ? '<i><svg viewBox="0 0 80 6" preserveAspectRatio="none" aria-hidden="true"><path d="M0 6V3Q10 0 20 3T40 3T60 3T80 3V6Z"/></svg></i>' : ''}<span>${n}</span><b${x.v >= 100 ? ' class="c3"' : ''}>${x.race ? 'Course' : x.rest ? 'Repos' : x.v == null ? '–' : x.v + '<small>%</small>'}</b></button>`; }).join('');
+    return `<button type="button" class="jrc${d === TODAY ? ' now' : ''}${d === k ? ' sel' : ''}${run ? ' in' : ''}${x.rest || x.race ? ' jrr' : ''}${x.race ? ' jrx' : ''}" data-jr="${m}|${d}"${off ? ' disabled' : ''}${d === k ? ' aria-current="date"' : ''} aria-label="${esc(jrTitle(d))} : ${x.race ? 'course' : x.rest ? 'repos' : x.v == null ? 'pas de note' : x.v + ' %'}" style="--v:${v}%;--f:${p.f}%;--w:${-wv - i * 1300}ms${run ? `;--dl:${p.t - now}ms` : ''}">${v ? jrWave() : ''}<span>${n}</span><b${x.v >= 100 ? ' class="c3"' : ''}>${x.race ? 'Course' : x.rest ? 'Repos' : x.v == null ? '–' : x.v + '<small>%</small>'}</b></button>`; }).join('');
   return `<div class="jr" role="group" aria-label="La semaine"><button type="button" class="jrw" data-jr="${m}|${addDays(k, -7)}" aria-label="Semaine d'avant">${jrChev(-1)}</button>${cells}<button type="button" class="jrw" data-jr="${m}|${!fut && addDays(k, 7) > TODAY ? TODAY : addDays(k, 7)}" aria-label="Semaine d'après"${!fut && addDays(mon, 7) > TODAY ? ' disabled' : ''}>${jrChev(1)}</button></div>
     <div class="rpday"><div class="daynav"><button type="button" data-jr="${m}|${addDays(k, -1)}" aria-label="Jour précédent">${jrChev(-1)}</button><b>${esc(jrTitle(k))}</b><button type="button" data-jr="${m}|${addDays(k, 1)}" aria-label="Jour suivant"${!fut && k >= TODAY ? ' disabled' : ''}>${jrChev(1)}</button></div></div>`;
 }
