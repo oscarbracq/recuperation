@@ -41,17 +41,54 @@ function vsStopChk() { if (VS.stop) throw new Error('cancel'); }
 var VS_ME = .25, VS_MAY = .42;   // l'écart entre deux tenues relues sur 5 images : moi (0,07 au plus sur l'essai), peut-être moi, quelqu'un d'autre
 // Une ou plusieurs vidéos de sprint. Plus de 8 s de course réelle : c'est une vidéo longue, on n'y garde que ses sprints. s : le bloc touché.
 function vsDur(f) { return new Promise(ok => { const e = document.createElement('video'), u = URL.createObjectURL(f), fin = d => { URL.revokeObjectURL(u); e.removeAttribute('src'); ok(d); }; e.preload = 'metadata'; e.onloadedmetadata = () => fin(e.duration || 0); e.onerror = () => fin(0); setTimeout(() => fin(0), 8000); e.src = u; }); }
-async function vsTake(F, s) {
+async function vsTake(F, s, o) {
+  if (o?.cut) return vsCut(F, s, o.sig);
   const mine = !VS.on; if (mine) vsOn(s?.id || '', 'Lecture de la vidéo…'); const E = await TV.engine, long = [], short = []; try { for (const f of F) { const d = await vsDur(f), M = await E.vidMeta(f); (d / (M.slow || 1) > 8 ? long : short).push(f); } } catch (e) { if (mine) vsOff(); vsFail(e); return; }
   if (VS.stop) { VS.stop = false; vsOff(); return; }
+  if (o?.sig) for (const f of short) { const M = await E.vidMeta(f).catch(() => ({})); await vsLookPut((s?.id && vsSes(s.id)?.date) || E.vidDayOf(M.taken || f.lastModified || Date.now()), o.sig); }
   if (!long.length && short.length === 1) { if (mine) vsOff(); TV.take(short[0], 'run', s && !s.any ? s.ph : null, s && !s.any ? flmTie(s) : null); return; }
   for (const f of short) { const M = await E.vidMeta(f), ms = M.taken || f.lastModified || Date.now(), d = E.vidDayOf(ms), id = s?.id || vsDayId(d), v = {id: 'v' + uid(), d, taken: ms, at: Date.now(), kind: 'run', axes: [], slow: M.slow || 1, fps: M.fps || 30, cam: 'side', m: {}, meta: {fps: M.fps || null, capFps: M.capFps || null, date: M.taken ? 'video' : 'fichier'}, title: 'Course du ' + fmtShort(d), ...vsPh(s?.ph), ...(s && !s.any ? flmTie(s) : id ? {ses: {id}} : {}), ...(M.clip ? {clip: M.clip} : {}), ...(S.app?.vLook?.[d] ? {sig: S.app.vLook[d]} : {})};
     try { await E.vdbPut(v.id, f); await vsThumb(E, v.id, f); await TV.save(v); VS.q.push(v); } catch (e) { vsFail(e); break; } }
-  if (mine) VS.on = false; if (!long.length) vsRun(); else await vsLong(s?.id ? {id: s.id, date: S.logs?.[s.id]?.date || S.live?.date} : null, long, s);
+  if (mine) VS.on = false; if (!long.length) vsRun(); else await vsLong(s?.id ? {id: s.id, date: S.logs?.[s.id]?.date || S.live?.date} : null, long, s, o?.sig);
 }
-async function vsLong(l, F, s) {
+/* v272 : « Importer » pose deux questions. Oscar : « il me demande si j'ai une vidéo de ma tenue […] après il me demande si c'est des vidéos qui sont déjà
+   coupées par juste mon passage […] si j'ai envie d'entourer pour qu'il me repère plus facilement, je peux le faire aussi ».
+   st : 1 la tenue, 2 les vidéos, 3 les vidéos déjà coupées, prêtes (on peut s'entourer sur chacune). La tenue vaut pour tout ce qu'il envoie ensuite. */
+var IMP = {st: 1, s: null, sig: null, k: '', busy: false, err: '', L: []};
+function impOpen(s) { Object.assign(IMP, {st: 1, s: s || null, sig: null, k: '', err: '', L: []}); if (!VS.on) VS.err = ''; openPane({title: 'Importer', key: 'imp', render: impHtml}); }
+function impHtml() {
+  const M = S.app?.vLook || {}, k = Object.keys(M).sort().at(-1), er = IMP.err || VS.err, al = er ? `<div class="card alert"><p class="t" style="margin:0">${esc(er)}</p></div>` : '', big = (a, t, x, c) => `<button type="button" class="card vslk" ${a}>${c}<span class="grow"><b>${esc(t)}</b><small>${esc(x)}</small></span>${ICON.chev}</button>`;
+  if (IMP.busy) return `<div class="card vspr"><b>Je regarde ta tenue…</b><span class="vsbar imw"><i></i></span><small>Laisse cette page ouverte.</small></div>`;
+  if (IMP.st === 1) return `${al}<h3 class="imh">Ta tenue</h3>${k ? `<div class="card imk"><span class="vth" data-vth="look${k}"></span><span class="grow"><b>Déjà connue</b><small>${esc(cap(fmtShort(k)))}</small></span><button type="button" class="btn sm" data-imkeep="${k}">Garder</button></div>` : ''}
+    <div class="vsad">${big('data-imlook', k ? 'Nouvelle tenue' : 'Envoyer ma tenue', '5 secondes, en entier : de face, puis de profil', FLM_CAM)}</div><button type="button" class="btn ghost" data-imno style="margin-top:12px;width:100%">Sans tenue</button>`;
+  if (IMP.st === 2) return `${al}${IMP.sig ? `<div class="card imk"><span class="vth" data-vth="look${IMP.k}"></span><span class="grow"><b>Ta tenue</b><small>Je te cherche avec elle.</small></span><button type="button" class="btn ghost sm" data-imback>Changer</button></div>` : ''}<h3 class="imh">Tes vidéos</h3>
+    <div class="vsad">${big('data-imgo="1"', 'Déjà coupées', 'On voit juste ton passage', FLM_PLAY)}${big('data-imgo="0"', 'Pas coupées', 'Une longue vidéo : je garde tes sprints', FLM_PLAY)}</div><p class="small muted imt">Envoie l'original, sans l'effet ralenti.</p>`;
+  const V = IMP.L.map(id => TV.list().find(v => v.id === id)).filter(v => v && !v.an), n = V.length; if (!n) return '<div class="card empty"><b>Plus de vidéo en attente</b></div>';
+  return `${al}<h3 class="imh">${n > 1 ? `Tes ${n} vidéos` : 'Ta vidéo'}</h3><p class="small muted imt">${V.every(v => v.sig) ? 'Ta tenue est connue. Du monde autour ? Touche une vidéo pour t\'entourer.' : 'Touche une vidéo pour t\'entourer.'}</p>
+    <div class="vgrid xvids">${V.map(v => `<div class="vcw"><button type="button" class="vcard" data-impick="${esc(v.id)}"><span class="vth" data-vth="${esc(v.id)}"></span><b>${v.pick ? 'Entouré' : 'M\'entourer'}</b><small>${esc(cap(fmtShort(v.d)))}</small></button></div>`).join('')}</div>
+    <button type="button" class="btn" data-imrun style="margin-top:14px;width:100%">${n > 1 ? `Analyser les ${n} vidéos` : 'Analyser'}</button>`;
+}
+async function impLook(f) {
+  IMP.busy = true; IMP.err = ''; paneRender(); try { const E = await TV.engine, R = await E.vdLook(f); if (!R) IMP.err = 'Je ne te vois pas en entier. Recule un peu, puis refilme.'; else { const M = await E.vidMeta(f), k = E.vidDayOf(M.taken || f.lastModified || Date.now()); await vsThumb(E, 'look' + k, f); await vsLookPut(k, R.sig); Object.assign(IMP, {sig: R.sig, k, st: 2}); oneHap(12); } } catch (e) { IMP.err = 'Vidéo pas lue : ' + (e?.message || e); }
+  IMP.busy = false; paneRender();
+}
+// Les vidéos sont choisies : les longues se cherchent dans la page des vidéos, les coupées attendent ici son « Analyser ».
+async function impGo(F, cut) {
+  const s = IMP.s, o = {cut, sig: IMP.sig}; if (cut) { IMP.err = ''; const L = await vsTake(F, s, o); if (L?.length) { IMP.L = L; IMP.st = 3; } if (P.stack.at(-1)?.key === 'imp') paneRender(); return; }
+  if (VS.on || VS.who) { toast('Finis d\'abord la vidéo en cours'); return; } closePane(); if (!s?.id) sidePane('run'); await vsTake(F, s, o);
+}
+function impRun() { const L = IMP.L.map(id => TV.list().find(v => v.id === id)).filter(v => v && !v.an && !VS.q.some(q => q.id === v.id)); closePane(); if (!IMP.s?.id) sidePane('run'); if (L.length) vsPush(L); }
+// Déjà coupées : un fichier = un passage, même s'il dure. Rangées tout de suite : rien n'est perdu si la page se ferme.
+async function vsCut(F, s, sig) {
+  const E = await TV.engine, ids = []; VS.err = ''; toast(F.length > 1 ? `Lecture des ${F.length} vidéos…` : 'Lecture de la vidéo…', {ms: 1800});
+  for (const f of F) try { const M = await E.vidMeta(f), ms = M.taken || f.lastModified || Date.now(), d = (s?.id && vsSes(s.id)?.date) || E.vidDayOf(ms), id = s?.id || vsDayId(d); if (sig && S.app?.vLook?.[d] !== sig) await vsLookPut(d, sig);
+    const g = sig || S.app?.vLook?.[d], v = {id: 'v' + uid(), d, taken: ms, at: Date.now(), kind: 'run', axes: [], slow: M.slow || 1, fps: M.fps || 30, cam: 'side', m: {}, meta: {fps: M.fps || null, capFps: M.capFps || null, date: M.taken ? 'video' : 'fichier'}, title: 'Course du ' + fmtShort(d), cut: 1, ...vsPh(s && !s.any ? s.ph : null), ...(s && !s.any ? flmTie(s) : id ? {ses: {id}} : {}), ...(M.clip ? {clip: M.clip} : {}), ...(g ? {sig: g} : {})};
+    await E.vdbPut(v.id, f); await vsThumb(E, v.id, f); await TV.save(v); ids.push(v.id); } catch (e) { VS.err = e?.name === 'QuotaExceededError' ? 'Plus assez de place sur le téléphone.' : 'Une vidéo n\'a pas pu être lue.'; }
+  return ids;
+}
+async function vsLong(l, F, s, sig) {
   if (VS.on || VS.who) { toast('Finis d\'abord la vidéo en cours'); return; } const E = await TV.engine, k = l?.date || ''; vsOn(l?.id || '', 'Lecture de la vidéo…'); const L = [];
-  try { for (const f of F) { const M = await E.vidMeta(f), src = 'L' + uid(), ms = M.taken || f.lastModified || Date.now(), d = k || E.vidDayOf(ms); await E.vdbPut(src, f); const o = {src, id: l?.id || vsDayId(d), d, taken: ms, slow: M.slow || 1, fps: M.fps || 30, meta: {fps: M.fps || null, capFps: M.capFps || null, date: M.taken ? 'video' : 'fichier'}, at: 0, ...(s && !s.any ? {n: s.lb, ph: s.ph, pl: s.pl} : {})}; vsPendUp(o); L.push(o); } } catch (e) { vsOff(); vsFail(e); return; }
+  try { for (const f of F) { const M = await E.vidMeta(f), src = 'L' + uid(), ms = M.taken || f.lastModified || Date.now(), d = k || E.vidDayOf(ms); await E.vdbPut(src, f); const o = {src, id: l?.id || vsDayId(d), d, taken: ms, slow: M.slow || 1, fps: M.fps || 30, meta: {fps: M.fps || null, capFps: M.capFps || null, date: M.taken ? 'video' : 'fichier'}, at: 0, ...(s && !s.any ? {n: s.lb, ph: s.ph, pl: s.pl} : {})}; vsPendUp(o); L.push(o); } if (sig) for (const d of new Set(L.map(x => x.d))) await vsLookPut(d, sig); } catch (e) { vsOff(); vsFail(e); return; }
   vsOff(); await vsGo(L);
 }
 function vsDayId(d) { return logsOn(d).find(l => l.kind === 'track')?.id || (S.live?.kind === 'track' && S.live.date === d ? S.live.id : ''); }
@@ -64,7 +101,8 @@ async function vsGo(L) {
       let Z = await E.vdbGet('s:' + o.src), tm = 0; if (!Z?.end) { let t1 = Z?.at || 0, had = Z?.L || []; try { const R = await E.vdScan(o.src, o.slow, (p, t, A) => { t1 = t; had = A; vsSay(`${nm}Je cherche ceux qui sprintent… ${Math.round(p * 100)} %`, p * .8); if (performance.now() - tm > 15000) { tm = performance.now(); E.vdbPut('s:' + o.src, {at: t, L: A.slice()}); vsPendUp({...o, at: p}); } }, t1, had); Z = {end: 1, L: R.L}; await E.vdbPut('s:' + o.src, Z); vsPendUp({...o, at: 1}); } catch (e) { if (e?.message === 'cancel') { await E.vdbPut('s:' + o.src, {at: t1, L: had.slice()}); } throw e; } }
       if (!Z.L.length) { VS.err = 'Personne ne sprinte sur cette vidéo : je n\'ai rien gardé.'; await vsPendDel(o.src); L.shift(); continue; }
       const ref = S.app?.vLook?.[o.d], G = E.vdWho(Z.L, ref), mine = ref ? G.some(g => g.d != null && g.d < .3) : false;
-      if (!mine && G.length > 1) { VS.who = {o, G, L, u: G.map(g => URL.createObjectURL(g.th))}; vsOff(); oneHap(12); return; }
+      if (!mine && (ref || G.length > 1)) {   // tenue connue mais personne ne la porte ici : il se touche
+        VS.who = {o, G, L, u: G.map(g => URL.createObjectURL(g.th))}; vsOff(); oneHap(12); return; }
       await vsKeep(o, Z.L, ref || G[0].sig, ref ? null : G[0].L[0]); L.shift(); } } catch (e) { vsOff(); vsFail(e); if (e?.message === 'cancel') toast('Arrêté. Ta vidéo est gardée.'); return; } finally { lock?.release?.().catch(() => {}); }
   vsOff(); if (VS.q.length) vsRun();
 }
@@ -76,7 +114,7 @@ async function vsMe(i) {
 }
 async function vsKeep(o, A, sig, first) {
   const E = await TV.engine, add = [], may = [], l = vsSes(o.id), ph = l ? [...new Set(flmBlocks(l.items, l.id).map(s => s.ph))] : [], mot = l ? [...new Set(vsWords(l).filter(Boolean))] : []; let ref = sig;
-  if (first) { const z = await E.vdPass(o.src, o.slow, first); if (z?.sig) ref = z.sig; await vsLookPut(o.d, ref); }
+  if (first) { const z = await E.vdPass(o.src, o.slow, first); if (z?.sig) ref = z.sig; await vsLookPut(o.d, ref); await vsThumb(E, 'look' + o.d, null, z?.th || first.th); }
   const C = A.filter(x => { const d = E.sigD(ref, x.sig); return d == null || d < .55; }), got = [];
   for (let i = 0; i < C.length; i++) { vsStopChk(); vsSay(`Je garde tes passages… ${i + 1} sur ${C.length}`, .8 + .2 * i / C.length); const x = C[i], z = await E.vdPass(o.src, o.slow, x, ref); if (!z) continue; const d = z.d ?? 1; if (d > VS_MAY) continue;
     const dup = got.find(q => Math.min(q.z.b, z.b) - Math.max(q.z.a, z.a) > .6 * (z.b - z.a) && Math.abs((q.x.x + q.x.vx * (x.t - q.x.t)) - x.x) < .2); if (dup) { if (d < dup.d) Object.assign(dup, {x, z, d}); continue; } got.push({x, z, d}); }
@@ -87,7 +125,7 @@ async function vsKeep(o, A, sig, first) {
 }
 // Les plots posés sur un passage valent pour tous ceux de la même vidéo : le téléphone n'a pas bougé.
 function vsCal(src) { return TV.list().find(v => v.src === src && v.cal && !v.cal.est)?.cal || null; }
-async function vsLookPut(k, sig) { const M = {...(S.app?.vLook || {}), [k]: sig}; for (const d of Object.keys(M).sort().slice(0, -6)) delete M[d]; S.app = {...(S.app || {}), vLook: M}; await dbSet('settings/app', {...S.app, updatedAt: new Date().toISOString()}); }
+async function vsLookPut(k, sig) { const M = {...(S.app?.vLook || {}), [k]: sig}; for (const d of Object.keys(M).sort().slice(0, -6)) { delete M[d]; TV.engine.then(E => E.vdbDel('t:look' + d)); } S.app = {...(S.app || {}), vLook: M}; await dbSet('settings/app', {...S.app, updatedAt: new Date().toISOString()}); }
 function vsPush(L) { VS.q.push(...L); VS.id = L[0]?.ses?.id || VS.id; paneRender(); if (!VS.on) vsRun(); }
 async function vsRun() {
   if (VS.on) return; VS.on = true; VS.stop = false; VS.err = ''; let n = 0; let lock = null; try { lock = await navigator.wakeLock?.request('screen'); } catch (e) {} paneRender();
@@ -161,7 +199,7 @@ function vidCard(v, sub) { return `<div class="vcw"><button type="button" class=
 function vsCard(v) { return vidCard(v, VS.q.some(x => x.id === v.id) ? 'en attente' : null); }
 // Ce qui se passe en ce moment, et les vidéos à reprendre. id : une séance ; sans id : toutes.
 function vsBusyHtml(id) {
-  const W = VS.who, P = VS.on || W ? [] : vsPend().filter(o => id == null || o.id === id), N = VS.on || W ? [] : TV.list().filter(v => v.src && !v.an && (id == null || v.ses?.id === id));
+  const W = VS.who, P = VS.on || W ? [] : vsPend().filter(o => id == null || o.id === id), N = VS.on || W ? [] : TV.list().filter(v => (v.src || v.cut) && !v.an && (id == null || v.ses?.id === id));
   return `${VS.on ? `<div class="card vspr" data-vsp><b>${esc(VS.t)}</b><span class="vsbar"><i style="transform:scaleX(${VS.p})"></i></span><div class="vsft"><small>Laisse cette page ouverte.</small><button type="button" class="btn ghost sm" data-vsstop>Annuler</button></div></div>` : ''}${W ? `<div class="card vswho"><h3>Touche-toi</h3><p>Une seule fois : je garde tous tes passages.</p><div class="vsgr">${W.G.slice(0, 12).map((g, i) => `<button type="button" data-vsi="${i}" style="background-image:url(${W.u[i]})" aria-label="C'est moi, ${g.L.length} passage${g.L.length > 1 ? 's' : ''}"></button>`).join('')}</div><button type="button" class="btn ghost sm" data-vsnone>Plus tard</button></div>` : ''}${VS.err ? `<div class="card alert"><p class="t" style="margin:0">${esc(VS.err)}</p></div>` : ''}
     ${P.map(o => `<div class="card vsre"><span class="grow"><b>Vidéo à reprendre</b><small>${esc(cap(fmtShort(o.d)))}${o.at > .01 && o.at < 1 ? ` · ${Math.round(o.at * 100)} % déjà lus` : ''}</small></span><button type="button" class="btn sm" data-vsre="${esc(o.src)}">Reprendre</button><button type="button" class="vcx in" data-vspx="${esc(o.src)}" aria-label="Supprimer cette vidéo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg></button></div>`).join('')}
     ${N.length ? `<button type="button" class="card vslk" data-vsan="${esc(id ?? '')}">${FLM_PLAY}<span class="grow"><b>Analyser ${N.length > 1 ? 'les ' + N.length + ' passages' : 'le passage'} en attente</b></span></button>` : ''}
@@ -190,9 +228,16 @@ document.addEventListener('click', function (e) {
   if (at('[data-vsnone]')) { VS.who?.u.forEach(URL.revokeObjectURL); VS.who = null; paneRender(); return; }
   if ((b = at('[data-vsre]'))) { const o = vsPend().find(x => x.src === b.dataset.vsre); if (o) vsGo([o]); return; }
   if ((b = at('[data-vspx]'))) { const src = b.dataset.vspx; if (!b.dataset.sure) { b.dataset.sure = '1'; b.classList.add('sure'); toast('Touche encore pour la supprimer'); setTimeout(() => { delete b.dataset.sure; b.classList.remove('sure'); }, 4000); return; } vsPendDel(src).then(() => paneRender()); return; }
-  if ((b = at('[data-vsan]'))) { const id = b.dataset.vsan; VS.q.push(...TV.list().filter(v => v.src && !v.an && (!id || v.ses?.id === id)).reverse()); vsRun(); return; }
+  if ((b = at('[data-vsan]'))) { const id = b.dataset.vsan; VS.q.push(...TV.list().filter(v => (v.src || v.cut) && !v.an && (!id || v.ses?.id === id)).reverse()); vsRun(); return; }
   if ((b = at('[data-vx]'))) { e.preventDefault(); e.stopPropagation(); if (!b.dataset.sure) { b.dataset.sure = '1'; b.classList.add('sure'); oneHap(8); toast('Touche encore pour la supprimer'); setTimeout(() => { delete b.dataset.sure; b.classList.remove('sure'); }, 4000); return; } VS.q = VS.q.filter(x => x.id !== b.dataset.vx); TV.del(b.dataset.vx); return; }
-  if ((b = at('[data-vslong]'))) { const l = vsSes(b.dataset.vslong); if (l) vsFiles(true, F => vsLong(l, F)); return; }
+  if ((b = at('[data-vslong]'))) { const l = vsSes(b.dataset.vslong); if (l) impOpen({id: l.id, any: 1}); return; }
+  if (at('[data-imlook]')) { vsFiles(false, F => impLook(F[0])); return; }
+  if ((b = at('[data-imkeep]'))) { oneHap(8); Object.assign(IMP, {k: b.dataset.imkeep, sig: S.app?.vLook?.[b.dataset.imkeep] || null, st: 2, err: ''}); paneRender(); return; }
+  if (at('[data-imno]')) { oneHap(8); Object.assign(IMP, {k: '', sig: null, st: 2, err: ''}); paneRender(); return; }
+  if (at('[data-imback]')) { oneHap(8); IMP.st = 1; paneRender(); return; }
+  if ((b = at('[data-imgo]'))) { const c = b.dataset.imgo === '1'; vsFiles(true, F => impGo(F, c)); return; }
+  if ((b = at('[data-impick]'))) { TV.ring(b.dataset.impick); return; }
+  if (at('[data-imrun]')) { oneHap(10); impRun(); return; }
   if ((b = at('[data-vsadd]'))) { const [id, i, r] = b.dataset.vsadd.split('|'), l = vsSes(id); if (l) vsAdd(l, +i, +r); return; }
   if ((b = at('[data-vsme]'))) { const o = VS.oth.splice(+b.dataset.vsme, 1)[0]; if (o) (async () => { const E = await TV.engine; o.r.n = 'Passage ' + ((o.r.ses ? vsVids(o.r.ses.id) : TV.list().filter(v => v.d === o.r.d)).filter(v => v.src).length + 1); URL.revokeObjectURL(o.u); await vsThumb(E, o.r.id, null, o.th); await TV.save(o.r); vsPush([o.r]); })(); }
 });

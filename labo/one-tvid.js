@@ -157,7 +157,7 @@ textarea.field{min-height:110px;resize:vertical;line-height:1.45}
 .pts li.ok::before{background:var(--ok)} .pts li.bad::before{background:var(--bad)} .pts li.fix::before{background:var(--fix)}
 .small.muted{color:var(--ink2)}
 .vtap,.vmark{position:absolute;inset:0;z-index:3;touch-action:none;cursor:crosshair}
-.vtap{background:rgba(0,0,0,.12)}
+.vtap{background:rgba(0,0,0,.12)}.vtme{position:absolute;left:50%;top:10px;transform:translateX(-50%);padding:5px 12px;border-radius:99px;background:rgba(0,0,0,.72);color:#fff;font-size:.875rem;font-weight:600;pointer-events:none}
 .vmark{background:rgba(0,0,0,.18)}
 .vmark b{position:absolute;display:none;border:2px solid var(--acc);border-radius:50%;box-shadow:0 0 0 1px rgba(0,0,0,.5);pointer-events:none}
 .center{text-align:center}
@@ -2064,8 +2064,9 @@ Object.assign(AN_IMP, {vbar: 8, bardev: 8, barfwd: 7, bdrop: 6, bloop: 6, vloss:
   // Ta tenue du jour : une petite vidéo de toi, de face puis de profil. Une couleur par partie du corps.
   async function vdLook(blob) {
     const el = anVidEl(blob), url = el.src; try { await new Promise((ok, ko) => { el.onloadeddata = ok; el.onerror = () => ko(new Error('Vidéo illisible')); setTimeout(ok, 8000); });
-      const D = Math.min(20, el.duration || 0), H = el.videoHeight, lm = await rcPoseHeavy(), sg = []; if (!lm) throw new Error('Le bonhomme ne se charge pas (connexion ?).');
-      for (let i = 0; i < 14; i++) { await anSeek(el, D * (i + .5) / 14); ANA.ts = Math.max(performance.now(), ANA.ts + 1); let r = null; try { r = lm.detectForVideo(el, ANA.ts); } catch (e) {} const p = r?.landmarks?.[0]?.map(q => [q.x * el.videoWidth, q.y * H, q.visibility ?? 1]), b = p && anBox(p); if (b && b.h > .3 * H) { const s = anaSig(el, p); if (s) sg.push(s.slice(0, 5)); } }
+      const D = Math.min(90, el.duration || 0), H = el.videoHeight, lm = await rcPoseStill(), sg = [];   // v272 : image par image, et toute la vidéo (un ralenti étiré dure 8 fois plus)
+      if (!lm) throw new Error('Le bonhomme ne se charge pas (connexion ?).');
+      for (let i = 0; i < 14; i++) { await anSeek(el, D * (i + .5) / 14); ANA.ts = Math.max(performance.now(), ANA.ts + 1); let r = null; try { r = lm.detect(el); } catch (e) {} const p = r?.landmarks?.[0]?.map(q => [q.x * el.videoWidth, q.y * H, q.visibility ?? 1]), b = p && anBox(p); if (b && b.h > .3 * H) { const s = anaSig(el, p); if (s) sg.push(s.slice(0, 5)); } }
       return sg.length >= 4 ? {sig: sigMid(sg), n: sg.length} : null;
     } finally { URL.revokeObjectURL(url); el.remove(); }
   }
@@ -2856,9 +2857,9 @@ function msrOff() { VP.box?.querySelector('.vmsr')?.remove(); }
 ACT.vPick = () => { if (!VP.el) return; VP.el.pause(); VX.pick = true; vidRe(); pickOn(); };
 ACT.vPickX = () => { VX.pick = false; pickOff(); vUp({pick: null}); vidRe(); vidDraw(); };
 function pickOn() {
-  const box = VP.box; if (!box || box.querySelector('.vtap')) return; const ov = document.createElement('div'); ov.className = 'vtap'; ov.dataset.nodrag = ''; box.appendChild(ov);
+  const box = VP.box; if (!box || box.querySelector('.vtap')) return; const ov = document.createElement('div'); ov.className = 'vtap'; ov.dataset.nodrag = ''; if (RING === VP.cur?.id) ov.innerHTML = '<span class="vtme">Touche-toi</span>'; box.appendChild(ov);
   ov.addEventListener('pointerdown', e => { e.preventDefault(); const el = VP.el, b = box.getBoundingClientRect(), r = vRect(el), x = (e.clientX - b.left - r.ox) / r.w, y = (e.clientY - b.top - r.oy) / r.h; if (x < 0 || x > 1 || y < 0 || y > 1) return;
-    vUp({pick: {t: +el.currentTime.toFixed(3), x: +x.toFixed(4), y: +y.toFixed(4)}}); VX.pick = false; hap('ok'); pickOff(); vidRe(); vidDraw(); pickEdge(VP.cur.pick); });
+    vUp({pick: {t: +el.currentTime.toFixed(3), x: +x.toFixed(4), y: +y.toFixed(4)}}); VX.pick = false; hap('ok'); pickOff(); vidRe(); vidDraw(); pickEdge(VP.cur.pick); ringBack(); });
 }
 /* v261 : l'athlète touché est détouré (Oscar : « ça l'entoure comme un détourage »). Un premier regard autour du doigt trouve son corps, un second, serré sur lui, donne sa forme.
    Le contour ne vaut que pour cette image : dès que la vidéo avance, il s'efface. Corps introuvable : le rond reste. */
@@ -2881,6 +2882,10 @@ async function pickEdge(pk) {
     Object.assign(q, {cv: O, x: b.x, y: b.y, s: b.s});
   } catch (e) { q.no = 1; } vidDraw();
 }
+// v272 : s'entourer depuis « Importer ». La vidéo s'ouvre prête à être touchée ; une fois touché, c'est rangé et on revient à la liste.
+let RING = null;
+async function ring(id) { RING = id; vidOpen(id); for (let i = 0; i < 100 && RING === id && VP.id === id; i++) { await new Promise(r => setTimeout(r, 100)); if (VP.el?.readyState >= 2 && VP.box) { ACT.vPick(); return; } } }
+function ringBack() { const id = VP.cur?.id; if (!(D.app?.videos || []).some(x => x.id === id)) return; const S0 = VP.S, me = RING === id; RING = null; setTimeout(async () => { if (VP.cur?.id !== id) return; await vidSave(VP.cur); if (me && VP.S === S0 && P.stack.at(-1) === S0?.view) panePop(); }, 900); }
 function pickOff() { VP.box?.querySelector('.vtap')?.remove(); }
 const pickRow = v => `<p class="lbl">L'athlète</p>${VX.pick ? '<div class="card flat" style="margin:0"><p class="t" style="margin:0">Touche-le sur la vidéo.</p><div class="btns"><button type="button" class="btn ghost sm" data-act="vPickX">Annuler</button></div></div>'
   : `<div class="hstack">${v.pick ? '<span class="grow">Celui que tu as touché</span><button type="button" class="btn ghost sm" data-act="vPick">Changer</button><button type="button" class="btn ghost sm" data-act="vPickX">Enlever</button>' : `<span class="grow muted">Celui qui court est trouvé tout seul</span><button type="button" class="btn ghost sm" data-act="vPick" ${VP.el ? '' : 'disabled'}>Le toucher</button>`}</div>`}`;
@@ -3319,7 +3324,7 @@ function scrubOn(el, get, set, tap, max = 1) {
 // Les anciennes analyses de course sont refaites une seule fois, au calme, sur le téléphone qui a gardé les repères du corps.
 const fresh = async () => { if (VP.rest || VP.st === 'run' || !vlist().some(runOld)) return; runRest(await veLoad()); };
 const still = () => { VC.play = 0; try { VP.el?.pause(); } catch (e) {} };
-return {still, fresh, del: vidDel, old: v => barOld(v) || runOld(v), sure: rowSure, add: vidNew, take: vidImport, auto: vAuto, save: vidSave, say, cuts: vCuts, cut: vCut, thumb: vidThumb, setThumb: (id, b) => { VTH[id] = URL.createObjectURL(b); }, rows: anRowsOf, kinds: vPh, cap: vCap, runOk, speed: vSpeed, exo: k => EXO[k] || [], open: vidOpen, list: vlist, title: vTitle, line, points, progress, get state() { return VP; }, get engine() { return veLoad(); }};
+return {still, fresh, del: vidDel, old: v => barOld(v) || runOld(v), sure: rowSure, add: vidNew, take: vidImport, auto: vAuto, save: vidSave, say, cuts: vCuts, cut: vCut, thumb: vidThumb, setThumb: (id, b) => { VTH[id] = URL.createObjectURL(b); }, rows: anRowsOf, kinds: vPh, cap: vCap, runOk, speed: vSpeed, exo: k => EXO[k] || [], open: vidOpen, ring, list: vlist, title: vTitle, line, points, progress, get state() { return VP; }, get engine() { return veLoad(); }};
 })();
 (function calme(n) { setTimeout(() => { if (S.rd?.app && !S.live && !document.hidden && !P.stack.length) TV.fresh(); else if (n < 8) calme(n + 1); }, 15000); })(0);
 const tvCloseAll0 = closeAllPanes; closeAllPanes = function (...a) { TV.still(); return tvCloseAll0.apply(this, a); };

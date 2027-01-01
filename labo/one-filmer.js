@@ -112,7 +112,7 @@ function flmHtml() {
     ${open ? '' : `<button type="button" class="linkbtn flmhow" data-flmhow>Revoir où poser le téléphone</button>`}
     ${!open ? '' : `<div class="flmg">${run ? `<div class="card flmc w top"><b class="flmt">${esc(s.t)}</b><div class="seg flmw" role="group" aria-label="Largeur filmée">${Object.keys(FLM_W).map(w => `<button type="button" data-flmw="${w}" aria-pressed="${+w === s.W}">${w} m</button>`).join('')}</div>${flmTop(s)}<p>À <b>${s.d} m</b> du couloir, ${esc(s.w)}.</p><div class="flmpas"><span><b>${flmPas(s.d)}</b>pas normaux</span></div>${s.a ? '<small>Avec ou sans plots.</small>' : ''}${s.c.map(x => `<small>${esc(x)}</small>`).join('')}</div>` + c('À la hanche', 'Trépied au plus haut.', flmHip()) + c('Ralenti, en 240', 'Chaque appui, 8 fois plus net.', flmFps()) + `<div class="card flmc w"><ul class="flmgr">${FLM_G.map(([t, p]) => `<li><svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg>${esc(t)}</li>`).join('')}</ul></div>`
       : c('De côté, à 3 ou 4 m', 'Face au disque, dans l\'axe de la barre.', flmBar(), 1) + c('Posé, à la hanche', 'Il ne bouge pas.', flmHip(true)) + c('Le disque entier', 'Du début à la fin du mouvement.', flmDsk())}</div>`}
-    <div class="flmok two"><button type="button" class="btn" data-flmgo="1">Filmer<small>vidéo normale</small></button><button type="button" class="btn ghost" data-flmgo="0">Importer<small>${run ? 'ton ralenti' : 'depuis ta galerie'}</small></button></div>`;
+    <div class="flmok two"><button type="button" class="btn" data-flmgo="1">Filmer<small>vidéo normale</small></button><button type="button" class="btn ghost" data-flmgo="0">Importer<small>depuis ta galerie</small></button></div>`;
 }
 // lb : le bloc touché. Sans lui : le bloc conseillé de la séance du jour, sinon les trois parties d'une course.
 function flmPane(kind, B, lb, two) {
@@ -154,7 +154,7 @@ document.addEventListener('click', async e => {
   if ((b = at('[data-flmk]'))) { oneHap(8); FLM.k = b.dataset.flmk; FLM.L = FLM.k === 'lift' ? [] : flmDay(TODAY); if (!FLM.L.length) FLM.L = flmAny(); FLM.i = 0; paneRender(); return; }
   if ((b = at('[data-flmw]'))) { const s = FLM.L[FLM.i]; oneHap(8); S.app = {...(S.app || {}), flmW: {...(S.app?.flmW || {}), [s.ph]: +b.dataset.flmw}}; paneRender(); dbSet('settings/app', {...S.app, updatedAt: new Date().toISOString()}); return; }
   if (at('[data-flmhow]')) { FLM.how = true; paneRender(); return; }
-  if ((b = at('[data-flmgo]'))) { flmPick(b.dataset.flmgo === '1'); return; }
+  if ((b = at('[data-flmgo]'))) { if (b.dataset.flmgo === '0' && FLM.k === 'run') { impOpen(FLM.L[FLM.i]?.id ? FLM.L[FLM.i] : null); return; } flmPick(b.dataset.flmgo === '1'); return; }
   if ((b = at('[data-flblk]'))) { e.preventDefault(); e.stopPropagation(); const [id, k, lb] = b.dataset.flblk.split('|'), l = id && (S.live?.id === id ? S.live : S.logs[id]), p = !l && planForK(k, 'track'); flmPane('run', l ? flmBlocks(l.items, id) : p ? flmBlocks(sesOf(p, verOf('track')).items) : null, lb); return; }
   if ((b = at('[data-flmis]')) && FLM.f) {
     const f = FLM.f, k = b.dataset.flmis, s = k === 'lift' ? null : FLM.L[+k]; FLM.go = true; FLM.f = null; closePane();

@@ -12623,6 +12623,7 @@ async function vdbPut(id, val) { const d = await vdb(); return new Promise((ok, 
 async function vdbGet(id) { const d = await vdb(); return new Promise(ok => { const r = d.transaction('v').objectStore('v').get(id); r.onsuccess = () => ok(r.result || null); r.onerror = () => ok(null); }); }
 async function vdbDel(id) { const d = await vdb(); return new Promise(ok => { const t = d.transaction('v', 'readwrite'); t.objectStore('v').delete(id); t.oncomplete = ok; t.onerror = ok; }); }
 const vids = () => S.app?.videos || [];
+const vidTick = v => v.vu ? '<i class="vok" role="img" aria-label="Validée"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 12.500 4 4 8-9"/></svg></i>' : '';
 let VIDT = null;
 function vidSave(list, now) { S.app = {...(S.app || {}), videos: list}; clearTimeout(VIDT); const go = () => dbSet('settings/app', {...S.app, updatedAt: new Date().toISOString()}); if (now) go(); else VIDT = setTimeout(go, 700); }
 const vidUp = (id, fn, now) => vidSave(vids().map(v => v.id === id ? fn({...v}) : v), now);
@@ -12652,7 +12653,7 @@ const sub = v => { const ex = !run && typeof LIFT_EX !== 'undefined' ? LIFT_EX.f
 return [ex, a].filter(Boolean).join(' · '); };
 return `<div class="vadd"><label class="btn"><input type="file" accept="video/*" capture="environment" data-vidfile hidden>Filmer</label><label class="btn ghost"><input type="file" accept="video/*" data-vidfile hidden>Choisir une vidéo</label></div>
       <p class="small muted" data-tip="1" style="margin:8px 4px 0">${run ? 'De côté, à 5 à 10 m, caméra fixe à hauteur de hanche, tout le corps dans l\'image.' : 'Tout le corps dans l\'image, caméra fixe à hauteur de hanche, de côté (ou de face pour les genoux).'} La date et les images par seconde sont lues dans la vidéo.</p>
-      <div class="vgrid">${L.map(v => `<button type="button" class="vcard" data-vidplay="${esc(v.id)}"><span class="vth" data-vth="${esc(v.id)}"></span><b>${esc(v.title || 'Vidéo')}</b><small>${esc(sub(v))}</small></button>`).join('') || '<p class="small muted" data-tip="1" style="margin:16px 4px">Pas encore de vidéo ici.</p>'}</div>
+      <div class="vgrid">${L.map(v => `<button type="button" class="vcard" data-vidplay="${esc(v.id)}"><span class="vth" data-vth="${esc(v.id)}">${vidTick(v)}</span><b>${esc(v.title || 'Vidéo')}</b><small>${esc(sub(v))}</small></button>`).join('') || '<p class="small muted" data-tip="1" style="margin:16px 4px">Pas encore de vidéo ici.</p>'}</div>
       ${typeof anaProfileHtml === 'function' ? anaProfileHtml(VIDF.kind) : ''}`; }});
 setTimeout(vidThumbs, 60);
 if (toProfile) setTimeout(() => document.getElementById('anaprof')?.scrollIntoView({behavior: 'smooth', block: 'start'}), 300);
@@ -13892,7 +13893,7 @@ async function osSaveApp(patch) {
 S.app = {...(S.app || {}), ...patch}; osApply(); render(); try { renderMod(true); } catch (e) {} if (P.stack.length) paneRender();
 await dbSet('settings/app', {...S.app, updatedAt: new Date().toISOString()});
 }
-const OS_VER = '270'; let OS_CHK = 0;
+const OS_VER = '272'; let OS_CHK = 0;
 async function osFresh() {
 if (window.TNR_LEGER) return TNR_LEGER.fresh();
 if (document.hidden || !/^\d+$/.test(OS_VER) || Date.now() - OS_CHK < 6e4) return; OS_CHK = Date.now();
@@ -15859,6 +15860,7 @@ button:active{opacity:.75}button:focus-visible{outline:2px solid var(--acc);outl
 .btns>*{flex:1}
 .btn svg{width:20px;height:20px;flex:none}
 .btn.icn{flex:0 0 52px;width:52px;padding:0}
+.vokb{margin:0 0 12px;background:rgba(255,255,255,.06);color:var(--ink);border:1px solid var(--ln2)}.vokb svg{width:24px;height:24px;padding:4px;box-sizing:border-box;border-radius:50%;border:2px solid var(--ink3);fill:none;stroke:transparent;stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round}.vokb.on{background:rgba(48,209,88,.14);border-color:rgba(48,209,88,.45)}.vokb.on svg{background:#30D158;border-color:#30D158;stroke:#06260f}
 .btns .btn.sm{white-space:nowrap;padding:0 12px;gap:6px}
 .seg{position:relative;display:flex;padding:3px;border-radius:14px;background:rgba(255,255,255,.07)}
 .seg button{position:relative;z-index:1;flex:1;height:40px;border-radius:11px;font-size:15.5px;font-weight:650;color:var(--ink2);text-align:center;transition:color .2s}
@@ -15892,7 +15894,7 @@ textarea.field{min-height:110px;resize:vertical;line-height:1.45}
 .pts li.ok::before{background:var(--ok)} .pts li.bad::before{background:var(--bad)} .pts li.fix::before{background:var(--fix)}
 .small.muted{color:var(--ink2)}
 .vtap,.vmark{position:absolute;inset:0;z-index:3;touch-action:none;cursor:crosshair}
-.vtap{background:rgba(0,0,0,.12)}
+.vtap{background:rgba(0,0,0,.12)}.vtme{position:absolute;left:50%;top:10px;transform:translateX(-50%);padding:5px 12px;border-radius:99px;background:rgba(0,0,0,.72);color:#fff;font-size:.875rem;font-weight:600;pointer-events:none}
 .vmark{background:rgba(0,0,0,.18)}
 .vmark b{position:absolute;display:none;border:2px solid var(--acc);border-radius:50%;box-shadow:0 0 0 1px rgba(0,0,0,.5);pointer-events:none}
 .center{text-align:center}
@@ -17498,8 +17500,9 @@ for (const g of G) { g.d = sigD(ref, g.sig); g.th = g.L.slice().sort((a, b) => b
 }
 async function vdLook(blob) {
 const el = anVidEl(blob), url = el.src; try { await new Promise((ok, ko) => { el.onloadeddata = ok; el.onerror = () => ko(new Error('Vidéo illisible')); setTimeout(ok, 8000); });
-const D = Math.min(20, el.duration || 0), H = el.videoHeight, lm = await rcPoseHeavy(), sg = []; if (!lm) throw new Error('Le bonhomme ne se charge pas (connexion ?).');
-for (let i = 0; i < 14; i++) { await anSeek(el, D * (i + .5) / 14); ANA.ts = Math.max(performance.now(), ANA.ts + 1); let r = null; try { r = lm.detectForVideo(el, ANA.ts); } catch (e) {} const p = r?.landmarks?.[0]?.map(q => [q.x * el.videoWidth, q.y * H, q.visibility ?? 1]), b = p && anBox(p); if (b && b.h > .3 * H) { const s = anaSig(el, p); if (s) sg.push(s.slice(0, 5)); } }
+const D = Math.min(90, el.duration || 0), H = el.videoHeight, lm = await rcPoseStill(), sg = [];
+if (!lm) throw new Error('Le bonhomme ne se charge pas (connexion ?).');
+for (let i = 0; i < 14; i++) { await anSeek(el, D * (i + .5) / 14); ANA.ts = Math.max(performance.now(), ANA.ts + 1); let r = null; try { r = lm.detect(el); } catch (e) {} const p = r?.landmarks?.[0]?.map(q => [q.x * el.videoWidth, q.y * H, q.visibility ?? 1]), b = p && anBox(p); if (b && b.h > .3 * H) { const s = anaSig(el, p); if (s) sg.push(s.slice(0, 5)); } }
 return sg.length >= 4 ? {sig: sigMid(sg), n: sg.length} : null;
 } finally { URL.revokeObjectURL(url); el.remove(); }
 }
@@ -17518,7 +17521,7 @@ async function vFpsRe(E, v) { if (v.capU) return {}; const b = await E.vdbGet(v.
 function vSlowFix(E, v, P) { if (v.capU) return {}; const s0 = +v.slow || 1; let s = s0; if (s0 > 1) { if (vRun(v) && (P.sl1 || E.anaSlow(P, true))) s = 1; } else if (!v.meta?.capFps || P.dup) s = E.anaSlow(P); if (s === s0) return {}; const o = {slow: s, slowA: 1}; Object.assign(v, o); return o; }
 const vTitle = v => v.kind === 'lift' ? liftName(v.ex) + (+v.kg ? ' · ' + kgTxt(+v.kg) + ' kg' : '') : (v.ses?.n || v.n || (v.an?.sled ? 'Traîneau' : 'Sprint'));
 async function vidSave(v) {
-const L = (D.app?.videos || []).filter(x => x.id !== v.id);
+const o = (D.app?.videos || []).find(x => x.id === v.id), L = (D.app?.videos || []).filter(x => x.id !== v.id); if (o) v = {...v, vu: o.vu || 0};
 await dbSet('settings/app', {...D.app, videos: [v, ...L].slice(0, 120)});
 }
 const vPh = v => v.an?.sled || v.an?.ph === 'sled' ? 'sled' : ['depart', 'acc', 'vmax'].includes(v.an?.ph) ? v.an.ph : ['depart', 'acc', 'vmax'].includes(v.phase) ? v.phase : v.phB || 'run';
@@ -17620,10 +17623,13 @@ else { const x = X(v.pick.x * el.videoWidth), y = Y(v.pick.y * el.videoHeight); 
 if (VP.st === 'done') { if (VX.df) dfDraw(g, m, t, W, H); if (VX.ang) angDraw(g, m, t, W, H); if (VX.msr) msrDraw(g, m, W, H); }
 if (VX.want == null) frizCur(t);
 }
+const okOf = id => !!(D.app?.videos || []).find(x => x.id === id)?.vu;
+const okRow = v => { if (VP.st === 'run' || VP.st === 'mark' || VP.cal || !(D.app?.videos || []).some(x => x.id === v.id)) return ''; const on = okOf(v.id); return `<button type="button" class="btn vokb${on ? ' on' : ''}" data-act="vOk" aria-pressed="${on}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 12.500 4 4 8-9"/></svg>${on ? 'Validée' : 'Valider'}</button>`; };
+ACT.vOk = async () => { const id = VP.cur?.id, L = D.app?.videos || [], on = !okOf(id); if (!L.some(x => x.id === id)) return; if (await dbSet('settings/app', {...D.app, videos: L.map(x => x.id === id ? {...x, vu: on ? Date.now() : 0} : x)}) === false) return; hap(on ? 'ok' : 'tick'); vidRe(); };
 function vidView() {
 const v = VP.cur; if (!v) return '';
 const fr = VP.el ? frizHtml(v) : '', head = `<div data-vslot data-own style="margin:0 0 10px">${VP.box ? '' : '<div class="vwrap" style="height:220px;display:grid;place-items:center"><span class="small" style="color:#bbb">Chargement de la vidéo\u2026</span></div>'}</div>
-    ${VP.el ? `${fr || '<div class="tbr"><div class="tbar" data-tbar aria-hidden="true"><i></i><b></b></div><span class="num vt" data-vt data-own></span></div>'}<div class="vctl"><button type="button" class="prs" data-act="vStep" data-arg="-1" aria-label="Image précédente">${vi('prev')}</button><button type="button" class="prs pl" data-act="vPlay" aria-label="Lire">${vi('play')}</button><button type="button" class="prs" data-act="vStep" data-arg="1" aria-label="Image suivante">${vi('next')}</button><span class="grow"></span><div class="seg" style="width:auto" role="group" aria-label="Vitesse de lecture">${[[.25, '¼'], [1, '1×']].map(([r, l]) => `<button type="button" data-act="vRate" data-arg="${r}" aria-pressed="${(VP.el.playbackRate || 1) === r}" style="min-width:44px">${l}</button>`).join('')}</div><button type="button" class="prs" data-act="vFull" aria-label="Plein écran">${vi('full')}</button></div>${toolRow(v)}` : ''}`;
+    ${VP.el ? `${fr || '<div class="tbr"><div class="tbar" data-tbar aria-hidden="true"><i></i><b></b></div><span class="num vt" data-vt data-own></span></div>'}<div class="vctl"><button type="button" class="prs" data-act="vStep" data-arg="-1" aria-label="Image précédente">${vi('prev')}</button><button type="button" class="prs pl" data-act="vPlay" aria-label="Lire">${vi('play')}</button><button type="button" class="prs" data-act="vStep" data-arg="1" aria-label="Image suivante">${vi('next')}</button><span class="grow"></span><div class="seg" style="width:auto" role="group" aria-label="Vitesse de lecture">${[[.25, '¼'], [1, '1×']].map(([r, l]) => `<button type="button" data-act="vRate" data-arg="${r}" aria-pressed="${(VP.el.playbackRate || 1) === r}" style="min-width:44px">${l}</button>`).join('')}</div><button type="button" class="prs" data-act="vFull" aria-label="Plein écran">${vi('full')}</button></div>${toolRow(v)}` : ''}${okRow(v)}`;
 const pg = b => `<div class="vpg"><div class="vpl">${head}</div><div class="vpr">${b}</div></div>`;
 if (VP.msg && !VP.box) return pg(`<div class="card alert"><p class="t" style="margin:0">${esc(VP.msg)}</p></div>`);
 if (VP.st === 'run') return pg(runView());
@@ -18185,9 +18191,9 @@ function msrOff() { VP.box?.querySelector('.vmsr')?.remove(); }
 ACT.vPick = () => { if (!VP.el) return; VP.el.pause(); VX.pick = true; vidRe(); pickOn(); };
 ACT.vPickX = () => { VX.pick = false; pickOff(); vUp({pick: null}); vidRe(); vidDraw(); };
 function pickOn() {
-const box = VP.box; if (!box || box.querySelector('.vtap')) return; const ov = document.createElement('div'); ov.className = 'vtap'; ov.dataset.nodrag = ''; box.appendChild(ov);
+const box = VP.box; if (!box || box.querySelector('.vtap')) return; const ov = document.createElement('div'); ov.className = 'vtap'; ov.dataset.nodrag = ''; if (RING === VP.cur?.id) ov.innerHTML = '<span class="vtme">Touche-toi</span>'; box.appendChild(ov);
 ov.addEventListener('pointerdown', e => { e.preventDefault(); const el = VP.el, b = box.getBoundingClientRect(), r = vRect(el), x = (e.clientX - b.left - r.ox) / r.w, y = (e.clientY - b.top - r.oy) / r.h; if (x < 0 || x > 1 || y < 0 || y > 1) return;
-vUp({pick: {t: +el.currentTime.toFixed(3), x: +x.toFixed(4), y: +y.toFixed(4)}}); VX.pick = false; hap('ok'); pickOff(); vidRe(); vidDraw(); pickEdge(VP.cur.pick); });
+vUp({pick: {t: +el.currentTime.toFixed(3), x: +x.toFixed(4), y: +y.toFixed(4)}}); VX.pick = false; hap('ok'); pickOff(); vidRe(); vidDraw(); pickEdge(VP.cur.pick); ringBack(); });
 }
 const PICKC = '#ff9500';
 async function pickEdge(pk) {
@@ -18207,6 +18213,9 @@ ring(3.6 * k, 'rgba(0,0,0,.55)'); ring(2.6 * k, PICKC); og.globalCompositeOperat
 Object.assign(q, {cv: O, x: b.x, y: b.y, s: b.s});
 } catch (e) { q.no = 1; } vidDraw();
 }
+let RING = null;
+async function ring(id) { RING = id; vidOpen(id); for (let i = 0; i < 100 && RING === id && VP.id === id; i++) { await new Promise(r => setTimeout(r, 100)); if (VP.el?.readyState >= 2 && VP.box) { ACT.vPick(); return; } } }
+function ringBack() { const id = VP.cur?.id; if (!(D.app?.videos || []).some(x => x.id === id)) return; const S0 = VP.S, me = RING === id; RING = null; setTimeout(async () => { if (VP.cur?.id !== id) return; await vidSave(VP.cur); if (me && VP.S === S0 && P.stack.at(-1) === S0?.view) panePop(); }, 900); }
 function pickOff() { VP.box?.querySelector('.vtap')?.remove(); }
 const pickRow = v => `<p class="lbl">L'athlète</p>${VX.pick ? '<div class="card flat" style="margin:0"><p class="t" style="margin:0">Touche-le sur la vidéo.</p><div class="btns"><button type="button" class="btn ghost sm" data-act="vPickX">Annuler</button></div></div>'
 : `<div class="hstack">${v.pick ? '<span class="grow">Celui que tu as touché</span><button type="button" class="btn ghost sm" data-act="vPick">Changer</button><button type="button" class="btn ghost sm" data-act="vPickX">Enlever</button>' : `<span class="grow muted">Celui qui court est trouvé tout seul</span><button type="button" class="btn ghost sm" data-act="vPick" ${VP.el ? '' : 'disabled'}>Le toucher</button>`}</div>`}`;
@@ -18584,7 +18593,7 @@ el.addEventListener('pointercancel', end);
 }
 const fresh = async () => { if (VP.rest || VP.st === 'run' || !vlist().some(runOld)) return; runRest(await veLoad()); };
 const still = () => { VC.play = 0; try { VP.el?.pause(); } catch (e) {} };
-return {still, fresh, del: vidDel, old: v => barOld(v) || runOld(v), sure: rowSure, add: vidNew, take: vidImport, auto: vAuto, save: vidSave, say, cuts: vCuts, cut: vCut, thumb: vidThumb, setThumb: (id, b) => { VTH[id] = URL.createObjectURL(b); }, rows: anRowsOf, kinds: vPh, cap: vCap, runOk, speed: vSpeed, exo: k => EXO[k] || [], open: vidOpen, list: vlist, title: vTitle, line, points, progress, get state() { return VP; }, get engine() { return veLoad(); }};
+return {still, fresh, del: vidDel, old: v => barOld(v) || runOld(v), sure: rowSure, add: vidNew, take: vidImport, auto: vAuto, save: vidSave, say, cuts: vCuts, cut: vCut, thumb: vidThumb, setThumb: (id, b) => { VTH[id] = URL.createObjectURL(b); }, rows: anRowsOf, kinds: vPh, cap: vCap, runOk, speed: vSpeed, exo: k => EXO[k] || [], open: vidOpen, ring, list: vlist, title: vTitle, line, points, progress, get state() { return VP; }, get engine() { return veLoad(); }};
 })();
 (function calme(n) { setTimeout(() => { if (S.rd?.app && !S.live && !document.hidden && !P.stack.length) TV.fresh(); else if (n < 8) calme(n + 1); }, 15000); })(0);
 const tvCloseAll0 = closeAllPanes; closeAllPanes = function (...a) { TV.still(); return tvCloseAll0.apply(this, a); };
@@ -20944,6 +20953,8 @@ return (t.r ? `<div class="rowbtn xr nx"><span class="xm"><b>${esc(t.n)}</b><spa
 }
 const XNEWS_N = 1;
 const XNEWS = [
+['Importer, en deux questions', 'Envoie ta tenue, puis tes vidéos coupées ou pas : l\'appli te retrouve.', 'data-side="run"'],
+['Tes vidéos validées', 'Regarde une vidéo, touche « Valider » : la coche reste sur son image.', 'data-side="run"'],
 ['La frise de ta saison', 'Page Séances : touche le nom de ta période.', 'data-frise'],
 ['Ta course moyenne', 'Le bonhomme fait la moyenne de tes 5 dernières vidéos.', 'data-side="run"'],
 ['Ta course en images', 'Mieux découpée, avec le 1er appui, le 2e, le 3e, gauche puis droite.', 'data-side="run"'],
@@ -21939,7 +21950,7 @@ return `${FLM.two ? `<div class="seg flmsg" role="group" aria-label="Sprint ou m
     ${open ? '' : `<button type="button" class="linkbtn flmhow" data-flmhow>Revoir où poser le téléphone</button>`}
     ${!open ? '' : `<div class="flmg">${run ? `<div class="card flmc w top"><b class="flmt">${esc(s.t)}</b><div class="seg flmw" role="group" aria-label="Largeur filmée">${Object.keys(FLM_W).map(w => `<button type="button" data-flmw="${w}" aria-pressed="${+w === s.W}">${w} m</button>`).join('')}</div>${flmTop(s)}<p>À <b>${s.d} m</b> du couloir, ${esc(s.w)}.</p><div class="flmpas"><span><b>${flmPas(s.d)}</b>pas normaux</span></div>${s.a ? '<small>Avec ou sans plots.</small>' : ''}${s.c.map(x => `<small>${esc(x)}</small>`).join('')}</div>` + c('À la hanche', 'Trépied au plus haut.', flmHip()) + c('Ralenti, en 240', 'Chaque appui, 8 fois plus net.', flmFps()) + `<div class="card flmc w"><ul class="flmgr">${FLM_G.map(([t, p]) => `<li><svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg>${esc(t)}</li>`).join('')}</ul></div>`
 : c('De côté, à 3 ou 4 m', 'Face au disque, dans l\'axe de la barre.', flmBar(), 1) + c('Posé, à la hanche', 'Il ne bouge pas.', flmHip(true)) + c('Le disque entier', 'Du début à la fin du mouvement.', flmDsk())}</div>`}
-    <div class="flmok two"><button type="button" class="btn" data-flmgo="1">Filmer<small>vidéo normale</small></button><button type="button" class="btn ghost" data-flmgo="0">Importer<small>${run ? 'ton ralenti' : 'depuis ta galerie'}</small></button></div>`;
+    <div class="flmok two"><button type="button" class="btn" data-flmgo="1">Filmer<small>vidéo normale</small></button><button type="button" class="btn ghost" data-flmgo="0">Importer<small>depuis ta galerie</small></button></div>`;
 }
 function flmPane(kind, B, lb, two) {
 FLM.two = !!two; FLM.how = false;
@@ -21974,7 +21985,7 @@ if ((b = at('[data-flmi]'))) { FLM.i = +b.dataset.flmi; oneHap(8); paneRender();
 if ((b = at('[data-flmk]'))) { oneHap(8); FLM.k = b.dataset.flmk; FLM.L = FLM.k === 'lift' ? [] : flmDay(TODAY); if (!FLM.L.length) FLM.L = flmAny(); FLM.i = 0; paneRender(); return; }
 if ((b = at('[data-flmw]'))) { const s = FLM.L[FLM.i]; oneHap(8); S.app = {...(S.app || {}), flmW: {...(S.app?.flmW || {}), [s.ph]: +b.dataset.flmw}}; paneRender(); dbSet('settings/app', {...S.app, updatedAt: new Date().toISOString()}); return; }
 if (at('[data-flmhow]')) { FLM.how = true; paneRender(); return; }
-if ((b = at('[data-flmgo]'))) { flmPick(b.dataset.flmgo === '1'); return; }
+if ((b = at('[data-flmgo]'))) { if (b.dataset.flmgo === '0' && FLM.k === 'run') { impOpen(FLM.L[FLM.i]?.id ? FLM.L[FLM.i] : null); return; } flmPick(b.dataset.flmgo === '1'); return; }
 if ((b = at('[data-flblk]'))) { e.preventDefault(); e.stopPropagation(); const [id, k, lb] = b.dataset.flblk.split('|'), l = id && (S.live?.id === id ? S.live : S.logs[id]), p = !l && planForK(k, 'track'); flmPane('run', l ? flmBlocks(l.items, id) : p ? flmBlocks(sesOf(p, verOf('track')).items) : null, lb); return; }
 if ((b = at('[data-flmis]')) && FLM.f) {
 const f = FLM.f, k = b.dataset.flmis, s = k === 'lift' ? null : FLM.L[+k]; FLM.go = true; FLM.f = null; closePane();
@@ -22567,17 +22578,49 @@ async function vsPendDel(src, keep) { vsPendSet(vsPend().filter(x => x.src !== s
 function vsStopChk() { if (VS.stop) throw new Error('cancel'); }
 var VS_ME = .25, VS_MAY = .42;
 function vsDur(f) { return new Promise(ok => { const e = document.createElement('video'), u = URL.createObjectURL(f), fin = d => { URL.revokeObjectURL(u); e.removeAttribute('src'); ok(d); }; e.preload = 'metadata'; e.onloadedmetadata = () => fin(e.duration || 0); e.onerror = () => fin(0); setTimeout(() => fin(0), 8000); e.src = u; }); }
-async function vsTake(F, s) {
+async function vsTake(F, s, o) {
+if (o?.cut) return vsCut(F, s, o.sig);
 const mine = !VS.on; if (mine) vsOn(s?.id || '', 'Lecture de la vidéo\u2026'); const E = await TV.engine, long = [], short = []; try { for (const f of F) { const d = await vsDur(f), M = await E.vidMeta(f); (d / (M.slow || 1) > 8 ? long : short).push(f); } } catch (e) { if (mine) vsOff(); vsFail(e); return; }
 if (VS.stop) { VS.stop = false; vsOff(); return; }
+if (o?.sig) for (const f of short) { const M = await E.vidMeta(f).catch(() => ({})); await vsLookPut((s?.id && vsSes(s.id)?.date) || E.vidDayOf(M.taken || f.lastModified || Date.now()), o.sig); }
 if (!long.length && short.length === 1) { if (mine) vsOff(); TV.take(short[0], 'run', s && !s.any ? s.ph : null, s && !s.any ? flmTie(s) : null); return; }
 for (const f of short) { const M = await E.vidMeta(f), ms = M.taken || f.lastModified || Date.now(), d = E.vidDayOf(ms), id = s?.id || vsDayId(d), v = {id: 'v' + uid(), d, taken: ms, at: Date.now(), kind: 'run', axes: [], slow: M.slow || 1, fps: M.fps || 30, cam: 'side', m: {}, meta: {fps: M.fps || null, capFps: M.capFps || null, date: M.taken ? 'video' : 'fichier'}, title: 'Course du ' + fmtShort(d), ...vsPh(s?.ph), ...(s && !s.any ? flmTie(s) : id ? {ses: {id}} : {}), ...(M.clip ? {clip: M.clip} : {}), ...(S.app?.vLook?.[d] ? {sig: S.app.vLook[d]} : {})};
 try { await E.vdbPut(v.id, f); await vsThumb(E, v.id, f); await TV.save(v); VS.q.push(v); } catch (e) { vsFail(e); break; } }
-if (mine) VS.on = false; if (!long.length) vsRun(); else await vsLong(s?.id ? {id: s.id, date: S.logs?.[s.id]?.date || S.live?.date} : null, long, s);
+if (mine) VS.on = false; if (!long.length) vsRun(); else await vsLong(s?.id ? {id: s.id, date: S.logs?.[s.id]?.date || S.live?.date} : null, long, s, o?.sig);
 }
-async function vsLong(l, F, s) {
+var IMP = {st: 1, s: null, sig: null, k: '', busy: false, err: '', L: []};
+function impOpen(s) { Object.assign(IMP, {st: 1, s: s || null, sig: null, k: '', err: '', L: []}); if (!VS.on) VS.err = ''; openPane({title: 'Importer', key: 'imp', render: impHtml}); }
+function impHtml() {
+const M = S.app?.vLook || {}, k = Object.keys(M).sort().at(-1), er = IMP.err || VS.err, al = er ? `<div class="card alert"><p class="t" style="margin:0">${esc(er)}</p></div>` : '', big = (a, t, x, c) => `<button type="button" class="card vslk" ${a}>${c}<span class="grow"><b>${esc(t)}</b><small>${esc(x)}</small></span>${ICON.chev}</button>`;
+if (IMP.busy) return `<div class="card vspr"><b>Je regarde ta tenue\u2026</b><span class="vsbar imw"><i></i></span><small>Laisse cette page ouverte.</small></div>`;
+if (IMP.st === 1) return `${al}<h3 class="imh">Ta tenue</h3>${k ? `<div class="card imk"><span class="vth" data-vth="look${k}"></span><span class="grow"><b>Déjà connue</b><small>${esc(cap(fmtShort(k)))}</small></span><button type="button" class="btn sm" data-imkeep="${k}">Garder</button></div>` : ''}
+    <div class="vsad">${big('data-imlook', k ? 'Nouvelle tenue' : 'Envoyer ma tenue', '5 secondes, en entier : de face, puis de profil', FLM_CAM)}</div><button type="button" class="btn ghost" data-imno style="margin-top:12px;width:100%">Sans tenue</button>`;
+if (IMP.st === 2) return `${al}${IMP.sig ? `<div class="card imk"><span class="vth" data-vth="look${IMP.k}"></span><span class="grow"><b>Ta tenue</b><small>Je te cherche avec elle.</small></span><button type="button" class="btn ghost sm" data-imback>Changer</button></div>` : ''}<h3 class="imh">Tes vidéos</h3>
+    <div class="vsad">${big('data-imgo="1"', 'Déjà coupées', 'On voit juste ton passage', FLM_PLAY)}${big('data-imgo="0"', 'Pas coupées', 'Une longue vidéo : je garde tes sprints', FLM_PLAY)}</div><p class="small muted imt">Envoie l'original, sans l'effet ralenti.</p>`;
+const V = IMP.L.map(id => TV.list().find(v => v.id === id)).filter(v => v && !v.an), n = V.length; if (!n) return '<div class="card empty"><b>Plus de vidéo en attente</b></div>';
+return `${al}<h3 class="imh">${n > 1 ? `Tes ${n} vidéos` : 'Ta vidéo'}</h3><p class="small muted imt">${V.every(v => v.sig) ? 'Ta tenue est connue. Du monde autour ? Touche une vidéo pour t\'entourer.' : 'Touche une vidéo pour t\'entourer.'}</p>
+    <div class="vgrid xvids">${V.map(v => `<div class="vcw"><button type="button" class="vcard" data-impick="${esc(v.id)}"><span class="vth" data-vth="${esc(v.id)}"></span><b>${v.pick ? 'Entouré' : 'M\'entourer'}</b><small>${esc(cap(fmtShort(v.d)))}</small></button></div>`).join('')}</div>
+    <button type="button" class="btn" data-imrun style="margin-top:14px;width:100%">${n > 1 ? `Analyser les ${n} vidéos` : 'Analyser'}</button>`;
+}
+async function impLook(f) {
+IMP.busy = true; IMP.err = ''; paneRender(); try { const E = await TV.engine, R = await E.vdLook(f); if (!R) IMP.err = 'Je ne te vois pas en entier. Recule un peu, puis refilme.'; else { const M = await E.vidMeta(f), k = E.vidDayOf(M.taken || f.lastModified || Date.now()); await vsThumb(E, 'look' + k, f); await vsLookPut(k, R.sig); Object.assign(IMP, {sig: R.sig, k, st: 2}); oneHap(12); } } catch (e) { IMP.err = 'Vidéo pas lue : ' + (e?.message || e); }
+IMP.busy = false; paneRender();
+}
+async function impGo(F, cut) {
+const s = IMP.s, o = {cut, sig: IMP.sig}; if (cut) { IMP.err = ''; const L = await vsTake(F, s, o); if (L?.length) { IMP.L = L; IMP.st = 3; } if (P.stack.at(-1)?.key === 'imp') paneRender(); return; }
+if (VS.on || VS.who) { toast('Finis d\'abord la vidéo en cours'); return; } closePane(); if (!s?.id) sidePane('run'); await vsTake(F, s, o);
+}
+function impRun() { const L = IMP.L.map(id => TV.list().find(v => v.id === id)).filter(v => v && !v.an && !VS.q.some(q => q.id === v.id)); closePane(); if (!IMP.s?.id) sidePane('run'); if (L.length) vsPush(L); }
+async function vsCut(F, s, sig) {
+const E = await TV.engine, ids = []; VS.err = ''; toast(F.length > 1 ? `Lecture des ${F.length} vidéos\u2026` : 'Lecture de la vidéo\u2026', {ms: 1800});
+for (const f of F) try { const M = await E.vidMeta(f), ms = M.taken || f.lastModified || Date.now(), d = (s?.id && vsSes(s.id)?.date) || E.vidDayOf(ms), id = s?.id || vsDayId(d); if (sig && S.app?.vLook?.[d] !== sig) await vsLookPut(d, sig);
+const g = sig || S.app?.vLook?.[d], v = {id: 'v' + uid(), d, taken: ms, at: Date.now(), kind: 'run', axes: [], slow: M.slow || 1, fps: M.fps || 30, cam: 'side', m: {}, meta: {fps: M.fps || null, capFps: M.capFps || null, date: M.taken ? 'video' : 'fichier'}, title: 'Course du ' + fmtShort(d), cut: 1, ...vsPh(s && !s.any ? s.ph : null), ...(s && !s.any ? flmTie(s) : id ? {ses: {id}} : {}), ...(M.clip ? {clip: M.clip} : {}), ...(g ? {sig: g} : {})};
+await E.vdbPut(v.id, f); await vsThumb(E, v.id, f); await TV.save(v); ids.push(v.id); } catch (e) { VS.err = e?.name === 'QuotaExceededError' ? 'Plus assez de place sur le téléphone.' : 'Une vidéo n\'a pas pu être lue.'; }
+return ids;
+}
+async function vsLong(l, F, s, sig) {
 if (VS.on || VS.who) { toast('Finis d\'abord la vidéo en cours'); return; } const E = await TV.engine, k = l?.date || ''; vsOn(l?.id || '', 'Lecture de la vidéo\u2026'); const L = [];
-try { for (const f of F) { const M = await E.vidMeta(f), src = 'L' + uid(), ms = M.taken || f.lastModified || Date.now(), d = k || E.vidDayOf(ms); await E.vdbPut(src, f); const o = {src, id: l?.id || vsDayId(d), d, taken: ms, slow: M.slow || 1, fps: M.fps || 30, meta: {fps: M.fps || null, capFps: M.capFps || null, date: M.taken ? 'video' : 'fichier'}, at: 0, ...(s && !s.any ? {n: s.lb, ph: s.ph, pl: s.pl} : {})}; vsPendUp(o); L.push(o); } } catch (e) { vsOff(); vsFail(e); return; }
+try { for (const f of F) { const M = await E.vidMeta(f), src = 'L' + uid(), ms = M.taken || f.lastModified || Date.now(), d = k || E.vidDayOf(ms); await E.vdbPut(src, f); const o = {src, id: l?.id || vsDayId(d), d, taken: ms, slow: M.slow || 1, fps: M.fps || 30, meta: {fps: M.fps || null, capFps: M.capFps || null, date: M.taken ? 'video' : 'fichier'}, at: 0, ...(s && !s.any ? {n: s.lb, ph: s.ph, pl: s.pl} : {})}; vsPendUp(o); L.push(o); } if (sig) for (const d of new Set(L.map(x => x.d))) await vsLookPut(d, sig); } catch (e) { vsOff(); vsFail(e); return; }
 vsOff(); await vsGo(L);
 }
 function vsDayId(d) { return logsOn(d).find(l => l.kind === 'track')?.id || (S.live?.kind === 'track' && S.live.date === d ? S.live.id : ''); }
@@ -22589,7 +22632,8 @@ try { while (L.length) { const o = L[0], nm = L.length > 1 ? `Encore ${L.length}
 let Z = await E.vdbGet('s:' + o.src), tm = 0; if (!Z?.end) { let t1 = Z?.at || 0, had = Z?.L || []; try { const R = await E.vdScan(o.src, o.slow, (p, t, A) => { t1 = t; had = A; vsSay(`${nm}Je cherche ceux qui sprintent\u2026 ${Math.round(p * 100)} %`, p * .8); if (performance.now() - tm > 15000) { tm = performance.now(); E.vdbPut('s:' + o.src, {at: t, L: A.slice()}); vsPendUp({...o, at: p}); } }, t1, had); Z = {end: 1, L: R.L}; await E.vdbPut('s:' + o.src, Z); vsPendUp({...o, at: 1}); } catch (e) { if (e?.message === 'cancel') { await E.vdbPut('s:' + o.src, {at: t1, L: had.slice()}); } throw e; } }
 if (!Z.L.length) { VS.err = 'Personne ne sprinte sur cette vidéo : je n\'ai rien gardé.'; await vsPendDel(o.src); L.shift(); continue; }
 const ref = S.app?.vLook?.[o.d], G = E.vdWho(Z.L, ref), mine = ref ? G.some(g => g.d != null && g.d < .3) : false;
-if (!mine && G.length > 1) { VS.who = {o, G, L, u: G.map(g => URL.createObjectURL(g.th))}; vsOff(); oneHap(12); return; }
+if (!mine && (ref || G.length > 1)) {
+VS.who = {o, G, L, u: G.map(g => URL.createObjectURL(g.th))}; vsOff(); oneHap(12); return; }
 await vsKeep(o, Z.L, ref || G[0].sig, ref ? null : G[0].L[0]); L.shift(); } } catch (e) { vsOff(); vsFail(e); if (e?.message === 'cancel') toast('Arrêté. Ta vidéo est gardée.'); return; } finally { lock?.release?.().catch(() => {}); }
 vsOff(); if (VS.q.length) vsRun();
 }
@@ -22600,7 +22644,7 @@ vsOff(); if (W.L.length) await vsGo(W.L); else if (VS.q.length) vsRun();
 }
 async function vsKeep(o, A, sig, first) {
 const E = await TV.engine, add = [], may = [], l = vsSes(o.id), ph = l ? [...new Set(flmBlocks(l.items, l.id).map(s => s.ph))] : [], mot = l ? [...new Set(vsWords(l).filter(Boolean))] : []; let ref = sig;
-if (first) { const z = await E.vdPass(o.src, o.slow, first); if (z?.sig) ref = z.sig; await vsLookPut(o.d, ref); }
+if (first) { const z = await E.vdPass(o.src, o.slow, first); if (z?.sig) ref = z.sig; await vsLookPut(o.d, ref); await vsThumb(E, 'look' + o.d, null, z?.th || first.th); }
 const C = A.filter(x => { const d = E.sigD(ref, x.sig); return d == null || d < .55; }), got = [];
 for (let i = 0; i < C.length; i++) { vsStopChk(); vsSay(`Je garde tes passages\u2026 ${i + 1} sur ${C.length}`, .8 + .2 * i / C.length); const x = C[i], z = await E.vdPass(o.src, o.slow, x, ref); if (!z) continue; const d = z.d ?? 1; if (d > VS_MAY) continue;
 const dup = got.find(q => Math.min(q.z.b, z.b) - Math.max(q.z.a, z.a) > .6 * (z.b - z.a) && Math.abs((q.x.x + q.x.vx * (x.t - q.x.t)) - x.x) < .2); if (dup) { if (d < dup.d) Object.assign(dup, {x, z, d}); continue; } got.push({x, z, d}); }
@@ -22610,7 +22654,7 @@ if (d <= VS_ME) { v.n = 'Passage ' + ++n; await vsThumb(E, v.id, null, z.th); aw
 VS.oth.push(...may); await vsPendDel(o.src, add.length + may.length > 0); if (!add.length) VS.err = may.length ? 'Je ne suis pas sûr que ce soit toi : touche-toi plus bas.' : 'Je n\'ai pas pu suivre tes passages sur cette vidéo.'; VS.q.push(...add);
 }
 function vsCal(src) { return TV.list().find(v => v.src === src && v.cal && !v.cal.est)?.cal || null; }
-async function vsLookPut(k, sig) { const M = {...(S.app?.vLook || {}), [k]: sig}; for (const d of Object.keys(M).sort().slice(0, -6)) delete M[d]; S.app = {...(S.app || {}), vLook: M}; await dbSet('settings/app', {...S.app, updatedAt: new Date().toISOString()}); }
+async function vsLookPut(k, sig) { const M = {...(S.app?.vLook || {}), [k]: sig}; for (const d of Object.keys(M).sort().slice(0, -6)) { delete M[d]; TV.engine.then(E => E.vdbDel('t:look' + d)); } S.app = {...(S.app || {}), vLook: M}; await dbSet('settings/app', {...S.app, updatedAt: new Date().toISOString()}); }
 function vsPush(L) { VS.q.push(...L); VS.id = L[0]?.ses?.id || VS.id; paneRender(); if (!VS.on) vsRun(); }
 async function vsRun() {
 if (VS.on) return; VS.on = true; VS.stop = false; VS.err = ''; let n = 0; let lock = null; try { lock = await navigator.wakeLock?.request('screen'); } catch (e) {} paneRender();
@@ -22665,10 +22709,10 @@ if (!P) return ''; const v = x => TV.list().find(y => y.id === x.id), row = (x, 
 return `${P.good.length ? `<div class="card vspts"><h3>Points forts</h3>${P.good.slice(0, n).map(x => row(x)).join('')}</div>` : ''}${P.bad.length ? `<div class="card vspts"><h3>Points faibles</h3>${P.bad.slice(0, n).map(x => row(x, 1)).join('')}</div>` : ''}
     ${!P.good.length && !P.bad.length ? '<div class="card"><p class="t" style="margin:0">Images trop floues pour juger : filme au ralenti, en 240.</p></div>' : ''}`;
 }
-function vidCard(v, sub) { return `<div class="vcw"><button type="button" class="vcard" data-vidplay="${esc(v.id)}"><span class="vth" data-vth="${esc(v.id)}"></span><b>${esc(TV.title(v))}</b><small>${esc(sub ?? TV.line(v))}</small></button><button type="button" class="vcx" data-vx="${esc(v.id)}" aria-label="Supprimer cette vidéo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg></button></div>`; }
+function vidCard(v, sub) { return `<div class="vcw"><button type="button" class="vcard" data-vidplay="${esc(v.id)}"><span class="vth" data-vth="${esc(v.id)}">${vidTick(v)}</span><b>${esc(TV.title(v))}</b><small>${esc(sub ?? TV.line(v))}</small></button><button type="button" class="vcx" data-vx="${esc(v.id)}" aria-label="Supprimer cette vidéo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg></button></div>`; }
 function vsCard(v) { return vidCard(v, VS.q.some(x => x.id === v.id) ? 'en attente' : null); }
 function vsBusyHtml(id) {
-const W = VS.who, P = VS.on || W ? [] : vsPend().filter(o => id == null || o.id === id), N = VS.on || W ? [] : TV.list().filter(v => v.src && !v.an && (id == null || v.ses?.id === id));
+const W = VS.who, P = VS.on || W ? [] : vsPend().filter(o => id == null || o.id === id), N = VS.on || W ? [] : TV.list().filter(v => (v.src || v.cut) && !v.an && (id == null || v.ses?.id === id));
 return `${VS.on ? `<div class="card vspr" data-vsp><b>${esc(VS.t)}</b><span class="vsbar"><i style="transform:scaleX(${VS.p})"></i></span><div class="vsft"><small>Laisse cette page ouverte.</small><button type="button" class="btn ghost sm" data-vsstop>Annuler</button></div></div>` : ''}${W ? `<div class="card vswho"><h3>Touche-toi</h3><p>Une seule fois : je garde tous tes passages.</p><div class="vsgr">${W.G.slice(0, 12).map((g, i) => `<button type="button" data-vsi="${i}" style="background-image:url(${W.u[i]})" aria-label="C'est moi, ${g.L.length} passage${g.L.length > 1 ? 's' : ''}"></button>`).join('')}</div><button type="button" class="btn ghost sm" data-vsnone>Plus tard</button></div>` : ''}${VS.err ? `<div class="card alert"><p class="t" style="margin:0">${esc(VS.err)}</p></div>` : ''}
     ${P.map(o => `<div class="card vsre"><span class="grow"><b>Vidéo à reprendre</b><small>${esc(cap(fmtShort(o.d)))}${o.at > .01 && o.at < 1 ? ` · ${Math.round(o.at * 100)} % déjà lus` : ''}</small></span><button type="button" class="btn sm" data-vsre="${esc(o.src)}">Reprendre</button><button type="button" class="vcx in" data-vspx="${esc(o.src)}" aria-label="Supprimer cette vidéo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg></button></div>`).join('')}
     ${N.length ? `<button type="button" class="card vslk" data-vsan="${esc(id ?? '')}">${FLM_PLAY}<span class="grow"><b>Analyser ${N.length > 1 ? 'les ' + N.length + ' passages' : 'le passage'} en attente</b></span></button>` : ''}
@@ -22680,7 +22724,7 @@ const l = vsSes(id); if (!l) return ''; const V = vsVids(id), free = V.filter(v 
 return `${vsBusyHtml(id)}
       ${vsPtHtml(id)}<div class="vsad"><button type="button" class="card vslk" data-vslong="${esc(id)}">${FLM_PLAY}<span class="grow"><b>Une vidéo de toute la séance</b><small>Je garde seulement tes sprints</small></span></button></div>
       ${free.length ? `<div class="sec-label">Tes passages</div><div class="vgrid xvids">${free.map(vsCard).join('')}</div>` : ''}
-      ${(l.items || []).map((it, i) => !Array.isArray(it.reps) || exOf(it.ex).t !== 'track' || exOf(it.ex).u === 'min' || it.ex === 'warmup' ? '' : `<div class="sec-label">${esc(exOf(it.ex).n)}${W[i] ? ` <small>« ${esc(W[i])} »</small>` : ''}</div><div class="list vsl">${it.reps.map((r, j) => { const O = own(i, j); return `<div class="vsr"><span class="n">${j + 1}</span><span class="grow"><b>${r.dist ? r.dist + ' m' : 'Course'}</b>${+r.t ? `<small>${fx(+r.t, 2)} s</small>` : ''}</span>${O.map(v => `<button type="button" class="vsth" data-vidplay="${esc(v.id)}" aria-label="Voir la vidéo"><span class="vth" data-vth="${esc(v.id)}"></span></button>`).join('')}<button type="button" class="flb" data-vsadd="${esc(id)}|${i}|${j}" aria-label="Ajouter la vidéo de la série ${j + 1}">${FLM_CAM}${O.length ? '' : '<b>+ Vidéo</b>'}</button></div>`; }).join('')}</div>`).join('')}`;
+      ${(l.items || []).map((it, i) => !Array.isArray(it.reps) || exOf(it.ex).t !== 'track' || exOf(it.ex).u === 'min' || it.ex === 'warmup' ? '' : `<div class="sec-label">${esc(exOf(it.ex).n)}${W[i] ? ` <small>« ${esc(W[i])} »</small>` : ''}</div><div class="list vsl">${it.reps.map((r, j) => { const O = own(i, j); return `<div class="vsr"><span class="n">${j + 1}</span><span class="grow"><b>${r.dist ? r.dist + ' m' : 'Course'}</b>${+r.t ? `<small>${fx(+r.t, 2)} s</small>` : ''}</span>${O.map(v => `<button type="button" class="vsth" data-vidplay="${esc(v.id)}" aria-label="Voir la vidéo"><span class="vth" data-vth="${esc(v.id)}">${vidTick(v)}</span></button>`).join('')}<button type="button" class="flb" data-vsadd="${esc(id)}|${i}|${j}" aria-label="Ajouter la vidéo de la série ${j + 1}">${FLM_CAM}${O.length ? '' : '<b>+ Vidéo</b>'}</button></div>`; }).join('')}</div>`).join('')}`;
 }});
 }
 function vsLink(l) { if (l?.kind !== 'track') return ''; const n = vsVids(l.id).length; return `${vsMotsHtml(l.id)}<button type="button" class="card vslk" data-vsopen="${esc(l.id)}">${FLM_CAM}<span class="grow"><b>${n ? 'Vidéos de la séance' : 'Ajouter les vidéos de la séance'}</b>${n ? `<small>${n} vidéo${n > 1 ? 's' : ''} · points forts, points faibles</small>` : ''}</span>${ICON.chev}</button>`; }
@@ -22695,9 +22739,16 @@ if ((b = at('[data-vsi]'))) { oneHap(10); vsMe(+b.dataset.vsi); return; }
 if (at('[data-vsnone]')) { VS.who?.u.forEach(URL.revokeObjectURL); VS.who = null; paneRender(); return; }
 if ((b = at('[data-vsre]'))) { const o = vsPend().find(x => x.src === b.dataset.vsre); if (o) vsGo([o]); return; }
 if ((b = at('[data-vspx]'))) { const src = b.dataset.vspx; if (!b.dataset.sure) { b.dataset.sure = '1'; b.classList.add('sure'); toast('Touche encore pour la supprimer'); setTimeout(() => { delete b.dataset.sure; b.classList.remove('sure'); }, 4000); return; } vsPendDel(src).then(() => paneRender()); return; }
-if ((b = at('[data-vsan]'))) { const id = b.dataset.vsan; VS.q.push(...TV.list().filter(v => v.src && !v.an && (!id || v.ses?.id === id)).reverse()); vsRun(); return; }
+if ((b = at('[data-vsan]'))) { const id = b.dataset.vsan; VS.q.push(...TV.list().filter(v => (v.src || v.cut) && !v.an && (!id || v.ses?.id === id)).reverse()); vsRun(); return; }
 if ((b = at('[data-vx]'))) { e.preventDefault(); e.stopPropagation(); if (!b.dataset.sure) { b.dataset.sure = '1'; b.classList.add('sure'); oneHap(8); toast('Touche encore pour la supprimer'); setTimeout(() => { delete b.dataset.sure; b.classList.remove('sure'); }, 4000); return; } VS.q = VS.q.filter(x => x.id !== b.dataset.vx); TV.del(b.dataset.vx); return; }
-if ((b = at('[data-vslong]'))) { const l = vsSes(b.dataset.vslong); if (l) vsFiles(true, F => vsLong(l, F)); return; }
+if ((b = at('[data-vslong]'))) { const l = vsSes(b.dataset.vslong); if (l) impOpen({id: l.id, any: 1}); return; }
+if (at('[data-imlook]')) { vsFiles(false, F => impLook(F[0])); return; }
+if ((b = at('[data-imkeep]'))) { oneHap(8); Object.assign(IMP, {k: b.dataset.imkeep, sig: S.app?.vLook?.[b.dataset.imkeep] || null, st: 2, err: ''}); paneRender(); return; }
+if (at('[data-imno]')) { oneHap(8); Object.assign(IMP, {k: '', sig: null, st: 2, err: ''}); paneRender(); return; }
+if (at('[data-imback]')) { oneHap(8); IMP.st = 1; paneRender(); return; }
+if ((b = at('[data-imgo]'))) { const c = b.dataset.imgo === '1'; vsFiles(true, F => impGo(F, c)); return; }
+if ((b = at('[data-impick]'))) { TV.ring(b.dataset.impick); return; }
+if (at('[data-imrun]')) { oneHap(10); impRun(); return; }
 if ((b = at('[data-vsadd]'))) { const [id, i, r] = b.dataset.vsadd.split('|'), l = vsSes(id); if (l) vsAdd(l, +i, +r); return; }
 if ((b = at('[data-vsme]'))) { const o = VS.oth.splice(+b.dataset.vsme, 1)[0]; if (o) (async () => { const E = await TV.engine; o.r.n = 'Passage ' + ((o.r.ses ? vsVids(o.r.ses.id) : TV.list().filter(v => v.d === o.r.d)).filter(v => v.src).length + 1); URL.revokeObjectURL(o.u); await vsThumb(E, o.r.id, null, o.th); await TV.save(o.r); vsPush([o.r]); })(); }
 });
@@ -22825,7 +22876,7 @@ if ((b = at('[data-side]'))) { sidePane(b.dataset.side); return; }
 if ((b = at('[data-sdk]'))) { if (SDV.k !== b.dataset.sdk) { oneHap(8); SDV.k = b.dataset.sdk; SDV.all = false; paneRender(); } return; }
 if (at('[data-sdall]')) { SDV.all = !SDV.all; paneRender(); return; }
 if (at('[data-sdhow]')) { flmPane(SDV.k, null, null, true); return; }
-if ((b = at('[data-sdgo]'))) { FLM.k = SDV.k; FLM.L = []; FLM.i = 0; flmPick(b.dataset.sdgo === '1'); return; }
+if ((b = at('[data-sdgo]'))) { if (b.dataset.sdgo === '0' && SDV.k === 'run') { impOpen(); return; } FLM.k = SDV.k; FLM.L = []; FLM.i = 0; flmPick(b.dataset.sdgo === '1'); return; }
 if ((b = at('[data-chi]'))) { chrGo(+b.dataset.chi); return; }
 if ((b = at('[data-chm]'))) { oneHap(8); if (chrIm() === (b.dataset.chm === 'im')) return; S.app = {...(S.app || {}), chr2: b.dataset.chm}; document.querySelectorAll('[data-chm]').forEach(x => x.setAttribute('aria-pressed', x === b)); { const B = chrBoxes(); if (!B[CRO.i]?.v) CRO.i = (B.find(x => x.v) || B[0]).i; } chrTop(); chrFill(); dbSet('settings/app', {...S.app, updatedAt: new Date().toISOString()}); return; }
 if ((b = at('[data-vdf]'))) { const [id, k] = b.dataset.vdf.split('|'); TV.open(id, k); }
